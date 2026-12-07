@@ -34,29 +34,26 @@ public static class YouTubeUrl
             return IdFromSegment(uri.AbsolutePath, index: 0);
         }
 
-        if (IsWatchHost(host) && IsWatchPath(uri.AbsolutePath))
+        if (!IsYouTubeHost(host))
+        {
+            return null;
+        }
+
+        if (IsWatchPath(uri.AbsolutePath))
         {
             return NormalizeId(QueryValue(uri, "v"));
         }
 
-        if (IsShortsHost(host))
-        {
-            return IdFromSegment(uri.AbsolutePath, index: 1, folder: "shorts");
-        }
-
-        return null;
+        return IdFromSingleVideoPath(uri.AbsolutePath);
     }
 
-    private static bool IsWatchHost(string host)
+    private static bool IsYouTubeHost(string host)
         => IsHost(host, "youtube.com")
            || IsHost(host, "www.youtube.com")
            || IsHost(host, "m.youtube.com")
-           || IsHost(host, "music.youtube.com");
-
-    private static bool IsShortsHost(string host)
-        => IsHost(host, "youtube.com")
-           || IsHost(host, "www.youtube.com")
-           || IsHost(host, "m.youtube.com");
+           || IsHost(host, "music.youtube.com")
+           || IsHost(host, "youtube-nocookie.com")
+           || IsHost(host, "www.youtube-nocookie.com");
 
     private static bool IsHost(string host, string expected)
         => host.Equals(expected, StringComparison.OrdinalIgnoreCase);
@@ -76,6 +73,23 @@ public static class YouTubeUrl
         }
 
         return index >= 0 && index < parts.Length ? NormalizeId(parts[index]) : null;
+    }
+
+    private static string? IdFromSingleVideoPath(string absolutePath)
+    {
+        var parts = absolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2)
+        {
+            return null;
+        }
+
+        var folder = parts[0];
+        var known = folder.Equals("shorts", StringComparison.OrdinalIgnoreCase)
+                    || folder.Equals("embed", StringComparison.OrdinalIgnoreCase)
+                    || folder.Equals("live", StringComparison.OrdinalIgnoreCase)
+                    || folder.Equals("v", StringComparison.OrdinalIgnoreCase)
+                    || folder.Equals("e", StringComparison.OrdinalIgnoreCase);
+        return known ? NormalizeId(parts[1]) : null;
     }
 
     private static string? QueryValue(Uri uri, string key)

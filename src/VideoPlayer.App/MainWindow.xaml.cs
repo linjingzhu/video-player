@@ -198,6 +198,13 @@ public partial class MainWindow : Window
             SetMenuEnabled(menu, "clip", !_session.IsUrlSource);
             SetMenuEnabled(menu, "saveAs", _session.CanSaveAs);
             SetMenuEnabled(menu, "youtubeDownload", YouTubeDownload.CanDownload(_session.Current?.Path));
+            SetMenuEnabled(
+                menu,
+                "youtubeSection",
+                YouTubeDownload.CanDownloadSection(
+                    _session.Current?.Path,
+                    _session.Shell.Clip.InMark,
+                    _session.Shell.Clip.OutMark));
         }
 
         ShellMenuHooks.Apply(this);
@@ -436,6 +443,45 @@ public partial class MainWindow : Window
         }
 
         var result = YouTubeDownload.Download(path!, dialog.FileName, YtDlpLocator.ResolveFromEnvironment());
+        if (!result.Success)
+        {
+            _session.Shell.Status.Fail(result.Status);
+            RefreshShell();
+        }
+    }
+
+    private void YouTubeSectionDownload_Click(object sender, RoutedEventArgs e)
+    {
+        var path = _session.Current?.Path;
+        var start = _session.Shell.Clip.InMark;
+        var end = _session.Shell.Clip.OutMark;
+        if (!YouTubeDownload.CanDownload(path))
+        {
+            return;
+        }
+
+        if (!YouTubeDownload.CanDownloadSection(path, start, end) || start is null || end is null)
+        {
+            _session.Shell.Status.Fail(YouTubeDownload.NeedsRange);
+            RefreshShell();
+            return;
+        }
+
+        using var dialog = new SaveFileDialog
+        {
+            Filter = "Videos|*.mp4;*.mkv;*.webm|All files|*.*"
+        };
+        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+        {
+            return;
+        }
+
+        var result = YouTubeDownload.DownloadSection(
+            path!,
+            dialog.FileName,
+            YtDlpLocator.ResolveFromEnvironment(),
+            start.Value,
+            end.Value);
         if (!result.Success)
         {
             _session.Shell.Status.Fail(result.Status);
