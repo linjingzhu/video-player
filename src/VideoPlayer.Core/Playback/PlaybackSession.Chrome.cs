@@ -1,0 +1,267 @@
+using VideoPlayer.Core.Capture;
+using VideoPlayer.Core.Clip;
+using VideoPlayer.Core.Library;
+using VideoPlayer.Core.Media;
+using VideoPlayer.Core.Safety;
+using VideoPlayer.Core.Series;
+using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Skip;
+using VideoPlayer.Core.Subtitles;
+
+namespace VideoPlayer.Core.Playback;
+
+public sealed partial class PlaybackSession
+{
+    public void Tick(DateTimeOffset now)
+    {
+        Engine.Pump();
+        if (IsYouTube && Engine.YouTubeLoadFailed)
+        {
+            Shell.Status.Fail(StatusText.PlaybackFailed(UiCopy.YouTubeLoadFailed));
+        }
+
+        FlushVolume(now);
+        RefreshStreamTracks();
+        SyncTransport();
+        if (_capturing)
+        {
+            return;
+        }
+
+        RefreshSkipSegmentsIfNeeded();
+        if (Shell.Transport.CaptionsOn && Cues.Count > 0)
+        {
+            var text = SubtitleParser.CueAt(Cues, TimeSpan.FromSeconds(Engine.Position));
+            Shell.OverlaySubtitle = string.IsNullOrEmpty(text) ? "" : text;
+        }
+        else if (!Shell.Transport.CaptionsOn)
+        {
+            Shell.OverlaySubtitle = "";
+        }
+
+        if (SecondaryCues.Count > 0)
+        {
+            var secondary = SubtitleParser.CueAt(SecondaryCues, TimeSpan.FromSeconds(Engine.Position));
+            Shell.OverlaySecondarySubtitle = string.IsNullOrEmpty(secondary) ? "" : secondary;
+        }
+        else
+        {
+            Shell.OverlaySecondarySubtitle = "";
+        }
+
+        UpdateChromeVisibility(now);
+        UpdateNextEpisodeChrome(now);
+        UpdateSkipCapsule(now);
+        ResolveExclusiveCornerCapsule();
+        SyncPlayTo();
+        ExpireSkipOsd(now);
+        if (Shell.Clip.Open)
+        {
+            SyncClipSheet();
+        }
+
+        EnforceLoopRange();
+
+        if (Engine.IsOpen && Engine.Duration > 0 && Engine.Position >= Engine.Duration - 0.25)
+        {
+            if (!_endedHandled)
+            {
+                _endedHandled = true;
+                Checkpoint("ended");
+                if (CanAutoNext && Current is { } current && current.Kind == MediaSourceKind.LocalFile)
+                {
+                    var next = SeriesScanner.NextEpisode(_flatEpisodes, current.Path);
+                    if (next is { } identity)
+                    {
+                        AutoNextOffer.Begin(identity.Path, now);
+                    }
+                }
+            }
+
+            if (AutoNextOffer.ShouldAdvance(now) && AutoNextOffer.NextPath is { } nextPath)
+            {
+                Open(nextPath);
+            }
+        }
+    }
+
+    public void EnterFullscreen()
+    {
+        Shell.EnterFullscreen();
+        Shell.Fullscreen.Title = Current is { } cur
+            ? TitleFor(cur)
+            : UiCopy.AppTitle;
+    }
+
+    public void ExitFullscreen() => Shell.ExitFullscreen();
+
+    public void ToggleFullscreen()
+    {
+        if (Shell.Screen == ShellScreen.Fullscreen)
+        {
+            ExitFullscreen();
+        }
+        else
+        {
+            EnterFullscreen();
+        }
+    }
+
+    public void ContinueWatching()
+    {
+        if (Resume.Continue is { } pointer)
+        {
+            if (OpenUrlRules.IsAcceptedHttpUrl(pointer.Path))
+            {
+                OpenUrl(pointer.Path);
+            }
+            else
+            {
+                Open(pointer.Path);
+            }
+        }
+    }
+
+    public void ToggleSidebar() => Shell.Sidebar.Open = !Shell.Sidebar.Open;
+
+    public void UpdateChromeVisibility(DateTimeOffset now)
+        => Shell.ChromeVisible = FullscreenChromeController.ShouldShow(Shell.Screen == ShellScreen.Fullscreen, Shell.IsPaused, now, _lastActivity);
+
+    public void NoteActivity(DateTimeOffset now) => _lastActivity = now;
+
+    private void UpdateNextEpisodeChrome(DateTimeOffset now)
+    {
+        var inCredits = InCreditsRegion();
+        var creditsEnded = CreditsEnded();
+        var inEndRegion = Engine.IsOpen
+                          && !IsUrlSource
+                          && CompletionPolicy.IsInLastTenSeconds(Engine.Position, Engine.Duration)
+                          && NextEpisodePath() is not null
+                          && (!HasCreditsSegment() || creditsEnded);
+        Shell.NextEpisode.ShowCta = !inCredits && (inEndRegion || AutoNextOffer.Pending);
+        Shell.NextEpisode.AutoNextPending = AutoNextOffer.Pending;
+        Shell.NextEpisode.Label = AutoNextOffer.Pending
+            ? $"{UiCopy.NextEpisode} ({Math.Ceiling(AutoNextOffer.Remaining(now).TotalSeconds):0})"
+            : UiCopy.NextEpisodeCta;
+    }
+
+    private void PlayAdjacentEpisode(int offset)
+    {
+        AutoNextOffer.ResetForNewTitle();
+        if (_capturing || Current is not { } current || current.Kind != MediaSourceKind.LocalFile)
+        {
+            return;
+        }
+
+        var identity = offset < 0
+            ? SeriesScanner.PreviousEpisode(_flatEpisodes, current.Path)
+            : SeriesScanner.NextEpisode(_flatEpisodes, current.Path);
+        if (identity is { } next)
+        {
+            Open(next.Path);
+        }
+    }
+
+    private string? NextEpisodePath()
+    {
+        if (Current is not { } current || current.Kind != MediaSourceKind.LocalFile)
+        {
+            return null;
+        }
+
+        return SeriesScanner.NextEpisode(_flatEpisodes, current.Path)?.Path;
+    }
+
+    private string? PreviousEpisodePath()
+    {
+        if (Current is not { } current || current.Kind != MediaSourceKind.LocalFile)
+        {
+            return null;
+        }
+
+        return SeriesScanner.PreviousEpisode(_flatEpisodes, current.Path)?.Path;
+    }
+
+    private static string TitleFor(MediaIdentity identity)
+        => identity.Kind == MediaSourceKind.HttpUrl
+            ? OpenUrlRules.DisplayName(identity.Path)
+            : FileNameSanitizer.ForDisplay(Path.GetFileNameWithoutExtension(identity.Path));
+
+    private void SyncTransport()
+    {
+        if (!Engine.IsOpen)
+        {
+            Shell.Transport.Position = 0;
+            Shell.Transport.Duration = 0;
+            Shell.Transport.HasPrevious = false;
+            Shell.Transport.HasNext = false;
+            Shell.OverlayTime = "00:00:00 / 00:00:00";
+            Shell.IsPaused = true;
+            Shell.StageEmpty = true;
+            SyncVolumeChrome();
+            Shell.Transport.Speed = Speed;
+            return;
+        }
+
+        Shell.StageEmpty = false;
+        Shell.Transport.Position = Engine.Position;
+        Shell.Transport.Duration = Engine.Duration;
+        Shell.Transport.Volume = Engine.Volume;
+        SyncVolumeChrome();
+        Shell.Transport.Speed = Speed;
+        Shell.Transport.HasPrevious = PreviousEpisodePath() is not null;
+        Shell.Transport.HasNext = NextEpisodePath() is not null;
+        Shell.OverlayTime = $"{Shell.Transport.PositionText} / {Shell.Transport.DurationText}";
+        Shell.IsPaused = Engine.IsPaused;
+    }
+
+    private void SyncVolumeChrome()
+    {
+        Shell.Transport.Volume = Engine.Volume;
+        Shell.Volume.Sync(Engine.Volume, _muted);
+    }
+
+    private void SyncJumpLabels()
+    {
+        var seconds = JumpSeconds;
+        Shell.Transport.SkipBackLabel = JumpInterval.FormatSkipBack(seconds);
+        Shell.Transport.SkipForwardLabel = JumpInterval.FormatSkipForward(seconds);
+        Shell.OsdSkipBackLabel = JumpInterval.FormatSkipBack(seconds);
+        Shell.OsdSkipForwardLabel = JumpInterval.FormatSkipForward(seconds);
+        Shell.Jump.Bind(seconds);
+    }
+
+    private void ShowSkipOsd(string label)
+    {
+        Shell.OverlaySkip = label;
+        _skipOsdUntil = DateTimeOffset.UtcNow.AddSeconds(1.2);
+    }
+
+    private void ExpireSkipOsd(DateTimeOffset now)
+    {
+        if (_skipOsdUntil is not { } until || now < until)
+        {
+            return;
+        }
+
+        Shell.OverlaySkip = "";
+        _skipOsdUntil = null;
+    }
+
+    private void RefreshSidebar()
+    {
+        Shell.Sidebar.Resume = Resume.Continue is { } pointer
+            ? new SidebarResumeItem(
+                OpenUrlRules.IsAcceptedHttpUrl(pointer.Path)
+                    ? OpenUrlRules.DisplayName(pointer.Path)
+                    : FileNameSanitizer.ForDisplay(Path.GetFileName(pointer.Path)),
+                pointer.Path,
+                pointer.Size)
+            : null;
+        Shell.Sidebar.RecentSeries.Clear();
+        foreach (var series in RecentSeries.Items)
+        {
+            Shell.Sidebar.RecentSeries.Add(new SidebarSeriesItem(series.Title, series.FolderPath));
+        }
+    }
+}
