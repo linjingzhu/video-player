@@ -16,6 +16,11 @@ public class YouTubeTests
     [InlineData("https://youtu.be/abcdeFGHI_1")]
     [InlineData("https://www.youtube.com/shorts/abcdeFGHI_1")]
     [InlineData("https://m.youtube.com/shorts/abcdeFGHI_1")]
+    [InlineData("https://www.youtube.com/embed/abcdeFGHI_1")]
+    [InlineData("https://www.youtube-nocookie.com/embed/abcdeFGHI_1")]
+    [InlineData("https://www.youtube.com/live/abcdeFGHI_1")]
+    [InlineData("https://www.youtube.com/v/abcdeFGHI_1")]
+    [InlineData("https://www.youtube.com/e/abcdeFGHI_1")]
     [InlineData("https://www.youtube.com/watch?list=PLzzzzzzzzzz&v=abcdeFGHI_1")]
     public void Detects_youtube_links_and_returns_the_video_id(string url)
     {
@@ -29,7 +34,7 @@ public class YouTubeTests
     [InlineData("https://example.com/watch?v=abcdeFGHI_1")]
     [InlineData("https://www.youtube.com/playlist?list=PLzzzzzzzzzz")]
     [InlineData("https://music.youtube.com/playlist?list=PLzzzzzzzzzz")]
-    [InlineData("https://www.youtube.com/embed/abcdeFGHI_1")]
+    [InlineData("https://www.youtube.com/@channel")]
     [InlineData("https://www.youtube.com/watch?v=short")]
     [InlineData("https://youtu.be/")]
     public void Non_youtube_returns_null(string? url)
