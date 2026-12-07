@@ -30,14 +30,14 @@ public class VolumeChromeTests
         Assert.False(shell.Volume.SpeakerRightClickMutes);
         Assert.True(shell.Volume.SpeakerClickMutes);
         Assert.False(shell.Volume.SpeakerClickTogglesPopover);
-        Assert.Equal(12, VolumeChrome.PercentSize);
+        Assert.Equal(13, VolumeChrome.PercentSize);
         Assert.Equal(SeriesOn.BodySize, VolumeChrome.PercentSize);
         Assert.Equal(88, VolumeChrome.SliderWidth);
         Assert.Equal(4, VolumeChrome.TrackHeight);
-        Assert.Equal(new[] { 4, 8, 12, 16 }, VolumeChrome.SpacingScale);
+        Assert.Equal(new[] { 8, 16, 24, 32 }, VolumeChrome.SpacingScale);
+        Assert.DoesNotContain(4, VolumeChrome.SpacingScale);
         Assert.DoesNotContain(10, VolumeChrome.SpacingScale);
-        Assert.DoesNotContain(20, VolumeChrome.SpacingScale);
-        Assert.DoesNotContain(24, VolumeChrome.SpacingScale);
+        Assert.DoesNotContain(12, VolumeChrome.SpacingScale);
         Assert.Equal(40, SkinA.TransportHeightPx);
         Assert.Equal(28, SkinA.SidebarRailWidthPx);
         Assert.Contains(TransportControl.Volume, shell.Transport.Order);

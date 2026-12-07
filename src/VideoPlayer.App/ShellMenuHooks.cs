@@ -8,9 +8,9 @@ internal static class ShellMenuHooks
 {
     private static readonly List<Action<MainWindow>> Hooks = [];
 
-    internal static SolidColorBrush MenuBackground { get; } = Freeze(0xFF, 0x0E, 0x0E, 0x0E);
+    internal static SolidColorBrush MenuBackground { get; } = Freeze(0xFF, 0x2C, 0x2C, 0x2E);
     internal static SolidColorBrush MenuForeground { get; } = Freeze(0xFF, 0xFF, 0xFF, 0xFF);
-    internal static SolidColorBrush MenuMuted { get; } = Freeze(0xFF, 0x8A, 0x8A, 0x8A);
+    internal static SolidColorBrush MenuMuted { get; } = Freeze(0xFF, 0x8E, 0x8E, 0x93);
 
     internal static void Register(Action<MainWindow> hook) => Hooks.Add(hook);
 

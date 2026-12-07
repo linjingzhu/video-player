@@ -200,8 +200,8 @@ public class MiracastProjectionTests
     [Fact]
     public void Serieson_chrome_stays_lime_solid_stop_clear_and_horizontal_volume()
     {
-        Assert.Equal("#C6FF00", SeriesOn.Accent);
-        Assert.Equal("#050505", SeriesOn.Background);
+        Assert.Equal("#0A84FF", SeriesOn.Accent);
+        Assert.Equal("#000000", SeriesOn.Background);
         Assert.True(SeriesOn.StopButtonExists);
         Assert.Equal("지우기", UiCopy.Clear);
         Assert.True(SeriesOn.ClearIsTextLabel);
@@ -217,7 +217,7 @@ public class MiracastProjectionTests
     public void Main_window_adds_the_item_to_both_existing_menus_without_cast_chrome()
     {
         var mainXaml = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
-        var codeBehind = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml.cs"));
+        var codeBehind = RepoSources.MainWindowCode();
         var host = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "Projection", "WindowsProjectionHost.cs"));
         var appProject = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "VideoPlayer.App.csproj"));
 
@@ -238,7 +238,7 @@ public class MiracastProjectionTests
         Assert.Contains("WindowsProjectionHost", codeBehind, StringComparison.Ordinal);
         Assert.Contains("PlayTo_Click", codeBehind, StringComparison.Ordinal);
         Assert.Contains("SetMenuHeader(menu, \"playTo\"", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("C6FF00", ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "App.xaml")), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("0A84FF", ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "App.xaml")), StringComparison.OrdinalIgnoreCase);
     }
 
     private static string ReadRepoFile(string relative)

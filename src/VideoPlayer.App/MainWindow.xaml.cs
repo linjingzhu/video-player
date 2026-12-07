@@ -129,41 +129,6 @@ public partial class MainWindow : Window
         SyncVolumeUi();
     }
 
-    private void ApplyCaptureChrome()
-    {
-        var sheet = _session.Shell.Capture;
-        CaptureSheetTitle.Text = sheet.Title;
-        CaptureSheet.Visibility = sheet.Open ? Visibility.Visible : Visibility.Collapsed;
-        CaptureCountText.Text = sheet.Count.ToString();
-        CaptureIntervalText.Text = sheet.IntervalText;
-        CaptureFolderText.Text = sheet.FolderLabel;
-        ApplyFormatSelection(sheet.Format);
-
-        var banner = _session.Shell.CaptureBanner;
-        CaptureBanner.Visibility = banner.Visible ? Visibility.Visible : Visibility.Collapsed;
-        CaptureBannerText.Text = banner.Text;
-        CaptureBanner.Background = banner.Kind == CaptureBannerKind.Failure
-            ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xE6, 0x3A, 0x14, 0x18))
-            : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xE6, 0x0E, 0x0E, 0x0E));
-    }
-
-    private void ApplyFormatSelection(CaptureFormat format)
-    {
-        StyleFormat(FormatPng, format == CaptureFormat.Png);
-        StyleFormat(FormatJpg, format == CaptureFormat.Jpg);
-        StyleFormat(FormatWebp, format == CaptureFormat.Webp);
-    }
-
-    private static void StyleFormat(System.Windows.Controls.Button button, bool selected)
-    {
-        button.Background = selected
-            ? (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("CaptureAccentBrush")
-            : System.Windows.Media.Brushes.Transparent;
-        button.Foreground = selected
-            ? (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("CaptureOnAccentBrush")
-            : (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("CaptureTextBrush");
-        button.BorderThickness = selected ? new Thickness(0) : new Thickness(1);
-    }
 
     private void BindSidebar()
     {
@@ -231,6 +196,7 @@ public partial class MainWindow : Window
             SetMenuEnabled(menu, "capture", !_session.IsUrlSource);
             SetMenuEnabled(menu, "clip", !_session.IsUrlSource);
             SetMenuEnabled(menu, "saveAs", _session.CanSaveAs);
+            SetMenuEnabled(menu, "youtubeDownload", YouTubeDownload.CanDownload(_session.Current?.Path));
         }
 
         ShellMenuHooks.Apply(this);
@@ -243,24 +209,22 @@ public partial class MainWindow : Window
         CaptionBar.Visibility = _fullscreen ? Visibility.Collapsed : Visibility.Visible;
 
         var statusLift = StatusBar.Visibility == Visibility.Visible ? StatusBar.Height : 0;
+        var inset = SeriesOn.FullscreenTransportInsetPx;
+        TransportBar.Background = (Brush)FindResource(_fullscreen
+            ? "SeriesOnFullscreenTransportBrush"
+            : "SeriesOnChromeBrush");
+        TransportBar.CornerRadius = new CornerRadius(SeriesOn.FullscreenTransportRadiusPx);
+        TransportBar.BorderThickness = new Thickness(0);
+        TransportBar.Margin = new Thickness(inset, 0, inset, inset + statusLift);
         if (_fullscreen)
         {
             TransportDockSlot.Height = 0;
             TransportDockSlot.Visibility = Visibility.Collapsed;
-            TransportBar.Background = (Brush)FindResource("SeriesOnFullscreenTransportBrush");
-            TransportBar.CornerRadius = new CornerRadius(SeriesOn.FullscreenTransportRadiusPx);
-            TransportBar.BorderThickness = new Thickness(0);
-            var inset = SeriesOn.FullscreenTransportInsetPx;
-            TransportBar.Margin = new Thickness(inset, 0, inset, inset + statusLift);
         }
         else
         {
-            TransportDockSlot.Height = 40;
+            TransportDockSlot.Height = SeriesOn.TransportHeightPx + inset;
             TransportDockSlot.Visibility = Visibility.Visible;
-            TransportBar.Background = (Brush)FindResource("SeriesOnChromeBrush");
-            TransportBar.CornerRadius = new CornerRadius(0);
-            TransportBar.BorderThickness = new Thickness(0, 1, 0, 0);
-            TransportBar.Margin = new Thickness(0, 0, 0, statusLift);
         }
     }
 
@@ -446,6 +410,31 @@ public partial class MainWindow : Window
         RefreshShell();
     }
 
+    private void YouTubeDownload_Click(object sender, RoutedEventArgs e)
+    {
+        var path = _session.Current?.Path;
+        if (!YouTubeDownload.CanDownload(path))
+        {
+            return;
+        }
+
+        using var dialog = new SaveFileDialog
+        {
+            Filter = "Videos|*.mp4;*.mkv;*.webm|All files|*.*"
+        };
+        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+        {
+            return;
+        }
+
+        var result = YouTubeDownload.Download(path!, dialog.FileName, YtDlpLocator.ResolveFromEnvironment());
+        if (!result.Success)
+        {
+            _session.Shell.Status.Fail(result.Status);
+            RefreshShell();
+        }
+    }
+
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         using var dialog = new System.Windows.Forms.FolderBrowserDialog();
@@ -474,77 +463,7 @@ public partial class MainWindow : Window
 
     private void SkipForward_Click(object sender, RoutedEventArgs e) => _session.SkipForward();
 
-    private void JumpSecondsMenu_Click(object sender, RoutedEventArgs e)
-    {
-        ShowMainPage();
-        _session.OpenJumpSecondsSheet();
-        RefreshShell();
-    }
 
-    private void JumpSecondsCancel_Click(object sender, RoutedEventArgs e)
-    {
-        _session.CloseJumpSecondsSheet();
-        RefreshShell();
-    }
-
-    private void JumpSecondsConfirm_Click(object sender, RoutedEventArgs e)
-    {
-        _session.ConfirmJumpSeconds();
-        RefreshShell();
-    }
-
-    private void JumpSecondsMinus_Click(object sender, RoutedEventArgs e)
-    {
-        _session.NudgeJumpSecondsDraft(-1);
-        RefreshShell();
-    }
-
-    private void JumpSecondsPlus_Click(object sender, RoutedEventArgs e)
-    {
-        _session.NudgeJumpSecondsDraft(1);
-        RefreshShell();
-    }
-
-    private void JumpSecondsOverlay_Click(object sender, MouseButtonEventArgs e)
-    {
-        if (!ReferenceEquals(e.OriginalSource, JumpSecondsOverlay))
-        {
-            return;
-        }
-
-        _session.CloseJumpSecondsSheet();
-        RefreshShell();
-    }
-
-    private void JumpSecondsSheet_EatClick(object sender, MouseButtonEventArgs e)
-        => e.Handled = true;
-
-    private void ApplyJumpSecondsChrome()
-    {
-        var sheet = _session.Shell.Jump;
-        JumpSecondsOverlay.Visibility = sheet.Open ? Visibility.Visible : Visibility.Collapsed;
-        JumpSecondsValue.Text = sheet.ValueText;
-        JumpPreviewQuick.Text = sheet.QuickMenuPreview;
-        JumpPreviewOsd.Text = sheet.OsdPreview;
-        JumpPreviewArrow.Text = sheet.ArrowPreview;
-    }
-
-    private void CycleSpeed_Click(object sender, RoutedEventArgs e)
-    {
-        var presets = PlaybackSpeed.Presets;
-        var index = 0;
-        for (var i = 0; i < presets.Count; i++)
-        {
-            if (Math.Abs(presets[i] - _session.Speed) < 0.01)
-            {
-                index = (i + 1) % presets.Count;
-                break;
-            }
-        }
-
-        _session.SetSpeed(presets[index]);
-        RefreshShell();
-    }
 
     private void Captions_Click(object sender, RoutedEventArgs e)
     {
@@ -642,100 +561,6 @@ public partial class MainWindow : Window
         return false;
     }
 
-    private void ClipSaveMenu_Click(object sender, RoutedEventArgs e)
-    {
-        if (_session.IsUrlSource)
-        {
-            return;
-        }
-
-        ShowMainPage();
-        _session.OpenClipSheet();
-        RefreshShell();
-    }
-
-    private void ClipCancel_Click(object sender, RoutedEventArgs e)
-    {
-        _session.CloseClipSheet();
-        RefreshShell();
-    }
-
-    private void ClipMarkStart_Click(object sender, RoutedEventArgs e)
-    {
-        _session.SetInMark();
-        RefreshShell();
-    }
-
-    private void ClipMarkEnd_Click(object sender, RoutedEventArgs e)
-    {
-        _session.SetOutMark();
-        RefreshShell();
-    }
-
-    private void ClipSave_Click(object sender, RoutedEventArgs e)
-    {
-        _session.RunClipSave(_clipRunner);
-        RefreshShell();
-    }
-
-    private void ClipFormat_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { Tag: string tag })
-        {
-            return;
-        }
-
-        _session.SetClipFormat(ClipFormats.Parse(tag == "copy" ? "copy" : tag));
-        RefreshShell();
-    }
-
-    private void ClipFpsMinus_Click(object sender, RoutedEventArgs e)
-    {
-        _session.NudgeClipFps(-1);
-        RefreshShell();
-    }
-
-    private void ClipFpsPlus_Click(object sender, RoutedEventArgs e)
-    {
-        _session.NudgeClipFps(+1);
-        RefreshShell();
-    }
-
-    private void ClipPingPong_Click(object sender, RoutedEventArgs e)
-    {
-        _session.SetClipPingPong(!_session.Shell.Clip.PingPong);
-        RefreshShell();
-    }
-
-    private void ClipChangeFolder_Click(object sender, RoutedEventArgs e)
-    {
-        using var dialog = new System.Windows.Forms.FolderBrowserDialog
-        {
-            SelectedPath = _session.Shell.Clip.FolderPath
-        };
-        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-        {
-            _session.SetClipFolder(dialog.SelectedPath);
-            RefreshShell();
-        }
-    }
-
-    private void ClipOverlay_Click(object sender, MouseButtonEventArgs e)
-    {
-        _session.CloseClipSheet();
-        RefreshShell();
-        e.Handled = true;
-    }
-
-    private void ClipSheet_EatClick(object sender, MouseButtonEventArgs e)
-        => e.Handled = true;
-
-    private void SeekHost_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        PlaceClipTicks();
-        PlaceClipHandles();
-        PlaceLoopBand();
-    }
 
     private void ShowSeries_Click(object sender, RoutedEventArgs e)
     {
@@ -755,94 +580,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void CaptureMenu_Click(object sender, RoutedEventArgs e) => OpenCaptureSheet();
-
-    private void OpenCaptureSheet()
-    {
-        if (_session.IsUrlSource)
-        {
-            return;
-        }
-
-        ShowMainPage();
-        _session.OpenCaptureSheet();
-        RefreshShell();
-    }
-
-    private void CaptureCancel_Click(object sender, RoutedEventArgs e)
-    {
-        _session.CloseCaptureSheet();
-        RefreshShell();
-    }
-
-    private void CaptureStart_Click(object sender, RoutedEventArgs e)
-    {
-        if (_session.Shell.Capture.NeedsConfirm)
-        {
-            var answer = MessageBox.Show(
-                this,
-                UiCopy.CaptureConfirm,
-                UiCopy.Capture,
-                MessageBoxButton.OKCancel,
-                MessageBoxImage.None);
-            if (answer != MessageBoxResult.OK)
-            {
-                return;
-            }
-        }
-
-        _session.RunStillCapture();
-        RefreshShell();
-    }
-
-    private void CaptureCountMinus_Click(object sender, RoutedEventArgs e)
-    {
-        _session.NudgeCaptureCount(-1);
-        RefreshShell();
-    }
-
-    private void CaptureCountPlus_Click(object sender, RoutedEventArgs e)
-    {
-        _session.NudgeCaptureCount(1);
-        RefreshShell();
-    }
-
-    private void CaptureIntervalMinus_Click(object sender, RoutedEventArgs e)
-    {
-        _session.NudgeCaptureInterval(-1);
-        RefreshShell();
-    }
-
-    private void CaptureIntervalPlus_Click(object sender, RoutedEventArgs e)
-    {
-        _session.NudgeCaptureInterval(1);
-        RefreshShell();
-    }
-
-    private void CaptureFormat_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is System.Windows.Controls.Button button && button.Tag is string tag)
-        {
-            _session.SetCaptureFormat(CaptureFormats.Parse(tag));
-            RefreshShell();
-        }
-    }
-
-    private void CaptureChangeFolder_Click(object sender, RoutedEventArgs e)
-    {
-        using var dialog = new System.Windows.Forms.FolderBrowserDialog
-        {
-            Description = UiCopy.CaptureFolder,
-            SelectedPath = Directory.Exists(_session.Shell.Capture.FolderPath)
-                ? _session.Shell.Capture.FolderPath
-                : StillFrameCapture.DefaultFolderPath()
-        };
-        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-        {
-            _session.SetCaptureFolder(dialog.SelectedPath);
-            RefreshShell();
-        }
-    }
 
     private void Fullscreen_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
 
@@ -941,99 +678,7 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private void SeriesPage_EpisodeActivated(object sender, SeriesListItem item)
-    {
-        _session.DrillInto(item);
-        if (_session.Shell.Screen == ShellScreen.Main)
-        {
-            ShowMainPage();
-        }
-        else
-        {
-            RefreshShell();
-        }
-    }
 
-    private void SeriesBack_Click(object sender, RoutedEventArgs e) => ShowMainPage();
-
-    private void ShowSeriesPage()
-    {
-        SeriesPage.Visibility = Visibility.Visible;
-        VideoPage.Visibility = Visibility.Collapsed;
-        _session.Shell.ShowSeries();
-        RefreshShell();
-    }
-
-    private void ShowMainPage()
-    {
-        SeriesPage.Visibility = Visibility.Collapsed;
-        VideoPage.Visibility = Visibility.Visible;
-        _session.Shell.Screen = ShellScreen.Main;
-        RefreshShell();
-    }
-
-    private void BindSubtitleRows()
-    {
-        FillSubtitleRows(SecondarySubtitleRows, _session.Shell.Subtitles.SecondaryRows, secondary: true);
-        FillSubtitleRows(PrimarySubtitleRows, _session.Shell.Subtitles.PrimaryRows, secondary: false);
-    }
-
-    private void FillSubtitleRows(StackPanel host, IReadOnlyList<SubtitleTrackRow> rows, bool secondary)
-    {
-        host.Children.Clear();
-        foreach (var row in rows)
-        {
-            var label = new TextBlock { Text = row.Label, VerticalAlignment = VerticalAlignment.Center };
-            var mark = new TextBlock
-            {
-                Text = row.Selected ? "✓" : "",
-                Foreground = (System.Windows.Media.Brush)FindResource("PackAccentBrush"),
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(mark, 1);
-            grid.Children.Add(label);
-            grid.Children.Add(mark);
-
-            var button = new Button
-            {
-                Content = grid,
-                Tag = (secondary, row.Path),
-                Style = (Style)FindResource("SubtitleRowButton")
-            };
-            if (row.Selected)
-            {
-                button.BorderBrush = (System.Windows.Media.Brush)FindResource("PackAccentBrush");
-                button.BorderThickness = new Thickness(1.5);
-            }
-
-            button.Click += SubtitleRow_Click;
-            host.Children.Add(button);
-        }
-    }
-
-    private void SubtitleRow_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button button || button.Tag is not ValueTuple<bool, string?> tagged)
-        {
-            return;
-        }
-
-        var (secondary, path) = tagged;
-        if (secondary)
-        {
-            _session.SelectSecondarySubtitle(path);
-        }
-        else
-        {
-            _session.SelectPrimarySubtitle(path);
-        }
-
-        RefreshShell();
-    }
 
     private void ToggleFullscreen()
     {
@@ -1206,128 +851,4 @@ public partial class MainWindow : Window
         _engine.Dispose();
     }
 
-    private void RefreshClipChrome()
-    {
-        var clip = _session.Shell.Clip;
-        ClipOverlay.Visibility = clip.Open ? Visibility.Visible : Visibility.Collapsed;
-        ClipStartText.Text = clip.StartText;
-        ClipEndText.Text = clip.EndText;
-        ClipDurationText.Text = clip.DurationText;
-        ClipFpsText.Text = clip.FpsText;
-        ClipFolderText.Text = clip.FolderLabel;
-        ClipPreviewName.Text = clip.PreviewFileName;
-        ClipSaveButton.IsEnabled = clip.CanSave;
-        ClipMarkStartButton.IsEnabled = clip.CanMarkCurrent;
-        ClipMarkEndButton.IsEnabled = clip.CanMarkCurrent;
-        ClipFpsMinus.IsEnabled = clip.FpsEnabled;
-        ClipFpsPlus.IsEnabled = clip.FpsEnabled;
-        ClipFpsRow.Opacity = clip.FpsEnabled ? 1 : 0.45;
-        ClipPingPongToggle.IsEnabled = clip.PingPongEnabled;
-        ClipPingPongRow.Opacity = clip.PingPongEnabled ? 1 : 0.45;
-        ClipPingPongToggle.Background = clip.PingPong && clip.PingPongEnabled
-            ? (Brush)FindResource("ClipAccentBrush")
-            : new SolidColorBrush(Color.FromRgb(0x0E, 0x0E, 0x0E));
-        ClipPingPongToggle.Content = "";
-        ClipPaletteRow.Visibility = clip.PaletteNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
-        ClipEncodingHint.Visibility = clip.EncodingLockHintVisible ? Visibility.Visible : Visibility.Collapsed;
-        ClipKeyframeNotice.Visibility = clip.KeyframeNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
-        ApplyFormatButton(ClipFormatCopy, clip.Format == ClipFormat.StreamCopy);
-        ApplyFormatButton(ClipFormatWebp, clip.Format == ClipFormat.Webp);
-        ApplyFormatButton(ClipFormatGif, clip.Format == ClipFormat.Gif);
-        var banner = _session.Shell.ClipBanner;
-        ClipBanner.Visibility = banner.Visible ? Visibility.Visible : Visibility.Collapsed;
-        ClipBannerText.Text = banner.Text;
-        PlaceClipTicks();
-        PlaceClipHandles();
-        PlaceLoopBand();
-    }
-
-    private static void ApplyFormatButton(Button button, bool selected)
-    {
-        button.BorderBrush = selected
-            ? new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF))
-            : new SolidColorBrush(Color.FromArgb(0x66, 0x22, 0x22, 0x22));
-        button.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
-    }
-
-    private void PlaceClipTicks()
-    {
-        var clip = _session.Shell.Clip;
-        var duration = _session.Shell.Transport.Duration;
-        PlaceTick(InTick, clip.ShowInTick, ClipSave.TickRatio(clip.InMark, duration));
-        PlaceTick(OutTick, clip.ShowOutTick, ClipSave.TickRatio(clip.OutMark, duration));
-    }
-
-    private void PlaceClipHandles()
-    {
-        var clip = _session.Shell.Clip;
-        var duration = _session.Shell.Transport.Duration;
-        PlaceHandle(StartHandle, clip.ShowStartHandle, ClipSave.TickRatio(clip.InMark, duration));
-        PlaceHandle(EndHandle, clip.ShowEndHandle, ClipSave.TickRatio(clip.OutMark, duration));
-    }
-
-    private void PlaceLoopBand()
-    {
-        var clip = _session.Shell.Clip;
-        var duration = _session.Shell.Transport.Duration;
-        var handlesVisible = clip.ShowStartHandle || clip.ShowEndHandle;
-        var show = LoopRange.ShowBand(_session.LoopEnabled, clip.InMark, clip.OutMark, handlesVisible);
-        LoopBand.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        if (!show
-            || SeekHost.ActualWidth <= 0
-            || !LoopRange.TrySpan(clip.InMark, clip.OutMark, out var start, out var end))
-        {
-            return;
-        }
-
-        var left = ClipSave.HandleLeft(ClipSave.TickRatio(start, duration), SeekHost.ActualWidth, InTick.Width);
-        var right = ClipSave.HandleLeft(ClipSave.TickRatio(end, duration), SeekHost.ActualWidth, OutTick.Width);
-        System.Windows.Controls.Canvas.SetLeft(LoopBand, left);
-        System.Windows.Controls.Canvas.SetTop(LoopBand, 0);
-        LoopBand.Width = Math.Max(0, right - left);
-        LoopBand.Height = MarkCanvas.ActualHeight > 0 ? MarkCanvas.ActualHeight : InTick.Height;
-    }
-
-    private void ClipHandle_DragDelta(object sender, DragDeltaEventArgs e)
-    {
-        _ = e;
-        if (sender is not Thumb thumb)
-        {
-            return;
-        }
-
-        var handle = ReferenceEquals(thumb, StartHandle) ? ClipHandle.Start : ClipHandle.End;
-        var duration = _session.Shell.Transport.Duration;
-        var seconds = ClipSave.TimeFromSeekX(
-            Mouse.GetPosition(SeekHost).X,
-            SeekHost.ActualWidth,
-            thumb.Width,
-            duration);
-        _session.MoveClipHandle(handle, seconds);
-        RefreshClipChrome();
-    }
-
-    private void PlaceTick(FrameworkElement tick, bool show, double ratio)
-    {
-        tick.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        if (!show || SeekHost.ActualWidth <= 0)
-        {
-            return;
-        }
-
-        System.Windows.Controls.Canvas.SetLeft(tick, ClipSave.HandleLeft(ratio, SeekHost.ActualWidth, tick.Width));
-        System.Windows.Controls.Canvas.SetTop(tick, Math.Max(0, (MarkCanvas.ActualHeight - tick.Height) / 2));
-    }
-
-    private void PlaceHandle(Thumb handle, bool show, double ratio)
-    {
-        handle.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        if (!show || SeekHost.ActualWidth <= 0)
-        {
-            return;
-        }
-
-        System.Windows.Controls.Canvas.SetLeft(handle, ClipSave.HandleLeft(ratio, SeekHost.ActualWidth, handle.Width));
-        System.Windows.Controls.Canvas.SetTop(handle, Math.Max(0, (HandleCanvas.ActualHeight - handle.Height) / 2));
-    }
 }

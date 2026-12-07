@@ -45,7 +45,7 @@ public class PlaybackSpeedTests
         Assert.False(VolumeChrome.IsMuteKey("V"));
         Assert.False(VolumeChrome.IsMuteKey("C"));
 
-        var code = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml.cs"));
+        var code = RepoSources.MainWindowCode();
         var xaml = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
         var readme = ReadRepoFile("README.md");
         Assert.Equal(1, Count(code, "case Key.V when"));
