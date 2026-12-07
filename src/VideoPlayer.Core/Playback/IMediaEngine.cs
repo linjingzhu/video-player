@@ -31,6 +31,7 @@ public interface IMediaEngine
     void FrameStep(int direction);
     bool ScreenshotToFile(string path);
     void SetFitMode(string mode);
+    void SetVideoRotation(int degrees);
     void SetHdrMode(HdrMode mode);
     void Close();
 
@@ -171,6 +172,10 @@ public sealed class FakeMediaEngine : IMediaEngine
     public string AppliedFitMode { get; private set; } = "contain";
 
     public void SetFitMode(string mode) => AppliedFitMode = string.IsNullOrWhiteSpace(mode) ? "contain" : mode;
+
+    public int AppliedRotation { get; private set; }
+
+    public void SetVideoRotation(int degrees) => AppliedRotation = VideoRotation.Normalize(degrees);
 
     public void SetHdrMode(HdrMode mode) => HdrMode = HdrPassThrough.Clamp(mode);
 
