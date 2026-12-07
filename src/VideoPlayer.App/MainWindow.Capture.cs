@@ -1,0 +1,149 @@
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using VideoPlayer.App.Clip;
+using VideoPlayer.App.Playback;
+using VideoPlayer.App.Projection;
+using VideoPlayer.Core.Capture;
+using VideoPlayer.Core.Clip;
+using VideoPlayer.Core.Library;
+using VideoPlayer.Core.Playback;
+using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Subtitles;
+using Path = System.IO.Path;
+
+namespace VideoPlayer.App;
+
+public partial class MainWindow
+{
+    private void ApplyCaptureChrome()
+    {
+        var sheet = _session.Shell.Capture;
+        CaptureSheetTitle.Text = sheet.Title;
+        CaptureSheet.Visibility = sheet.Open ? Visibility.Visible : Visibility.Collapsed;
+        CaptureCountText.Text = sheet.Count.ToString();
+        CaptureIntervalText.Text = sheet.IntervalText;
+        CaptureFolderText.Text = sheet.FolderLabel;
+        ApplyFormatSelection(sheet.Format);
+
+        var banner = _session.Shell.CaptureBanner;
+        CaptureBanner.Visibility = banner.Visible ? Visibility.Visible : Visibility.Collapsed;
+        CaptureBannerText.Text = banner.Text;
+        CaptureBanner.Background = banner.Kind == CaptureBannerKind.Failure
+            ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xE6, 0x3A, 0x14, 0x18))
+            : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xE6, 0x1C, 0x1C, 0x1E));
+    }
+
+    private void ApplyFormatSelection(CaptureFormat format)
+    {
+        StyleFormat(FormatPng, format == CaptureFormat.Png);
+        StyleFormat(FormatJpg, format == CaptureFormat.Jpg);
+        StyleFormat(FormatWebp, format == CaptureFormat.Webp);
+    }
+
+    private static void StyleFormat(System.Windows.Controls.Button button, bool selected)
+    {
+        button.Background = selected
+            ? (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("CaptureAccentBrush")
+            : System.Windows.Media.Brushes.Transparent;
+        button.Foreground = selected
+            ? (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("CaptureOnAccentBrush")
+            : (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("CaptureTextBrush");
+        button.BorderThickness = selected ? new Thickness(0) : new Thickness(1);
+    }
+
+    private void CaptureMenu_Click(object sender, RoutedEventArgs e) => OpenCaptureSheet();
+
+    private void OpenCaptureSheet()
+    {
+        if (_session.IsUrlSource)
+        {
+            return;
+        }
+
+        ShowMainPage();
+        _session.OpenCaptureSheet();
+        RefreshShell();
+    }
+
+    private void CaptureCancel_Click(object sender, RoutedEventArgs e)
+    {
+        _session.CloseCaptureSheet();
+        RefreshShell();
+    }
+
+    private void CaptureStart_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session.Shell.Capture.NeedsConfirm)
+        {
+            var answer = MessageBox.Show(
+                this,
+                UiCopy.CaptureConfirm,
+                UiCopy.Capture,
+                MessageBoxButton.OKCancel,
+                MessageBoxImage.None);
+            if (answer != MessageBoxResult.OK)
+            {
+                return;
+            }
+        }
+
+        _session.RunStillCapture();
+        RefreshShell();
+    }
+
+    private void CaptureCountMinus_Click(object sender, RoutedEventArgs e)
+    {
+        _session.NudgeCaptureCount(-1);
+        RefreshShell();
+    }
+
+    private void CaptureCountPlus_Click(object sender, RoutedEventArgs e)
+    {
+        _session.NudgeCaptureCount(1);
+        RefreshShell();
+    }
+
+    private void CaptureIntervalMinus_Click(object sender, RoutedEventArgs e)
+    {
+        _session.NudgeCaptureInterval(-1);
+        RefreshShell();
+    }
+
+    private void CaptureIntervalPlus_Click(object sender, RoutedEventArgs e)
+    {
+        _session.NudgeCaptureInterval(1);
+        RefreshShell();
+    }
+
+    private void CaptureFormat_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button button && button.Tag is string tag)
+        {
+            _session.SetCaptureFormat(CaptureFormats.Parse(tag));
+            RefreshShell();
+        }
+    }
+
+    private void CaptureChangeFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dialog = new System.Windows.Forms.FolderBrowserDialog
+        {
+            Description = UiCopy.CaptureFolder,
+            SelectedPath = Directory.Exists(_session.Shell.Capture.FolderPath)
+                ? _session.Shell.Capture.FolderPath
+                : StillFrameCapture.DefaultFolderPath()
+        };
+        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        {
+            _session.SetCaptureFolder(dialog.SelectedPath);
+            RefreshShell();
+        }
+    }
+}

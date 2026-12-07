@@ -1,8 +1,7 @@
 namespace VideoPlayer.Core.Shell;
 
 /// <summary>
-/// Confirmed Skin Pack C tokens. Same density as Skin A: body 12, spacing 4 8 12 16.
-/// Series page only. Colors, tight radii, and type scale match the shared lock.
+/// Series page tokens. Same macOS dark type scale and 8pt grid as Skin A.
 /// </summary>
 public static class SkinC
 {

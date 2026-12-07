@@ -1,34 +1,35 @@
 namespace VideoPlayer.Core.Shell;
 
 /// <summary>
-/// Locked SeriesOn main-shell chrome. Density matches Skin A (transport 40,
-/// rail 28, body 12, spacing 4 8 12 16). Lime accent is title, volume fill,
-/// and timecode only. Series C page tokens stay on <see cref="SkinC"/>.
+/// macOS dark main-shell chrome. Title bar and transport are #1C1C1E.
+/// The page is black. Accent #0A84FF is volume fill and timecode.
+/// The title stays white and centered. The transport is a radius-12 capsule
+/// inset from the edges in windowed mode and fullscreen.
 /// </summary>
 public static class SeriesOn
 {
-    public const string Background = "#050505";
-    public const string Elevated = "#0E0E0E";
+    public const string Background = "#000000";
+    public const string Elevated = "#1C1C1E";
     public const string Panel = Elevated;
-    public const string Border = "#222222";
-    public const double BorderOpacity = 0.40;
+    public const string Border = "#3A3A3C";
+    public const double BorderOpacity = 1;
     public const string Text = "#FFFFFF";
-    public const string Secondary = "#8A8A8A";
-    public const string Accent = "#C6FF00";
-    public const string OnAccent = "#050505";
+    public const string Secondary = "#8E8E93";
+    public const string Accent = "#0A84FF";
+    public const string OnAccent = "#FFFFFF";
     public const string Thumb = Accent;
     public const string HoverWhite = "#14FFFFFF";
-    public const string ChromeFill = Background;
+    public const string ChromeFill = "#1C1C1E";
     public const bool ChromeIsSolid = true;
     public const bool ChromeHasBlur = false;
     public const bool ChromeHasWhiteOverlay = false;
-    public const string Divider = "#222222";
-    public const double DividerOpacity = 0.40;
+    public const string Divider = "#3A3A3C";
+    public const double DividerOpacity = 1;
 
     public const string FontFamily = SkinA.FontFamily;
     public const string FontFallback = SkinA.FontFallback;
-    public const int HeaderTitleSize = 16;
-    public const int HeaderTitleWeight = 700;
+    public const int HeaderTitleSize = 15;
+    public const int HeaderTitleWeight = 600;
     public const int BodySize = SkinA.BodySize;
     public const int BodyWeight = SkinA.BodyWeight;
     public const int MetaSize = SkinA.MetaSize;
@@ -45,10 +46,10 @@ public static class SeriesOn
     public const int TransportSeparatorPx = 1;
     public const int VolumeSliderWidthPx = 88;
     public const int SidebarRailWidthPx = SkinA.SidebarRailWidthPx;
-    public const int ButtonPadding = 4;
+    public const int ButtonPadding = 8;
     public const int IoMarkSizePx = 2;
 
-    public const bool TitleIsAccent = true;
+    public const bool TitleIsAccent = false;
     public const bool VolumeFillIsAccent = true;
     public const bool TimecodeIsAccent = true;
     public const bool VolumeThumbIsRound = true;
@@ -78,7 +79,7 @@ public static class SeriesOn
     public const bool WindowedTransportIsDocked = true;
     public const double FullscreenTransportOpacity = 0.80;
     public const int FullscreenTransportInsetPx = 16;
-    public const int FullscreenTransportRadiusPx = 4;
+    public const int FullscreenTransportRadiusPx = 12;
     public const int FullscreenIdleHideSeconds = 3;
     public const bool StageDoubleClickTogglesFullscreen = true;
     public const bool TransportDoubleClickTogglesFullscreen = false;

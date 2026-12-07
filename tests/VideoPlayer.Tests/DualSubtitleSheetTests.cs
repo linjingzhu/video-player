@@ -26,11 +26,11 @@ public class DualSubtitleSheetTests
         Assert.False(sheet.CcHasLongPress);
         Assert.False(sheet.HasDelaySheet);
         Assert.True(sheet.SecondaryNeverAutoOn);
-        Assert.Equal("#0E0E0E", sheet.PanelColor);
-        Assert.Equal("#050505", sheet.BackgroundColor);
-        Assert.Equal("#FFFFFF", sheet.AccentColor);
+        Assert.Equal("#1C1C1E", sheet.PanelColor);
+        Assert.Equal("#000000", sheet.BackgroundColor);
+        Assert.Equal("#0A84FF", sheet.AccentColor);
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
-        Assert.Equal(4, sheet.PanelRadius);
+        Assert.Equal(10, sheet.PanelRadius);
         Assert.True(SkinA.NoMockCaptionSentences);
         Assert.Equal("CC", UiCopy.Captions);
     }

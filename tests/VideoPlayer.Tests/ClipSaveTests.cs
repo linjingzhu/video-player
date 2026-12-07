@@ -55,11 +55,11 @@ public class ClipSaveTests
         Assert.Equal("취소", sheet.CancelLabel);
         Assert.Equal(@"Videos\구간", sheet.FolderLabel);
         Assert.Equal(@"Videos\구간", ClipSave.DefaultFolderLabel);
-        Assert.Equal("#0E0E0E", sheet.PanelColor);
-        Assert.Equal("#FFFFFF", sheet.SaveColor);
+        Assert.Equal("#1C1C1E", sheet.PanelColor);
+        Assert.Equal("#0A84FF", sheet.SaveColor);
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
         Assert.Equal(SkinA.Accent, sheet.SaveColor);
-        Assert.Equal("#C6FF00", sheet.TickColor);
+        Assert.Equal("#0A84FF", sheet.TickColor);
         Assert.Equal(SeriesOn.Accent, sheet.TickColor);
         Assert.Equal(ClipTickKind.Square, sheet.TickKind);
         Assert.Equal(2, sheet.TickSizePx);
@@ -314,7 +314,7 @@ public class ClipSaveTests
     public void Sheet_extra_controls_are_current_marks_not_video_drag()
     {
         var mainXaml = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
-        var codeBehind = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml.cs"));
+        var codeBehind = RepoSources.MainWindowCode();
         Assert.Contains("Content=\"현재를 시작\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Content=\"현재를 끝\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"ClipMarkStartButton\"", mainXaml, StringComparison.Ordinal);
