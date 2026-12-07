@@ -1,0 +1,251 @@
+using VideoPlayer.Core.Capture;
+using VideoPlayer.Core.Clip;
+using VideoPlayer.Core.Library;
+using VideoPlayer.Core.Media;
+using VideoPlayer.Core.Safety;
+using VideoPlayer.Core.Series;
+using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Skip;
+using VideoPlayer.Core.Subtitles;
+
+namespace VideoPlayer.Core.Playback;
+
+public sealed partial class PlaybackSession
+{
+    public void OpenClipSheet()
+    {
+        if (IsUrlSource)
+        {
+            return;
+        }
+
+        Shell.Clip.Open = true;
+        Shell.ClipBanner.Clear();
+        ApplyClipSheetOpenDefaults();
+        SyncClipSheet();
+    }
+
+    public void CloseClipSheet()
+    {
+        Shell.Clip.Open = false;
+        SyncClipSheet();
+    }
+
+    public void SetInMark()
+    {
+        if (!Engine.IsOpen)
+        {
+            return;
+        }
+
+        Shell.Clip.InMark = ClipSave.ClampMark(Engine.Position, Engine.Duration);
+        SyncClipSheet();
+    }
+
+    public void SetOutMark()
+    {
+        if (!Engine.IsOpen)
+        {
+            return;
+        }
+
+        Shell.Clip.OutMark = ClipSave.ClampMark(Engine.Position, Engine.Duration);
+        SyncClipSheet();
+    }
+
+    public bool LoopEnabled { get; private set; }
+
+    public bool LoopMenuEnabled => LoopRange.HasBothMarks(Shell.Clip.InMark, Shell.Clip.OutMark);
+
+    public string LoopMenuHeader => LoopMenuEnabled ? LoopRange.ItemHeader : LoopRange.NeedsMarksHeader;
+
+    public void SyncLoopAvailability()
+    {
+        if (!LoopMenuEnabled)
+        {
+            LoopEnabled = false;
+        }
+    }
+
+    public bool ToggleLoopRange()
+    {
+        SyncLoopAvailability();
+        if (!LoopMenuEnabled)
+        {
+            return false;
+        }
+
+        LoopEnabled = !LoopEnabled;
+        return true;
+    }
+
+    public void EnforceLoopRange()
+    {
+        SyncLoopAvailability();
+        if (_capturing || !Engine.IsOpen || !LoopEnabled)
+        {
+            return;
+        }
+
+        if (LoopRange.RewindTarget(true, Engine.Position, Shell.Clip.InMark, Shell.Clip.OutMark) is not { } target)
+        {
+            return;
+        }
+
+        Engine.Seek(target);
+        _endedHandled = false;
+    }
+
+    public void MoveClipHandle(ClipHandle handle, double seconds)
+    {
+        if (!Shell.Clip.Open || IsUrlSource || !Engine.IsOpen)
+        {
+            return;
+        }
+
+        var value = ClipSave.ClampMark(seconds, Engine.Duration);
+        if (handle == ClipHandle.Start)
+        {
+            Shell.Clip.InMark = value;
+        }
+        else
+        {
+            Shell.Clip.OutMark = value;
+        }
+
+        SyncClipSheet();
+    }
+
+    public void SetClipFormat(ClipFormat format)
+    {
+        Shell.Clip.Format = format;
+        SyncClipSheet();
+    }
+
+    public void NudgeClipFps(int delta)
+    {
+        if (!Shell.Clip.FpsEnabled)
+        {
+            return;
+        }
+
+        Shell.Clip.NudgeFps(delta);
+        SyncClipSheet();
+    }
+
+    public void SetClipPingPong(bool enabled)
+    {
+        if (!Shell.Clip.PingPongEnabled && enabled)
+        {
+            return;
+        }
+
+        Shell.Clip.PingPong = enabled;
+        SyncClipSheet();
+    }
+
+    public bool SetClipFolder(string? path)
+    {
+        if (!ClipSave.TryAcceptFolder(path, out var full))
+        {
+            ApplyClipFolder();
+            return false;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(full);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ApplyClipFolder();
+            return false;
+        }
+
+        Settings.SetClipFolder(full);
+        Shell.Clip.FolderPath = full;
+        Persist();
+        SyncClipSheet();
+        return true;
+    }
+
+    public ClipRunResult RunClipSave(IClipProcessRunner runner)
+    {
+        SyncClipSheet();
+        if (IsUrlSource || !CanClipSave || !Engine.IsOpen || Current is null)
+        {
+            var missing = new ClipRunResult(false, null, ClipBannerKind.Failure, UiCopy.ClipNoMedia, true, []);
+            ApplyClipResult(missing);
+            return missing;
+        }
+
+        var job = new ClipJob(
+            Current.Value.Path,
+            Shell.Clip.Stem,
+            Shell.Clip.FolderPath,
+            Shell.Clip.StartSeconds,
+            Shell.Clip.EndSeconds,
+            Shell.Clip.Format,
+            ClipSave.EffectiveFps(Shell.Clip.Format, Shell.Clip.Fps),
+            ClipSave.EffectivePingPong(Shell.Clip.Format, Shell.Clip.PingPong));
+        var result = ClipSave.Run(job, runner);
+        ApplyClipResult(result);
+        return result;
+    }
+
+    private void ApplyClipResult(ClipRunResult result)
+    {
+        if (result.Saved)
+        {
+            Shell.Clip.Open = false;
+            Shell.ClipBanner.Clear();
+            return;
+        }
+
+        Shell.ClipBanner.Show(result.BannerKind, result.Banner);
+        if (!result.SheetStaysOpen)
+        {
+            Shell.Clip.Open = false;
+        }
+    }
+
+    private void ApplyClipFolder()
+        => Shell.Clip.FolderPath = ClipSave.ResolveFolder(Settings.ClipFolder);
+
+    private void ApplyHdr()
+    {
+        var mode = Settings.Hdr;
+        Shell.Hdr.Mode = mode;
+        Engine.SetHdrMode(mode);
+    }
+
+    private void SyncPlayTo()
+        => Shell.PlayTo.IsConnected = _wirelessDisplay.IsProjecting;
+
+    private void ApplyClipSheetOpenDefaults()
+    {
+        if (!Engine.IsOpen || Current is not { Kind: MediaSourceKind.LocalFile })
+        {
+            return;
+        }
+
+        var range = ClipSave.SheetOpenRange(Shell.Clip.InMark, Shell.Clip.OutMark, Engine.Position, Engine.Duration);
+        Shell.Clip.InMark = range.Start;
+        Shell.Clip.OutMark = range.End;
+    }
+
+    private void SyncClipSheet()
+    {
+        var clip = Shell.Clip;
+        clip.HasMedia = Engine.IsOpen && Current is { Kind: MediaSourceKind.LocalFile };
+        clip.SourcePath = Current?.Path ?? "";
+        clip.Stem = Current is { } current
+            ? Path.GetFileNameWithoutExtension(current.Path)
+            : "";
+        var range = ClipSave.ResolveRange(clip.InMark, clip.OutMark, Engine.Position, Engine.Duration);
+        clip.StartSeconds = range.Start;
+        clip.EndSeconds = range.End;
+        clip.ClipDurationSeconds = Math.Max(0, range.End - range.Start);
+        clip.CanSave = ClipSave.CanSave(clip.HasMedia, clip.StartSeconds, clip.EndSeconds);
+    }
+}
