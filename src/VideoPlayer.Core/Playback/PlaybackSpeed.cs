@@ -10,8 +10,6 @@ public static class PlaybackSpeed
 
     public const double Step = 0.1;
 
-    public static readonly IReadOnlyList<double> Presets = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
-
     /// <summary>Quick-menu choices. Keyboard steps stay on the 0.1 grid.</summary>
     public static readonly IReadOnlyList<double> QuickMenuPresets = [0.5, 1.0, 1.25, 1.5, 2.0];
 
