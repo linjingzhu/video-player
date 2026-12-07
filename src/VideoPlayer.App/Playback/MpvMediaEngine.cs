@@ -73,8 +73,11 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         }
     }
 
-    public string? VideoCodec => MpvNative.ReadString(_mpv, "video-codec") ?? MpvNative.ReadString(_mpv, "video-format");
-    public string? AudioCodec => MpvNative.ReadString(_mpv, "audio-codec") ?? MpvNative.ReadString(_mpv, "audio-codec-name");
+    // This libmpv reports the long description on video-codec / audio-codec
+    // ("H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10"). The short id is video-format
+    // and audio-codec-name. Prefer those so the allowlist sees "h264", not the description.
+    public string? VideoCodec => ReadCodec("video-format", "video-codec");
+    public string? AudioCodec => ReadCodec("audio-codec-name", "audio-codec");
     public bool HardwareActive => !string.Equals(MpvNative.ReadString(_mpv, "hwdec-current"), "no", StringComparison.OrdinalIgnoreCase)
                                   && !string.IsNullOrEmpty(MpvNative.ReadString(_mpv, "hwdec-current"));
     public string? LastError { get; private set; }
@@ -664,6 +667,23 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         }
 
         return tracks;
+    }
+
+    private string? ReadCodec(string primary, string fallback)
+    {
+        if (!_available)
+        {
+            return null;
+        }
+
+        var value = MpvNative.ReadString(_mpv, primary);
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            return value;
+        }
+
+        value = MpvNative.ReadString(_mpv, fallback);
+        return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
     private double ReadDouble(string name)
