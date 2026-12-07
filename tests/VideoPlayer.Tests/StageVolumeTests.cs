@@ -36,7 +36,7 @@ public class StageVolumeTests
         Assert.Equal("볼륨 75", session.Shell.OverlaySkip);
 
         var xaml = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
-        var code = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml.cs"));
+        var code = RepoSources.MainWindowCode();
         var seekAt = xaml.IndexOf("x:Name=\"SeekSlider\"", StringComparison.Ordinal);
         var seekEnd = xaml.IndexOf("/>", seekAt, StringComparison.Ordinal);
         var seek = xaml[seekAt..seekEnd];

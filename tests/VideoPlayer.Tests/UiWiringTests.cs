@@ -1,0 +1,56 @@
+using System.Text.RegularExpressions;
+
+namespace VideoPlayer.Tests;
+
+public class UiWiringTests
+{
+    private static readonly Regex EventBinding = new(
+        @"\b(?<event>\w*(?:Click|Closing|Changed|Delta|Down|Up|Move|Wheel|Requested))=""(?<handler>\w+)""",
+        RegexOptions.CultureInvariant);
+
+    [Fact]
+    public void Every_xaml_event_names_a_code_behind_method()
+    {
+        var appDir = RepoSources.AppDirectory();
+        var methods = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in Directory.GetFiles(appDir, "*.cs", SearchOption.AllDirectories))
+        {
+            foreach (Match method in Regex.Matches(
+                         File.ReadAllText(file),
+                         @"\b(?:private|internal|public|protected)\s+(?:static\s+)?[\w<>\[\]?.,\s]+\s+(?<name>\w+)\s*\("))
+            {
+                methods.Add(method.Groups["name"].Value);
+            }
+        }
+
+        var missing = new List<string>();
+        foreach (var xaml in Directory.GetFiles(appDir, "*.xaml", SearchOption.AllDirectories))
+        {
+            foreach (Match binding in EventBinding.Matches(File.ReadAllText(xaml)))
+            {
+                var handler = binding.Groups["handler"].Value;
+                if (!methods.Contains(handler))
+                {
+                    missing.Add($"{Path.GetFileName(xaml)} {binding.Groups["event"].Value}={handler}");
+                }
+            }
+        }
+
+        Assert.Empty(missing);
+    }
+
+    [Fact]
+    public void Quick_menu_and_hamburger_bind_the_same_clicks_in_the_same_order()
+    {
+        var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
+        var menus = Regex.Matches(xaml, @"<ContextMenu\b[\s\S]*?</ContextMenu>");
+        Assert.Equal(2, menus.Count);
+        var quick = Clicks(menus[0].Value);
+        var hamburger = Clicks(menus[1].Value);
+        Assert.Equal(quick, hamburger);
+        Assert.NotEmpty(quick);
+    }
+
+    private static string[] Clicks(string menu)
+        => Regex.Matches(menu, @"Click=""(\w+)""").Select(match => match.Groups[1].Value).ToArray();
+}
