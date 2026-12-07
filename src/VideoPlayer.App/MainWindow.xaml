@@ -78,6 +78,8 @@
                   <MenuItem Tag="fit:cover" Header="채우기" IsCheckable="True" IsChecked="False"
                             Click="FitMode_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 </MenuItem>
+                <MenuItem Header="90도 회전" InputGestureText="R" Click="Rotate_Click"
+                          Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="playTo" Header="연결 장치로 재생" Click="PlayTo_Click"
                           Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="speed" Header="배속 1.0x" Background="#FF2C2C2E" Foreground="#FFFFFFFF">
@@ -643,6 +645,8 @@
                   <MenuItem Tag="fit:cover" Header="채우기" IsCheckable="True" IsChecked="False"
                             Click="FitMode_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 </MenuItem>
+                <MenuItem Header="90도 회전" InputGestureText="R" Click="Rotate_Click"
+                          Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="playTo" Header="연결 장치로 재생" Click="PlayTo_Click"
                           Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="speed" Header="배속 1.0x" Background="#FF2C2C2E" Foreground="#FFFFFFFF">

@@ -42,4 +42,10 @@ public partial class MainWindow
         _session.SetFitMode(tag["fit:".Length..]);
         RefreshShell();
     }
+
+    private void Rotate_Click(object sender, RoutedEventArgs e)
+    {
+        _session.RotateQuarterTurn();
+        RefreshShell();
+    }
 }
