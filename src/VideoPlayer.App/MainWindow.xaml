@@ -27,27 +27,13 @@
     <Border x:Name="CaptionBar" DockPanel.Dock="Top" Background="{StaticResource SeriesOnChromeBrush}" Height="36"
             BorderBrush="{StaticResource SeriesOnDividerBrush}" BorderThickness="0,0,0,1">
       <Grid>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
-          <Button Click="CloseWindow_Click" ToolTip="닫기" Style="{StaticResource TrafficLightButton}"
-                  shell:WindowChrome.IsHitTestVisibleInChrome="True">
-            <Ellipse Width="12" Height="12" Fill="#FFFF5F57"/>
-          </Button>
-          <Button Click="Minimize_Click" ToolTip="최소화" Style="{StaticResource TrafficLightButton}"
-                  shell:WindowChrome.IsHitTestVisibleInChrome="True">
-            <Ellipse Width="12" Height="12" Fill="#FFFEBC2E"/>
-          </Button>
-          <Button Click="Maximize_Click" ToolTip="최대화" Style="{StaticResource TrafficLightButton}"
-                  shell:WindowChrome.IsHitTestVisibleInChrome="True">
-            <Ellipse Width="12" Height="12" Fill="#FF28C840"/>
-          </Button>
-        </StackPanel>
         <TextBlock x:Name="CaptionTitle" Text="이어서"
                    Foreground="{StaticResource SeriesOnTextBrush}"
                    FontFamily="Segoe UI"
                    FontSize="15" FontWeight="SemiBold"
                    HorizontalAlignment="Center" VerticalAlignment="Center"
                    IsHitTestVisible="False"/>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">
           <Button x:Name="QuickMenuButton" Click="QuickMenuButton_Click"
                   PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick"
                   Style="{StaticResource QuickMenuButton}" ToolTip="퀵메뉴"
@@ -128,6 +114,21 @@
             </StackPanel>
           </Button>
           <Rectangle x:Name="QuickMenuDivider" Style="{StaticResource SeriesOnDivider}" Margin="8,0"/>
+          <Button Click="Minimize_Click" ToolTip="최소화" Style="{StaticResource CaptionButton}"
+                  shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <TextBlock Text="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                       Foreground="{StaticResource SeriesOnTextBrush}" IsHitTestVisible="False"/>
+          </Button>
+          <Button x:Name="MaximizeButton" Click="Maximize_Click" ToolTip="최대화" Style="{StaticResource CaptionButton}"
+                  shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <TextBlock x:Name="MaximizeGlyph" Text="&#xE922;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                       Foreground="{StaticResource SeriesOnTextBrush}" IsHitTestVisible="False"/>
+          </Button>
+          <Button Click="CloseWindow_Click" ToolTip="닫기" Style="{StaticResource CaptionCloseButton}"
+                  shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                       Foreground="{StaticResource SeriesOnTextBrush}" IsHitTestVisible="False"/>
+          </Button>
         </StackPanel>
       </Grid>
     </Border>

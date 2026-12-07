@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        StateChanged += (_, _) => SyncCaptionButtons();
         var data = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "VideoPlayer");
@@ -354,6 +355,13 @@ public partial class MainWindow : Window
     private void QuickMenuButton_Click(object sender, RoutedEventArgs e) => OpenContextMenu(QuickMenuButton);
 
     private void Hamburger_Click(object sender, RoutedEventArgs e) => OpenContextMenu(HamburgerButton);
+
+    private void SyncCaptionButtons()
+    {
+        var maximized = WindowState == WindowState.Maximized;
+        MaximizeGlyph.Text = maximized ? "\uE923" : "\uE922";
+        MaximizeButton.ToolTip = maximized ? "복원" : "최대화";
+    }
 
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
