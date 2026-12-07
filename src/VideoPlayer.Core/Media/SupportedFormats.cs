@@ -73,16 +73,26 @@ public static class SupportedFormats
             value = value[2..];
         }
 
+        var described = value.IndexOf(" (", StringComparison.Ordinal);
+        if (described > 0 && !value[..described].Contains(' '))
+        {
+            value = value[..described];
+        }
+
         return value switch
         {
-            "avc1" or "avc" or "x264" => "h264",
-            "hev1" or "hvc1" or "h265" => "hevc",
-            "vp09" => "vp9",
-            "av01" => "av1",
-            "xvid" or "divx" or "mp4v" or "mpeg-4 visual" or "mpeg-4 asp" => "mpeg4",
-            "ac-3" => "ac3",
-            "eac-3" or "ec-3" or "e-ac-3" => "eac3",
+            "avc1" or "avc" or "x264" or "h.264" or "h.264 / avc / mpeg-4 avc / mpeg-4 part 10" => "h264",
+            "hev1" or "hvc1" or "h265" or "h.265" or "h.265 / hevc (high efficiency video coding)" => "hevc",
+            "vp09" or "google vp9" => "vp9",
+            "av01" or "alliance for open media av1" => "av1",
+            "xvid" or "divx" or "mp4v" or "mpeg-4 visual" or "mpeg-4 asp" or "mpeg-4 part 2" => "mpeg4",
+            "ac-3" or "atsc a/52a (ac-3)" => "ac3",
+            "eac-3" or "ec-3" or "e-ac-3" or "atsc a/52b (ac-3, e-ac-3)" => "eac3",
             "mp4a" => "aac",
+            "pcm signed 16-bit little-endian" => "pcm_s16le",
+            "pcm signed 24-bit little-endian" => "pcm_s24le",
+            "pcm signed 32-bit little-endian" => "pcm_s32le",
+            "pcm signed 16|20|24-bit big-endian for blu-ray media" => "pcm_bluray",
             _ => value
         };
     }
