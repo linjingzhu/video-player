@@ -62,7 +62,8 @@
       <Setter Property="Foreground" Value="#FFFFFFFF"/>
       <Setter Property="BorderBrush" Value="#FF3A3A3C"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Padding" Value="8,4"/>
+      <Setter Property="Padding" Value="4,4"/>
+      <Setter Property="MinWidth" Value="200"/>
       <Setter Property="HasDropShadow" Value="True"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -72,9 +73,8 @@
                     BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="10" Padding="{TemplateBinding Padding}"
                     SnapsToDevicePixels="True">
-              <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="640">
-                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
-              </ScrollViewer>
+              <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"
+                          Grid.IsSharedSizeScope="True"/>
             </Border>
           </ControlTemplate>
         </Setter.Value>
@@ -83,7 +83,7 @@
     <Style TargetType="MenuItem">
       <Setter Property="Foreground" Value="#FFFFFFFF"/>
       <Setter Property="Background" Value="#FF2C2C2E"/>
-      <Setter Property="Padding" Value="8,4"/>
+      <Setter Property="Padding" Value="8,3"/>
       <Setter Property="FontFamily" Value="Segoe UI"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="OverridesDefaultStyle" Value="True"/>
@@ -100,7 +100,7 @@
                     <ColumnDefinition Width="Auto" SharedSizeGroup="Gesture"/>
                     <ColumnDefinition Width="16"/>
                   </Grid.ColumnDefinitions>
-                  <Path x:Name="Check" Grid.Column="0" Visibility="Collapsed"
+                  <Path x:Name="Check" Grid.Column="0" Visibility="Hidden"
                         Data="M 0,4 L 3,7 L 8,0" Stroke="#FFFFFFFF" StrokeThickness="1.5"
                         Margin="4,0,8,0" VerticalAlignment="Center" Stretch="None"/>
                   <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
@@ -149,7 +149,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Separator">
-            <Border Height="1" Margin="8,4" Background="{TemplateBinding Background}"/>
+            <Border Height="1" Margin="10,3" Background="{TemplateBinding Background}"/>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
