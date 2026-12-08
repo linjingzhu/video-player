@@ -51,6 +51,9 @@
                           Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="youtubeSection" Header="구간 다운로드" Click="YouTubeSectionDownload_Click"
                           Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="youtubeListSave" Header="영상 목록 저장" Click="YouTubeListSave_Click"
+                          Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="youtubeSaved" Header="저장된 유튜브" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Header="종료" Click="Exit_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <Separator/>
                 <MenuItem Tag="skipBack" Header="-10초" Click="SkipBack_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
@@ -620,6 +623,9 @@
                           Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="youtubeSection" Header="구간 다운로드" Click="YouTubeSectionDownload_Click"
                           Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="youtubeListSave" Header="영상 목록 저장" Click="YouTubeListSave_Click"
+                          Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="youtubeSaved" Header="저장된 유튜브" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Header="종료" Click="Exit_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <Separator/>
                 <MenuItem Tag="skipBack" Header="-10초" Click="SkipBack_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
