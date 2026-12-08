@@ -23,6 +23,7 @@ public sealed partial class PlaybackSession
             string.IsNullOrWhiteSpace(Shell.Capture.FolderPath)
                 ? Settings.CaptureFolder
                 : Shell.Capture.FolderPath);
+        Shell.CaptureBanner.Clear();
         Shell.Capture.Open = true;
     }
 
@@ -80,6 +81,13 @@ public sealed partial class PlaybackSession
             if (result.Saved > 0)
             {
                 RememberCaptureFolder(Shell.Capture.FolderPath);
+                if (result.BannerKind == CaptureBannerKind.None)
+                {
+                    Shell.CaptureBanner.Show(
+                        CaptureBannerKind.Info,
+                        string.Format(UiCopy.CaptureSavedBanner, result.Saved, Shell.Capture.FolderLabel));
+                    Shell.CaptureBanner.FolderPath = Shell.Capture.FolderPath;
+                }
             }
 
             Shell.Capture.Open = false;
