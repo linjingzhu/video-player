@@ -130,6 +130,8 @@ public static class UiCopy
     public const string ClipChangeFolder = "변경";
     public const string ClipSaveAction = "저장";
     public const string ClipCancel = "취소";
+    public const string ClipSavedBanner = "저장됨 · {0}";
+    public const string ClipSaveBlocked = "시작과 끝을 지정해 주세요. 구간은 1초 이상이어야 합니다.";
     public const string ClipNoMedia = "재생 중인 영상이 없습니다.";
     public const string ClipTooShort = "구간은 1초 이상이어야 합니다.";
     public const string ClipSaveFailed = "저장할 수 없습니다.";
