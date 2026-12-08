@@ -2,12 +2,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Shapes;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Series;
 using VideoPlayer.Core.Shell;
-using Path = System.Windows.Shapes.Path;
 
 namespace VideoPlayer.App;
 
@@ -138,20 +136,14 @@ public partial class SeriesPage : UserControl
     private static FrameworkElement FolderHeader(string label)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(new Path
+        row.Children.Add(new MaterialIcon
         {
-            Data = Geometry.Parse("M3.2,6.4 H8.1 L9.7,8.2 H20.8 V17.2 H3.2 Z"),
-            Stroke = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)),
-            StrokeThickness = 1.15,
-            Fill = Brushes.Transparent,
-            Width = 15,
-            Height = 12,
-            Stretch = Stretch.Uniform,
+            Data = (Geometry)Application.Current.FindResource("Material.Folder"),
+            Foreground = Brushes.White,
+            Width = 16,
+            Height = 16,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 8, 0),
-            StrokeLineJoin = PenLineJoin.Round,
-            StrokeStartLineCap = PenLineCap.Round,
-            StrokeEndLineCap = PenLineCap.Round
+            Margin = new Thickness(0, 0, 8, 0)
         });
         row.Children.Add(new TextBlock
         {

@@ -10,8 +10,8 @@
              UseLayoutRounding="True"
              SnapsToDevicePixels="True">
   <!--
-    macOS dark series page. Title 15/600, body 13/400, meta 11/400.
-    Selection is accent #0A84FF. Episode=E03, title=stem.
+    Dark series page. Title 15/600, body 13/400, meta 11/400.
+    Selection is accent #4DBA6C. Episode=E03, title=stem.
     Keep C header Back. No mock captions as chrome.
   -->
   <UserControl.Resources>
@@ -21,8 +21,7 @@
     <SolidColorBrush x:Key="SkinC.Line" Color="#3A3A3C"/>
     <SolidColorBrush x:Key="SkinC.Text" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="SkinC.Muted" Color="#8E8E93"/>
-    <SolidColorBrush x:Key="SkinC.Accent" Color="#0A84FF"/>
-    <Geometry x:Key="SkinC.FolderIcon">M3.2,6.4 H8.1 L9.7,8.2 H20.8 V17.2 H3.2 Z</Geometry>
+    <SolidColorBrush x:Key="SkinC.Accent" Color="#4DBA6C"/>
 
     <Style TargetType="TextBlock">
       <Setter Property="Foreground" Value="{StaticResource SkinC.Text}"/>
@@ -57,7 +56,7 @@
       <Setter Property="Padding" Value="8,4"/>
       <Setter Property="Margin" Value="0"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -84,7 +83,7 @@
       <Setter Property="Padding" Value="16,8"/>
       <Setter Property="Margin" Value="0"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -113,7 +112,7 @@
       <Setter Property="FontWeight" Value="Regular"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Padding" Value="6,8"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TreeView">
@@ -137,7 +136,7 @@
       <Setter Property="FontWeight" Value="Regular"/>
       <Setter Property="Padding" Value="10,5"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TreeViewItem">
@@ -160,7 +159,8 @@
                 <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#0A84FF"/>
+                <Setter TargetName="Bd" Property="Background" Value="#244DBA6C"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource SkinC.Line}"/>
               </Trigger>
               <Trigger Property="IsExpanded" Value="False">
                 <Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed"/>
@@ -183,7 +183,7 @@
       <Setter Property="FontSize" Value="11"/>
       <Setter Property="FontWeight" Value="Regular"/>
       <Setter Property="SeparatorVisibility" Value="Collapsed"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
     </Style>
 
     <Style TargetType="DataGridCell">
@@ -191,7 +191,7 @@
       <Setter Property="Foreground" Value="{StaticResource SkinC.Text}"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Padding" Value="10,8"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="DataGridCell">
@@ -207,14 +207,14 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{StaticResource SkinC.Text}"/>
       <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-      <Style.Triggers>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
+<Style.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
           <Setter Property="Background" Value="#14FFFFFF"/>
         </Trigger>
         <Trigger Property="IsSelected" Value="True">
-          <Setter Property="Background" Value="#0A84FF"/>
-          <Setter Property="Foreground" Value="#FFFFFF"/>
+          <Setter Property="Background" Value="#244DBA6C"/>
+          <Setter Property="Foreground" Value="{StaticResource SeriesOnAccentBrush}"/>
         </Trigger>
       </Style.Triggers>
     </Style>
@@ -231,9 +231,10 @@
                 Style="{StaticResource SkinCGhostButton}"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Center"
-                Content="←"
                 Click="Back_Click"
-                ToolTip="뒤로"/>
+                ToolTip="뒤로" AutomationProperties.Name="뒤로">
+          <local:MaterialIcon Data="{StaticResource Material.ArrowBack}" Width="20" Height="20"/>
+        </Button>
         <TextBlock x:Name="TitleText"
                    Style="{StaticResource SkinC.Type20}"
                    Text="시리즈"
@@ -245,16 +246,9 @@
                 VerticalAlignment="Center"
                 Click="OpenFolder_Click">
           <StackPanel Orientation="Horizontal">
-            <Path Data="{StaticResource SkinC.FolderIcon}"
-                  Stroke="{StaticResource SkinC.Text}"
-                  StrokeThickness="1.15"
-                  Fill="Transparent"
-                  Width="15"
-                  Height="12"
-                  Stretch="Uniform"
-                  StrokeLineJoin="Round"
-                  StrokeStartLineCap="Round"
-                  StrokeEndLineCap="Round"
+            <local:MaterialIcon Data="{StaticResource Material.FolderOpen}"
+                  Foreground="{StaticResource SkinC.Text}"
+                  Width="18" Height="18"
                   VerticalAlignment="Center"
                   Margin="0,0,8,0"/>
             <TextBlock Text="폴더 열기" FontSize="13" FontWeight="Regular" Foreground="{StaticResource SkinC.Text}"/>
@@ -318,9 +312,9 @@
                   FontWeight="Regular"
                   MouseDoubleClick="SeriesGrid_Activate">
           <DataGrid.Resources>
-            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#0A84FF"/>
+            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#4DBA6C"/>
             <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#0A84FF"/>
+            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#4DBA6C"/>
             <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFFFFF"/>
           </DataGrid.Resources>
           <DataGrid.Columns>
@@ -328,13 +322,18 @@
                                 ElementStyle="{StaticResource SkinC.CellText}"/>
             <DataGridTextColumn Header="제목" Binding="{Binding Title}" Width="*" CanUserSort="False"
                                 ElementStyle="{StaticResource SkinC.CellText}"/>
-            <DataGridTextColumn Header="진행" Binding="{Binding Progress}" Width="90" CanUserSort="False">
-              <DataGridTextColumn.ElementStyle>
-                <Style TargetType="TextBlock" BasedOn="{StaticResource SkinC.CellText}">
-                  <Setter Property="Foreground" Value="{Binding Progress, Converter={StaticResource SkinCProgressBrush}}"/>
-                </Style>
-              </DataGridTextColumn.ElementStyle>
-            </DataGridTextColumn>
+            <DataGridTemplateColumn Header="진행" Width="90" CanUserSort="False" ClipboardContentBinding="{Binding Progress}">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" AutomationProperties.Name="{Binding Progress}">
+                    <local:MaterialIcon Data="{Binding Progress, Converter={StaticResource SkinCProgressBrush}, ConverterParameter=Icon}"
+                                        Width="16" Height="16" Margin="0,0,4,0"/>
+                    <TextBlock Text="{Binding Progress, Converter={StaticResource SkinCProgressBrush}, ConverterParameter=Label}"
+                               Style="{StaticResource SkinC.CellText}"/>
+                  </StackPanel>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
           </DataGrid.Columns>
         </DataGrid>
       </Grid>

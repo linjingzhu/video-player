@@ -39,7 +39,7 @@ public class VolumeChromeTests
         Assert.DoesNotContain(10, VolumeChrome.SpacingScale);
         Assert.DoesNotContain(12, VolumeChrome.SpacingScale);
         Assert.Equal(40, SkinA.TransportHeightPx);
-        Assert.Equal(28, SkinA.SidebarRailWidthPx);
+        Assert.Equal(0, SkinA.SidebarRailWidthPx);
         Assert.Contains(TransportControl.Volume, shell.Transport.Order);
         Assert.Equal(
             new[]
@@ -47,7 +47,7 @@ public class VolumeChromeTests
                 TransportControl.Rewind,
                 TransportControl.PlayPause,
                 TransportControl.Stop,
-                TransportControl.Clear,
+
                 TransportControl.FastForward,
                 TransportControl.Seek,
                 TransportControl.Volume,

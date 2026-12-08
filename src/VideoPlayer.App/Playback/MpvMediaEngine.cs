@@ -298,6 +298,81 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         }
     }
 
+    public bool SetVideoAspect(string value)
+    {
+        var aspect = value == "-1" ? "no" : value;
+        return aspect is "no" or "16:9" or "4:3"
+            && _available
+            && MpvNative.Set(_mpv, "video-aspect-override", aspect) >= 0;
+    }
+
+    public int? SelectedSubtitleTrack(bool secondary = false)
+        => int.TryParse(MpvNative.ReadString(_mpv, secondary ? "secondary-sid" : "sid"),
+            NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null;
+
+    public bool SelectSubtitleTrack(int? id, bool secondary = false)
+        => _available && IsOpen && MpvNative.Set(_mpv, secondary ? "secondary-sid" : "sid",
+            id?.ToString(CultureInfo.InvariantCulture) ?? "no") >= 0;
+
+    public bool SetPrimarySubtitleVisibility(bool visible)
+        => _available && MpvNative.Set(_mpv, "sub-visibility", visible ? "yes" : "no") >= 0;
+
+    public bool SelectSubtitleFile(string? path, bool secondary = false)
+    {
+        if (path is null)
+        {
+            return SelectSubtitleTrack(null, secondary);
+        }
+
+        if (!_available || !IsOpen || !File.Exists(path))
+        {
+            return false;
+        }
+
+        var id = ExternalSubtitleTrackId(path);
+        if (id is null)
+        {
+            var otherSelection = SelectedSubtitleTrack(!secondary);
+            if (MpvNative.Command(_mpv, "sub-add", path, "auto") < 0)
+            {
+                return false;
+            }
+            // Loading must not change the other subtitle slot through mpv's default selection.
+            if (!SelectSubtitleTrack(otherSelection, !secondary))
+            {
+                return false;
+            }
+            id = ExternalSubtitleTrackId(path);
+        }
+        return id is not null && SelectSubtitleTrack(id, secondary);
+    }
+
+    private int? ExternalSubtitleTrackId(string path)
+    {
+        if (!int.TryParse(MpvNative.ReadString(_mpv, "track-list/count"), out var count))
+        {
+            return null;
+        }
+
+        var fullPath = Path.GetFullPath(path);
+        for (var index = 0; index < count; index++)
+        {
+            var externalPath = MpvNative.ReadString(_mpv, $"track-list/{index}/external-filename");
+            if (string.IsNullOrEmpty(externalPath)
+                || !Path.IsPathFullyQualified(externalPath)
+                || !string.Equals(Path.GetFullPath(externalPath), fullPath, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (int.TryParse(MpvNative.ReadString(_mpv, $"track-list/{index}/id"), out var id))
+            {
+                return id;
+            }
+        }
+        return null;
+    }
+
     public void SetHdrMode(HdrMode mode)
     {
         HdrMode = HdrPassThrough.Clamp(mode);

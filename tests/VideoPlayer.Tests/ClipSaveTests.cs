@@ -56,10 +56,10 @@ public class ClipSaveTests
         Assert.Equal(@"Videos\구간", sheet.FolderLabel);
         Assert.Equal(@"Videos\구간", ClipSave.DefaultFolderLabel);
         Assert.Equal("#1C1C1E", sheet.PanelColor);
-        Assert.Equal("#0A84FF", sheet.SaveColor);
+        Assert.Equal("#4DBA6C", sheet.SaveColor);
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
         Assert.Equal(SkinA.Accent, sheet.SaveColor);
-        Assert.Equal("#0A84FF", sheet.TickColor);
+        Assert.Equal("#4DBA6C", sheet.TickColor);
         Assert.Equal(SeriesOn.Accent, sheet.TickColor);
         Assert.Equal(ClipTickKind.Square, sheet.TickKind);
         Assert.Equal(2, sheet.TickSizePx);
@@ -87,7 +87,7 @@ public class ClipSaveTests
         Assert.False(shell.Transport.HasRecordButton);
         Assert.False(shell.Clip.HasRecordButton);
         Assert.False(ClipSave.HasRecordButton);
-        Assert.Equal(9, shell.Transport.Order.Count);
+        Assert.Equal(8, shell.Transport.Order.Count);
         Assert.DoesNotContain("Record", Enum.GetNames<TransportControl>());
         Assert.DoesNotContain("Capture", Enum.GetNames<TransportControl>());
         Assert.DoesNotContain("Camera", Enum.GetNames<TransportControl>());
@@ -325,9 +325,9 @@ public class ClipSaveTests
         Assert.Contains("_session.SetOutMark();", codeBehind, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"InTick\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"OutTick\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"StartHandle\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"EndHandle\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("ClipHandle_DragDelta", codeBehind, StringComparison.Ordinal);
+        Assert.DoesNotContain("x:Name=\"StartHandle\"", mainXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("x:Name=\"EndHandle\"", mainXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("ClipHandle_DragDelta", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("I/O", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("EmptySeekRange", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("CreateRangeFromSeek", codeBehind, StringComparison.Ordinal);

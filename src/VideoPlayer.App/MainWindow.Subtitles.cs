@@ -34,9 +34,12 @@ public partial class MainWindow
         foreach (var row in rows)
         {
             var label = new TextBlock { Text = row.Label, VerticalAlignment = VerticalAlignment.Center };
-            var mark = new TextBlock
+            var mark = new MaterialIcon
             {
-                Text = row.Selected ? "✓" : "",
+                Data = (Geometry)FindResource("Material.Check"),
+                Width = 16,
+                Height = 16,
+                Visibility = row.Selected ? Visibility.Visible : Visibility.Collapsed,
                 Foreground = (System.Windows.Media.Brush)FindResource("PackAccentBrush"),
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center
@@ -73,15 +76,6 @@ public partial class MainWindow
         }
 
         var (secondary, path) = tagged;
-        if (secondary)
-        {
-            _session.SelectSecondarySubtitle(path);
-        }
-        else
-        {
-            _session.SelectPrimarySubtitle(path);
-        }
-
-        RefreshShell();
+        SelectQuickSubtitleFile(path, secondary);
     }
 }

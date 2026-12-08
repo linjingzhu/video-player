@@ -1,0 +1,57 @@
+using System.Windows;
+using System.Windows.Input;
+
+namespace VideoPlayer.App;
+
+public enum QuickMenuAction
+{
+    OpenFile, SubtitleLanguage, SubtitleEdit, AspectRatio, VideoAdjustment, Screenshot, Settings
+}
+
+public sealed class QuickMenuActionEventArgs(QuickMenuAction action) : EventArgs
+{
+    public QuickMenuAction Action { get; } = action;
+}
+
+public partial class QuickMenuPanel : UserControl
+{
+    public QuickMenuPanel() => InitializeComponent();
+
+    public event EventHandler<QuickMenuActionEventArgs>? ActionRequested;
+    public event EventHandler? CloseRequested;
+
+    public void SetMediaState(bool hasMedia, bool canCapture, bool canEditSubtitle)
+    {
+        SubtitleLanguageTile.IsEnabled = hasMedia;
+        SubtitleLanguageTile.ToolTip = hasMedia ? "주 자막과 보조 자막의 언어 및 파일 선택" : "동영상을 먼저 열어 주세요.";
+        SubtitleEditTile.IsEnabled = hasMedia && canEditSubtitle;
+        SubtitleEditTile.ToolTip = canEditSubtitle ? "선택한 로컬 자막 파일을 메모장에서 편집" : "선택된 로컬 자막 파일이 필요합니다. 내장 자막은 편집할 수 없습니다.";
+        AspectRatioTile.IsEnabled = hasMedia;
+        AspectRatioTile.ToolTip = hasMedia ? "원본, 16:9 또는 4:3 화면비율" : "동영상을 먼저 열어 주세요.";
+        VideoAdjustmentTile.IsEnabled = hasMedia;
+        VideoAdjustmentTile.ToolTip = hasMedia ? "화면 맞춤, 전체화면 및 HDR" : "동영상을 먼저 열어 주세요.";
+        ScreenshotTile.IsEnabled = canCapture;
+        ScreenshotTile.ToolTip = canCapture ? "현재 영상의 캡처 장수, 간격, 포맷 및 저장 폴더" : "재생 가능한 로컬 동영상이 필요합니다.";
+    }
+
+    public void FocusFirstAction() => OpenFileTile.Focus();
+
+    private void Tile_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string name } && Enum.TryParse<QuickMenuAction>(name, out var action))
+        {
+            ActionRequested?.Invoke(this, new QuickMenuActionEventArgs(action));
+        }
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+    private void Panel_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            CloseRequested?.Invoke(this, EventArgs.Empty);
+            e.Handled = true;
+        }
+    }
+}
