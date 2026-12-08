@@ -1,29 +1,27 @@
 namespace VideoPlayer.Core.Shell;
 
 /// <summary>
-/// macOS dark main-shell chrome. Title bar and transport are #1C1C1E.
-/// The page is black. Accent #0A84FF is volume fill and timecode.
-/// The title stays white and centered. The transport is a radius-12 capsule
-/// inset from the edges in windowed mode and fullscreen.
+/// Main-shell chrome adapted from the installed SeriesOnPlayer skin.
+/// Windowed controls span the bottom edge; fullscreen controls float over video.
 /// </summary>
 public static class SeriesOn
 {
-    public const string Background = "#000000";
-    public const string Elevated = "#1C1C1E";
-    public const string Panel = Elevated;
-    public const string Border = "#3A3A3C";
+    public const string Background = "#272830";
+    public const string Elevated = "#23242A";
+    public const string Panel = "#292A32";
+    public const string Border = "#101114";
     public const double BorderOpacity = 1;
     public const string Text = "#FFFFFF";
-    public const string Secondary = "#8E8E93";
-    public const string Accent = "#0A84FF";
-    public const string OnAccent = "#FFFFFF";
+    public const string Secondary = "#92949F";
+    public const string Accent = "#4DBA6C";
+    public const string OnAccent = "#101A13";
     public const string Thumb = Accent;
     public const string HoverWhite = "#14FFFFFF";
-    public const string ChromeFill = "#1C1C1E";
+    public const string ChromeFill = Elevated;
     public const bool ChromeIsSolid = true;
     public const bool ChromeHasBlur = false;
     public const bool ChromeHasWhiteOverlay = false;
-    public const string Divider = "#3A3A3C";
+    public const string Divider = Border;
     public const double DividerOpacity = 1;
 
     public const string FontFamily = SkinA.FontFamily;
@@ -42,23 +40,23 @@ public static class SeriesOn
     public const int RadiusPanel = SkinA.RadiusPanel;
     public const int RadiusWindow = 0;
     public const int HeaderHeightPx = 36;
-    public const int TransportHeightPx = SkinA.TransportHeightPx;
+    public const int TransportHeightPx = 56;
     public const int TransportSeparatorPx = 1;
     public const int VolumeSliderWidthPx = 88;
     public const int SidebarRailWidthPx = SkinA.SidebarRailWidthPx;
     public const int ButtonPadding = 8;
     public const int IoMarkSizePx = 2;
 
-    public const bool TitleIsAccent = false;
+    public const bool TitleIsAccent = true;
     public const bool VolumeFillIsAccent = true;
     public const bool TimecodeIsAccent = true;
-    public const bool VolumeThumbIsRound = true;
+    public const bool VolumeThumbIsRound = false;
     public const bool PlayTriangleIsWhite = true;
     public const bool StopButtonExists = true;
-    public const bool HasClear = true;
-    public const bool ClearIsTextLabel = true;
+    public const bool HasClear = false;
+    public const bool ClearIsTextLabel = false;
     public const bool ClearUsesEjectIcon = false;
-    public const bool ClearImmediatelyRightOfStop = true;
+    public const bool ClearImmediatelyRightOfStop = false;
     public const bool ClearNeverMarksComplete = true;
     public const bool ClearSavesCurrentPosition = true;
     public const bool ClearAppliesToUrl = true;
@@ -67,7 +65,7 @@ public static class SeriesOn
     public const bool HorizontalVolumeSlider = true;
     public const bool VerticalVolumePopover = false;
     public const bool HasFileViewMenuBar = false;
-    public const bool QuickMenuIsView = true;
+    public const bool QuickMenuIsView = false;
     public const bool FileCommandsInHamburger = true;
     public const bool FileCommandsInQuickMenu = true;
     public const bool HamburgerIsView = true;
@@ -79,7 +77,7 @@ public static class SeriesOn
     public const bool WindowedTransportIsDocked = true;
     public const double FullscreenTransportOpacity = 0.80;
     public const int FullscreenTransportInsetPx = 16;
-    public const int FullscreenTransportRadiusPx = 12;
+    public const int FullscreenTransportRadiusPx = 4;
     public const int FullscreenIdleHideSeconds = 3;
     public const bool StageDoubleClickTogglesFullscreen = true;
     public const bool TransportDoubleClickTogglesFullscreen = false;

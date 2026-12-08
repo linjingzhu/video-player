@@ -28,7 +28,7 @@ public class SkinCTokenTests
         Assert.Equal(1.0, SkinC.BorderOpacity);
         Assert.Equal("#FFFFFF", SkinC.Text);
         Assert.Equal("#8E8E93", SkinC.Secondary);
-        Assert.Equal("#0A84FF", SkinC.Accent);
+        Assert.Equal("#4DBA6C", SkinC.Accent);
         Assert.Equal(SkinA.Accent, SkinC.Accent);
         Assert.Equal(6, SkinC.RadiusControl);
         Assert.Equal(10, SkinC.RadiusPanel);
@@ -37,6 +37,6 @@ public class SkinCTokenTests
         Assert.True(SkinC.SelectionIsPanelPlusHairline);
         Assert.True(SkinC.BorderlessFolderIcons);
         Assert.False(SkinC.HoverIsCircularEightPercent);
-        Assert.Equal("#0A84FF", SkinC.Accent);
+        Assert.Equal("#4DBA6C", SkinC.Accent);
     }
 }

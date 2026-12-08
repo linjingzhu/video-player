@@ -1,0 +1,73 @@
+<UserControl x:Class="VideoPlayer.App.QuickMenuPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:VideoPlayer.App"
+             Width="708" Height="96" Focusable="False"
+             PreviewKeyDown="Panel_PreviewKeyDown">
+  <UserControl.Resources>
+    <Style x:Key="QuickTile" TargetType="Button">
+      <Setter Property="Foreground" Value="#FFF2F2F3"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Margin" Value="4,14,4,8"/>
+      <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Tile" Background="{TemplateBinding Background}" CornerRadius="2">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="#FF44454D"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="Background" Value="#FF50535D"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tile" Property="Background" Value="#FF202127"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="#FF80818B"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="QuickLabel" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontFamily" Value="Segoe UI"/>
+      <Setter Property="Margin" Value="0,8,0,0"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+  </UserControl.Resources>
+  <Border Background="#FF303139" BorderBrush="#FF45464E" BorderThickness="1">
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
+        <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
+      </Grid.ColumnDefinitions>
+      <Button x:Name="OpenFileTile" Style="{StaticResource QuickTile}" Tag="OpenFile" Click="Tile_Click" ToolTip="동영상 파일 열기" AutomationProperties.Name="파일열기">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="파일열기" Style="{StaticResource QuickLabel}"/></StackPanel>
+      </Button>
+      <Button x:Name="SubtitleLanguageTile" Grid.Column="1" Style="{StaticResource QuickTile}" Tag="SubtitleLanguage" Click="Tile_Click" AutomationProperties.Name="자막언어">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Language}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="자막언어" Style="{StaticResource QuickLabel}"/></StackPanel>
+      </Button>
+      <Button x:Name="SubtitleEditTile" Grid.Column="2" Style="{StaticResource QuickTile}" Tag="SubtitleEdit" Click="Tile_Click" AutomationProperties.Name="자막편집">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Edit}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="자막편집" Style="{StaticResource QuickLabel}"/></StackPanel>
+      </Button>
+      <Button x:Name="AspectRatioTile" Grid.Column="3" Style="{StaticResource QuickTile}" Tag="AspectRatio" Click="Tile_Click" AutomationProperties.Name="화면비율">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.AspectRatio}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="화면비율" Style="{StaticResource QuickLabel}"/></StackPanel>
+      </Button>
+      <Button x:Name="VideoAdjustmentTile" Grid.Column="4" Style="{StaticResource QuickTile}" Tag="VideoAdjustment" Click="Tile_Click" AutomationProperties.Name="화면조정">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Tune}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="화면조정" Style="{StaticResource QuickLabel}"/></StackPanel>
+      </Button>
+      <Button x:Name="ScreenshotTile" Grid.Column="5" Style="{StaticResource QuickTile}" Tag="Screenshot" Click="Tile_Click" AutomationProperties.Name="화면캡처">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.PhotoCamera}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="화면캡처" Style="{StaticResource QuickLabel}"/></StackPanel>
+      </Button>
+      <Button x:Name="SettingsTile" Grid.Column="6" Style="{StaticResource QuickTile}" Tag="Settings" Click="Tile_Click" ToolTip="재생 및 화면 환경설정" AutomationProperties.Name="환경설정">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Settings}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="환경설정" Style="{StaticResource QuickLabel}"/></StackPanel>
+      </Button>
+      <Border Grid.Column="0" HorizontalAlignment="Right" Width="1" Background="#FF17181D" Margin="0,17,0,17" IsHitTestVisible="False"/>
+      <Border Grid.Column="2" HorizontalAlignment="Right" Width="1" Background="#FF17181D" Margin="0,17,0,17" IsHitTestVisible="False"/>
+      <Border Grid.Column="5" HorizontalAlignment="Right" Width="1" Background="#FF17181D" Margin="0,17,0,17" IsHitTestVisible="False"/>
+      <Button Grid.Column="6" HorizontalAlignment="Right" VerticalAlignment="Top" Width="22" Height="22" Margin="0" Padding="3" Style="{StaticResource QuickTile}" Click="Close_Click" ToolTip="퀵메뉴 닫기 (Esc)" AutomationProperties.Name="퀵메뉴 닫기">
+        <local:MaterialIcon Data="{StaticResource Material.Close}" Width="16" Height="16"/>
+      </Button>
+    </Grid>
+  </Border>
+</UserControl>

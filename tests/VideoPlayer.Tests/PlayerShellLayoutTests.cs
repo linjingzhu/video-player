@@ -7,22 +7,22 @@ namespace VideoPlayer.Tests;
 public class PlayerShellLayoutTests
 {
     [Fact]
-    public void Av2_sidebar_is_a_closed_28px_rail()
+    public void Playlist_is_collapsed_without_a_rail_until_opened()
     {
         var shell = PlayerShell.Boot();
         Assert.False(shell.Sidebar.Open);
-        Assert.Equal(28, shell.Sidebar.RailWidthPx);
-        Assert.Equal(28, ShellLayout.SidebarRailWidthPx);
+        Assert.Equal(0, shell.Sidebar.RailWidthPx);
+        Assert.Equal(0, ShellLayout.SidebarRailWidthPx);
         Assert.Equal(0, shell.Sidebar.ContentWidthPx);
         Assert.True(shell.VideoFullWidth);
         Assert.True(shell.VideoFullBleed);
         Assert.True(shell.NoLetterboxChrome);
         Assert.False(shell.CenterPlayIcon);
-        Assert.Equal(40, ShellLayout.TransportHeightPx);
-        Assert.Equal(SkinA.TransportHeightPx, ShellLayout.TransportHeightPx);
+        Assert.Equal(56, ShellLayout.TransportHeightPx);
+        Assert.Equal(SeriesOn.TransportHeightPx, ShellLayout.TransportHeightPx);
 
         shell.Sidebar.Open = true;
-        Assert.Equal(240, shell.Sidebar.ContentWidthPx);
+        Assert.Equal(280, shell.Sidebar.ContentWidthPx);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public class PlayerShellLayoutTests
         Assert.Equal(new[] { "퀵메뉴" }, shell.Menus);
         Assert.True(shell.HasHeaderUi);
         Assert.False(shell.Header.HasFileViewMenuBar);
-        Assert.True(shell.Header.QuickMenuIsView);
+        Assert.False(shell.Header.QuickMenuIsView);
         Assert.True(shell.Header.FileCommandsInHamburger);
         Assert.Equal(new[] { "열기...", "URL 열기", "폴더 열기", "다른 이름으로 저장", "종료" }, UiCopy.FileMenuItems);
         Assert.Contains("URL 열기", UiCopy.FileMenuItems);
@@ -54,7 +54,7 @@ public class PlayerShellLayoutTests
                 TransportControl.Rewind,
                 TransportControl.PlayPause,
                 TransportControl.Stop,
-                TransportControl.Clear,
+
                 TransportControl.FastForward,
                 TransportControl.Seek,
                 TransportControl.Volume,
@@ -65,8 +65,8 @@ public class PlayerShellLayoutTests
         Assert.Equal("1.0x", UiCopy.SpeedDefault);
         Assert.Equal("CC", UiCopy.Captions);
         Assert.Equal("지우기", UiCopy.Clear);
-        Assert.True(PlayerShell.Boot().Transport.HasClear);
-        Assert.True(PlayerShell.Boot().Transport.ClearImmediatelyRightOfStop);
+        Assert.False(PlayerShell.Boot().Transport.HasClear);
+        Assert.False(PlayerShell.Boot().Transport.ClearImmediatelyRightOfStop);
         Assert.True(PlayerShell.Boot().Transport.ClearNeverMarksComplete);
         Assert.False(PlayerShell.Boot().Transport.HasEjectIcon);
         Assert.False(PlayerShell.Boot().Transport.CaptionsOnBar);
@@ -163,7 +163,7 @@ public class PlayerShellLayoutTests
         Assert.True(shell.Fullscreen.WindowedTransportIsDocked);
         Assert.Equal(0.80, shell.Fullscreen.TransportOverlayOpacity);
         Assert.Equal(16, shell.Fullscreen.TransportInsetPx);
-        Assert.Equal(12, shell.Fullscreen.TransportRadiusPx);
+        Assert.Equal(4, shell.Fullscreen.TransportRadiusPx);
         Assert.Equal(new[] { "Enter", "F11" }, shell.Fullscreen.ToggleKeys);
         Assert.Equal(3, shell.Fullscreen.IdleHideSeconds);
         Assert.True(shell.Fullscreen.StageDoubleClickToggles);

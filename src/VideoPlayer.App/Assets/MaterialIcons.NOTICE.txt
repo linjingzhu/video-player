@@ -1,0 +1,127 @@
+Material Icons
+Copyright Google LLC
+Licensed under the Apache License, Version 2.0.
+Source: https://github.com/google/material-design-icons
+Revision: 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7
+
+Official 24px SVG path geometry is reproduced in MaterialIcons.xaml, with WPF nonzero fill and a shared 24x24 viewport.
+No runtime network or web-font dependency.
+
+Apps
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/navigation/apps/materialicons/24px.svg
+SHA-256: 3b69e9b9d9e4eb98a9dde5600b9117d3e47806ccdc196c22f4e87e2a68073d3b
+
+Minimize
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/content/remove/materialicons/24px.svg
+SHA-256: ddb31b1d29bec31f6c96badaadee121ee8a5a096379d35d049848d8cc5deaeb9
+
+Maximize
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/image/crop_square/materialicons/24px.svg
+SHA-256: c04dc8bf21a54f45b6220da186f9fb17fb0de5f03336eb1e9784d525210d554e
+
+Fullscreen
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/navigation/fullscreen/materialicons/24px.svg
+SHA-256: 3e6e96299b5cb5ea6faec369d1db09313dc957ec28f56a25cbe1bbd5ac55e820
+
+Close
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/navigation/close/materialicons/24px.svg
+SHA-256: b54342456d5a7f2da53795147f8af36ec76fbf5b57d792fe75f07538e6c6783e
+
+FastRewind
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/fast_rewind/materialicons/24px.svg
+SHA-256: c2349707c88bf737cb706a4b837a4cf3e9417770b38033cc7e6f5fc0fbad8033
+
+PlayArrow
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/play_arrow/materialicons/24px.svg
+SHA-256: 39d601c1d4199c5cadddf5f96a1f57157147d1eedc7a147cdadc29805c6d5fea
+
+Pause
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/pause/materialicons/24px.svg
+SHA-256: e761b758c1062e3aed85186ded662bf63dc7ee7f2e495d5feddc5041fe9ccd73
+
+Stop
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/stop/materialicons/24px.svg
+SHA-256: f8fa3ab06887774e976b3090df0f377bf2bb8bdfccf6f174f63085076e159f45
+
+FastForward
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/fast_forward/materialicons/24px.svg
+SHA-256: a1baabfa08f537d8343995d0bbede73e7a9c4f667a906212d5c6d7b84ab2161c
+
+VolumeUp
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/volume_up/materialicons/24px.svg
+SHA-256: 0042b73f6a3a8ea2f61fdf0b54c0d4e9281b3c20a18fd94aa5bcd54b16fd7f88
+
+FolderOpen
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/file/folder_open/materialicons/24px.svg
+SHA-256: bff58362b101120a1661e8165500458697e896b2104c5e40ec881d1426a4232b
+
+Folder
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/file/folder/materialicons/24px.svg
+SHA-256: f287ca4017ccbe8ff3c562acdd036a3ae88acb8637fb713f0c65b1b2f9a35b61
+
+Menu
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/navigation/menu/materialicons/24px.svg
+SHA-256: 5222c9f8a54b1023571595636174fa96d136a3c245d80168702888151193762f
+
+Check
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/navigation/check/materialicons/24px.svg
+SHA-256: 3f622661988927d85b134f07b0aa7842aeb404c71735d3c32f31de6c695b8d31
+
+ChevronRight
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/navigation/chevron_right/materialicons/24px.svg
+SHA-256: 927f3948559fc75c26f4f84ec09bd1eec1e92f5ddafbea26e4a821d06c2d0dc1
+
+ArrowBack
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/navigation/arrow_back/materialicons/24px.svg
+SHA-256: e1590e051f577d02ec994e7cc6005a2bc96407a3d1ba2d7ce6825fb80402684c
+
+Add
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/content/add/materialicons/24px.svg
+SHA-256: 475c29758b4a689598f80099714362c0340ad3a4bc111e2d88807bbf4b0f817e
+
+Remove
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/content/remove/materialicons/24px.svg
+SHA-256: ddb31b1d29bec31f6c96badaadee121ee8a5a096379d35d049848d8cc5deaeb9
+
+
+PlaylistPlay
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/playlist_play/materialicons/24px.svg
+SHA-256: 6ad4a4c323589fbf5bbbaabf1d6045c51a4377d107eeb36591aa54acea718e28
+
+Language
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/action/language/materialicons/24px.svg
+SHA-256: db9cffe859b42529b8f13f3faae868c15100e824a26abd5bace0902ee29e00ab
+
+Subtitles
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/subtitles/materialicons/24px.svg
+SHA-256: 3d6ee0f6413f10f4b01b600690235dda9cf32c911c6821a984b5faee4487fcc0
+
+Edit
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/image/edit/materialicons/24px.svg
+SHA-256: 2301568113724db8d9e6c1cdf649d16af34da24e223a1f6a295d867a2b2037c9
+
+AspectRatio
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/action/aspect_ratio/materialicons/24px.svg
+SHA-256: 4497c6945e7d28d2958d7e5a6ea922f1b0939040de79b447c51dfa9ae3692265
+
+Tune
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/image/tune/materialicons/24px.svg
+SHA-256: 9505432ac66c71102ee0d0786caf563aecb2d25851e6c39ea03c8e79e554c6c8
+
+PhotoCamera
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/image/photo_camera/materialicons/24px.svg
+SHA-256: 6864753de46f4539c0ba7de6cb9c8a25ea7af4d488fd1d36837071ee207d6a1e
+
+Settings
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/action/settings/materialicons/24px.svg
+SHA-256: 86a35d4b8dd844c6a89f6b195b1600367cb52b8465847a0e7bbc8b3365c3983d
+
+SVG rect/polygon elements are represented as equivalent WPF path segments.
+
+VolumeOff
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/volume_off/materialicons/24px.svg
+SHA-256: 6a4654c0b1dc391fae376a996f760d58297ecd38ffc46e80e0dbfaf239adf9d1
+
+VolumeDown
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/volume_down/materialicons/24px.svg
+SHA-256: c4fc7485c188804148bd94b0ea1b0a09e7d5c68ed6a540fe01b2499d69e32f3c

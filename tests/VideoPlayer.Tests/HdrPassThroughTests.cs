@@ -68,7 +68,7 @@ public class HdrPassThroughTests
                 TransportControl.Rewind,
                 TransportControl.PlayPause,
                 TransportControl.Stop,
-                TransportControl.Clear,
+
                 TransportControl.FastForward,
                 TransportControl.Seek,
                 TransportControl.Volume,

@@ -25,7 +25,7 @@ public class SkipCapsuleTests
         Assert.False(skip.AutoEnabled);
         Assert.Equal("#1C1C1E", skip.PanelColor);
         Assert.Equal("#000000", skip.BackgroundColor);
-        Assert.Equal("#0A84FF", skip.AccentColor);
+        Assert.Equal("#4DBA6C", skip.AccentColor);
         Assert.Equal("인트로 건너뛰기", UiCopy.SkipIntro);
         Assert.Equal("리캡 건너뛰기", UiCopy.SkipRecap);
         Assert.Equal("크레딧 건너뛰기", UiCopy.SkipCredits);

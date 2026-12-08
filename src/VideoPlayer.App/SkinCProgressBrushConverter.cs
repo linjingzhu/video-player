@@ -4,7 +4,7 @@ using System.Windows.Media;
 
 namespace VideoPlayer.App;
 
-/// <summary>Skin C: in-progress play+percent is white accent; check and dash stay primary.</summary>
+/// <summary>Series progress labels and Material icons share the existing progress-state strings.</summary>
 public sealed class SkinCProgressBrushConverter : IValueConverter
 {
     private static readonly SolidColorBrush Accent = Freeze("#FFFFFF");
@@ -13,6 +13,17 @@ public sealed class SkinCProgressBrushConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var text = value as string ?? string.Empty;
+        if (parameter is "Icon")
+        {
+            var icon = text.StartsWith('▶') ? "PlayArrow" : text == "✓" ? "Check" : "Remove";
+            return Application.Current.FindResource($"Material.{icon}");
+        }
+
+        if (parameter is "Label")
+        {
+            return text.StartsWith('▶') ? text[1..].Trim() : string.Empty;
+        }
+
         return text.StartsWith('▶') ? Accent : Primary;
     }
 

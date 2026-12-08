@@ -28,7 +28,7 @@ public class DualSubtitleSheetTests
         Assert.True(sheet.SecondaryNeverAutoOn);
         Assert.Equal("#1C1C1E", sheet.PanelColor);
         Assert.Equal("#000000", sheet.BackgroundColor);
-        Assert.Equal("#0A84FF", sheet.AccentColor);
+        Assert.Equal("#4DBA6C", sheet.AccentColor);
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
         Assert.Equal(10, sheet.PanelRadius);
         Assert.True(SkinA.NoMockCaptionSentences);

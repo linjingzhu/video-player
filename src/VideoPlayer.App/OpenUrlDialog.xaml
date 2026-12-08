@@ -17,12 +17,12 @@
       <TextBlock DockPanel.Dock="Top" Text="URL 열기" Style="{StaticResource SkinATitleText}" Margin="0,0,0,16"/>
       <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
         <Button x:Name="OpenButton" Content="열기" IsDefault="True" IsEnabled="False" Click="Open_Click"
-                MinWidth="72" Margin="0,0,8,0" Foreground="#FFFFFFFF" FontSize="13"
-                FocusVisualStyle="{x:Null}">
+                MinWidth="72" Margin="0,0,8,0" Foreground="{StaticResource SeriesOnOnAccentBrush}" FontSize="13"
+                FocusVisualStyle="{StaticResource PlayerKeyboardFocus}">
           <Button.Template>
             <ControlTemplate TargetType="Button">
-              <Border x:Name="bd" Background="#FF0A84FF" CornerRadius="6" Padding="16,8">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Border x:Name="bd" Background="#FF4DBA6C" CornerRadius="6" Padding="16,8">
+                <ContentPresenter x:Name="content" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
@@ -30,6 +30,7 @@
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
                   <Setter TargetName="bd" Property="Background" Value="#FF3A3A3C"/>
+                  <Setter TargetName="content" Property="TextElement.Foreground" Value="#FFFFFFFF"/>
                   <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
                 </Trigger>
               </ControlTemplate.Triggers>
@@ -38,7 +39,7 @@
         </Button>
         <Button x:Name="CancelButton" Content="취소" IsCancel="True" Click="Cancel_Click"
                 MinWidth="72" Foreground="#FFFFFFFF" FontSize="13"
-                FocusVisualStyle="{x:Null}">
+                FocusVisualStyle="{StaticResource PlayerKeyboardFocus}">
           <Button.Template>
             <ControlTemplate TargetType="Button">
               <Border x:Name="bd" Background="Transparent" CornerRadius="6" Padding="16,8">
