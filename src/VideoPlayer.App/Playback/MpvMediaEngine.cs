@@ -269,6 +269,16 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         return code >= 0 && File.Exists(path);
     }
 
+    public void SetVideoRotation(int degrees)
+    {
+        if (!_available)
+        {
+            return;
+        }
+
+        MpvNative.Set(_mpv, "video-rotate", VideoRotation.Normalize(degrees).ToString(CultureInfo.InvariantCulture));
+    }
+
     public void SetFitMode(string mode)
     {
         if (!_available)
