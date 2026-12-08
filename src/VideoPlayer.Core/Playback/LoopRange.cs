@@ -52,4 +52,19 @@ public static class LoopRange
 
         return start;
     }
+
+    /// <summary>
+    /// Whole-file repeat catches the end between playback ticks. The window
+    /// grows with speed so 2.0x still lands inside a 250ms poll.
+    /// </summary>
+    public static bool ShouldRestartFile(bool enabled, bool paused, double position, double duration, double speed)
+    {
+        if (!enabled || paused || !double.IsFinite(position) || !double.IsFinite(duration) || duration <= 0)
+        {
+            return false;
+        }
+
+        var window = Math.Max(0.35, Math.Abs(speed) * 0.35);
+        return position >= duration - window;
+    }
 }

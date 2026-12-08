@@ -55,6 +55,10 @@ public sealed partial class PlaybackSession
 
     public bool LoopEnabled { get; private set; }
 
+    public bool FileLoopEnabled { get; private set; }
+
+    public bool PlaybackLoopOn => LoopEnabled || FileLoopEnabled;
+
     public bool LoopMenuEnabled => LoopRange.HasBothMarks(Shell.Clip.InMark, Shell.Clip.OutMark);
 
     public string LoopMenuHeader => LoopMenuEnabled ? LoopRange.ItemHeader : LoopRange.NeedsMarksHeader;
@@ -64,6 +68,13 @@ public sealed partial class PlaybackSession
         if (!LoopMenuEnabled)
         {
             LoopEnabled = false;
+            return;
+        }
+
+        if (FileLoopEnabled)
+        {
+            FileLoopEnabled = false;
+            LoopEnabled = true;
         }
     }
 
@@ -76,24 +87,64 @@ public sealed partial class PlaybackSession
         }
 
         LoopEnabled = !LoopEnabled;
+        if (LoopEnabled)
+        {
+            FileLoopEnabled = false;
+        }
+
         return true;
+    }
+
+    public void TogglePlaybackLoop()
+    {
+        if (PlaybackLoopOn)
+        {
+            LoopEnabled = false;
+            FileLoopEnabled = false;
+            return;
+        }
+
+        if (LoopMenuEnabled)
+        {
+            LoopEnabled = true;
+            FileLoopEnabled = false;
+            return;
+        }
+
+        FileLoopEnabled = true;
+    }
+
+    public void ClearPlaybackLoop()
+    {
+        LoopEnabled = false;
+        FileLoopEnabled = false;
     }
 
     public void EnforceLoopRange()
     {
         SyncLoopAvailability();
-        if (_capturing || !Engine.IsOpen || !LoopEnabled)
+        if (_capturing || !Engine.IsOpen)
         {
             return;
         }
 
-        if (LoopRange.RewindTarget(true, Engine.Position, Shell.Clip.InMark, Shell.Clip.OutMark) is not { } target)
+        if (LoopEnabled && LoopRange.RewindTarget(true, Engine.Position, Shell.Clip.InMark, Shell.Clip.OutMark) is { } target)
+        {
+            Engine.Seek(target);
+            _endedHandled = false;
+            return;
+        }
+
+        if (!LoopRange.ShouldRestartFile(FileLoopEnabled, Engine.IsPaused, Engine.Position, Engine.Duration, Engine.Speed))
         {
             return;
         }
 
-        Engine.Seek(target);
+        Engine.Seek(0);
+        Engine.Play();
+        Shell.IsPaused = false;
         _endedHandled = false;
+        AutoNextOffer.ResetForNewTitle();
     }
 
     public void MoveClipHandle(ClipHandle handle, double seconds)

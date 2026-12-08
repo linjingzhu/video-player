@@ -641,6 +641,18 @@
                      FontSize="13" FontWeight="Regular"
                      IsHitTestVisible="False"/>
           <Rectangle Style="{StaticResource SeriesOnDivider}"/>
+          <Button x:Name="RangeStartButton" Click="RangeStart_Click" ToolTip="구간 시작 (I)"
+                  AutomationProperties.Name="구간 시작" Style="{StaticResource SeriesOnIconButton}">
+            <TextBlock x:Name="RangeStartLabel" Text="시작" FontSize="13" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Button x:Name="RangeEndButton" Click="RangeEnd_Click" ToolTip="구간 종료 (O)"
+                  AutomationProperties.Name="구간 종료" Style="{StaticResource SeriesOnIconButton}">
+            <TextBlock x:Name="RangeEndLabel" Text="종료" FontSize="13" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Button x:Name="LoopPlaybackButton" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)"
+                  AutomationProperties.Name="반복 재생" Style="{StaticResource SeriesOnIconButton}">
+            <TextBlock x:Name="LoopPlaybackLabel" Text="반복" FontSize="13" Foreground="#FFFFFFFF"/>
+          </Button>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Click="OpenFile_Click" ToolTip="파일 열기" AutomationProperties.Name="파일 열기"
