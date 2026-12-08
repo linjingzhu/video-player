@@ -12,18 +12,7 @@ public static class YouTubeUrl
 
     public static string? TryGetVideoId(string? url)
     {
-        if (string.IsNullOrWhiteSpace(url))
-        {
-            return null;
-        }
-
-        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri))
-        {
-            return null;
-        }
-
-        if (!uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
-            && !uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        if (!TryCreateHttp(url, out var uri))
         {
             return null;
         }
@@ -46,6 +35,39 @@ public static class YouTubeUrl
 
         return IdFromSingleVideoPath(uri.AbsolutePath);
     }
+
+    public static string? TryGetPlaylistId(string? url)
+    {
+        if (!TryCreateHttp(url, out var uri) || (!IsYouTubeHost(uri.IdnHost) && !IsShortLinkHost(uri.IdnHost)))
+        {
+            return null;
+        }
+
+        return NormalizePlaylistId(QueryValue(uri, "list"));
+    }
+
+    public static string WatchUrl(string videoId) => "https://www.youtube.com/watch?v=" + videoId;
+
+    private static bool TryCreateHttp(string? url, out Uri uri)
+    {
+        uri = null!;
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var parsed))
+        {
+            return false;
+        }
+
+        if (!parsed.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
+            && !parsed.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        uri = parsed;
+        return true;
+    }
+
+    private static bool IsShortLinkHost(string host)
+        => IsHost(host, "youtu.be") || IsHost(host, "www.youtu.be");
 
     private static bool IsYouTubeHost(string host)
         => IsHost(host, "youtube.com")
@@ -119,6 +141,25 @@ public static class YouTubeUrl
     private static string? NormalizeId(string? value)
     {
         if (string.IsNullOrEmpty(value) || value.Length != 11)
+        {
+            return null;
+        }
+
+        foreach (var character in value)
+        {
+            var ok = character is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_' or '-';
+            if (!ok)
+            {
+                return null;
+            }
+        }
+
+        return value;
+    }
+
+    private static string? NormalizePlaylistId(string? value)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length is < 2 or > 80)
         {
             return null;
         }

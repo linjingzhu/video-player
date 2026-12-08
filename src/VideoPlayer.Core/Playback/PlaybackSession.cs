@@ -35,6 +35,7 @@ public sealed partial class PlaybackSession
     private bool _canWriteWindow = true;
     private bool _canWriteSettings = true;
     private bool _canWriteSkips = true;
+    private bool _canWriteYouTubeList = true;
     private readonly Func<string?> _resolveYtDlp;
 
     public PlaybackSession(
