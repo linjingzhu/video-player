@@ -14,6 +14,7 @@ public enum ClipFormat
 public enum ClipBannerKind
 {
     None,
+    Info,
     Failure
 }
 
@@ -618,16 +619,20 @@ public sealed class ClipBannerState
 {
     public string Text { get; set; } = "";
     public ClipBannerKind Kind { get; set; } = ClipBannerKind.None;
+    public string? FolderPath { get; set; }
     public bool Visible => !string.IsNullOrWhiteSpace(Text);
+    public bool HasFolderLink => Visible && !string.IsNullOrWhiteSpace(FolderPath);
 
     public void Clear()
     {
         Text = "";
         Kind = ClipBannerKind.None;
+        FolderPath = null;
     }
 
     public void Show(ClipBannerKind kind, string text)
     {
+        FolderPath = null;
         Kind = string.IsNullOrWhiteSpace(text) ? ClipBannerKind.None : kind;
         Text = string.IsNullOrWhiteSpace(text) ? "" : text.Trim();
     }

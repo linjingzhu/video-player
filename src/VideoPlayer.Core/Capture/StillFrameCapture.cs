@@ -337,16 +337,20 @@ public sealed class CaptureBannerState
 {
     public string Text { get; set; } = "";
     public CaptureBannerKind Kind { get; set; } = CaptureBannerKind.None;
+    public string? FolderPath { get; set; }
     public bool Visible => !string.IsNullOrWhiteSpace(Text);
+    public bool HasFolderLink => Visible && !string.IsNullOrWhiteSpace(FolderPath);
 
     public void Clear()
     {
         Text = "";
         Kind = CaptureBannerKind.None;
+        FolderPath = null;
     }
 
     public void Show(CaptureBannerKind kind, string text)
     {
+        FolderPath = null;
         Kind = string.IsNullOrWhiteSpace(text) ? CaptureBannerKind.None : kind;
         Text = string.IsNullOrWhiteSpace(text) ? "" : text.Trim();
     }

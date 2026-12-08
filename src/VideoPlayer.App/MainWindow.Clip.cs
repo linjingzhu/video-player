@@ -71,12 +71,22 @@ public partial class MainWindow
 
     private void ClipFpsMinus_Click(object sender, RoutedEventArgs e)
     {
+        if (_clipFpsMinusHold?.ConsumeClick() == true)
+        {
+            return;
+        }
+
         _session.NudgeClipFps(-1);
         RefreshShell();
     }
 
     private void ClipFpsPlus_Click(object sender, RoutedEventArgs e)
     {
+        if (_clipFpsPlusHold?.ConsumeClick() == true)
+        {
+            return;
+        }
+
         _session.NudgeClipFps(+1);
         RefreshShell();
     }
@@ -99,6 +109,9 @@ public partial class MainWindow
             RefreshShell();
         }
     }
+
+    private bool ClipSheetButtonFocused()
+        => Keyboard.FocusedElement is Button button && button.IsDescendantOf(ClipSheet);
 
     private void ClipOverlay_Click(object sender, MouseButtonEventArgs e)
     {
@@ -128,6 +141,8 @@ public partial class MainWindow
         ClipFolderText.Text = clip.FolderLabel;
         ClipPreviewName.Text = clip.PreviewFileName;
         ClipSaveButton.IsEnabled = clip.CanSave;
+        ClipSaveButton.ToolTip = clip.CanSave ? "구간 저장 (Enter)" : UiCopy.ClipSaveBlocked;
+        ClipFolderBorder.ToolTip = clip.FolderPath;
         ClipMarkStartButton.IsEnabled = clip.CanMarkCurrent;
         ClipMarkEndButton.IsEnabled = clip.CanMarkCurrent;
         ClipFpsMinus.IsEnabled = clip.FpsEnabled;
@@ -138,7 +153,7 @@ public partial class MainWindow
         ClipPingPongToggle.Background = clip.PingPong && clip.PingPongEnabled
             ? (Brush)FindResource("ClipAccentBrush")
             : new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1E));
-        ClipPingPongToggle.Content = "";
+        ClipPingPongToggle.Content = clip.PingPong && clip.PingPongEnabled ? "켬" : "끔";
         ClipPaletteRow.Visibility = clip.PaletteNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
         ClipEncodingHint.Visibility = clip.EncodingLockHintVisible ? Visibility.Visible : Visibility.Collapsed;
         ClipKeyframeNotice.Visibility = clip.KeyframeNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
@@ -148,6 +163,8 @@ public partial class MainWindow
         var banner = _session.Shell.ClipBanner;
         ClipBanner.Visibility = banner.Visible ? Visibility.Visible : Visibility.Collapsed;
         ClipBannerText.Text = banner.Text;
+        ClipBannerFolderButton.Visibility = banner.HasFolderLink ? Visibility.Visible : Visibility.Collapsed;
+        ClipBanner.IsHitTestVisible = banner.HasFolderLink;
         PlaceClipTicks();
         PlaceClipHandles();
         PlaceLoopBand();

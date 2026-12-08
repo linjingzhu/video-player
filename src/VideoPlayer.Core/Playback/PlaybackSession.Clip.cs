@@ -199,6 +199,14 @@ public sealed partial class PlaybackSession
         {
             Shell.Clip.Open = false;
             Shell.ClipBanner.Clear();
+            if (!string.IsNullOrWhiteSpace(result.Path))
+            {
+                Shell.ClipBanner.Show(
+                    ClipBannerKind.Info,
+                    string.Format(UiCopy.ClipSavedBanner, Path.GetFileName(result.Path)));
+                Shell.ClipBanner.FolderPath = Path.GetDirectoryName(result.Path);
+            }
+
             return;
         }
 
