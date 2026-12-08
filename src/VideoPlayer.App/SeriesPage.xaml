@@ -156,9 +156,11 @@
               <ItemsPresenter x:Name="ItemsHost" Margin="18,0,0,0"/>
             </StackPanel>
             <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
+              </Trigger>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="#0A84FF"/>
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource SkinC.Line}"/>
               </Trigger>
               <Trigger Property="IsExpanded" Value="False">
                 <Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed"/>
@@ -193,7 +195,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="DataGridCell">
-            <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+            <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
               <ContentPresenter VerticalAlignment="Center"/>
             </Border>
           </ControlTemplate>
@@ -206,6 +208,15 @@
       <Setter Property="Foreground" Value="{StaticResource SkinC.Text}"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="#14FFFFFF"/>
+        </Trigger>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Background" Value="#0A84FF"/>
+          <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Trigger>
+      </Style.Triggers>
     </Style>
   </UserControl.Resources>
 
@@ -306,6 +317,12 @@
                   FontSize="13"
                   FontWeight="Regular"
                   MouseDoubleClick="SeriesGrid_Activate">
+          <DataGrid.Resources>
+            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#0A84FF"/>
+            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#0A84FF"/>
+            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFFFFF"/>
+          </DataGrid.Resources>
           <DataGrid.Columns>
             <DataGridTextColumn Header="회차" Binding="{Binding Episode}" Width="80" CanUserSort="False"
                                 ElementStyle="{StaticResource SkinC.CellText}"/>

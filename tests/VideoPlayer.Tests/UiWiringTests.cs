@@ -51,6 +51,24 @@ public class UiWiringTests
         Assert.NotEmpty(quick);
     }
 
+    [Fact]
+    public void Stateful_menu_commands_are_tagged_on_both_menus()
+    {
+        var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
+        var menus = Regex.Matches(xaml, @"<ContextMenu\b[\s\S]*?</ContextMenu>");
+        var code = RepoSources.MainWindowCode();
+        foreach (var menu in menus.Cast<Match>())
+        {
+            Assert.Contains("Tag=\"captions\"", menu.Value, StringComparison.Ordinal);
+            Assert.Contains("Tag=\"subtitles\"", menu.Value, StringComparison.Ordinal);
+            Assert.Contains("Tag=\"skipToHere\"", menu.Value, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("SetMenuChecked(menu, \"captions\"", code, StringComparison.Ordinal);
+        Assert.Contains("SetMenuEnabled(menu, \"subtitles\"", code, StringComparison.Ordinal);
+        Assert.Contains("SetMenuEnabled(menu, \"skipToHere\"", code, StringComparison.Ordinal);
+    }
+
     private static string[] Clicks(string menu)
         => Regex.Matches(menu, @"Click=""(\w+)""").Select(match => match.Groups[1].Value).ToArray();
 }
