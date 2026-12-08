@@ -46,6 +46,7 @@ public partial class MainWindow : Window
         _engine.Host.MouseUp += OnVideoHostMouseUp;
         _engine.Host.MouseWheel += OnVideoHostMouseWheel;
         ApplySidebar();
+        AttachStepperRepeat();
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _timer.Tick += (_, _) => OnTick();
         _timer.Start();
@@ -67,6 +68,7 @@ public partial class MainWindow : Window
 
     private void OnTick()
     {
+        ExpireBanners();
         _session.Tick(DateTimeOffset.UtcNow);
         RefreshShell();
     }
@@ -819,6 +821,41 @@ public partial class MainWindow : Window
             OpenCaptureSheet();
             e.Handled = true;
             return;
+        }
+
+        if (_session.Shell.Clip.Open && Keyboard.Modifiers == ModifierKeys.None
+            && (e.Key == Key.Enter || e.Key == Key.Space))
+        {
+            if (ClipSheetButtonFocused())
+            {
+                return;
+            }
+
+            if (e.Key == Key.Enter)
+            {
+                if (_session.Shell.Clip.CanSave)
+                {
+                    ClipSave_Click(this, new RoutedEventArgs());
+                }
+
+                e.Handled = true;
+                return;
+            }
+        }
+
+        if (_session.Shell.Capture.Open && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            if (e.Key == Key.Enter && !CaptureSheetButtonFocused())
+            {
+                CaptureStart_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                return;
+            }
+
+            if ((e.Key == Key.Enter || e.Key == Key.Space) && CaptureSheetButtonFocused())
+            {
+                return;
+            }
         }
 
         switch (e.Key)
