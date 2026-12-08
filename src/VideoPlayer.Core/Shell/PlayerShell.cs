@@ -75,10 +75,10 @@ public sealed class PlayerShell
 
 public static class ShellLayout
 {
-    public const int SidebarRailWidthPx = 28;
-    public const int SidebarOpenPanelWidthPx = 240;
+    public const int SidebarRailWidthPx = 0;
+    public const int SidebarOpenPanelWidthPx = 280;
     public const int HeaderHeightPx = SeriesOn.HeaderHeightPx;
-    public const int TransportHeightPx = 40;
+    public const int TransportHeightPx = SeriesOn.TransportHeightPx;
     public const int TransportSeparatorPx = SeriesOn.TransportSeparatorPx;
 
     public static IReadOnlyList<TransportControl> TransportOrder { get; } =
@@ -86,7 +86,6 @@ public static class ShellLayout
         TransportControl.Rewind,
         TransportControl.PlayPause,
         TransportControl.Stop,
-        TransportControl.Clear,
         TransportControl.FastForward,
         TransportControl.Seek,
         TransportControl.Volume,
@@ -119,7 +118,7 @@ public sealed class HeaderChrome
 {
     public string Title { get; } = UiCopy.AppTitle;
     public string QuickMenuLabel { get; } = UiCopy.QuickMenu;
-    public bool QuickMenuIsView { get; } = true;
+    public bool QuickMenuIsView { get; } = false;
     public bool HasWindowControls { get; } = true;
     public bool HasFileViewMenuBar { get; } = false;
     public bool FileCommandsInHamburger { get; } = true;
@@ -163,10 +162,10 @@ public sealed class TransportState
     public bool CaptionsOnBar { get; } = false;
     public bool FullscreenOnBar { get; } = false;
     public bool HasStop { get; } = true;
-    public bool HasClear { get; } = true;
+    public bool HasClear { get; } = false;
     public string ClearLabel { get; } = UiCopy.Clear;
-    public bool ClearIsTextLabel { get; } = true;
-    public bool ClearImmediatelyRightOfStop { get; } = true;
+    public bool ClearIsTextLabel { get; } = false;
+    public bool ClearImmediatelyRightOfStop { get; } = false;
     public bool ClearNeverMarksComplete { get; } = true;
     public bool ClearAppliesToUrl { get; } = true;
     public bool HasRecordButton { get; } = false;

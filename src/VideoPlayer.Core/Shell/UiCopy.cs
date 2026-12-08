@@ -2,7 +2,7 @@ using VideoPlayer.Core.Library;
 
 namespace VideoPlayer.Core.Shell;
 
-/// <summary>SeriesOn chrome copy. 퀵메뉴 holds File and ±N; transport hamburger is View.</summary>
+/// <summary>Shared Korean player labels and the 보기 command list.</summary>
 public static class UiCopy
 {
     public const string AppTitle = "이어서";
@@ -157,7 +157,6 @@ public static class UiCopy
             JumpSeconds,
             PreviousEpisode,
             NextEpisode,
-            SeriesPanel,
             ToggleSidebar,
             Subtitles,
             SkipToHere,

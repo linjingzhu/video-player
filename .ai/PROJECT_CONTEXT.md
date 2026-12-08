@@ -54,6 +54,12 @@ The 2026-11-22 product request supersedes the workflow removal for `.github/work
 
 Keep the product boundaries stated above and in the repository's product documents. Additional exclusions not established by those sources are unknown; this policy update creates no new product roadmap.
 
+## Local rules
+
+- SeriesOnPlayer is a visual UI reference only. Do not integrate Naver services: Naver accounts/login, SeriesOn catalog/store/purchases/rentals, service licenses or DRM, advertising, service-backed recommendations, Naver APIs/telemetry/updaters, or proprietary Naver playback/casting DLLs. Recreate the main player UI in WPF with the 이어서 identity and the existing libmpv playback path. This product boundary was explicitly confirmed on 2026-12-07.
+- Gauges, slider tracks and fills must have square corners, without rounding. Remove all visible gauge handles, including clip endpoint handles; keep track dragging and keyboard input. UI action icons must use Google's official Material Design icons, bundled locally with their license; do not substitute hand-drawn paths, Unicode icon glyphs or third-party lookalikes. Confirmed on 2026-12-07.
+- The main transport has no 지우기 button. Playlist and 보기 controls must use distinct icons. Remove 시리즈 entries from menus. The caption quick menu uses the supplied horizontal seven-action reference: 파일열기, 자막언어, 자막편집, 화면비율, 화면조정, 화면캡처, 환경설정. Implement with existing local playback features and no Naver service integration. Confirmed on 2026-12-07.
+
 ## Repository guidance migration
 
 No previous CLAUDE.md or AGENTS.md was present at the recorded base commit. The shared ai-dev-rule 3.0.0 documents govern generic development workflow, model routing, reporting and merge authority; they supersede contradictory older generic instructions. This does not relax repository-specific product, data or security boundaries. The current explicit user request authorizes this batch policy merge; protected is the safe default for future unrelated work.

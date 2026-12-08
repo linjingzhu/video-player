@@ -23,9 +23,9 @@ public sealed class JumpSecondsSheetState
     public string ConfirmLabel { get; } = UiCopy.JumpSecondsConfirm;
     public string MinusLabel { get; } = UiCopy.JumpSecondsMinus;
     public string PlusLabel { get; } = UiCopy.JumpSecondsPlus;
-    public string PanelColor { get; } = SeriesOn.Panel;
+    public string PanelColor { get; } = SkinA.Panel;
     public string BackgroundColor { get; } = SeriesOn.Background;
-    public string AccentColor { get; } = SeriesOn.Accent;
+    public string AccentColor { get; } = SkinA.Accent;
     public string OnAccentColor { get; } = SeriesOn.OnAccent;
     public string TextColor { get; } = SeriesOn.Text;
     public string SecondaryColor { get; } = SeriesOn.Secondary;

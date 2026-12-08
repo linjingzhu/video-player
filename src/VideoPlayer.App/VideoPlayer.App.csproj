@@ -26,5 +26,7 @@
   <ItemGroup>
     <None Remove="Assets\Ieseo.ico" />
     <Resource Include="Assets\Ieseo.ico" />
+    <None Update="Assets\MaterialIcons.LICENSE.txt;Assets\MaterialIcons.NOTICE.txt"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

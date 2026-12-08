@@ -29,7 +29,7 @@ public class StillFrameCaptureTests
         Assert.Equal("취소", sheet.CancelLabel);
         Assert.Equal("변경", sheet.ChangeFolderLabel);
         Assert.Equal("#1C1C1E", sheet.PanelColor);
-        Assert.Equal("#0A84FF", sheet.StartColor);
+        Assert.Equal("#4DBA6C", sheet.StartColor);
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
         Assert.Equal(SkinA.Accent, sheet.StartColor);
         Assert.Equal(10, sheet.PanelRadius);
@@ -55,7 +55,7 @@ public class StillFrameCaptureTests
                 TransportControl.Rewind,
                 TransportControl.PlayPause,
                 TransportControl.Stop,
-                TransportControl.Clear,
+
                 TransportControl.FastForward,
                 TransportControl.Seek,
                 TransportControl.Volume,
@@ -63,7 +63,7 @@ public class StillFrameCaptureTests
                 TransportControl.Hamburger
             },
             order);
-        Assert.Equal(9, order.Count);
+        Assert.Equal(8, order.Count);
         Assert.DoesNotContain("Capture", Enum.GetNames<TransportControl>());
         Assert.DoesNotContain("Camera", Enum.GetNames<TransportControl>());
         Assert.False(PlayerShell.Boot().Capture.HasCameraOnTransport);

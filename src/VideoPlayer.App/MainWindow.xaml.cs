@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using VideoPlayer.App.Clip;
 using VideoPlayer.App.Playback;
@@ -14,6 +15,8 @@ using VideoPlayer.Core.Capture;
 using VideoPlayer.Core.Clip;
 using VideoPlayer.Core.Library;
 using VideoPlayer.Core.Playback;
+using VideoPlayer.Core.Safety;
+using VideoPlayer.Core.Series;
 using VideoPlayer.Core.Shell;
 using VideoPlayer.Core.Subtitles;
 using Path = System.IO.Path;
@@ -28,17 +31,22 @@ public partial class MainWindow : Window
     private readonly FfmpegClipRunner _clipRunner = new();
     private bool _fullscreen;
     private bool _syncingVolumeUi;
+    private string? _sidebarKey;
+    private bool _transportInPopup;
+    private WindowChrome? _windowedChrome;
     private WindowState _windowedState = WindowState.Normal;
     private WindowStyle _windowedStyle = WindowStyle.None;
 
-    public MainWindow()
+    public MainWindow() : this(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VideoPlayer"))
+    {
+    }
+
+    internal MainWindow(string dataDirectory)
     {
         InitializeComponent();
-        var data = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "VideoPlayer");
         _engine = new MpvMediaEngine();
-        _session = new PlaybackSession(_engine, data, new WindowsProjectionHost());
+        _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
         ApplyWindowMemory(_session.Window.Bounds);
         PlayerHost.Child = _engine.Host;
         _engine.Host.MouseDoubleClick += (_, _) => Dispatcher.BeginInvoke(new Action(ToggleFullscreen));
@@ -88,8 +96,11 @@ public partial class MainWindow : Window
             : Visibility.Visible;
         ApplyJumpSecondsChrome();
         EmptyStageCover.Visibility = shell.StageEmpty ? Visibility.Visible : Visibility.Collapsed;
+        PlayerHost.Visibility = shell.StageEmpty ? Visibility.Hidden : Visibility.Visible;
         PlayIcon.Visibility = shell.IsPaused ? Visibility.Visible : Visibility.Collapsed;
         PauseIcon.Visibility = shell.IsPaused ? Visibility.Collapsed : Visibility.Visible;
+        PlayButton.ToolTip = shell.IsPaused ? "재생" : "일시정지";
+        System.Windows.Automation.AutomationProperties.SetName(PlayButton, (string)PlayButton.ToolTip);
         ApplyChromeMenus(shell);
         SkipCapsule.Visibility = shell.Skip.Visible ? Visibility.Visible : Visibility.Collapsed;
         SkipCapsuleButton.Content = shell.Skip.Label;
@@ -111,7 +122,10 @@ public partial class MainWindow : Window
         else
         {
             SeekSlider.Maximum = shell.Transport.Duration;
-            SeekSlider.Value = shell.Transport.Position;
+            if (!SeekSlider.IsPointerDragging)
+            {
+                SeekSlider.Value = shell.Transport.Position;
+            }
         }
 
         BindSidebar();
@@ -127,26 +141,90 @@ public partial class MainWindow : Window
         ApplyCaptureChrome();
         RefreshClipChrome();
         SyncVolumeUi();
+        RefreshQuickMenuState();
     }
 
 
     private void BindSidebar()
     {
-        SidebarList.Items.Clear();
-        if (_session.Shell.Sidebar.Resume is { } resume)
+        if (!_session.Shell.Sidebar.Open)
         {
-            SidebarList.Items.Add(new ListBoxItem { Content = $"{UiCopy.ContinueWatching} · {resume.Label}", Tag = resume });
-        }
-        else
-        {
-            SidebarList.Items.Add(new ListBoxItem { Content = UiCopy.ContinueWatching, Tag = "resume-empty" });
+            return;
         }
 
-        foreach (var series in _session.Shell.Sidebar.RecentSeries)
+        var currentPath = _session.Current is { Kind: MediaSourceKind.LocalFile } current ? current.Path : null;
+        var season = _session.Series.Shows
+            .SelectMany(show => show.Seasons)
+            .FirstOrDefault(candidate => candidate.Episodes.Any(episode =>
+                string.Equals(episode.Path, currentPath, PathValidator.PathComparison)));
+        if (_session.Current is null)
         {
-            SidebarList.Items.Add(new ListBoxItem { Content = series.Title, Tag = series });
+            season ??= _session.Series.Season;
+        }
+        if (_session.IsUrlSource)
+        {
+            season = null;
+        }
+
+        var resume = _session.Shell.Sidebar.Resume;
+        var recent = _session.Shell.Sidebar.RecentSeries;
+        var key = string.Join('\n', new[] { _session.Current?.Path, season?.FolderPath, resume?.Path }
+            .Concat(season?.Episodes.Select(episode => episode.Path) ?? [])
+            .Concat(recent.Select(series => series.FolderPath)));
+        if (key == _sidebarKey)
+        {
+            return;
+        }
+
+        _sidebarKey = key;
+        SidebarList.Items.Clear();
+        PlaylistHeading.Text = season?.Name ?? UiCopy.SidebarTitle;
+        var hasEpisodes = season is not null && season.Episodes.Count > 0;
+        if (hasEpisodes)
+        {
+            foreach (var episode in season!.Episodes)
+            {
+                var row = SidebarRow(episode.FileName, episode);
+                row.IsSelected = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
+                SidebarList.Items.Add(row);
+            }
+            SidebarList.Items.Add(new ListBoxItem { Content = UiCopy.SidebarTitle, IsEnabled = false });
+        }
+        else if (_session.Current is { } source)
+        {
+            var label = source.Kind == MediaSourceKind.LocalFile
+                ? Path.GetFileName(source.Path)
+                : OpenUrlRules.DisplayName(source.Path);
+            var row = SidebarRow(label, source);
+            row.IsSelected = true;
+            SidebarList.Items.Add(row);
+        }
+
+        if (resume is not null)
+        {
+            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {resume.Label}", resume));
+        }
+        else if (!hasEpisodes && _session.Current is null && recent.Count == 0)
+        {
+            SidebarList.Items.Add(new ListBoxItem
+            {
+                Content = "파일이나 폴더를 열면 목록이 표시됩니다.",
+                IsEnabled = false
+            });
+        }
+
+        foreach (var series in recent)
+        {
+            SidebarList.Items.Add(SidebarRow(series.Title, series));
         }
     }
+
+    private static ListBoxItem SidebarRow(string label, object tag) => new()
+    {
+        Content = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis },
+        ToolTip = label,
+        Tag = tag
+    };
 
     private void ApplyWindowMemory(WindowBounds bounds)
     {
@@ -159,22 +237,20 @@ public partial class MainWindow : Window
 
     private void ApplySidebar()
     {
+        SidebarToggle.Visibility = _fullscreen ? Visibility.Collapsed : Visibility.Visible;
         if (_fullscreen)
         {
-            SidebarRailColumn.Width = new GridLength(0);
             SidebarContentColumn.Width = new GridLength(0);
-            SidebarRail.Visibility = Visibility.Collapsed;
             SidebarPanel.Visibility = Visibility.Collapsed;
             return;
         }
 
         var open = _session.Shell.Sidebar.Open;
-        SidebarRailColumn.Width = new GridLength(ShellLayout.SidebarRailWidthPx);
         SidebarContentColumn.Width = open
             ? new GridLength(ShellLayout.SidebarOpenPanelWidthPx)
             : new GridLength(0);
-        SidebarRail.Visibility = Visibility.Visible;
         SidebarPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        SidebarToggle.ToolTip = open ? "재생목록 닫기" : "재생목록 열기";
     }
 
     private void ApplyChromeMenus(PlayerShell shell)
@@ -205,6 +281,21 @@ public partial class MainWindow : Window
     private void ApplyChromeVisibility()
     {
         var showTransport = !_fullscreen || _session.Shell.ChromeVisible;
+        // A popup has its own HWND, so native mpv video cannot cover the fullscreen controls.
+        if (_fullscreen && !_transportInPopup)
+        {
+            PlayerRoot.Children.Remove(TransportBar);
+            FullscreenTransportPopup.Child = TransportBar;
+            _transportInPopup = true;
+        }
+        else if (!_fullscreen && _transportInPopup)
+        {
+            FullscreenTransportPopup.IsOpen = false;
+            FullscreenTransportPopup.Child = null;
+            PlayerRoot.Children.Add(TransportBar);
+            _transportInPopup = false;
+        }
+
         TransportBar.Visibility = showTransport ? Visibility.Visible : Visibility.Collapsed;
         CaptionBar.Visibility = _fullscreen ? Visibility.Collapsed : Visibility.Visible;
 
@@ -212,10 +303,14 @@ public partial class MainWindow : Window
         var inset = SeriesOn.FullscreenTransportInsetPx;
         TransportBar.Background = (Brush)FindResource(_fullscreen
             ? "SeriesOnFullscreenTransportBrush"
-            : "SeriesOnChromeBrush");
-        TransportBar.CornerRadius = new CornerRadius(SeriesOn.FullscreenTransportRadiusPx);
-        TransportBar.BorderThickness = new Thickness(0);
-        TransportBar.Margin = new Thickness(inset, 0, inset, inset + statusLift);
+            : "SeriesOnTransportBrush");
+        TransportBar.CornerRadius = new CornerRadius(_fullscreen ? SeriesOn.FullscreenTransportRadiusPx : 0);
+        TransportBar.BorderThickness = _fullscreen ? new Thickness(0) : new Thickness(0, 1, 0, 0);
+        TransportBar.Margin = new Thickness(0, 0, 0, _fullscreen ? 0 : statusLift);
+        FullscreenTransportPopup.Width = Math.Max(0, ActualWidth - inset * 2);
+        FullscreenTransportPopup.HorizontalOffset = inset;
+        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - SeriesOn.TransportHeightPx - inset - statusLift);
+        FullscreenTransportPopup.IsOpen = _fullscreen && showTransport && IsActive;
         if (_fullscreen)
         {
             TransportDockSlot.Height = 0;
@@ -223,7 +318,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            TransportDockSlot.Height = SeriesOn.TransportHeightPx + inset;
+            TransportDockSlot.Height = SeriesOn.TransportHeightPx;
             TransportDockSlot.Visibility = Visibility.Visible;
         }
     }
@@ -306,7 +401,7 @@ public partial class MainWindow : Window
             return false;
         }
 
-        if (QuickMenuButton.ContextMenu?.IsOpen == true || HamburgerButton.ContextMenu?.IsOpen == true)
+        if (QuickMenuPopup.IsOpen || QuickMenuButton.ContextMenu?.IsOpen == true || HamburgerButton.ContextMenu?.IsOpen == true)
         {
             return false;
         }
@@ -351,7 +446,7 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private void QuickMenuButton_Click(object sender, RoutedEventArgs e) => OpenContextMenu(QuickMenuButton);
+    private void QuickMenuButton_Click(object sender, RoutedEventArgs e) => ToggleQuickMenu();
 
     private void Hamburger_Click(object sender, RoutedEventArgs e) => OpenContextMenu(HamburgerButton);
 
@@ -451,7 +546,6 @@ public partial class MainWindow : Window
 
     private void Stop_Click(object sender, RoutedEventArgs e) => _session.Stop();
 
-    private void Clear_Click(object sender, RoutedEventArgs e) => _session.Clear();
 
     private void Prev_Click(object sender, RoutedEventArgs e) => _session.PlayPreviousEpisode();
 
@@ -466,8 +560,12 @@ public partial class MainWindow : Window
 
 
     private void Captions_Click(object sender, RoutedEventArgs e)
+        => TogglePrimaryCaptions();
+
+    private void TogglePrimaryCaptions()
     {
         _session.ToggleCaptions();
+        _engine.SetPrimarySubtitleVisibility(_session.Shell.Transport.CaptionsOn);
         RefreshShell();
     }
 
@@ -546,6 +644,7 @@ public partial class MainWindow : Window
         {
             if (ReferenceEquals(source, TransportBar)
                 || ReferenceEquals(source, QuickMenuButton)
+                || ReferenceEquals(source, QuickMenuPanelControl)
                 || source is ContextMenu
                 || source is MenuItem
                 || source is System.Windows.Controls.Menu)
@@ -562,16 +661,6 @@ public partial class MainWindow : Window
     }
 
 
-    private void ShowSeries_Click(object sender, RoutedEventArgs e)
-    {
-        if (!_session.CanUseSeriesTree)
-        {
-            return;
-        }
-
-        ShowSeriesPage();
-    }
-
     private void AutoNext_Click(object sender, RoutedEventArgs e)
     {
         if (sender is MenuItem item)
@@ -586,17 +675,53 @@ public partial class MainWindow : Window
     private void ToggleSidebar_Click(object sender, RoutedEventArgs e)
     {
         _session.ToggleSidebar();
-        ApplySidebar();
+        RefreshShell();
     }
 
     private void Sidebar_Activate(object sender, MouseButtonEventArgs e)
+        => ActivateSidebarItem();
+
+    private void Sidebar_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            ActivateSidebarItem();
+            e.Handled = true;
+        }
+    }
+
+    private void ActivateSidebarItem()
     {
         if (SidebarList.SelectedItem is not ListBoxItem item)
         {
             return;
         }
 
-        if (item.Tag is SidebarResumeItem)
+        if (item.Tag is MediaIdentity source)
+        {
+            if (source.Kind == MediaSourceKind.LocalFile)
+            {
+                _session.Open(source.Path);
+            }
+            else
+            {
+                _session.OpenUrl(source.Path);
+            }
+            ShowMainPage();
+        }
+        else if (item.Tag is SeriesEpisode episode)
+        {
+            var owner = _session.Series.Shows.FirstOrDefault(show => show.Seasons
+                .SelectMany(season => season.Episodes)
+                .Any(candidate => string.Equals(candidate.Path, episode.Path, PathValidator.PathComparison)));
+            if (owner is not null)
+            {
+                _session.OpenSeriesFolder(owner.RootPath);
+            }
+            _session.Open(episode.Path);
+            ShowMainPage();
+        }
+        else if (item.Tag is SidebarResumeItem)
         {
             _session.ContinueWatching();
             ShowMainPage();
@@ -630,7 +755,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SeekSlider_Committed(object sender, MouseButtonEventArgs e)
+    private void SeekSlider_Committed(object sender, RoutedEventArgs e)
         => _session.SeekAbsolute(SeekSlider.Value);
 
     private void SyncVolumeUi()
@@ -641,6 +766,10 @@ public partial class MainWindow : Window
             var volume = _session.Shell.Volume;
             VolumeSlider.Value = volume.Level;
             VolumePercent.Text = volume.PercentText;
+            VolumeIcon.Data = (Geometry)FindResource(volume.Muted ? "Material.VolumeOff"
+                : volume.Level <= 0.5 ? "Material.VolumeDown" : "Material.VolumeUp");
+            VolumeButton.ToolTip = volume.Muted ? "음소거 해제" : "음소거";
+            System.Windows.Automation.AutomationProperties.SetName(VolumeButton, (string)VolumeButton.ToolTip);
         }
         finally
         {
@@ -694,8 +823,12 @@ public partial class MainWindow : Window
 
     private void EnterFullscreen()
     {
+        CloseQuickMenu();
         _windowedState = WindowState;
         _windowedStyle = WindowStyle;
+        _windowedChrome = WindowChrome.GetWindowChrome(this);
+        WindowChrome.SetWindowChrome(this, null);
+        ResizeMode = ResizeMode.NoResize;
         WindowStyle = WindowStyle.None;
         WindowState = WindowState.Normal;
         WindowState = WindowState.Maximized;
@@ -709,6 +842,8 @@ public partial class MainWindow : Window
     {
         WindowStyle = _windowedStyle;
         WindowState = WindowState.Normal;
+        ResizeMode = ResizeMode.CanResize;
+        WindowChrome.SetWindowChrome(this, _windowedChrome);
         if (_windowedState != WindowState.Minimized)
         {
             WindowState = _windowedState == WindowState.Maximized ? WindowState.Normal : _windowedState;
@@ -722,6 +857,28 @@ public partial class MainWindow : Window
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         _session.NoteActivity(DateTimeOffset.UtcNow);
+        if (QuickMenuPopup.IsOpen)
+        {
+            if (e.Key == Key.Escape)
+            {
+                CloseQuickMenu();
+                e.Handled = true;
+            }
+            return;
+        }
+        if (Keyboard.FocusedElement is GaugeSlider && e.Key is Key.Left or Key.Right or Key.Up or Key.Down
+                or Key.Home or Key.End or Key.PageUp or Key.PageDown)
+        {
+            return;
+        }
+        if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.ButtonBase && e.Key is Key.Enter or Key.Space)
+        {
+            return;
+        }
+        if (SidebarList.IsKeyboardFocusWithin && e.Key is Key.Enter or Key.Up or Key.Down or Key.Space)
+        {
+            return;
+        }
         if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control
             && (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift
             && e.Key == Key.C)
@@ -812,7 +969,7 @@ public partial class MainWindow : Window
                 break;
             case Key.V when Keyboard.Modifiers == ModifierKeys.None
                          && SpeedKeys.Resolve("V", false, false, false) == SpeedKeys.Binding.Captions:
-                _session.ToggleCaptions();
+                TogglePrimaryCaptions();
                 e.Handled = true;
                 break;
             case Key.X when SpeedKeys.Resolve("X", false, false, false) == SpeedKeys.Binding.Slower
@@ -845,6 +1002,8 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        CloseQuickMenu();
+        FullscreenTransportPopup.IsOpen = false;
         _session.Checkpoint("exit");
         _session.RememberVolume();
         _session.RememberWindow(new WindowBounds(Left, Top, Width, Height));

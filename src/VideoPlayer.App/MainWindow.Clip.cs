@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -113,7 +112,6 @@ public partial class MainWindow
     private void SeekHost_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         PlaceClipTicks();
-        PlaceClipHandles();
         PlaceLoopBand();
     }
 
@@ -149,7 +147,6 @@ public partial class MainWindow
         ClipBanner.Visibility = banner.Visible ? Visibility.Visible : Visibility.Collapsed;
         ClipBannerText.Text = banner.Text;
         PlaceClipTicks();
-        PlaceClipHandles();
         PlaceLoopBand();
     }
 
@@ -169,20 +166,11 @@ public partial class MainWindow
         PlaceTick(OutTick, clip.ShowOutTick, ClipSave.TickRatio(clip.OutMark, duration));
     }
 
-    private void PlaceClipHandles()
-    {
-        var clip = _session.Shell.Clip;
-        var duration = _session.Shell.Transport.Duration;
-        PlaceHandle(StartHandle, clip.ShowStartHandle, ClipSave.TickRatio(clip.InMark, duration));
-        PlaceHandle(EndHandle, clip.ShowEndHandle, ClipSave.TickRatio(clip.OutMark, duration));
-    }
-
     private void PlaceLoopBand()
     {
         var clip = _session.Shell.Clip;
         var duration = _session.Shell.Transport.Duration;
-        var handlesVisible = clip.ShowStartHandle || clip.ShowEndHandle;
-        var show = LoopRange.ShowBand(_session.LoopEnabled, clip.InMark, clip.OutMark, handlesVisible);
+        var show = LoopRange.ShowBand(_session.LoopEnabled, clip.InMark, clip.OutMark, sheetHandlesVisible: false);
         LoopBand.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (!show
             || SeekHost.ActualWidth <= 0
@@ -199,25 +187,6 @@ public partial class MainWindow
         LoopBand.Height = MarkCanvas.ActualHeight > 0 ? MarkCanvas.ActualHeight : InTick.Height;
     }
 
-    private void ClipHandle_DragDelta(object sender, DragDeltaEventArgs e)
-    {
-        _ = e;
-        if (sender is not Thumb thumb)
-        {
-            return;
-        }
-
-        var handle = ReferenceEquals(thumb, StartHandle) ? ClipHandle.Start : ClipHandle.End;
-        var duration = _session.Shell.Transport.Duration;
-        var seconds = ClipSave.TimeFromSeekX(
-            Mouse.GetPosition(SeekHost).X,
-            SeekHost.ActualWidth,
-            thumb.Width,
-            duration);
-        _session.MoveClipHandle(handle, seconds);
-        RefreshClipChrome();
-    }
-
     private void PlaceTick(FrameworkElement tick, bool show, double ratio)
     {
         tick.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
@@ -230,15 +199,4 @@ public partial class MainWindow
         System.Windows.Controls.Canvas.SetTop(tick, Math.Max(0, (MarkCanvas.ActualHeight - tick.Height) / 2));
     }
 
-    private void PlaceHandle(Thumb handle, bool show, double ratio)
-    {
-        handle.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        if (!show || SeekHost.ActualWidth <= 0)
-        {
-            return;
-        }
-
-        System.Windows.Controls.Canvas.SetLeft(handle, ClipSave.HandleLeft(ratio, SeekHost.ActualWidth, handle.Width));
-        System.Windows.Controls.Canvas.SetTop(handle, Math.Max(0, (HandleCanvas.ActualHeight - handle.Height) / 2));
-    }
 }

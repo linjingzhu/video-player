@@ -8,21 +8,21 @@ public class SeriesOnTokenTests
     [Fact]
     public void Accent_and_density_match_serieson_lock()
     {
-        Assert.Equal("#0A84FF", SeriesOn.Accent);
-        Assert.Equal("#000000", SeriesOn.Background);
-        Assert.Equal("#1C1C1E", SeriesOn.Elevated);
+        Assert.Equal("#4DBA6C", SeriesOn.Accent);
+        Assert.Equal("#272830", SeriesOn.Background);
+        Assert.Equal("#23242A", SeriesOn.Elevated);
         Assert.Equal("#FFFFFF", SeriesOn.Text);
-        Assert.Equal("#8E8E93", SeriesOn.Secondary);
-        Assert.False(SeriesOn.TitleIsAccent);
+        Assert.Equal("#92949F", SeriesOn.Secondary);
+        Assert.True(SeriesOn.TitleIsAccent);
         Assert.True(SeriesOn.VolumeFillIsAccent);
         Assert.True(SeriesOn.TimecodeIsAccent);
-        Assert.True(SeriesOn.VolumeThumbIsRound);
+        Assert.False(SeriesOn.VolumeThumbIsRound);
         Assert.True(SeriesOn.PlayTriangleIsWhite);
         Assert.True(SeriesOn.StopButtonExists);
-        Assert.True(SeriesOn.HasClear);
-        Assert.True(SeriesOn.ClearIsTextLabel);
+        Assert.False(SeriesOn.HasClear);
+        Assert.False(SeriesOn.ClearIsTextLabel);
         Assert.False(SeriesOn.ClearUsesEjectIcon);
-        Assert.True(SeriesOn.ClearImmediatelyRightOfStop);
+        Assert.False(SeriesOn.ClearImmediatelyRightOfStop);
         Assert.True(SeriesOn.ClearNeverMarksComplete);
         Assert.True(SeriesOn.ClearSavesCurrentPosition);
         Assert.True(SeriesOn.ClearAppliesToUrl);
@@ -32,7 +32,7 @@ public class SeriesOnTokenTests
         Assert.True(SeriesOn.HorizontalVolumeSlider);
         Assert.False(SeriesOn.VerticalVolumePopover);
         Assert.False(SeriesOn.HasFileViewMenuBar);
-        Assert.True(SeriesOn.QuickMenuIsView);
+        Assert.False(SeriesOn.QuickMenuIsView);
         Assert.True(SeriesOn.FileCommandsInHamburger);
         Assert.True(SeriesOn.FileCommandsInQuickMenu);
         Assert.True(SeriesOn.HamburgerIsView);
@@ -44,7 +44,7 @@ public class SeriesOnTokenTests
         Assert.True(SeriesOn.WindowedTransportIsDocked);
         Assert.Equal(0.80, SeriesOn.FullscreenTransportOpacity);
         Assert.Equal(16, SeriesOn.FullscreenTransportInsetPx);
-        Assert.Equal(12, SeriesOn.FullscreenTransportRadiusPx);
+        Assert.Equal(4, SeriesOn.FullscreenTransportRadiusPx);
         Assert.Equal(3, SeriesOn.FullscreenIdleHideSeconds);
         Assert.True(SeriesOn.StageDoubleClickTogglesFullscreen);
         Assert.False(SeriesOn.TransportDoubleClickTogglesFullscreen);
@@ -64,20 +64,20 @@ public class SeriesOnTokenTests
         Assert.True(SeriesOn.ChromeIsSolid);
         Assert.False(SeriesOn.ChromeHasBlur);
         Assert.False(SeriesOn.ChromeHasWhiteOverlay);
-        Assert.Equal("#1C1C1E", SeriesOn.ChromeFill);
-        Assert.Equal("#3A3A3C", SeriesOn.Divider);
+        Assert.Equal("#23242A", SeriesOn.ChromeFill);
+        Assert.Equal("#101114", SeriesOn.Divider);
         Assert.Equal(1.0, SeriesOn.DividerOpacity);
         Assert.Equal(1, SeriesOn.TransportSeparatorPx);
-        Assert.Equal(40, SeriesOn.TransportHeightPx);
+        Assert.Equal(56, SeriesOn.TransportHeightPx);
         Assert.Equal(1, SeriesOn.TransportSeparatorPx);
         Assert.Equal(88, SeriesOn.VolumeSliderWidthPx);
         Assert.Equal(15, SeriesOn.HeaderTitleSize);
         Assert.Equal(13, SeriesOn.BodySize);
         Assert.Equal(new[] { 8, 16, 24, 32 }, SeriesOn.SpacingScale);
-        Assert.Equal(SkinA.TransportHeightPx, SeriesOn.TransportHeightPx);
+        Assert.Equal(ShellLayout.TransportHeightPx, SeriesOn.TransportHeightPx);
         Assert.Equal(SkinA.SidebarRailWidthPx, SeriesOn.SidebarRailWidthPx);
         Assert.Equal(SkinA.Accent, SeriesOn.Accent);
-        Assert.Equal("#0A84FF", SkinC.Accent);
+        Assert.Equal("#4DBA6C", SkinC.Accent);
         Assert.Equal(SkinA.Accent, SkinC.Accent);
     }
 
@@ -90,7 +90,7 @@ public class SeriesOnTokenTests
         Assert.Equal("이어서", shell.Title);
         Assert.Equal("이어서", UiCopy.AppTitle);
         Assert.Equal("퀵메뉴", shell.Header.QuickMenuLabel);
-        Assert.True(shell.Header.QuickMenuIsView);
+        Assert.False(shell.Header.QuickMenuIsView);
         Assert.True(shell.Header.HasWindowControls);
         Assert.False(shell.Header.HasFileViewMenuBar);
         Assert.True(shell.Header.FileCommandsInHamburger);
@@ -107,7 +107,7 @@ public class SeriesOnTokenTests
             "점프 초",
             "이전 화",
             "다음 화",
-            "시리즈",
+
             "사이드바",
             "자막",
             "여기까지 스킵",
@@ -135,7 +135,7 @@ public class SeriesOnTokenTests
                 TransportControl.Rewind,
                 TransportControl.PlayPause,
                 TransportControl.Stop,
-                TransportControl.Clear,
+
                 TransportControl.FastForward,
                 TransportControl.Seek,
                 TransportControl.Volume,
@@ -148,13 +148,13 @@ public class SeriesOnTokenTests
         Assert.Contains("Hamburger", Enum.GetNames<TransportControl>());
         Assert.DoesNotContain("Eject", Enum.GetNames<TransportControl>());
         Assert.True(PlayerShell.Boot().Transport.HasStop);
-        Assert.True(PlayerShell.Boot().Transport.HasClear);
-        Assert.True(PlayerShell.Boot().Transport.ClearIsTextLabel);
-        Assert.True(PlayerShell.Boot().Transport.ClearImmediatelyRightOfStop);
+        Assert.False(PlayerShell.Boot().Transport.HasClear);
+        Assert.False(PlayerShell.Boot().Transport.ClearIsTextLabel);
+        Assert.False(PlayerShell.Boot().Transport.ClearImmediatelyRightOfStop);
         Assert.True(PlayerShell.Boot().Transport.ClearNeverMarksComplete);
         Assert.True(PlayerShell.Boot().Transport.ClearAppliesToUrl);
         Assert.Equal("지우기", PlayerShell.Boot().Transport.ClearLabel);
-        Assert.Equal(TransportControl.Clear, order[order.ToList().IndexOf(TransportControl.Stop) + 1]);
+        Assert.Equal(TransportControl.FastForward, order[order.ToList().IndexOf(TransportControl.Stop) + 1]);
         Assert.True(PlayerShell.Boot().StageEmpty);
         Assert.True(PlayerShell.Boot().Transport.TimeOnBar);
         Assert.False(PlayerShell.Boot().Transport.CaptionsOnBar);
@@ -185,26 +185,17 @@ public class SeriesOnTokenTests
         Assert.Contains("SeriesOnChromeBrush", mainXaml, StringComparison.Ordinal);
         Assert.Contains("SeriesOnDividerBrush", mainXaml, StringComparison.Ordinal);
         Assert.Contains("SeriesOnAccentBrush", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("0A84FF", appXaml, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Fill=\"#FFFF5F57\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("Fill=\"#FFFEBC2E\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("Fill=\"#FF28C840\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("4DBA6C", appXaml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Style=\"{StaticResource CaptionCloseButton}\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("Click=\"Minimize_Click\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("Click=\"Maximize_Click\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Click=\"CloseWindow_Click\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Click=\"Minimize_Click\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Click=\"Maximize_Click\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Stop_Click", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("Clear_Click", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("Content=\"지우기\"", mainXaml, StringComparison.Ordinal);
-        var stopClick = mainXaml.IndexOf("Click=\"Stop_Click\"", StringComparison.Ordinal);
-        var clearButton = mainXaml.IndexOf("x:Name=\"ClearButton\"", StringComparison.Ordinal);
-        Assert.True(stopClick >= 0 && clearButton > stopClick);
-        var betweenStopAndClear = mainXaml[stopClick..clearButton];
-        Assert.Equal(1, CountOccurrences(betweenStopAndClear, "Click=\""));
-        var nextButton = mainXaml.IndexOf("<Button", clearButton + 1, StringComparison.Ordinal);
-        var clearBlock = nextButton > clearButton ? mainXaml[clearButton..nextButton] : mainXaml[clearButton..];
-        Assert.Contains("Content=\"지우기\"", clearBlock, StringComparison.Ordinal);
-        Assert.DoesNotContain("<Path", clearBlock, StringComparison.Ordinal);
-        Assert.DoesNotContain("Eject", clearBlock, StringComparison.Ordinal);
+        Assert.DoesNotContain("Clear_Click", mainXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("x:Name=\"ClearButton\"", mainXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Tag=\"series\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("EmptyStageCover", mainXaml, StringComparison.Ordinal);
         Assert.Contains("SeriesOnClearButton", mainXaml, StringComparison.Ordinal);
         Assert.Contains("SeriesOnVolumeSlider", mainXaml, StringComparison.Ordinal);
@@ -236,13 +227,13 @@ public class SeriesOnTokenTests
         Assert.DoesNotContain("MenuItem or System.Windows.Controls.Menu", codeBehind, StringComparison.Ordinal);
         Assert.Equal(2, CountOccurrences(mainXaml, "<ContextMenu "));
         Assert.Contains("Padding\" Value=\"8,4\"", appXaml, StringComparison.Ordinal);
-        Assert.Contains("Padding\" Value=\"4\"", appXaml, StringComparison.Ordinal);
+        Assert.Contains("SeriesOnPlaylistItem", appXaml, StringComparison.Ordinal);
         Assert.Contains("Width=\"2\" Height=\"2\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"InTick\" Width=\"6\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("<Ellipse x:Name=\"InTick\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"CaptionsButton\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"FullscreenButton\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("<Ellipse Width=\"12\" Height=\"12\" Fill=\"#FFFF5F57\"/>", mainXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("TrafficLightButton", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("<Ellipse x:Name=\"InTick\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("E10600", mainXaml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("SkinAPlayTriangleBrush", mainXaml, StringComparison.Ordinal);
@@ -265,8 +256,8 @@ public class SeriesOnTokenTests
         Assert.Contains("Content=\"확인\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Content=\"점프 초\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("전송줄에 설정 칸 없음", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"SeriesOnChromeBrush\" Color=\"#FF1C1C1E\"", appXaml, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"SeriesOnDividerBrush\" Color=\"#FF3A3A3C\"", appXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Key=\"SeriesOnChromeBrush\" Color=\"#FF23242A\"", appXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Key=\"SeriesOnDividerBrush\" Color=\"#FF101114\"", appXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"CaptionBar\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"TransportBar\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("VolumePopover", mainXaml, StringComparison.Ordinal);
@@ -401,7 +392,7 @@ public class SeriesOnTokenTests
         Assert.True(shell.NextEpisode.EndRegionOnly);
         Assert.False(shell.NextEpisode.OnTransport);
         Assert.Equal("다음 화 >", shell.NextEpisode.Label);
-        Assert.Equal("#0A84FF", SkinC.Accent);
+        Assert.Equal("#4DBA6C", SkinC.Accent);
         Assert.True(shell.Series.Enabled);
         Assert.False(shell.Series.PlaylistButton);
     }

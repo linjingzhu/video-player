@@ -1,9 +1,9 @@
 namespace VideoPlayer.Core.Shell;
 
 /// <summary>
-/// macOS dark-mode chrome for sheets, skip capsule, and subtitle sheet.
+/// Shared dark chrome for sheets, skip capsule, and subtitle sheet.
 /// Segoe UI stands in for SF Pro. Title 15 semibold, body 13, meta 11.
-/// Page is black. Sheets and elevated chrome are #1C1C1E. Accent is #0A84FF.
+/// Page is black. Sheets and elevated chrome are #1C1C1E. Accent follows the main player.
 /// Buttons use a 6px radius. Sheets use a 10px radius. Spacing is an 8pt grid.
 /// </summary>
 public static class SkinA
@@ -15,9 +15,9 @@ public static class SkinA
     public const double BorderOpacity = 1;
     public const string Text = "#FFFFFF";
     public const string Secondary = "#8E8E93";
-    public const string Accent = "#0A84FF";
+    public const string Accent = SeriesOn.Accent;
     public const string PlayTriangle = "#FFFFFF";
-    public const string OnAccent = "#FFFFFF";
+    public const string OnAccent = SeriesOn.OnAccent;
     public const string Thumb = "#FFFFFF";
     public const string HoverWhite = "#14FFFFFF";
 
@@ -68,8 +68,8 @@ public static class SkinA
     public const bool PlayTriangleIsOnlyRed = false;
     public const bool CtaIsCapsuleOverlay = true;
     public const bool FailureIsBannerSlot = true;
-    public const bool NoBlueAccent = false;
-    public const bool NoBlueThumbs = false;
+    public const bool NoBlueAccent = true;
+    public const bool NoBlueThumbs = true;
     public const bool NoGlow = true;
     public const bool NoBoxyButtons = true;
     public const bool NoEmoji = true;

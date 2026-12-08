@@ -45,9 +45,9 @@ public class JumpIntervalTests
         Assert.False(SeriesOn.JumpSecondsOnTransport);
         Assert.False(SeriesOn.SkipPlusMinusOnTransport);
         Assert.False(PlayerShell.Boot().Transport.SkipLabelsOnBar);
-        Assert.Equal(SeriesOn.Accent, sheet.AccentColor);
-        Assert.Equal("#0A84FF", sheet.AccentColor);
-        Assert.Equal(SeriesOn.Panel, sheet.PanelColor);
+        Assert.Equal(SkinA.Accent, sheet.AccentColor);
+        Assert.Equal("#4DBA6C", sheet.AccentColor);
+        Assert.Equal(SkinA.Panel, sheet.PanelColor);
         Assert.Contains("점프 초", UiCopy.ViewMenuItems);
         Assert.Equal(UiCopy.ViewMenuItems, UiCopy.ViewMenuItemsFor(10));
         Assert.Equal("-25초", UiCopy.ViewMenuItemsFor(25)[0]);

@@ -1,17 +1,71 @@
 <Application x:Class="VideoPlayer.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:VideoPlayer.App">
   <Application.Resources>
+    <ResourceDictionary>
+    <ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary Source="Assets/MaterialIcons.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+    <SolidColorBrush x:Key="SeriesOnAccentBrush" Color="#FF4DBA6C"/>
+    <SolidColorBrush x:Key="SeriesOnOnAccentBrush" Color="#FF101A13"/>
+    <Style x:Key="PlayerKeyboardFocus" TargetType="Control">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Control">
+            <Grid SnapsToDevicePixels="True" IsHitTestVisible="False">
+              <Rectangle Margin="1" Stroke="#FFFFFFFF" StrokeThickness="1"/>
+              <Rectangle Margin="2" Stroke="#FF101A13" StrokeThickness="1"/>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <ControlTemplate x:Key="AccentActionTemplate" TargetType="Button">
+      <Border x:Name="fill" Background="{TemplateBinding Background}" CornerRadius="6"
+              BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+              Padding="{TemplateBinding Padding}">
+        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter TargetName="fill" Property="Background" Value="#FF6CD486"/>
+        </Trigger>
+        <Trigger Property="IsPressed" Value="True">
+          <Setter TargetName="fill" Property="Opacity" Value="0.85"/>
+        </Trigger>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter Property="Opacity" Value="0.45"/>
+        </Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <Style TargetType="local:MaterialIcon">
+      <Setter Property="Width" Value="24"/>
+      <Setter Property="Height" Value="24"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="IsHitTestVisible" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="local:MaterialIcon">
+            <Viewbox Stretch="Uniform">
+              <Canvas Width="24" Height="24">
+                <Path Data="{TemplateBinding Data}" Fill="{TemplateBinding Foreground}"/>
+              </Canvas>
+            </Viewbox>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <SolidColorBrush x:Key="BgBrush" Color="#FF000000"/>
     <SolidColorBrush x:Key="PanelBrush" Color="#FF1C1C1E"/>
     <SolidColorBrush x:Key="ChromeBrush" Color="#FF1C1C1E"/>
     <SolidColorBrush x:Key="BorderBrush" Color="#FF3A3A3C"/>
     <SolidColorBrush x:Key="TextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="MutedBrush" Color="#FF8E8E93"/>
-    <SolidColorBrush x:Key="AccentBrush" Color="#FF0A84FF"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#FF4DBA6C"/>
     <SolidColorBrush x:Key="HoverBrush" Color="#14FFFFFF"/>
     <SolidColorBrush x:Key="PackPanelBrush" Color="#E61C1C1E"/>
-    <SolidColorBrush x:Key="PackAccentBrush" Color="#FF0A84FF"/>
+    <SolidColorBrush x:Key="PackAccentBrush" Color="#FF4DBA6C"/>
     <SolidColorBrush x:Key="PackTextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="PackMutedBrush" Color="#FF8E8E93"/>
     <SolidColorBrush x:Key="PackHairlineBrush" Color="#FF3A3A3C"/>
@@ -19,10 +73,10 @@
     <DropShadowEffect x:Key="OverlayShadow" Color="#FF000000" BlurRadius="8" ShadowDepth="0" Opacity="0.85"/>
     <DropShadowEffect x:Key="PackSheetShadow" Color="#FF000000" BlurRadius="18" ShadowDepth="0" Opacity="0.45"/>
     <SolidColorBrush x:Key="CaptureSheetBrush" Color="#FF1C1C1E"/>
-    <SolidColorBrush x:Key="CaptureAccentBrush" Color="#FF0A84FF"/>
+    <SolidColorBrush x:Key="CaptureAccentBrush" Color="#FF4DBA6C"/>
     <SolidColorBrush x:Key="CaptureTextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="CaptureMutedBrush" Color="#FF8E8E93"/>
-    <SolidColorBrush x:Key="CaptureOnAccentBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="CaptureOnAccentBrush" Color="#FF101A13"/>
     <SolidColorBrush x:Key="CaptureBorderBrush" Color="#FF3A3A3C"/>
     <SolidColorBrush x:Key="CaptureHoverBrush" Color="#14FFFFFF"/>
     <DropShadowEffect x:Key="CaptureSheetShadow" Color="#FF000000" BlurRadius="28" ShadowDepth="8" Opacity="0.55"/>
@@ -34,7 +88,7 @@
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="8,4"/>
       <Setter Property="Margin" Value="4,0"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -100,16 +154,16 @@
                     <ColumnDefinition Width="Auto" SharedSizeGroup="Gesture"/>
                     <ColumnDefinition Width="16"/>
                   </Grid.ColumnDefinitions>
-                  <Path x:Name="Check" Grid.Column="0" Visibility="Collapsed"
-                        Data="M 0,4 L 3,7 L 8,0" Stroke="#FFFFFFFF" StrokeThickness="1.5"
-                        Margin="4,0,8,0" VerticalAlignment="Center" Stretch="None"/>
+                  <local:MaterialIcon x:Name="Check" Grid.Column="0" Visibility="Collapsed"
+                        Data="{StaticResource Material.Check}" Foreground="{TemplateBinding Foreground}" Width="16" Height="16"
+                        Margin="4,0,8,0" VerticalAlignment="Center"/>
                   <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
                                     VerticalAlignment="Center"/>
                   <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}"
-                             Foreground="#FF8E8E93" Margin="16,0,4,0" VerticalAlignment="Center" FontSize="11"/>
-                  <Path x:Name="Arrow" Grid.Column="3" Visibility="Collapsed"
-                        Data="M 0,0 L 4,4 L 0,8" Stroke="#FFFFFFFF" StrokeThickness="1.2"
-                        HorizontalAlignment="Right" VerticalAlignment="Center" Stretch="None"/>
+                             Foreground="{TemplateBinding Foreground}" Opacity="0.75" Margin="16,0,4,0" VerticalAlignment="Center" FontSize="11"/>
+                  <local:MaterialIcon x:Name="Arrow" Grid.Column="3" Visibility="Collapsed"
+                        Data="{StaticResource Material.ChevronRight}" Foreground="{TemplateBinding Foreground}" Width="16" Height="16"
+                        HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
               </Border>
               <Popup x:Name="PART_Popup" Placement="Right" IsOpen="{TemplateBinding IsSubmenuOpen}"
@@ -126,14 +180,14 @@
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="Bd" Property="Background" Value="#FF0A84FF"/>
+                <Setter TargetName="Bd" Property="Background" Value="#304DBA6C"/>
               </Trigger>
               <MultiTrigger>
                 <MultiTrigger.Conditions>
                   <Condition Property="IsHighlighted" Value="True"/>
                   <Condition Property="IsEnabled" Value="True"/>
                 </MultiTrigger.Conditions>
-                <Setter TargetName="Bd" Property="Background" Value="#FF0A84FF"/>
+                <Setter TargetName="Bd" Property="Background" Value="#304DBA6C"/>
               </MultiTrigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.4"/>
@@ -167,24 +221,27 @@
     <SolidColorBrush x:Key="SkinABorderBrush" Color="#FF3A3A3C"/>
     <SolidColorBrush x:Key="SkinATextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="SkinASecondaryBrush" Color="#FF8E8E93"/>
-    <SolidColorBrush x:Key="SkinAAccentBrush" Color="#FF0A84FF"/>
-    <SolidColorBrush x:Key="SkinAOnAccentBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="SkinAAccentBrush" Color="#FF4DBA6C"/>
+    <SolidColorBrush x:Key="SkinAOnAccentBrush" Color="#FF101A13"/>
     <SolidColorBrush x:Key="SkinAPlayTriangleBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="SkinAThumbBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="SkinAHoverBrush" Color="#14FFFFFF"/>
     <SolidColorBrush x:Key="SkinAChromeFillBrush" Color="#FF1C1C1E"/>
     <SolidColorBrush x:Key="SkinATrackRestBrush" Color="#FF3A3A3E"/>
-    <SolidColorBrush x:Key="SeriesOnAccentBrush" Color="#FF0A84FF"/>
     <SolidColorBrush x:Key="SeriesOnTextBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="SeriesOnChromeBrush" Color="#FF1C1C1E"/>
-    <SolidColorBrush x:Key="SeriesOnFullscreenTransportBrush" Color="#FF1C1C1E"/>
-    <SolidColorBrush x:Key="SeriesOnDividerBrush" Color="#FF3A3A3C"/>
+    <SolidColorBrush x:Key="SeriesOnChromeBrush" Color="#FF23242A"/>
+    <SolidColorBrush x:Key="SeriesOnTransportBrush" Color="#FF15161A"/>
+    <SolidColorBrush x:Key="SeriesOnFullscreenTransportBrush" Color="#CC15161A"/>
+    <SolidColorBrush x:Key="SeriesOnDividerBrush" Color="#FF101114"/>
+    <SolidColorBrush x:Key="SeriesOnPanelBrush" Color="#FF292A32"/>
+    <SolidColorBrush x:Key="SeriesOnStageBrush" Color="#FF272830"/>
+    <SolidColorBrush x:Key="SeriesOnSecondaryBrush" Color="#FF92949F"/>
     <SolidColorBrush x:Key="JumpSheetBrush" Color="#FF1C1C1E"/>
     <SolidColorBrush x:Key="JumpSheetBorderBrush" Color="#FF3A3A3C"/>
     <SolidColorBrush x:Key="JumpTextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="JumpMutedBrush" Color="#FF8E8E93"/>
-    <SolidColorBrush x:Key="JumpAccentBrush" Color="#FF0A84FF"/>
-    <SolidColorBrush x:Key="JumpOnAccentBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="JumpAccentBrush" Color="#FF4DBA6C"/>
+    <SolidColorBrush x:Key="JumpOnAccentBrush" Color="#FF101A13"/>
     <FontFamily x:Key="JumpFont">Segoe UI</FontFamily>
     <DropShadowEffect x:Key="JumpSheetShadow" Color="#FF000000" BlurRadius="24" ShadowDepth="0" Opacity="0.45"/>
     <Style x:Key="JumpSheetButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -219,6 +276,7 @@
       <Setter Property="BorderBrush" Value="{StaticResource JumpAccentBrush}"/>
       <Setter Property="Foreground" Value="{StaticResource JumpOnAccentBrush}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Template" Value="{StaticResource AccentActionTemplate}"/>
     </Style>
     <Style x:Key="JumpStepperButton" TargetType="Button" BasedOn="{StaticResource JumpSheetButton}">
       <Setter Property="Width" Value="28"/>
@@ -236,7 +294,7 @@
       <Setter Property="CornerRadius" Value="2"/>
       <Setter Property="Background" Value="#FF1C1C1E"/>
     </Style>
-    <SolidColorBrush x:Key="SeriesOnTrackRestBrush" Color="#FF3A3A3E"/>
+    <SolidColorBrush x:Key="SeriesOnTrackRestBrush" Color="#FF494B54"/>
     <BlurEffect x:Key="SkinAChromeBlur" Radius="20" KernelType="Gaussian"/>
     <Style x:Key="SeriesOnDivider" TargetType="Rectangle">
       <Setter Property="Width" Value="1"/>
@@ -250,21 +308,26 @@
       <Setter Property="Foreground" Value="{StaticResource SeriesOnTextBrush}"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Width" Value="28"/>
-      <Setter Property="Height" Value="28"/>
+      <Setter Property="Width" Value="44"/>
+      <Setter Property="Height" Value="44"/>
       <Setter Property="Padding" Value="8,4"/>
-      <Setter Property="Margin" Value="4,0"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="6"
-                    Width="28" Height="28" Padding="{TemplateBinding Padding}">
+            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="0"
+                    BorderBrush="{StaticResource SeriesOnAccentBrush}" BorderThickness="0"
+                    Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="#14FFFFFF"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="bd" Property="BorderThickness" Value="1"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.35"/>
@@ -284,17 +347,21 @@
       <Setter Property="Margin" Value="4,0"/>
       <Setter Property="FontFamily" Value="Segoe UI"/>
       <Setter Property="FontSize" Value="13"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="6"
-                    Height="28" Padding="{TemplateBinding Padding}">
+                    BorderBrush="{StaticResource SeriesOnAccentBrush}" BorderThickness="0"
+                    Height="{TemplateBinding Height}" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="#14FFFFFF"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="bd" Property="BorderThickness" Value="1"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.35"/>
@@ -308,27 +375,29 @@
       <Setter Property="Foreground" Value="{StaticResource SeriesOnAccentBrush}"/>
       <Setter Property="Minimum" Value="0"/>
       <Setter Property="IsMoveToPointEnabled" Value="True"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Slider">
-            <Grid VerticalAlignment="Center">
-              <Border Height="4" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="6" Margin="6,0"/>
-              <Track x:Name="PART_Track">
+            <Grid VerticalAlignment="Center" Background="Transparent" MinHeight="8">
+              <Border Height="4" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
+              <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
                   <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" Background="{StaticResource SeriesOnAccentBrush}" CornerRadius="6" Margin="6,0,0,0"/>
+                        <Border Height="4" Background="{StaticResource SeriesOnAccentBrush}" CornerRadius="0"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
                 </Track.DecreaseRepeatButton>
                 <Track.Thumb>
-                  <Thumb Width="8" Height="8">
+                  <!-- Track requires a Thumb for value layout; this one renders nothing. -->
+                  <Thumb Width="0" Height="8"
+                         Focusable="False" IsHitTestVisible="False">
                     <Thumb.Template>
                       <ControlTemplate TargetType="Thumb">
-                        <Rectangle Width="8" Height="8" Fill="{StaticResource SeriesOnAccentBrush}"/>
+                        <Grid/>
                       </ControlTemplate>
                     </Thumb.Template>
                   </Thumb>
@@ -348,20 +417,49 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <Style x:Key="TrafficLightButton" TargetType="Button">
-      <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Width" Value="20"/>
-      <Setter Property="Height" Value="20"/>
-      <Setter Property="Padding" Value="4"/>
-      <Setter Property="Margin" Value="0,0,8,0"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Style x:Key="SeriesOnEmptyOpenButton" TargetType="Button" BasedOn="{StaticResource SeriesOnClearButton}">
+      <Setter Property="Background" Value="{StaticResource SeriesOnAccentBrush}"/>
+      <Setter Property="Foreground" Value="#FF101A13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="24,4"/>
+      <Setter Property="Height" Value="36"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border Background="Transparent" Width="20" Height="20">
+            <Border x:Name="fill" Background="{TemplateBinding Background}" CornerRadius="4"
+                    BorderBrush="#FFFFFFFF" BorderThickness="0" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="fill" Property="Background" Value="#FF6CD486"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="fill" Property="BorderThickness" Value="1"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="SeriesOnPlaylistItem" TargetType="ListBoxItem">
+      <Setter Property="Padding" Value="14,10"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="row" Background="Transparent" Padding="{TemplateBinding Padding}">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="row" Property="Background" Value="#14FFFFFF"/>
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="row" Property="Background" Value="#244DBA6C"/>
+                <Setter Property="Foreground" Value="{StaticResource SeriesOnAccentBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -374,7 +472,7 @@
       <Setter Property="Height" Value="36"/>
       <Setter Property="Padding" Value="8,4"/>
       <Setter Property="Margin" Value="0"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -416,7 +514,7 @@
       <Setter Property="Margin" Value="0"/>
       <Setter Property="FontFamily" Value="Segoe UI"/>
       <Setter Property="FontSize" Value="13"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -438,27 +536,29 @@
       <Setter Property="Maximum" Value="1"/>
       <Setter Property="Width" Value="88"/>
       <Setter Property="IsMoveToPointEnabled" Value="True"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Slider">
-            <Grid VerticalAlignment="Center">
-              <Border Height="4" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="6" Margin="6,0"/>
-              <Track x:Name="PART_Track">
+            <Grid VerticalAlignment="Center" Background="Transparent" MinHeight="16">
+              <Border Height="4" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
+              <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
                   <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" Background="{StaticResource SeriesOnAccentBrush}" CornerRadius="6" Margin="6,0,0,0"/>
+                        <Border Height="4" Background="{StaticResource SeriesOnAccentBrush}" CornerRadius="0"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
                 </Track.DecreaseRepeatButton>
                 <Track.Thumb>
-                  <Thumb Width="10" Height="10">
+                  <!-- Track requires a Thumb for value layout; this one renders nothing. -->
+                  <Thumb Width="0" Height="16"
+                         Focusable="False" IsHitTestVisible="False">
                     <Thumb.Template>
                       <ControlTemplate TargetType="Thumb">
-                        <Ellipse Width="10" Height="10" Fill="{StaticResource SeriesOnAccentBrush}"/>
+                        <Grid/>
                       </ControlTemplate>
                     </Thumb.Template>
                   </Thumb>
@@ -504,7 +604,7 @@
       <Setter Property="Height" Value="32"/>
       <Setter Property="Padding" Value="8,4"/>
       <Setter Property="Margin" Value="4,0"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -533,7 +633,7 @@
       <Setter Property="FontFamily" Value="Segoe UI"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="FontWeight" Value="Regular"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -556,7 +656,7 @@
       <Setter Property="Margin" Value="8,0"/>
       <Setter Property="Padding" Value="0"/>
       <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -575,7 +675,7 @@
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -600,7 +700,7 @@
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="FontWeight" Value="Regular"/>
       <Setter Property="FontFamily" Value="Segoe UI"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -658,33 +758,35 @@
       <Setter Property="Foreground" Value="{StaticResource CaptureOnAccentBrush}"/>
       <Setter Property="Padding" Value="18,8"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Template" Value="{StaticResource AccentActionTemplate}"/>
+    </Style>
+    <Style x:Key="CaptureFormatButton" TargetType="Button" BasedOn="{StaticResource CaptureSheetButton}">
+      <Setter Property="MinWidth" Value="52"/>
+      <Setter Property="Padding" Value="12,6"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="bd" Background="{TemplateBinding Background}"
-                    BorderThickness="0" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="6" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Opacity" Value="0.92"/>
+                <Setter TargetName="bd" Property="Opacity" Value="0.88"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
-    </Style>
-    <Style x:Key="CaptureFormatButton" TargetType="Button" BasedOn="{StaticResource CaptureSheetButton}">
-      <Setter Property="MinWidth" Value="52"/>
-      <Setter Property="Padding" Value="12,6"/>
       <Setter Property="Margin" Value="0,0,6,0"/>
     </Style>
     <FontFamily x:Key="ClipFont">Segoe UI</FontFamily>
     <SolidColorBrush x:Key="ClipSheetBrush" Color="#FF1C1C1E"/>
     <SolidColorBrush x:Key="ClipTextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="ClipMutedBrush" Color="#FF8E8E93"/>
-    <SolidColorBrush x:Key="ClipAccentBrush" Color="#FF0A84FF"/>
-    <SolidColorBrush x:Key="ClipOnAccentBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="ClipAccentBrush" Color="#FF4DBA6C"/>
+    <SolidColorBrush x:Key="ClipOnAccentBrush" Color="#FF101A13"/>
     <SolidColorBrush x:Key="ClipBorderBrush" Color="#FF3A3A3C"/>
     <DropShadowEffect x:Key="ClipSheetShadow" Color="#FF000000" BlurRadius="24" ShadowDepth="0" Opacity="0.45"/>
     <Style x:Key="ClipSheetButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -720,6 +822,7 @@
       <Setter Property="Background" Value="{StaticResource ClipAccentBrush}"/>
       <Setter Property="BorderBrush" Value="{StaticResource ClipAccentBrush}"/>
       <Setter Property="Foreground" Value="{StaticResource ClipOnAccentBrush}"/>
+      <Setter Property="Template" Value="{StaticResource AccentActionTemplate}"/>
     </Style>
     <Style x:Key="ClipFormatButton" TargetType="Button" BasedOn="{StaticResource ClipSheetButton}">
       <Setter Property="Padding" Value="8,4"/>
@@ -735,28 +838,30 @@
       <Setter Property="Orientation" Value="Vertical"/>
       <Setter Property="Minimum" Value="0"/>
       <Setter Property="IsMoveToPointEnabled" Value="True"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Slider">
-            <Grid HorizontalAlignment="Center">
-              <Border Width="4" Background="{StaticResource SkinATrackRestBrush}" CornerRadius="6" Margin="0,6"/>
-              <Track x:Name="PART_Track" Orientation="Vertical">
+            <Grid HorizontalAlignment="Center" Background="Transparent" MinWidth="16">
+              <Border Width="4" Background="{StaticResource SkinATrackRestBrush}" CornerRadius="0"/>
+              <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
                   <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Width="4" Background="{StaticResource SkinAAccentBrush}" CornerRadius="6"
-                                HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                        <Border Width="4" Background="{StaticResource SkinAAccentBrush}" CornerRadius="0"
+                                HorizontalAlignment="Center"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
                 </Track.DecreaseRepeatButton>
                 <Track.Thumb>
-                  <Thumb Width="12" Height="12">
+                  <!-- Track requires a Thumb for value layout; this one renders nothing. -->
+                  <Thumb Width="16" Height="0"
+                         Focusable="False" IsHitTestVisible="False">
                     <Thumb.Template>
                       <ControlTemplate TargetType="Thumb">
-                        <Rectangle Width="12" Height="12" Fill="{StaticResource SkinAThumbBrush}"/>
+                        <Grid/>
                       </ControlTemplate>
                     </Thumb.Template>
                   </Thumb>
@@ -780,27 +885,29 @@
       <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
       <Setter Property="Minimum" Value="0"/>
       <Setter Property="IsMoveToPointEnabled" Value="True"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Slider">
-            <Grid VerticalAlignment="Center">
-              <Border Height="4" Background="{StaticResource SkinATrackRestBrush}" CornerRadius="6" Margin="6,0"/>
-              <Track x:Name="PART_Track">
+            <Grid VerticalAlignment="Center" Background="Transparent" MinHeight="16">
+              <Border Height="4" Background="{StaticResource SkinATrackRestBrush}" CornerRadius="0"/>
+              <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
                   <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" Background="{StaticResource SkinAAccentBrush}" CornerRadius="6" Margin="6,0,0,0"/>
+                        <Border Height="4" Background="{StaticResource SkinAAccentBrush}" CornerRadius="0"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
                 </Track.DecreaseRepeatButton>
                 <Track.Thumb>
-                  <Thumb Width="12" Height="12">
+                  <!-- Track requires a Thumb for value layout; this one renders nothing. -->
+                  <Thumb Width="0" Height="16"
+                         Focusable="False" IsHitTestVisible="False">
                     <Thumb.Template>
                       <ControlTemplate TargetType="Thumb">
-                        <Rectangle Width="12" Height="12" Fill="{StaticResource SkinAThumbBrush}"/>
+                        <Grid/>
                       </ControlTemplate>
                     </Thumb.Template>
                   </Thumb>
@@ -829,7 +936,7 @@
       <Setter Property="Padding" Value="0"/>
       <Setter Property="Margin" Value="0"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -848,7 +955,7 @@
       <Setter Property="Padding" Value="12,8"/>
       <Setter Property="Margin" Value="0,0,0,6"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -860,7 +967,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#FF0A84FF"/>
+                <Setter TargetName="bd" Property="Background" Value="#244DBA6C"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -871,5 +978,6 @@
       <Setter Property="Foreground" Value="{StaticResource PackAccentBrush}"/>
       <Setter Property="BorderBrush" Value="{StaticResource PackAccentBrush}"/>
     </Style>
+    </ResourceDictionary>
   </Application.Resources>
 </Application>

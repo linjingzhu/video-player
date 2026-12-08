@@ -37,7 +37,8 @@ public class ApplicationIconTests
         Assert.True(windowTagEnd > 0);
         var windowTag = mainXaml[..windowTagEnd];
         Assert.Contains("Icon=\"Assets/Ieseo.ico\"", windowTag, StringComparison.Ordinal);
-        Assert.Contains("WindowStyle=\"None\"", windowTag, StringComparison.Ordinal);
+        Assert.Contains("WindowStyle=\"SingleBorderWindow\"", windowTag, StringComparison.Ordinal);
+        Assert.Contains("<shell:WindowChrome CaptionHeight=\"36\"", mainXaml, StringComparison.Ordinal);
     }
 
     [Fact]

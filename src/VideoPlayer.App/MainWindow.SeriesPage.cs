@@ -49,7 +49,7 @@ public partial class MainWindow
     {
         SeriesPage.Visibility = Visibility.Collapsed;
         VideoPage.Visibility = Visibility.Visible;
-        _session.Shell.Screen = ShellScreen.Main;
+        _session.Shell.Screen = _fullscreen ? ShellScreen.Fullscreen : ShellScreen.Main;
         RefreshShell();
     }
 }

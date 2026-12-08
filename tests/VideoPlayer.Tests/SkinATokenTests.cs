@@ -14,13 +14,13 @@ public class SkinATokenTests
         Assert.Equal(1.0, SkinA.BorderOpacity);
         Assert.Equal("#FFFFFF", SkinA.Text);
         Assert.Equal("#8E8E93", SkinA.Secondary);
-        Assert.Equal("#0A84FF", SkinA.Accent);
+        Assert.Equal("#4DBA6C", SkinA.Accent);
         Assert.Equal("#FFFFFF", SkinA.PlayTriangle);
-        Assert.Equal("#FFFFFF", SkinA.OnAccent);
+        Assert.Equal("#101A13", SkinA.OnAccent);
         Assert.Equal("#FFFFFF", SkinA.Thumb);
         Assert.Equal("#14FFFFFF", SkinA.HoverWhite);
-        Assert.Equal("#0A84FF", SkinA.Accent);
-        Assert.NotEqual("#0A84FF", SkinA.PlayTriangle);
+        Assert.Equal("#4DBA6C", SkinA.Accent);
+        Assert.NotEqual("#4DBA6C", SkinA.PlayTriangle);
     }
 
     [Fact]
@@ -100,9 +100,9 @@ public class SkinATokenTests
         Assert.Equal(8, SkinA.SpacingMin);
         Assert.Equal(32, SkinA.SpacingMax);
         Assert.Equal(40, SkinA.TransportHeightPx);
-        Assert.Equal(28, SkinA.SidebarRailWidthPx);
+        Assert.Equal(0, SkinA.SidebarRailWidthPx);
         Assert.Equal(ShellLayout.SidebarRailWidthPx, SkinA.SidebarRailWidthPx);
-        Assert.Equal(40, ShellLayout.TransportHeightPx);
+        Assert.Equal(56, ShellLayout.TransportHeightPx);
         Assert.True(SkinA.VideoIsFullBleed);
         Assert.True(SkinA.NoLetterboxChrome);
     }
@@ -115,8 +115,8 @@ public class SkinATokenTests
         Assert.True(SkinA.WhiteThumbs);
         Assert.True(SkinA.SquareThumbs);
         Assert.False(SkinA.NoRoundThumbs);
-        Assert.False(SkinA.NoBlueAccent);
-        Assert.False(SkinA.NoBlueThumbs);
+        Assert.True(SkinA.NoBlueAccent);
+        Assert.True(SkinA.NoBlueThumbs);
         Assert.False(SkinA.PlayTriangleIsOnlyRed);
         Assert.Equal("#FFFFFF", SkinA.PlayTriangle);
         Assert.NotEqual(SkinA.PlayTriangle, SkinA.Accent);
@@ -145,16 +145,16 @@ public class SkinATokenTests
         Assert.Contains("YouTubeDownload_Click", codeBehind, StringComparison.Ordinal);
         Assert.Contains("YouTubeDownload.CanDownload", codeBehind, StringComparison.Ordinal);
 
-        Assert.Contains("0A84FF", appXaml, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("0A84FF", seriesXaml, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("0A84FF", urlXaml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("4DBA6C", appXaml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("4DBA6C", seriesXaml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("4DBA6C", urlXaml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("C6FF00", appXaml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("C6FF00", mainXaml, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("0A84FF", converter, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("4DBA6C", converter, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Text=\"|\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("<Rectangle Width=\"12\" Height=\"12\" Fill=\"{StaticResource SkinAThumbBrush}\"/>", appXaml, StringComparison.Ordinal);
-        Assert.Contains("<Ellipse Width=\"10\" Height=\"10\" Fill=\"{StaticResource SeriesOnAccentBrush}\"/>", appXaml, StringComparison.Ordinal);
-        Assert.Contains("0A84FF", appXaml, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Fill=\"{StaticResource SkinAThumbBrush}\"", appXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("<Ellipse", appXaml, StringComparison.Ordinal);
+        Assert.Contains("4DBA6C", appXaml, StringComparison.OrdinalIgnoreCase);
         var iconStyle = SliceBetween(appXaml, "x:Key=\"IconButton\"", "x:Key=\"SkinATextButton\"");
         var textStyle = SliceBetween(appXaml, "x:Key=\"SkinATextButton\"", "x:Key=\"SkinAPlayButton\"");
         Assert.Contains("<Setter Property=\"Padding\" Value=\"8,4\"/>", iconStyle, StringComparison.Ordinal);
@@ -181,10 +181,10 @@ public class SkinATokenTests
     public void Skin_a_sheet_tokens_stay_white_while_main_shell_is_serieson()
     {
         var shell = PlayerShell.Boot();
-        Assert.Equal("#0A84FF", SkinA.Accent);
+        Assert.Equal("#4DBA6C", SkinA.Accent);
         Assert.False(SkinA.AccentIsWhite);
         Assert.Equal(new[] { "퀵메뉴" }, shell.Menus);
-        Assert.Equal(28, shell.Sidebar.RailWidthPx);
+        Assert.Equal(0, shell.Sidebar.RailWidthPx);
         Assert.False(shell.CenterPlayIcon);
         Assert.True(shell.VideoFullBleed);
         Assert.True(shell.NoLetterboxChrome);
@@ -207,7 +207,7 @@ public class SkinATokenTests
                 TransportControl.Rewind,
                 TransportControl.PlayPause,
                 TransportControl.Stop,
-                TransportControl.Clear,
+
                 TransportControl.FastForward,
                 TransportControl.Seek,
                 TransportControl.Volume,
