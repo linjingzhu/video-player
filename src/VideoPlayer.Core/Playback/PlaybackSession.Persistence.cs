@@ -66,6 +66,7 @@ public sealed partial class PlaybackSession
         ApplyPersistedVolume();
         Shell.Capture.FolderPath = StillFrameCapture.ResolveFolder(Settings.CaptureFolder);
         _seasonSkips = SeasonSkipStore.FromJson(ReadOptional(SeasonSkipStore.FileName, out _canWriteSkips));
+        YouTubeList = YouTubeListStore.FromJson(ReadOptional("youtube-list.json", out _canWriteYouTubeList));
         RefreshSidebar();
     }
 
@@ -122,6 +123,16 @@ public sealed partial class PlaybackSession
         if (_canWriteSkips)
         {
             SessionFiles.TryWrite(DataDirectory, SeasonSkipStore.FileName, _seasonSkips.ToJson());
+        }
+
+        PersistYouTubeList();
+    }
+
+    private void PersistYouTubeList()
+    {
+        if (_canWriteYouTubeList)
+        {
+            SessionFiles.TryWrite(DataDirectory, "youtube-list.json", YouTubeList.ToJson());
         }
     }
 
