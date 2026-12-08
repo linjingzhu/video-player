@@ -35,4 +35,10 @@ public partial class MainWindow
         _session.ToggleLoopRange();
         RefreshShell();
     }
+
+    private void LoopPlayback_Click(object sender, RoutedEventArgs e)
+    {
+        _session.TogglePlaybackLoop();
+        RefreshShell();
+    }
 }

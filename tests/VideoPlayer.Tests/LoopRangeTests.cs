@@ -29,6 +29,52 @@ public class LoopRangeTests
         Assert.False(LoopRange.ShowBand(true, 5, 20, sheetHandlesVisible: true));
         Assert.False(LoopRange.ShowBand(false, 5, 20, sheetHandlesVisible: false));
         Assert.False(LoopRange.ShowBand(true, null, 20, sheetHandlesVisible: false));
+        Assert.True(LoopRange.ShouldRestartFile(true, paused: false, 99.8, 100, speed: 1));
+        Assert.False(LoopRange.ShouldRestartFile(true, paused: true, 99.8, 100, speed: 1));
+        Assert.False(LoopRange.ShouldRestartFile(false, paused: false, 99.8, 100, speed: 1));
+        Assert.True(LoopRange.ShouldRestartFile(true, paused: false, 99.4, 100, speed: 2));
+    }
+
+    [Fact]
+    public void Playback_loop_repeats_the_file_and_uses_the_range_once_both_marks_exist()
+    {
+        using var workspace = new TempWorkspace();
+        var engine = new FakeMediaEngine { Duration = 100 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        session.Open(workspace.File("episode.mkv", [1]));
+
+        session.TogglePlaybackLoop();
+        Assert.True(session.FileLoopEnabled);
+        Assert.False(session.LoopEnabled);
+        Assert.True(session.PlaybackLoopOn);
+
+        engine.Pause();
+        engine.Seek(99.9);
+        session.Tick(DateTimeOffset.UtcNow);
+        Assert.Equal(99.9, engine.Position, 3);
+
+        engine.Play();
+        session.Tick(DateTimeOffset.UtcNow);
+        Assert.Equal(0, engine.Position, 3);
+        Assert.False(engine.IsPaused);
+
+        engine.Seek(12);
+        session.SetInMark();
+        engine.Seek(48);
+        session.SetOutMark();
+        session.Tick(DateTimeOffset.UtcNow);
+        Assert.True(session.LoopEnabled);
+        Assert.False(session.FileLoopEnabled);
+
+        engine.Seek(48);
+        session.Tick(DateTimeOffset.UtcNow);
+        Assert.Equal(12, engine.Position, 3);
+
+        session.TogglePlaybackLoop();
+        Assert.False(session.PlaybackLoopOn);
+        engine.Seek(99.9);
+        session.Tick(DateTimeOffset.UtcNow);
+        Assert.Equal(99.9, engine.Position, 3);
     }
 
     [Fact]
