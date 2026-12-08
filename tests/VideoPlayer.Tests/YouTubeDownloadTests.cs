@@ -99,6 +99,41 @@ public class YouTubeDownloadTests
     }
 
     [Fact]
+    public void Section_download_cuts_the_marked_range_without_credentials()
+    {
+        var process = new RecordingProcess { ExitCode = 0 };
+
+        Assert.False(YouTubeDownload.CanDownloadSection(Watch, null, 20));
+        Assert.False(YouTubeDownload.CanDownloadSection(Watch, 10, 10.5));
+        Assert.True(YouTubeDownload.CanDownloadSection(Watch, 10, 70));
+        Assert.Equal("*0:00:10.000-0:01:10.000", YouTubeDownload.SectionSpec(10, 70));
+
+        var missing = YouTubeDownload.DownloadSection(Watch, Destination, YtDlp, 20, 20, process);
+        Assert.False(missing.Success);
+        Assert.Equal(YouTubeDownload.NeedsRange, missing.Status);
+        Assert.Equal(0, process.Calls);
+
+        var result = YouTubeDownload.DownloadSection(Watch, Destination, YtDlp, 10, 70, process);
+
+        Assert.True(result.Success);
+        Assert.Equal(
+            [
+                "-o", Destination,
+                "--no-playlist",
+                "--download-sections", "*0:00:10.000-0:01:10.000",
+                "--force-keyframes-at-cuts",
+                Watch
+            ],
+            process.Arguments);
+        Assert.DoesNotContain(process.Arguments!, argument =>
+            argument.Contains("cookie", StringComparison.OrdinalIgnoreCase)
+            || argument.Contains("username", StringComparison.OrdinalIgnoreCase)
+            || argument.Contains("password", StringComparison.OrdinalIgnoreCase)
+            || argument.Contains("netrc", StringComparison.OrdinalIgnoreCase)
+            || argument.Contains("add-header", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void Process_exception_returns_failure()
     {
         var process = new RecordingProcess { Throw = true };
