@@ -205,6 +205,7 @@ public partial class MainWindow : Window
                     _session.Current?.Path,
                     _session.Shell.Clip.InMark,
                     _session.Shell.Clip.OutMark));
+            SetMenuEnabled(menu, "youtubeListSave", YouTubeListSave.CanSave(_session.Current?.Path));
         }
 
         ShellMenuHooks.Apply(this);
@@ -476,17 +477,46 @@ public partial class MainWindow : Window
             return;
         }
 
-        var result = YouTubeDownload.DownloadSection(
+        var saved = YouTubeDownload.DownloadSection(
             path!,
             dialog.FileName,
             YtDlpLocator.ResolveFromEnvironment(),
             start.Value,
             end.Value);
-        if (!result.Success)
+        if (!saved.Success)
         {
-            _session.Shell.Status.Fail(result.Status);
+            _session.Shell.Status.Fail(saved.Status);
             RefreshShell();
         }
+    }
+
+    private void YouTubeListSave_Click(object sender, RoutedEventArgs e)
+    {
+        var path = _session.Current?.Path;
+        if (!YouTubeListSave.CanSave(path))
+        {
+            return;
+        }
+
+        var saved = _session.SaveYouTubeList(path, _session.TitleCaption, YtDlpLocator.ResolveFromEnvironment());
+        if (!saved.Success)
+        {
+            _session.Shell.Status.Fail(saved.Status);
+        }
+
+        RefreshShell();
+    }
+
+    private void YouTubeSaved_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Uid: { Length: > 0 } id })
+        {
+            return;
+        }
+
+        _session.OpenUrl(YouTubeUrl.WatchUrl(id));
+        ShowMainPage();
+        RefreshShell();
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
