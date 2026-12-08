@@ -33,7 +33,7 @@
                    FontSize="15" FontWeight="SemiBold"
                    HorizontalAlignment="Left" VerticalAlignment="Center" Margin="18,0,220,0"
                    IsHitTestVisible="False"/>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">
           <Button x:Name="QuickMenuButton" Click="QuickMenuButton_Click"
                   PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick"
                   Style="{StaticResource QuickMenuButton}" ToolTip="퀵메뉴"
@@ -49,6 +49,11 @@
                           Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="youtubeDownload" Header="유튜브 다운로드" Click="YouTubeDownload_Click"
                           Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="youtubeSection" Header="구간 다운로드" Click="YouTubeSectionDownload_Click"
+                          Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="youtubeListSave" Header="영상 목록 저장" Click="YouTubeListSave_Click"
+                          Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="youtubeSaved" Header="저장된 유튜브" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Header="종료" Click="Exit_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <Separator/>
                 <MenuItem Tag="skipBack" Header="-10초" Click="SkipBack_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
@@ -60,9 +65,10 @@
 
                 <MenuItem Tag="chapters" Header="챕터" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Header="사이드바" Click="ToggleSidebar_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-                <MenuItem Header="자막" Click="SubtitlesMenu_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-                <MenuItem Header="CC" InputGestureText="V" Click="Captions_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-                <MenuItem Header="여기까지 스킵" Click="SkipToHere_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="subtitles" Header="자막" Click="SubtitlesMenu_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="captions" Header="CC" InputGestureText="V" IsCheckable="True" IsChecked="True"
+                          Click="Captions_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="skipToHere" Header="여기까지 스킵" Click="SkipToHere_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="skipAuto" Header="건너뛰기 자동" IsCheckable="True" IsChecked="False"
                           Click="SkipAuto_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Header="전체화면" Click="Fullscreen_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
@@ -78,6 +84,8 @@
                   <MenuItem Tag="fit:cover" Header="채우기" IsCheckable="True" IsChecked="False"
                             Click="FitMode_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 </MenuItem>
+                <MenuItem Header="90도 회전" InputGestureText="R" Click="Rotate_Click"
+                          Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="playTo" Header="연결 장치로 재생" Click="PlayTo_Click"
                           Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="speed" Header="배속 1.0x" Background="#FF2C2C2E" Foreground="#FFFFFFFF">
@@ -113,7 +121,7 @@
                   Style="{StaticResource CaptionButton}" shell:WindowChrome.IsHitTestVisibleInChrome="True">
             <local:MaterialIcon Data="{StaticResource Material.Minimize}" Width="18" Height="18" Foreground="#FFFFFFFF"/>
           </Button>
-          <Button Click="Maximize_Click" ToolTip="최대화 / 복원" AutomationProperties.Name="최대화 / 복원"
+          <Button x:Name="MaximizeButton" Click="Maximize_Click" ToolTip="최대화" AutomationProperties.Name="최대화 / 복원"
                   Style="{StaticResource CaptionButton}" shell:WindowChrome.IsHitTestVisibleInChrome="True">
             <local:MaterialIcon Data="{StaticResource Material.Maximize}" Width="18" Height="18" Foreground="#FFFFFFFF"/>
           </Button>
@@ -221,8 +229,13 @@
               <Border x:Name="CaptureBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
                       Margin="0,16,0,0" Padding="16,8" CornerRadius="10"
                       Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
-                <TextBlock x:Name="CaptureBannerText" FontSize="13" Foreground="#FFFFFFFF"
-                           FontFamily="{StaticResource CaptureFont}"/>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock x:Name="CaptureBannerText" FontSize="13" Foreground="#FFFFFFFF"
+                             VerticalAlignment="Center" FontFamily="{StaticResource CaptureFont}"/>
+                  <Button x:Name="CaptureBannerFolderButton" Content="폴더 열기" Click="CaptureBannerFolder_Click"
+                          Style="{StaticResource CaptureSheetButton}" Padding="10,3" Margin="12,0,0,0"
+                          FontSize="12" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
+                </StackPanel>
               </Border>
               <Border x:Name="CaptureSheet" Width="340" HorizontalAlignment="Right" VerticalAlignment="Top"
                       Margin="0,16,16,0" Padding="16,16" CornerRadius="10"
@@ -243,8 +256,10 @@
                                Foreground="{StaticResource CaptureMutedBrush}"
                                VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                      <Button Content="취소" Click="CaptureCancel_Click" Style="{StaticResource CaptureSheetButton}" Margin="0,0,8,0"/>
-                      <Button Content="시작" Click="CaptureStart_Click" Style="{StaticResource CaptureStartButton}"/>
+                      <Button Content="취소" Click="CaptureCancel_Click" Style="{StaticResource CaptureSheetButton}" Margin="0,0,8,0"
+                              ToolTip="취소 (Esc)" AutomationProperties.Name="캡처 취소"/>
+                      <Button Content="시작" Click="CaptureStart_Click" Style="{StaticResource CaptureStartButton}"
+                              ToolTip="캡처 시작 (Enter)" AutomationProperties.Name="캡처 시작"/>
                     </StackPanel>
                   </Grid>
                   <StackPanel>
@@ -256,26 +271,26 @@
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="장수" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource CaptureFont}"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Click="CaptureCountMinus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 장수 줄이기" AutomationProperties.Name="캡처 장수 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
+                        <Button x:Name="CaptureCountMinusButton" Click="CaptureCountMinus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 장수 줄이기" AutomationProperties.Name="캡처 장수 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
                         <TextBlock x:Name="CaptureCountText" Text="1" Width="40" TextAlignment="Center"
                                    VerticalAlignment="Center" FontFamily="{StaticResource CaptureFont}" FontSize="13"/>
-                        <Button Click="CaptureCountPlus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 장수 늘리기" AutomationProperties.Name="캡처 장수 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
+                        <Button x:Name="CaptureCountPlusButton" Click="CaptureCountPlus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 장수 늘리기" AutomationProperties.Name="캡처 장수 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
                       </StackPanel>
                       <TextBlock Grid.Column="2" Text="1-999" VerticalAlignment="Center"
                                  Foreground="{StaticResource CaptureMutedBrush}" FontSize="11"
                                  FontFamily="{StaticResource CaptureFont}"/>
                     </Grid>
-                    <Grid Margin="0,0,0,10">
+                    <Grid x:Name="CaptureIntervalRow" Margin="0,0,0,10">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="56"/>
                         <ColumnDefinition Width="*"/>
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="간격" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource CaptureFont}"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Click="CaptureIntervalMinus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 간격 줄이기" AutomationProperties.Name="캡처 간격 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
+                        <Button x:Name="CaptureIntervalMinusButton" Click="CaptureIntervalMinus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 간격 줄이기" AutomationProperties.Name="캡처 간격 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
                         <TextBlock x:Name="CaptureIntervalText" Text="1프레임" MinWidth="64" TextAlignment="Center"
                                    VerticalAlignment="Center" FontFamily="{StaticResource CaptureFont}" FontSize="13"/>
-                        <Button Click="CaptureIntervalPlus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 간격 늘리기" AutomationProperties.Name="캡처 간격 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
+                        <Button x:Name="CaptureIntervalPlusButton" Click="CaptureIntervalPlus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 간격 늘리기" AutomationProperties.Name="캡처 간격 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
                       </StackPanel>
                     </Grid>
                     <Grid Margin="0,0,0,10">
@@ -285,9 +300,9 @@
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="포맷" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource CaptureFont}"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Button x:Name="FormatPng" Content="png" Tag="png" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
-                        <Button x:Name="FormatJpg" Content="jpg" Tag="jpg" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
-                        <Button x:Name="FormatWebp" Content="webp" Tag="webp" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="FormatPng" Content="png" Tag="png" AutomationProperties.Name="png 형식" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="FormatJpg" Content="jpg" Tag="jpg" AutomationProperties.Name="jpg 형식" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="FormatWebp" Content="webp" Tag="webp" AutomationProperties.Name="webp 형식" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
                       </StackPanel>
                     </Grid>
                     <Grid>
@@ -303,7 +318,8 @@
                                    FontFamily="{StaticResource CaptureFont}" FontSize="13"
                                    Foreground="{StaticResource CaptureTextBrush}"/>
                       </StackPanel>
-                      <Button Grid.Column="2" Content="변경" Click="CaptureChangeFolder_Click" Style="{StaticResource CaptureSheetButton}"/>
+                      <Button Grid.Column="2" Content="변경" Click="CaptureChangeFolder_Click" Style="{StaticResource CaptureSheetButton}"
+                              ToolTip="저장 폴더 변경" AutomationProperties.Name="저장 폴더 변경"/>
                     </Grid>
                   </StackPanel>
                 </DockPanel>
@@ -407,8 +423,13 @@
         <Border x:Name="ClipBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
                 Margin="0,16,0,0" Padding="16,8" CornerRadius="10"
                 Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
-          <TextBlock x:Name="ClipBannerText" FontSize="13" Foreground="#FFFFFFFF"
-                     FontFamily="{StaticResource ClipFont}"/>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="ClipBannerText" FontSize="13" Foreground="#FFFFFFFF"
+                       VerticalAlignment="Center" FontFamily="{StaticResource ClipFont}"/>
+            <Button x:Name="ClipBannerFolderButton" Content="폴더 열기" Click="ClipBannerFolder_Click"
+                    Style="{StaticResource ClipSheetButton}" Padding="10,3" Margin="12,0,0,0"
+                    FontSize="12" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
+          </StackPanel>
         </Border>
         <Grid x:Name="ClipOverlay" Visibility="Collapsed" Background="#66000000"
               MouseLeftButtonDown="ClipOverlay_Click">
@@ -432,8 +453,10 @@
                   <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <Button Content="저장" Click="ClipSave_Click" Style="{StaticResource ClipSaveButton}"
-                        x:Name="ClipSaveButton"/>
-                <Button Grid.Column="2" Content="취소" Click="ClipCancel_Click" Style="{StaticResource ClipSheetButton}"/>
+                        x:Name="ClipSaveButton" ToolTipService.ShowOnDisabled="True"
+                        AutomationProperties.Name="구간 저장"/>
+                <Button Grid.Column="2" Content="취소" Click="ClipCancel_Click" Style="{StaticResource ClipSheetButton}"
+                        ToolTip="취소 (Esc)" AutomationProperties.Name="구간 저장 취소"/>
               </Grid>
               <StackPanel>
                 <Grid Margin="0,0,0,12">
@@ -475,11 +498,11 @@
                   <TextBlock Text="형식" VerticalAlignment="Center"
                              Foreground="{StaticResource ClipTextBrush}" FontFamily="{StaticResource ClipFont}"/>
                   <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button x:Name="ClipFormatCopy" Content="원본복사" Tag="copy" Click="ClipFormat_Click"
+                    <Button x:Name="ClipFormatCopy" Content="원본복사" Tag="copy" AutomationProperties.Name="원본복사 형식" Click="ClipFormat_Click"
                             Style="{StaticResource ClipFormatButton}"/>
-                    <Button x:Name="ClipFormatWebp" Content="webp" Tag="webp" Click="ClipFormat_Click"
+                    <Button x:Name="ClipFormatWebp" Content="webp" Tag="webp" AutomationProperties.Name="webp 형식" Click="ClipFormat_Click"
                             Style="{StaticResource ClipFormatButton}"/>
-                    <Button x:Name="ClipFormatGif" Content="gif" Tag="gif" Click="ClipFormat_Click"
+                    <Button x:Name="ClipFormatGif" Content="gif" Tag="gif" AutomationProperties.Name="gif 형식" Click="ClipFormat_Click"
                             Style="{StaticResource ClipFormatButton}"/>
                   </StackPanel>
                 </Grid>
@@ -509,7 +532,7 @@
                              Foreground="{StaticResource ClipTextBrush}" FontFamily="{StaticResource ClipFont}"/>
                   <Button x:Name="ClipPingPongToggle" Click="ClipPingPong_Click"
                           HorizontalAlignment="Left" Style="{StaticResource ClipSheetButton}"
-                          Padding="18,5" MinWidth="52"/>
+                          Padding="18,5" MinWidth="52" AutomationProperties.Name="핑퐁"/>
                 </Grid>
                 <Grid x:Name="ClipPaletteRow" Margin="0,0,0,10" Visibility="Collapsed">
                   <Grid.ColumnDefinitions>
@@ -535,14 +558,15 @@
                   </Grid.ColumnDefinitions>
                   <TextBlock Text="폴더" VerticalAlignment="Center"
                              Foreground="{StaticResource ClipTextBrush}" FontFamily="{StaticResource ClipFont}"/>
-                  <Border Grid.Column="1" Background="#FF1C1C1E" BorderBrush="{StaticResource ClipBorderBrush}"
+                  <Border x:Name="ClipFolderBorder" Grid.Column="1" Background="#FF1C1C1E" BorderBrush="{StaticResource ClipBorderBrush}"
                           BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,0">
                     <TextBlock x:Name="ClipFolderText" Text="Videos\구간" VerticalAlignment="Center"
                                FontFamily="{StaticResource ClipFont}" FontSize="13"
                                Foreground="{StaticResource ClipTextBrush}"/>
                   </Border>
                   <Button Grid.Column="2" Content="변경" Click="ClipChangeFolder_Click"
-                          Style="{StaticResource ClipSheetButton}"/>
+                          Style="{StaticResource ClipSheetButton}"
+                          ToolTip="저장 폴더 변경" AutomationProperties.Name="저장 폴더 변경"/>
                 </Grid>
               </StackPanel>
             </DockPanel>
@@ -639,6 +663,11 @@
                           Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="youtubeDownload" Header="유튜브 다운로드" Click="YouTubeDownload_Click"
                           Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="youtubeSection" Header="구간 다운로드" Click="YouTubeSectionDownload_Click"
+                          Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="youtubeListSave" Header="영상 목록 저장" Click="YouTubeListSave_Click"
+                          Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="youtubeSaved" Header="저장된 유튜브" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Header="종료" Click="Exit_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <Separator/>
                 <MenuItem Tag="skipBack" Header="-10초" Click="SkipBack_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
@@ -650,9 +679,10 @@
 
                 <MenuItem Tag="chapters" Header="챕터" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Header="사이드바" Click="ToggleSidebar_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-                <MenuItem Header="자막" Click="SubtitlesMenu_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-                <MenuItem Header="CC" InputGestureText="V" Click="Captions_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-                <MenuItem Header="여기까지 스킵" Click="SkipToHere_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="subtitles" Header="자막" Click="SubtitlesMenu_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="captions" Header="CC" InputGestureText="V" IsCheckable="True" IsChecked="True"
+                          Click="Captions_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+                <MenuItem Tag="skipToHere" Header="여기까지 스킵" Click="SkipToHere_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="skipAuto" Header="건너뛰기 자동" IsCheckable="True" IsChecked="False"
                           Click="SkipAuto_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Header="전체화면" Click="Fullscreen_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
@@ -668,6 +698,8 @@
                   <MenuItem Tag="fit:cover" Header="채우기" IsCheckable="True" IsChecked="False"
                             Click="FitMode_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 </MenuItem>
+                <MenuItem Header="90도 회전" InputGestureText="R" Click="Rotate_Click"
+                          Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="playTo" Header="연결 장치로 재생" Click="PlayTo_Click"
                           Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
                 <MenuItem Tag="speed" Header="배속 1.0x" Background="#FF2C2C2E" Foreground="#FFFFFFFF">

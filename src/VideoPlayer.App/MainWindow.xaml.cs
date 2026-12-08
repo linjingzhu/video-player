@@ -45,6 +45,7 @@ public partial class MainWindow : Window
     internal MainWindow(string dataDirectory)
     {
         InitializeComponent();
+        StateChanged += (_, _) => SyncCaptionButtons();
         _engine = new MpvMediaEngine();
         _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
         ApplyWindowMemory(_session.Window.Bounds);
@@ -53,6 +54,7 @@ public partial class MainWindow : Window
         _engine.Host.MouseUp += OnVideoHostMouseUp;
         _engine.Host.MouseWheel += OnVideoHostMouseWheel;
         ApplySidebar();
+        AttachStepperRepeat();
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _timer.Tick += (_, _) => OnTick();
         _timer.Start();
@@ -74,6 +76,7 @@ public partial class MainWindow : Window
 
     private void OnTick()
     {
+        ExpireBanners();
         _session.Tick(DateTimeOffset.UtcNow);
         RefreshShell();
     }
@@ -273,6 +276,18 @@ public partial class MainWindow : Window
             SetMenuEnabled(menu, "clip", !_session.IsUrlSource);
             SetMenuEnabled(menu, "saveAs", _session.CanSaveAs);
             SetMenuEnabled(menu, "youtubeDownload", YouTubeDownload.CanDownload(_session.Current?.Path));
+            SetMenuEnabled(
+                menu,
+                "youtubeSection",
+                YouTubeDownload.CanDownloadSection(
+                    _session.Current?.Path,
+                    _session.Shell.Clip.InMark,
+                    _session.Shell.Clip.OutMark));
+            SetMenuEnabled(menu, "youtubeListSave", YouTubeListSave.CanSave(_session.Current?.Path));
+            SetMenuChecked(menu, "captions", _session.Shell.Transport.CaptionsOn);
+            var localFileOpen = _session.CanAutoloadSidecars && _session.Engine.IsOpen;
+            SetMenuEnabled(menu, "subtitles", localFileOpen);
+            SetMenuEnabled(menu, "skipToHere", localFileOpen);
         }
 
         ShellMenuHooks.Apply(this);
@@ -450,6 +465,12 @@ public partial class MainWindow : Window
 
     private void Hamburger_Click(object sender, RoutedEventArgs e) => OpenContextMenu(HamburgerButton);
 
+    private void SyncCaptionButtons()
+    {
+        var maximized = WindowState == WindowState.Maximized;
+        MaximizeButton.ToolTip = maximized ? "복원" : "최대화";
+    }
+
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
     private void Maximize_Click(object sender, RoutedEventArgs e)
@@ -530,6 +551,74 @@ public partial class MainWindow : Window
         }
     }
 
+    private void YouTubeSectionDownload_Click(object sender, RoutedEventArgs e)
+    {
+        var path = _session.Current?.Path;
+        var start = _session.Shell.Clip.InMark;
+        var end = _session.Shell.Clip.OutMark;
+        if (!YouTubeDownload.CanDownload(path))
+        {
+            return;
+        }
+
+        if (!YouTubeDownload.CanDownloadSection(path, start, end) || start is null || end is null)
+        {
+            _session.Shell.Status.Fail(YouTubeDownload.NeedsRange);
+            RefreshShell();
+            return;
+        }
+
+        using var dialog = new SaveFileDialog
+        {
+            Filter = "Videos|*.mp4;*.mkv;*.webm|All files|*.*"
+        };
+        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+        {
+            return;
+        }
+
+        var saved = YouTubeDownload.DownloadSection(
+            path!,
+            dialog.FileName,
+            YtDlpLocator.ResolveFromEnvironment(),
+            start.Value,
+            end.Value);
+        if (!saved.Success)
+        {
+            _session.Shell.Status.Fail(saved.Status);
+            RefreshShell();
+        }
+    }
+
+    private void YouTubeListSave_Click(object sender, RoutedEventArgs e)
+    {
+        var path = _session.Current?.Path;
+        if (!YouTubeListSave.CanSave(path))
+        {
+            return;
+        }
+
+        var saved = _session.SaveYouTubeList(path, _session.TitleCaption, YtDlpLocator.ResolveFromEnvironment());
+        if (!saved.Success)
+        {
+            _session.Shell.Status.Fail(saved.Status);
+        }
+
+        RefreshShell();
+    }
+
+    private void YouTubeSaved_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Uid: { Length: > 0 } id })
+        {
+            return;
+        }
+
+        _session.OpenUrl(YouTubeUrl.WatchUrl(id));
+        ShowMainPage();
+        RefreshShell();
+    }
+
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         using var dialog = new System.Windows.Forms.FolderBrowserDialog();
@@ -606,6 +695,7 @@ public partial class MainWindow : Window
         if (sender is MenuItem item)
         {
             _session.SkipAutoEnabled = item.IsChecked;
+            RefreshShell();
         }
     }
 
@@ -666,6 +756,7 @@ public partial class MainWindow : Window
         if (sender is MenuItem item)
         {
             _session.AutoNext = item.IsChecked;
+            RefreshShell();
         }
     }
 
@@ -888,6 +979,41 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_session.Shell.Clip.Open && Keyboard.Modifiers == ModifierKeys.None
+            && (e.Key == Key.Enter || e.Key == Key.Space))
+        {
+            if (ClipSheetButtonFocused())
+            {
+                return;
+            }
+
+            if (e.Key == Key.Enter)
+            {
+                if (_session.Shell.Clip.CanSave)
+                {
+                    ClipSave_Click(this, new RoutedEventArgs());
+                }
+
+                e.Handled = true;
+                return;
+            }
+        }
+
+        if (_session.Shell.Capture.Open && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            if (e.Key == Key.Enter && !CaptureSheetButtonFocused())
+            {
+                CaptureStart_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                return;
+            }
+
+            if ((e.Key == Key.Enter || e.Key == Key.Space) && CaptureSheetButtonFocused())
+            {
+                return;
+            }
+        }
+
         switch (e.Key)
         {
             case Key.Space:
@@ -920,6 +1046,10 @@ public partial class MainWindow : Window
             case Key.O:
                 _session.SetOutMark();
                 RefreshShell();
+                e.Handled = true;
+                break;
+            case Key.R when StageVolumeKeyAllowed():
+                _session.RotateQuarterTurn();
                 e.Handled = true;
                 break;
             case Key.L when Keyboard.Modifiers == ModifierKeys.None:

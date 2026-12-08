@@ -35,6 +35,7 @@ public sealed partial class PlaybackSession
     private bool _canWriteWindow = true;
     private bool _canWriteSettings = true;
     private bool _canWriteSkips = true;
+    private bool _canWriteYouTubeList = true;
     private readonly Func<string?> _resolveYtDlp;
 
     public PlaybackSession(
@@ -59,6 +60,16 @@ public sealed partial class PlaybackSession
         SyncPlayTo();
         SyncJumpLabels();
         Engine.SetFitMode(FitModes.Normalize(Window.FitMode));
+        Engine.SetVideoRotation(RotationDegrees);
+    }
+
+    public int RotationDegrees { get; private set; }
+
+    public int RotateQuarterTurn()
+    {
+        RotationDegrees = VideoRotation.NextQuarter(RotationDegrees);
+        Engine.SetVideoRotation(RotationDegrees);
+        return RotationDegrees;
     }
 
     public string FitMode => FitModes.Normalize(Window.FitMode);
@@ -376,6 +387,7 @@ public sealed partial class PlaybackSession
         }
 
         Current = identity;
+        Engine.SetVideoRotation(RotationDegrees);
         UserSubtitlePath = null;
         RefreshStreamTracks();
         _endedHandled = false;

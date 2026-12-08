@@ -1,0 +1,262 @@
+using System.Diagnostics;
+using System.Text.Json;
+using VideoPlayer.Core.Shell;
+
+namespace VideoPlayer.Core.Playback;
+
+public sealed record YouTubeListItem(string Id, string Title);
+
+public sealed record YouTubeListSaveResult(bool Success, string Status);
+
+public interface IYouTubeTextProcess
+{
+    (int ExitCode, string Output) Run(string executable, IReadOnlyList<string> arguments);
+}
+
+/// <summary>
+/// One saved YouTube list. A playlist URL replaces it. A single video is added.
+/// Cookie and credential options are never included. Playback still uses --no-playlist.
+/// </summary>
+public sealed class YouTubeListStore
+{
+    public const int MaxItems = 200;
+    public const string DefaultTitle = "저장한 영상";
+    private readonly List<YouTubeListItem> _items = [];
+
+    public string Title { get; private set; } = DefaultTitle;
+
+    public IReadOnlyList<YouTubeListItem> Items => _items;
+
+    public void Replace(string? title, IReadOnlyList<YouTubeListItem> items)
+    {
+        Title = string.IsNullOrWhiteSpace(title) ? DefaultTitle : title.Trim();
+        _items.Clear();
+        foreach (var item in items)
+        {
+            Add(item.Id, item.Title, front: false);
+            if (_items.Count >= MaxItems)
+            {
+                break;
+            }
+        }
+    }
+
+    public void Add(string id, string? title, bool front)
+    {
+        if (YouTubeUrl.TryGetVideoId(YouTubeUrl.WatchUrl(id)) != id)
+        {
+            return;
+        }
+
+        _items.RemoveAll(item => item.Id == id);
+        var label = string.IsNullOrWhiteSpace(title) ? id : title.Trim();
+        if (front)
+        {
+            _items.Insert(0, new YouTubeListItem(id, label));
+        }
+        else
+        {
+            _items.Add(new YouTubeListItem(id, label));
+        }
+
+        if (_items.Count > MaxItems)
+        {
+            _items.RemoveRange(MaxItems, _items.Count - MaxItems);
+        }
+    }
+
+    public string ToJson() => JsonSerializer.Serialize(new Snapshot(Title, _items), JsonOptions);
+
+    public static YouTubeListStore FromJson(string? json)
+    {
+        var store = new YouTubeListStore();
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return store;
+        }
+
+        try
+        {
+            var snapshot = JsonSerializer.Deserialize<Snapshot>(json, JsonOptions);
+            if (snapshot?.Items is null)
+            {
+                return store;
+            }
+
+            store.Replace(snapshot.Title, snapshot.Items);
+        }
+        catch (JsonException)
+        {
+            return new YouTubeListStore();
+        }
+
+        return store;
+    }
+
+    private sealed record Snapshot(string? Title, List<YouTubeListItem>? Items);
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true
+    };
+}
+
+public static class YouTubeListSave
+{
+    public const string MenuHeader = "영상 목록 저장";
+    public const string SavedHeader = "저장된 유튜브";
+    public const string EmptyLabel = "저장된 영상이 없습니다.";
+    public const string EmptyList = "저장할 영상이 없습니다.";
+
+    public static bool CanSave(string? pageUrl)
+        => YouTubeUrl.IsYouTube(pageUrl) || YouTubeUrl.TryGetPlaylistId(pageUrl) is not null;
+
+    public static IReadOnlyList<string> PlaylistArguments(string pageUrl)
+        => ["--flat-playlist", "--no-warnings", "--print", "%(playlist_title)s\t%(id)s\t%(title)s", pageUrl];
+
+    public static YouTubeListSaveResult Save(
+        YouTubeListStore store,
+        string? pageUrl,
+        string? knownTitle,
+        string? ytdlpPath,
+        IYouTubeTextProcess process)
+    {
+        if (!CanSave(pageUrl) || pageUrl is null)
+        {
+            return Fail(UiCopy.YouTubeLoadFailed);
+        }
+
+        if (YouTubeUrl.TryGetPlaylistId(pageUrl) is not null)
+        {
+            return SavePlaylist(store, pageUrl, ytdlpPath, process);
+        }
+
+        var id = YouTubeUrl.TryGetVideoId(pageUrl);
+        if (id is null)
+        {
+            return Fail(UiCopy.YouTubeLoadFailed);
+        }
+
+        var title = YouTubeTitle.IsResolved(knownTitle, pageUrl) ? knownTitle!.Trim() : id;
+        store.Add(id, title, front: true);
+        return new YouTubeListSaveResult(true, "");
+    }
+
+    public static (string? Title, IReadOnlyList<YouTubeListItem> Items) Parse(string? output)
+    {
+        var items = new List<YouTubeListItem>();
+        string? title = null;
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            return (null, items);
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var rawLine in output.Split('\n', '\r'))
+        {
+            if (items.Count >= YouTubeListStore.MaxItems)
+            {
+                break;
+            }
+
+            var line = rawLine.Trim();
+            var first = line.IndexOf('\t');
+            var second = first >= 0 ? line.IndexOf('\t', first + 1) : -1;
+            if (first <= 0 || second < 0)
+            {
+                continue;
+            }
+
+            var playlistTitle = line[..first].Trim();
+            var id = line[(first + 1)..second].Trim();
+            var videoTitle = line[(second + 1)..].Trim();
+            if (YouTubeUrl.TryGetVideoId(YouTubeUrl.WatchUrl(id)) != id || !seen.Add(id))
+            {
+                continue;
+            }
+
+            if (title is null && playlistTitle.Length > 0 && !playlistTitle.Equals("NA", StringComparison.Ordinal))
+            {
+                title = playlistTitle;
+            }
+
+            items.Add(new YouTubeListItem(id, videoTitle.Length == 0 || videoTitle.Equals("NA", StringComparison.Ordinal) ? id : videoTitle));
+        }
+
+        return (title, items);
+    }
+
+    private static YouTubeListSaveResult SavePlaylist(
+        YouTubeListStore store,
+        string pageUrl,
+        string? ytdlpPath,
+        IYouTubeTextProcess process)
+    {
+        if (string.IsNullOrWhiteSpace(ytdlpPath))
+        {
+            return Fail(UiCopy.YtDlpRequired);
+        }
+
+        var arguments = PlaylistArguments(pageUrl);
+        try
+        {
+            var (exitCode, output) = process.Run(ytdlpPath, arguments);
+            if (exitCode != 0)
+            {
+                return Fail(UiCopy.YouTubeLoadFailed);
+            }
+
+            var (title, items) = Parse(output);
+            if (items.Count == 0)
+            {
+                return Fail(EmptyList);
+            }
+
+            store.Replace(title, items);
+            return new YouTubeListSaveResult(true, "");
+        }
+        catch (Exception)
+        {
+            return Fail(UiCopy.YouTubeLoadFailed);
+        }
+    }
+
+    private static YouTubeListSaveResult Fail(string status) => new(false, status);
+
+    private sealed class YouTubeListProcess : IYouTubeTextProcess
+    {
+        public static readonly YouTubeListProcess Instance = new();
+
+        public (int ExitCode, string Output) Run(string executable, IReadOnlyList<string> arguments)
+        {
+            var start = new ProcessStartInfo
+            {
+                FileName = executable,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+
+            foreach (var argument in arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            using var process = System.Diagnostics.Process.Start(start);
+            if (process is null)
+            {
+                return (-1, "");
+            }
+
+            var stdout = process.StandardOutput.ReadToEndAsync();
+            var stderr = process.StandardError.ReadToEndAsync();
+            process.WaitForExit();
+            _ = stderr.GetAwaiter().GetResult();
+            return (process.ExitCode, stdout.GetAwaiter().GetResult());
+        }
+    }
+
+    public static IYouTubeTextProcess Process { get; } = YouTubeListProcess.Instance;
+}

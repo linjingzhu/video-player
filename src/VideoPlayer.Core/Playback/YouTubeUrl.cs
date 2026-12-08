@@ -12,18 +12,7 @@ public static class YouTubeUrl
 
     public static string? TryGetVideoId(string? url)
     {
-        if (string.IsNullOrWhiteSpace(url))
-        {
-            return null;
-        }
-
-        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri))
-        {
-            return null;
-        }
-
-        if (!uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
-            && !uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        if (!TryCreateHttp(url, out var uri))
         {
             return null;
         }
@@ -34,29 +23,59 @@ public static class YouTubeUrl
             return IdFromSegment(uri.AbsolutePath, index: 0);
         }
 
-        if (IsWatchHost(host) && IsWatchPath(uri.AbsolutePath))
+        if (!IsYouTubeHost(host))
+        {
+            return null;
+        }
+
+        if (IsWatchPath(uri.AbsolutePath))
         {
             return NormalizeId(QueryValue(uri, "v"));
         }
 
-        if (IsShortsHost(host))
-        {
-            return IdFromSegment(uri.AbsolutePath, index: 1, folder: "shorts");
-        }
-
-        return null;
+        return IdFromSingleVideoPath(uri.AbsolutePath);
     }
 
-    private static bool IsWatchHost(string host)
+    public static string? TryGetPlaylistId(string? url)
+    {
+        if (!TryCreateHttp(url, out var uri) || (!IsYouTubeHost(uri.IdnHost) && !IsShortLinkHost(uri.IdnHost)))
+        {
+            return null;
+        }
+
+        return NormalizePlaylistId(QueryValue(uri, "list"));
+    }
+
+    public static string WatchUrl(string videoId) => "https://www.youtube.com/watch?v=" + videoId;
+
+    private static bool TryCreateHttp(string? url, out Uri uri)
+    {
+        uri = null!;
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var parsed))
+        {
+            return false;
+        }
+
+        if (!parsed.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
+            && !parsed.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        uri = parsed;
+        return true;
+    }
+
+    private static bool IsShortLinkHost(string host)
+        => IsHost(host, "youtu.be") || IsHost(host, "www.youtu.be");
+
+    private static bool IsYouTubeHost(string host)
         => IsHost(host, "youtube.com")
            || IsHost(host, "www.youtube.com")
            || IsHost(host, "m.youtube.com")
-           || IsHost(host, "music.youtube.com");
-
-    private static bool IsShortsHost(string host)
-        => IsHost(host, "youtube.com")
-           || IsHost(host, "www.youtube.com")
-           || IsHost(host, "m.youtube.com");
+           || IsHost(host, "music.youtube.com")
+           || IsHost(host, "youtube-nocookie.com")
+           || IsHost(host, "www.youtube-nocookie.com");
 
     private static bool IsHost(string host, string expected)
         => host.Equals(expected, StringComparison.OrdinalIgnoreCase);
@@ -76,6 +95,23 @@ public static class YouTubeUrl
         }
 
         return index >= 0 && index < parts.Length ? NormalizeId(parts[index]) : null;
+    }
+
+    private static string? IdFromSingleVideoPath(string absolutePath)
+    {
+        var parts = absolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2)
+        {
+            return null;
+        }
+
+        var folder = parts[0];
+        var known = folder.Equals("shorts", StringComparison.OrdinalIgnoreCase)
+                    || folder.Equals("embed", StringComparison.OrdinalIgnoreCase)
+                    || folder.Equals("live", StringComparison.OrdinalIgnoreCase)
+                    || folder.Equals("v", StringComparison.OrdinalIgnoreCase)
+                    || folder.Equals("e", StringComparison.OrdinalIgnoreCase);
+        return known ? NormalizeId(parts[1]) : null;
     }
 
     private static string? QueryValue(Uri uri, string key)
@@ -105,6 +141,25 @@ public static class YouTubeUrl
     private static string? NormalizeId(string? value)
     {
         if (string.IsNullOrEmpty(value) || value.Length != 11)
+        {
+            return null;
+        }
+
+        foreach (var character in value)
+        {
+            var ok = character is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_' or '-';
+            if (!ok)
+            {
+                return null;
+            }
+        }
+
+        return value;
+    }
+
+    private static string? NormalizePlaylistId(string? value)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length is < 2 or > 80)
         {
             return null;
         }
@@ -187,7 +242,8 @@ public static class YouTubeMpvOptions
 }
 
 /// <summary>
-/// yt-dlp.exe beside the application executable, then each PATH directory. The release does not bundle it.
+/// yt-dlp.exe beside the application executable, then each PATH directory.
+/// The release zip places the pinned official yt-dlp.exe beside Ieseo.exe.
 /// </summary>
 public static class YtDlpLocator
 {
