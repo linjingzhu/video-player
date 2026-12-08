@@ -67,6 +67,7 @@ public partial class MainWindow : Window
 
     private void OnTick()
     {
+        ExpireCaptureBanner();
         _session.Tick(DateTimeOffset.UtcNow);
         RefreshShell();
     }
@@ -813,6 +814,21 @@ public partial class MainWindow : Window
             OpenCaptureSheet();
             e.Handled = true;
             return;
+        }
+
+        if (_session.Shell.Capture.Open && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            if (e.Key == Key.Enter && !CaptureSheetButtonFocused())
+            {
+                CaptureStart_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                return;
+            }
+
+            if ((e.Key == Key.Enter || e.Key == Key.Space) && CaptureSheetButtonFocused())
+            {
+                return;
+            }
         }
 
         switch (e.Key)

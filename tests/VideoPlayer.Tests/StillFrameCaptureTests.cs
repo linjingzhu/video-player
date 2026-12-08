@@ -141,6 +141,10 @@ public class StillFrameCaptureTests
         Assert.Equal(1, result.Saved);
         Assert.False(result.HitEnd);
         Assert.Equal("", result.Banner);
+        Assert.Equal(CaptureBannerKind.Info, session.Shell.CaptureBanner.Kind);
+        Assert.Equal($"1장 저장됨 · {session.Shell.Capture.FolderLabel}", session.Shell.CaptureBanner.Text);
+        session.OpenCaptureSheet();
+        Assert.False(session.Shell.CaptureBanner.Visible);
         Assert.Single(engine.CapturedPaths);
         Assert.Equal("lighthouse_001204_0001.png", Path.GetFileName(engine.CapturedPaths[0]));
         Assert.True(File.Exists(engine.CapturedPaths[0]));

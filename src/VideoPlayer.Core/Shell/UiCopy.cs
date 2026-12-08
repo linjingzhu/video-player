@@ -88,6 +88,8 @@ public static class UiCopy
     public const string CaptureFooter = "현재 위치부터 · 캡처 중 일시정지";
     public const string CaptureShortcut = "Ctrl+Shift+C";
     public const string CaptureConfirm = "60장 이상을 캡처합니다. 계속할까요?";
+    public const string CaptureSavedBanner = "{0}장 저장됨 · {1}";
+    public const string CaptureIntervalIdle = "2장 이상 캡처할 때 적용됩니다.";
     public const string CaptureNoMedia = "재생 중인 영상이 없습니다.";
     public const string CaptureSaveFailed = "저장할 수 없습니다.";
     public const string CaptureEofBanner = "{0}장 중 {1}장";

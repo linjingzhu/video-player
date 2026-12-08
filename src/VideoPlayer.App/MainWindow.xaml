@@ -231,16 +231,18 @@
                   <TextBlock x:Name="CaptureSheetTitle" DockPanel.Dock="Top" Text="캡처"
                              FontFamily="{StaticResource CaptureFont}" FontSize="15" FontWeight="SemiBold"
                              Foreground="{StaticResource CaptureTextBrush}" Margin="0,0,0,14"/>
-                  <Grid DockPanel.Dock="Bottom" Margin="0,16,0,0">
+                  <StackPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
                     <TextBlock Text="현재 위치부터 · 캡처 중 일시정지"
                                FontFamily="{StaticResource CaptureFont}" FontSize="11"
                                Foreground="{StaticResource CaptureMutedBrush}"
-                               VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="180"/>
+                               TextWrapping="Wrap" Margin="0,0,0,10"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                      <Button Content="취소" Click="CaptureCancel_Click" Style="{StaticResource CaptureSheetButton}" Margin="0,0,8,0"/>
-                      <Button Content="시작" Click="CaptureStart_Click" Style="{StaticResource CaptureStartButton}"/>
+                      <Button Content="취소" Click="CaptureCancel_Click" Style="{StaticResource CaptureSheetButton}" Margin="0,0,8,0"
+                              ToolTip="취소 (Esc)" AutomationProperties.Name="캡처 취소"/>
+                      <Button Content="시작" Click="CaptureStart_Click" Style="{StaticResource CaptureStartButton}"
+                              ToolTip="캡처 시작 (Enter)" AutomationProperties.Name="캡처 시작"/>
                     </StackPanel>
-                  </Grid>
+                  </StackPanel>
                   <StackPanel>
                     <Grid Margin="0,0,0,10">
                       <Grid.ColumnDefinitions>
@@ -250,26 +252,30 @@
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="장수" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource CaptureFont}"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="-" Click="CaptureCountMinus_Click" Style="{StaticResource CaptureStepperButton}"/>
+                        <Button Content="-" Click="CaptureCountMinus_Click" Style="{StaticResource CaptureStepperButton}"
+                                ToolTip="장수 줄이기" AutomationProperties.Name="장수 줄이기"/>
                         <TextBlock x:Name="CaptureCountText" Text="1" Width="40" TextAlignment="Center"
                                    VerticalAlignment="Center" FontFamily="{StaticResource CaptureFont}" FontSize="13"/>
-                        <Button Content="+" Click="CaptureCountPlus_Click" Style="{StaticResource CaptureStepperButton}"/>
+                        <Button Content="+" Click="CaptureCountPlus_Click" Style="{StaticResource CaptureStepperButton}"
+                                ToolTip="장수 늘리기" AutomationProperties.Name="장수 늘리기"/>
                       </StackPanel>
                       <TextBlock Grid.Column="2" Text="1-999" VerticalAlignment="Center"
                                  Foreground="{StaticResource CaptureMutedBrush}" FontSize="11"
                                  FontFamily="{StaticResource CaptureFont}"/>
                     </Grid>
-                    <Grid Margin="0,0,0,10">
+                    <Grid x:Name="CaptureIntervalRow" Margin="0,0,0,10">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="56"/>
                         <ColumnDefinition Width="*"/>
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="간격" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource CaptureFont}"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="-" Click="CaptureIntervalMinus_Click" Style="{StaticResource CaptureStepperButton}"/>
+                        <Button Content="-" Click="CaptureIntervalMinus_Click" Style="{StaticResource CaptureStepperButton}"
+                                ToolTip="간격 줄이기" AutomationProperties.Name="간격 줄이기"/>
                         <TextBlock x:Name="CaptureIntervalText" Text="1프레임" MinWidth="64" TextAlignment="Center"
                                    VerticalAlignment="Center" FontFamily="{StaticResource CaptureFont}" FontSize="13"/>
-                        <Button Content="+" Click="CaptureIntervalPlus_Click" Style="{StaticResource CaptureStepperButton}"/>
+                        <Button Content="+" Click="CaptureIntervalPlus_Click" Style="{StaticResource CaptureStepperButton}"
+                                ToolTip="간격 늘리기" AutomationProperties.Name="간격 늘리기"/>
                       </StackPanel>
                     </Grid>
                     <Grid Margin="0,0,0,10">
@@ -279,9 +285,9 @@
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="포맷" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource CaptureFont}"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Button x:Name="FormatPng" Content="png" Tag="png" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
-                        <Button x:Name="FormatJpg" Content="jpg" Tag="jpg" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
-                        <Button x:Name="FormatWebp" Content="webp" Tag="webp" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="FormatPng" Content="png" Tag="png" AutomationProperties.Name="png 형식" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="FormatJpg" Content="jpg" Tag="jpg" AutomationProperties.Name="jpg 형식" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="FormatWebp" Content="webp" Tag="webp" AutomationProperties.Name="webp 형식" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
                       </StackPanel>
                     </Grid>
                     <Grid>
@@ -299,7 +305,8 @@
                                    FontFamily="{StaticResource CaptureFont}" FontSize="13"
                                    Foreground="{StaticResource CaptureTextBrush}"/>
                       </StackPanel>
-                      <Button Grid.Column="2" Content="변경" Click="CaptureChangeFolder_Click" Style="{StaticResource CaptureSheetButton}"/>
+                      <Button Grid.Column="2" Content="변경" Click="CaptureChangeFolder_Click" Style="{StaticResource CaptureSheetButton}"
+                              ToolTip="저장 폴더 변경" AutomationProperties.Name="저장 폴더 변경"/>
                     </Grid>
                   </StackPanel>
                 </DockPanel>

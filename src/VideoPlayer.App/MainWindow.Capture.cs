@@ -30,10 +30,19 @@ public partial class MainWindow
         CaptureCountText.Text = sheet.Count.ToString();
         CaptureIntervalText.Text = sheet.IntervalText;
         CaptureFolderText.Text = sheet.FolderLabel;
+        CaptureFolderText.ToolTip = sheet.FolderPath;
+        var intervalIdle = sheet.Count <= 1;
+        CaptureIntervalRow.Opacity = intervalIdle ? 0.45 : 1;
+        CaptureIntervalRow.ToolTip = intervalIdle ? UiCopy.CaptureIntervalIdle : null;
         ApplyFormatSelection(sheet.Format);
 
         var banner = _session.Shell.CaptureBanner;
         CaptureBanner.Visibility = banner.Visible ? Visibility.Visible : Visibility.Collapsed;
+        if (banner.Visible && CaptureBannerText.Text != banner.Text)
+        {
+            _captureBannerSince = DateTimeOffset.UtcNow;
+        }
+
         CaptureBannerText.Text = banner.Text;
         CaptureBanner.Background = banner.Kind == CaptureBannerKind.Failure
             ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xE6, 0x3A, 0x14, 0x18))
@@ -77,6 +86,22 @@ public partial class MainWindow
         _session.CloseCaptureSheet();
         RefreshShell();
     }
+
+    private DateTimeOffset _captureBannerSince;
+
+    private void ExpireCaptureBanner()
+    {
+        var banner = _session.Shell.CaptureBanner;
+        var life = banner.Kind == CaptureBannerKind.Failure ? 8 : 4;
+        if (banner.Visible && DateTimeOffset.UtcNow - _captureBannerSince > TimeSpan.FromSeconds(life))
+        {
+            _session.DismissCaptureBanner();
+            ApplyCaptureChrome();
+        }
+    }
+
+    private bool CaptureSheetButtonFocused()
+        => Keyboard.FocusedElement is System.Windows.Controls.Button button && button.IsDescendantOf(CaptureSheet);
 
     private void CaptureStart_Click(object sender, RoutedEventArgs e)
     {
