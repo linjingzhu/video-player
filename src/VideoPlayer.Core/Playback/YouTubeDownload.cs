@@ -16,8 +16,20 @@ public interface IYouTubeDownloadProcess
 public static class YouTubeDownload
 {
     private const string MissingDestination = "저장 위치가 없습니다.";
+    public const string NeedsRange = "재생 구간을 지정하세요.";
 
     public static bool CanDownload(string? pageUrl) => YouTubeUrl.IsYouTube(pageUrl);
+
+    public static bool CanDownloadSection(string? pageUrl, double? startSeconds, double? endSeconds)
+        => CanDownload(pageUrl) && IsSection(startSeconds, endSeconds);
+
+    public static bool IsSection(double? startSeconds, double? endSeconds)
+        => startSeconds is >= 0
+           && endSeconds is not null
+           && endSeconds.Value - startSeconds.Value >= 1;
+
+    public static string SectionSpec(double startSeconds, double endSeconds)
+        => "*" + Clock(startSeconds) + "-" + Clock(endSeconds);
 
     public static YouTubeDownloadResult Download(string pageUrl, string destinationPath, string? ytdlpPath)
         => Download(pageUrl, destinationPath, ytdlpPath, YtDlpProcess.Instance);
@@ -43,8 +55,62 @@ public static class YouTubeDownload
             return Fail(MissingDestination);
         }
 
-        // -o and the destination are separate arguments. No shell, cookies, or credentials.
-        IReadOnlyList<string> arguments = ["-o", destinationPath, "--no-playlist", pageUrl];
+        return Run(ytdlpPath, process, ["-o", destinationPath, "--no-playlist", pageUrl]);
+    }
+
+    public static YouTubeDownloadResult DownloadSection(
+        string pageUrl,
+        string destinationPath,
+        string? ytdlpPath,
+        double startSeconds,
+        double endSeconds)
+        => DownloadSection(pageUrl, destinationPath, ytdlpPath, startSeconds, endSeconds, YtDlpProcess.Instance);
+
+    public static YouTubeDownloadResult DownloadSection(
+        string pageUrl,
+        string destinationPath,
+        string? ytdlpPath,
+        double startSeconds,
+        double endSeconds,
+        IYouTubeDownloadProcess process)
+    {
+        if (!CanDownload(pageUrl))
+        {
+            return Fail(UiCopy.YouTubeLoadFailed);
+        }
+
+        if (!IsSection(startSeconds, endSeconds))
+        {
+            return Fail(NeedsRange);
+        }
+
+        if (string.IsNullOrWhiteSpace(ytdlpPath))
+        {
+            return Fail(UiCopy.YtDlpRequired);
+        }
+
+        if (string.IsNullOrWhiteSpace(destinationPath))
+        {
+            return Fail(MissingDestination);
+        }
+
+        return Run(
+            ytdlpPath,
+            process,
+            [
+                "-o", destinationPath,
+                "--no-playlist",
+                "--download-sections", SectionSpec(startSeconds, endSeconds),
+                "--force-keyframes-at-cuts",
+                pageUrl
+            ]);
+    }
+
+    private static YouTubeDownloadResult Run(
+        string ytdlpPath,
+        IYouTubeDownloadProcess process,
+        IReadOnlyList<string> arguments)
+    {
         try
         {
             var exitCode = process.Run(ytdlpPath, arguments);
@@ -56,6 +122,22 @@ public static class YouTubeDownload
         {
             return Fail(UiCopy.YouTubeLoadFailed);
         }
+    }
+
+    private static string Clock(double seconds)
+    {
+        if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < 0)
+        {
+            seconds = 0;
+        }
+
+        var totalMs = (long)Math.Round(seconds * 1000, MidpointRounding.AwayFromZero);
+        var ms = (int)(totalMs % 1000);
+        var totalSeconds = totalMs / 1000;
+        var secs = (int)(totalSeconds % 60);
+        var minutes = (int)((totalSeconds / 60) % 60);
+        var hours = totalSeconds / 3600;
+        return $"{hours}:{minutes:00}:{secs:00}.{ms:000}";
     }
 
     private static YouTubeDownloadResult Fail(string status) => new(false, status);
