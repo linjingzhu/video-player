@@ -208,6 +208,10 @@ public partial class MainWindow : Window
                     _session.Shell.Clip.InMark,
                     _session.Shell.Clip.OutMark));
             SetMenuEnabled(menu, "youtubeListSave", YouTubeListSave.CanSave(_session.Current?.Path));
+            SetMenuChecked(menu, "captions", _session.Shell.Transport.CaptionsOn);
+            var localFileOpen = _session.CanAutoloadSidecars && _session.Engine.IsOpen;
+            SetMenuEnabled(menu, "subtitles", localFileOpen);
+            SetMenuEnabled(menu, "skipToHere", localFileOpen);
         }
 
         ShellMenuHooks.Apply(this);
@@ -594,6 +598,7 @@ public partial class MainWindow : Window
         if (sender is MenuItem item)
         {
             _session.SkipAutoEnabled = item.IsChecked;
+            RefreshShell();
         }
     }
 
@@ -663,6 +668,7 @@ public partial class MainWindow : Window
         if (sender is MenuItem item)
         {
             _session.AutoNext = item.IsChecked;
+            RefreshShell();
         }
     }
 
