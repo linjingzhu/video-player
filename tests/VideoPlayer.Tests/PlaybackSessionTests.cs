@@ -79,6 +79,26 @@ public class PlaybackSessionTests
     }
 
     [Fact]
+    public void H264_long_description_plays_and_is_not_marked_unsupported()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("clip.mp4", [1]);
+        var engine = new FakeMediaEngine
+        {
+            VideoCodec = "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+            AudioCodec = "AAC (Advanced Audio Coding)"
+        };
+        var session = new PlaybackSession(engine, workspace.Data);
+
+        var opened = session.Open(video);
+
+        Assert.True(opened.Success);
+        Assert.True(opened.AddedToRecent);
+        Assert.DoesNotContain("미지원", opened.Status);
+        Assert.False(session.Shell.Status.Visible);
+    }
+
+    [Fact]
     public void Unsupported_codec_is_named_and_not_added_to_recent()
     {
         using var workspace = new TempWorkspace();
