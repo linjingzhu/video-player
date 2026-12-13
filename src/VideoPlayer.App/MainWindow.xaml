@@ -123,7 +123,10 @@
           </Button>
           <Button x:Name="MaximizeButton" Click="Maximize_Click" ToolTip="최대화" AutomationProperties.Name="최대화 / 복원"
                   Style="{StaticResource CaptionButton}" shell:WindowChrome.IsHitTestVisibleInChrome="True">
-            <local:MaterialIcon Data="{StaticResource Material.Maximize}" Width="18" Height="18" Foreground="#FFFFFFFF"/>
+            <Grid Width="18" Height="18">
+              <local:MaterialIcon x:Name="MaximizeIcon" Data="{StaticResource Material.Maximize}" Width="18" Height="18" Foreground="#FFFFFFFF"/>
+              <local:MaterialIcon x:Name="RestoreIcon" Visibility="Collapsed" Data="{StaticResource Material.Restore}" Width="18" Height="18" Foreground="#FFFFFFFF"/>
+            </Grid>
           </Button>
           <Button Click="Fullscreen_Click" ToolTip="전체화면 (Enter / F11)" AutomationProperties.Name="전체화면"
                   Style="{StaticResource CaptionButton}" shell:WindowChrome.IsHitTestVisibleInChrome="True">

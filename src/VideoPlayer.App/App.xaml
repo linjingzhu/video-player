@@ -375,7 +375,7 @@
       <Setter Property="Foreground" Value="{StaticResource SeriesOnAccentBrush}"/>
       <Setter Property="Minimum" Value="0"/>
       <Setter Property="IsMoveToPointEnabled" Value="True"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Slider">
@@ -536,7 +536,7 @@
       <Setter Property="Maximum" Value="1"/>
       <Setter Property="Width" Value="88"/>
       <Setter Property="IsMoveToPointEnabled" Value="True"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Slider">
