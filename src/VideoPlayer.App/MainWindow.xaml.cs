@@ -14,6 +14,7 @@ using VideoPlayer.App.Projection;
 using VideoPlayer.Core.Capture;
 using VideoPlayer.Core.Clip;
 using VideoPlayer.Core.Library;
+using VideoPlayer.Core.Media;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Series;
@@ -496,7 +497,7 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFileDialog
         {
-            Filter = "Videos|*.mp4;*.mkv;*.avi;*.wmv;*.mov|All files|*.*",
+            Filter = SupportedFormats.VideoFileFilter,
             Multiselect = true
         };
         if (dialog.ShowDialog(this) == true)
@@ -518,7 +519,7 @@ public partial class MainWindow : Window
         {
             Title = UiCopy.SaveAs,
             FileName = UrlSaveAs.SuggestedFileName(current.Path),
-            Filter = "Videos|*.mp4;*.mkv;*.avi;*.wmv;*.mov|All files|*.*"
+            Filter = SupportedFormats.VideoFileFilter
         };
         if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
         {
@@ -1056,7 +1057,7 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 break;
             case Key.L when Keyboard.Modifiers == ModifierKeys.None:
-                _session.ToggleLoopRange();
+                _session.TogglePlaybackLoop();
                 RefreshShell();
                 e.Handled = true;
                 break;

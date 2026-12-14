@@ -1103,7 +1103,10 @@
     <Style TargetType="TextBox">
       <Setter Property="Background" Value="#FF000000"/>
       <Setter Property="Foreground" Value="#FFFFFFFF"/>
+      <Setter Property="TextElement.Foreground" Value="#FFFFFFFF"/>
       <Setter Property="CaretBrush" Value="#FFFFFFFF"/>
+      <Setter Property="SelectionBrush" Value="#FF4DBA6C"/>
+      <Setter Property="SelectionTextBrush" Value="#FFFFFFFF"/>
       <Setter Property="BorderBrush" Value="#FF3A3A3C"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="8,8"/>
@@ -1119,7 +1122,8 @@
                     BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="6" SnapsToDevicePixels="True">
               <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
-                            Focusable="False" HorizontalScrollBarVisibility="Hidden"
+                            Focusable="False" Foreground="{TemplateBinding Foreground}"
+                            HorizontalScrollBarVisibility="Hidden"
                             VerticalScrollBarVisibility="Hidden"/>
             </Border>
           </ControlTemplate>

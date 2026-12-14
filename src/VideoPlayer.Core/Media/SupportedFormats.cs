@@ -2,21 +2,24 @@ namespace VideoPlayer.Core.Media;
 
 public static class SupportedFormats
 {
+    public const string VideoFileFilter = "Videos|*.mp4;*.mkv;*.avi;*.wmv;*.mov;*.webm|All files|*.*";
+
     public static readonly IReadOnlySet<string> Containers = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        ".mp4", ".mkv", ".avi", ".wmv", ".mov"
+        ".mp4", ".mkv", ".avi", ".wmv", ".mov", ".webm"
     };
 
     public static readonly IReadOnlySet<string> VideoCodecs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "h264", "avc", "avc1", "hevc", "h265", "hev1", "hvc1",
-        "vp9", "vp09", "av1", "av01", "mpeg4", "mpeg-4", "xvid", "divx"
+        "vp8", "vp08", "vp9", "vp09", "av1", "av01", "mpeg4", "mpeg-4", "xvid", "divx"
     };
 
     public static readonly IReadOnlySet<string> AudioCodecs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "aac", "mp4a", "ac3", "ac-3", "eac3", "eac-3", "ec-3",
-        "mp3", "mpga", "flac", "opus", "pcm", "pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_bluray"
+        "mp3", "mpga", "flac", "opus", "vorbis", "libvorbis",
+        "pcm", "pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_bluray"
     };
 
     public static readonly IReadOnlySet<string> SubtitleExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -83,12 +86,14 @@ public static class SupportedFormats
         {
             "avc1" or "avc" or "x264" or "h.264" or "h.264 / avc / mpeg-4 avc / mpeg-4 part 10" => "h264",
             "hev1" or "hvc1" or "h265" or "h.265" or "h.265 / hevc (high efficiency video coding)" => "hevc",
+            "vp08" or "vp8" or "on2 vp8" => "vp8",
             "vp09" or "google vp9" => "vp9",
             "av01" or "alliance for open media av1" => "av1",
             "xvid" or "divx" or "mp4v" or "mpeg-4 visual" or "mpeg-4 asp" or "mpeg-4 part 2" => "mpeg4",
             "ac-3" or "atsc a/52a (ac-3)" => "ac3",
             "eac-3" or "ec-3" or "e-ac-3" or "atsc a/52b (ac-3, e-ac-3)" => "eac3",
             "mp4a" => "aac",
+            "libvorbis" => "vorbis",
             "pcm signed 16-bit little-endian" => "pcm_s16le",
             "pcm signed 24-bit little-endian" => "pcm_s24le",
             "pcm signed 32-bit little-endian" => "pcm_s32le",
@@ -108,6 +113,7 @@ public static class SupportedFormats
         {
             "h264" => "H.264",
             "hevc" => "HEVC",
+            "vp8" => "VP8",
             "vp9" => "VP9",
             "av1" => "AV1",
             "mpeg4" => "MPEG-4 ASP",
@@ -117,6 +123,7 @@ public static class SupportedFormats
             "mp3" => "MP3",
             "flac" => "FLAC",
             "opus" => "Opus",
+            "vorbis" => "Vorbis",
             "pcm" or "pcm_s16le" or "pcm_s24le" or "pcm_s32le" => "PCM",
             var other => other.ToUpperInvariant()
         };
