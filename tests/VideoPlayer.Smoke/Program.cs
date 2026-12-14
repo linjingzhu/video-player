@@ -225,6 +225,7 @@ internal static class Program
         }
 
         var sawWindow = false;
+        string? menuProblem = null;
         Exception? error = null;
         try
         {
@@ -245,6 +246,7 @@ internal static class Program
                     {
                         try
                         {
+                            menuProblem = DescribeChromeMenuProblem(window);
                             window.Close();
                         }
                         catch (Exception ex)
@@ -279,8 +281,67 @@ internal static class Program
             return Fail;
         }
 
-        Console.WriteLine("PASS: main window constructed and closed.");
+        if (menuProblem is not null)
+        {
+            Console.WriteLine("FAIL: chrome menus: " + menuProblem);
+            return Fail;
+        }
+
+        Console.WriteLine("PASS: main window constructed and closed; quick-menu and hamburger menus are separate instances with the same items.");
         return Pass;
+    }
+
+    // The window's fields are internal, so the buttons are found by name.
+    private static string? DescribeChromeMenuProblem(System.Windows.Window window)
+    {
+        var quick = (window.FindName("QuickMenuButton") as System.Windows.Controls.Button)?.ContextMenu;
+        var hamburger = (window.FindName("HamburgerButton") as System.Windows.Controls.Button)?.ContextMenu;
+        if (quick is null || hamburger is null)
+        {
+            return "the quick-menu or hamburger button has no context menu.";
+        }
+
+        if (ReferenceEquals(quick, hamburger))
+        {
+            return "the quick-menu and hamburger buttons share one context menu instance.";
+        }
+
+        var quickItems = MenuSignature(quick);
+        var hamburgerItems = MenuSignature(hamburger);
+        if (quickItems.Count == 0)
+        {
+            return "the context menus have no items.";
+        }
+
+        if (!quickItems.SequenceEqual(hamburgerItems, StringComparer.Ordinal))
+        {
+            return $"the two menus differ ({quickItems.Count} items vs {hamburgerItems.Count}).";
+        }
+
+        return null;
+    }
+
+    private static List<string> MenuSignature(System.Windows.Controls.ItemsControl menu)
+    {
+        var signature = new List<string>();
+        foreach (var item in menu.Items)
+        {
+            switch (item)
+            {
+                case System.Windows.Controls.MenuItem menuItem:
+                    signature.Add($"{menuItem.Tag}|{menuItem.Header}");
+                    signature.AddRange(MenuSignature(menuItem).Select(static child => "  " + child));
+                    break;
+                case System.Windows.Controls.Separator separator:
+                    signature.Add("---" + separator.Tag);
+                    break;
+                default:
+                    signature.Add(item.GetType().Name);
+                    break;
+            }
+        }
+
+        return signature;
     }
 
     private static bool DesktopLooksAvailable(out string reason)

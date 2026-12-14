@@ -11,7 +11,7 @@ The repository root `roadmap.md` is the user's own checklist (N-01..N-05); R-1..
 States: `proposed · approved · in progress · merged · dropped`.
 
 ## R-1 · Runtime check that the two chrome menus are distinct, complete instances
-- State: proposed
+- State: done on branch, merge pending (protected: needs the user's explicit instruction). Verified: build 0 warnings/0 errors, 400/400 tests, smoke window=PASS with the shared menu; negative check (x:Shared removed) gave window=FAIL "share one context menu instance"; XAML restored.
 - Outcome: a broken or shared-instance context menu fails a check instead of reaching a user.
 - Evidence: PR #65 moved the quick-menu and hamburger menus to one `x:Shared="False"` resource; its Verification section lists opening the menus in a running app as not run. Existing tests only read the XAML text.
 - Acceptance: the smoke window child fails when `QuickMenuButton.ContextMenu` and `HamburgerButton.ContextMenu` are null, are the same object, or differ in item count or item order. Answers "does the real window build two equal menus". Does not answer whether a click opens them or whether dynamic items fill in.
@@ -19,21 +19,21 @@ States: `proposed · approved · in progress · merged · dropped`.
 - Size S · Risk LOW
 
 ## R-2 · One definition of the chrome-menu pair in code
-- State: proposed
+- State: approved
 - Evidence: `new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu }` appears at 7 sites in `ChapterMenu.cs`, `FitMenu.cs`, `LoopRangeMenu.cs`, `MainWindow.xaml.cs`, `RecentFilesMenu.cs`, `SpeedMenu.cs`, `YouTubeListMenu.cs`; `ShellMenuHooks.cs:47-48,52-53` and `MainWindow.xaml.cs:386,419` name the menus individually, outside the array.
 - Outcome: adding a third chrome menu, or changing how the pair is found, touches one place.
 - Acceptance: one accessor; no remaining literal of that array, and the individual sites above use it or are justified; build and 400 tests pass; R-1 still passes. `SeriesOnTokenTests.cs:220` only asserts the text `QuickMenuButton.ContextMenu` appears in the code and would pass after R-2 without checking it, so it is read and tightened rather than left as is.
 - Depends on R-1. Size S · Risk LOW
 
 ## R-3 · Record in the owner ledger that Actions now run
-- State: proposed
+- State: approved
 - Evidence: `OA-1` is `open` and says no run was created. Runs `49270782947` (PR #65, Release) and `49271025100` (push to `stable`, CI) completed with success on 2026-12-14.
 - Outcome: the ledger no longer tells the next run that CI cannot run.
 - Acceptance: the row cites those runs. Closing the row is the owner's call and is left to them. A persistent report is written because a ledger row changes.
 - Size S · Risk LOW
 
 ## R-4 · Confirm the CI-built release zip has `yt-dlp.exe` beside `Ieseo.exe`
-- State: proposed
+- State: approved
 - Evidence: `NOT VERIFIED` in `.ai/reports/2026-11-24-ytdlp-release-zip.md`. Release run `49270782947` built a zip on 2026-12-14.
 - Outcome: the question that report left open is answered or stays listed.
 - Acceptance: the zip artifact's file list shows the path of `yt-dlp.exe` relative to `Ieseo.exe`. Answers "is the file in the zip", not "does YouTube playback work". `scripts/package-release.ps1:320` already fails the build when the file is missing from staging; the zip listing adds the final layout. The `Ieseo-win-x64` artifact of that run is not expired (187 MB). If it expires first, the item stays `NOT VERIFIED` and says so.
