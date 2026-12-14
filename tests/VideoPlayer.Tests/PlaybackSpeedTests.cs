@@ -52,8 +52,8 @@ public class PlaybackSpeedTests
         Assert.Contains("_session.ToggleCaptions()", code, StringComparison.Ordinal);
         Assert.Contains("_session.NudgeSpeed(1)", code, StringComparison.Ordinal);
         Assert.Contains("e.Key == Key.C", code, StringComparison.Ordinal);
-        Assert.Equal(2, Count(xaml, "InputGestureText=\"V\""));
-        Assert.Equal(2, Count(xaml, "Click=\"Captions_Click\""));
+        Assert.Equal(1, Count(xaml, "InputGestureText=\"V\""));
+        Assert.Equal(1, Count(xaml, "Click=\"Captions_Click\""));
         Assert.Contains("Plain **V**", readme, StringComparison.Ordinal);
         Assert.DoesNotContain("case Key.V", code.Replace("case Key.V when", "", StringComparison.Ordinal), StringComparison.Ordinal);
     }

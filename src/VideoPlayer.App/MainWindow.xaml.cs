@@ -469,6 +469,9 @@ public partial class MainWindow : Window
     {
         var maximized = WindowState == WindowState.Maximized;
         MaximizeButton.ToolTip = maximized ? "복원" : "최대화";
+        System.Windows.Automation.AutomationProperties.SetName(MaximizeButton, maximized ? "복원" : "최대화");
+        MaximizeIcon.Visibility = maximized ? Visibility.Collapsed : Visibility.Visible;
+        RestoreIcon.Visibility = maximized ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

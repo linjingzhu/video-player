@@ -43,7 +43,7 @@ public class VideoRotationTests
         var code = RepoSources.MainWindowCode();
         var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
         Assert.Contains("case Key.R when StageVolumeKeyAllowed()", code, StringComparison.Ordinal);
-        Assert.Equal(2, Count(xaml, "Header=\"90도 회전\" InputGestureText=\"R\" Click=\"Rotate_Click\""));
+        Assert.Equal(1, Count(xaml, "Header=\"90도 회전\" InputGestureText=\"R\" Click=\"Rotate_Click\""));
     }
 
     private static int Count(string text, string value)

@@ -221,9 +221,9 @@ public class MiracastProjectionTests
         var host = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "Projection", "WindowsProjectionHost.cs"));
         var appProject = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "VideoPlayer.App.csproj"));
 
-        Assert.Equal(2, CountOccurrences(mainXaml, "Header=\"연결 장치로 재생\""));
-        Assert.Equal(2, CountOccurrences(mainXaml, "Tag=\"playTo\""));
-        Assert.Equal(2, CountOccurrences(mainXaml, "Click=\"PlayTo_Click\""));
+        Assert.Equal(1, CountOccurrences(mainXaml, "Header=\"연결 장치로 재생\""));
+        Assert.Equal(1, CountOccurrences(mainXaml, "Tag=\"playTo\""));
+        Assert.Equal(1, CountOccurrences(mainXaml, "Click=\"PlayTo_Click\""));
         Assert.DoesNotContain("Cast", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Eject", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"PlayToButton\"", mainXaml, StringComparison.Ordinal);

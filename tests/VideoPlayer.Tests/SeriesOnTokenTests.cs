@@ -225,7 +225,9 @@ public class SeriesOnTokenTests
         Assert.Contains("|| source is System.Windows.Controls.Menu", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("source is ContextMenu or MenuItem", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("MenuItem or System.Windows.Controls.Menu", codeBehind, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(mainXaml, "<ContextMenu "));
+        Assert.Equal(1, CountOccurrences(mainXaml, "<ContextMenu "));
+        Assert.Contains("x:Key=\"MainContextMenu\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Shared=\"False\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Padding\" Value=\"8,4\"", appXaml, StringComparison.Ordinal);
         Assert.Contains("SeriesOnPlaylistItem", appXaml, StringComparison.Ordinal);
         Assert.Contains("Width=\"2\" Height=\"2\"", mainXaml, StringComparison.Ordinal);
@@ -248,7 +250,7 @@ public class SeriesOnTokenTests
         Assert.DoesNotContain("Content=\"+10초\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Header=\"-10초\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Header=\"+10초\"", mainXaml, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(mainXaml, "Header=\"점프 초\""));
+        Assert.Equal(1, CountOccurrences(mainXaml, "Header=\"점프 초\""));
         Assert.Contains("x:Name=\"JumpSecondsSheet\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"앞뒤 같은 값\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"1–60 정수\"", mainXaml, StringComparison.Ordinal);
