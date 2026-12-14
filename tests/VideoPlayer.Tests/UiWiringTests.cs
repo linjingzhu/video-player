@@ -44,11 +44,11 @@ public class UiWiringTests
     {
         var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
         var menus = Regex.Matches(xaml, @"<ContextMenu\b[\s\S]*?</ContextMenu>");
-        Assert.Equal(2, menus.Count);
-        var quick = Clicks(menus[0].Value);
-        var hamburger = Clicks(menus[1].Value);
-        Assert.Equal(quick, hamburger);
-        Assert.NotEmpty(quick);
+        Assert.Single(menus);
+        Assert.Contains("x:Key=\"MainContextMenu\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Shared=\"False\"", xaml, StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Matches(xaml, @"ContextMenu=""\{StaticResource MainContextMenu\}""").Count);
+        Assert.NotEmpty(Clicks(menus[0].Value));
     }
 
     [Fact]
