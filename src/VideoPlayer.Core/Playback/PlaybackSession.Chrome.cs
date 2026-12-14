@@ -62,7 +62,12 @@ public sealed partial class PlaybackSession
 
         EnforceLoopRange();
 
-        if (Engine.IsOpen && Engine.Duration > 0 && Engine.Position >= Engine.Duration - 0.25)
+        if (PlaybackLoopOn && AutoNextOffer.Pending)
+        {
+            AutoNextOffer.ResetForNewTitle();
+        }
+
+        if (!PlaybackLoopOn && Engine.IsOpen && Engine.Duration > 0 && Engine.Position >= Engine.Duration - 0.25)
         {
             if (!_endedHandled)
             {
@@ -133,7 +138,8 @@ public sealed partial class PlaybackSession
     {
         var inCredits = InCreditsRegion();
         var creditsEnded = CreditsEnded();
-        var inEndRegion = Engine.IsOpen
+        var inEndRegion = !PlaybackLoopOn
+                          && Engine.IsOpen
                           && !IsUrlSource
                           && CompletionPolicy.IsInLastTenSeconds(Engine.Position, Engine.Duration)
                           && NextEpisodePath() is not null

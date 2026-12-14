@@ -71,6 +71,7 @@ public sealed partial class PlaybackSession
         Shell.OverlaySubtitle = "";
         Shell.OverlaySecondarySubtitle = "";
         Shell.Clip.ClearMarks();
+        ClearPlaybackLoop();
         Shell.Clip.Open = false;
         Shell.Subtitles.Close();
         Shell.Capture.Open = false;

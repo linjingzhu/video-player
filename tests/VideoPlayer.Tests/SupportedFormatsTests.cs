@@ -35,6 +35,37 @@ public class SupportedFormatsTests
         Assert.Equal(shown, SupportedFormats.DisplayCodecName(reported));
     }
 
+    [Theory]
+    [InlineData("vp8", "VP8")]
+    [InlineData("On2 VP8", "VP8")]
+    [InlineData("vorbis", "Vorbis")]
+    [InlineData("libvorbis", "Vorbis")]
+    public void Webm_codecs_count_as_supported(string reported, string shown)
+    {
+        var video = reported.Contains("vorbis", StringComparison.OrdinalIgnoreCase);
+        if (video)
+        {
+            Assert.True(SupportedFormats.IsSupportedAudioCodec(reported));
+        }
+        else
+        {
+            Assert.True(SupportedFormats.IsSupportedVideoCodec(reported));
+        }
+
+        Assert.Equal(shown, SupportedFormats.DisplayCodecName(reported));
+    }
+
+    [Theory]
+    [InlineData("clip.webm", true)]
+    [InlineData(".webm", true)]
+    [InlineData("clip.mp4", true)]
+    [InlineData("disc.iso", false)]
+    public void Webm_is_a_playback_container(string path, bool supported)
+    {
+        Assert.Equal(supported, SupportedFormats.IsSupportedContainer(path));
+        Assert.Contains("*.webm", SupportedFormats.VideoFileFilter, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ProRes_stays_out_of_scope()
     {
