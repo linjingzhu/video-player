@@ -15,13 +15,14 @@ States: `proposed · approved · in progress · merged · dropped`.
 - Outcome: a broken or shared-instance context menu fails a check instead of reaching a user.
 - Evidence: PR #65 moved the quick-menu and hamburger menus to one `x:Shared="False"` resource; its Verification section lists opening the menus in a running app as not run. Existing tests only read the XAML text.
 - Acceptance: the smoke window child fails when `QuickMenuButton.ContextMenu` and `HamburgerButton.ContextMenu` are null, are the same object, or differ in item count or item order. Answers "does the real window build two equal menus". Does not answer whether a click opens them or whether dynamic items fill in.
+- How (from the challenge): the Smoke project cannot read the internal `QuickMenuButton` and `HamburgerButton` fields (no `InternalsVisibleTo`), so it looks them up with `FindName`, at the `ApplicationIdle` close point in `tests/VideoPlayer.Smoke/Program.cs:242-255`. On a runner with no desktop that probe returns SKIP (`Program.cs:223`), so the check fails only where the window runs. CI run `49271025100` showed `window=PASS`, so it does run there.
 - Size S · Risk LOW
 
 ## R-2 · One definition of the chrome-menu pair in code
 - State: proposed
-- Evidence: `new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu }` appears at 7 sites in `ChapterMenu.cs`, `FitMenu.cs`, `LoopRangeMenu.cs`, `MainWindow.xaml.cs`, `RecentFilesMenu.cs`, `SpeedMenu.cs`, `YouTubeListMenu.cs`; `ShellMenuHooks.cs` names both menus separately at two more.
+- Evidence: `new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu }` appears at 7 sites in `ChapterMenu.cs`, `FitMenu.cs`, `LoopRangeMenu.cs`, `MainWindow.xaml.cs`, `RecentFilesMenu.cs`, `SpeedMenu.cs`, `YouTubeListMenu.cs`; `ShellMenuHooks.cs:47-48,52-53` and `MainWindow.xaml.cs:386,419` name the menus individually, outside the array.
 - Outcome: adding a third chrome menu, or changing how the pair is found, touches one place.
-- Acceptance: one accessor; no remaining literal of that array; build and 400 tests pass; R-1 still passes. `SeriesOnTokenTests` asserts the string `QuickMenuButton.ContextMenu` exists in the code, so that test is read and kept meaningful.
+- Acceptance: one accessor; no remaining literal of that array, and the individual sites above use it or are justified; build and 400 tests pass; R-1 still passes. `SeriesOnTokenTests.cs:220` only asserts the text `QuickMenuButton.ContextMenu` appears in the code and would pass after R-2 without checking it, so it is read and tightened rather than left as is.
 - Depends on R-1. Size S · Risk LOW
 
 ## R-3 · Record in the owner ledger that Actions now run
@@ -35,7 +36,7 @@ States: `proposed · approved · in progress · merged · dropped`.
 - State: proposed
 - Evidence: `NOT VERIFIED` in `.ai/reports/2026-11-24-ytdlp-release-zip.md`. Release run `49270782947` built a zip on 2026-12-14.
 - Outcome: the question that report left open is answered or stays listed.
-- Acceptance: the zip artifact's file list shows the path of `yt-dlp.exe` relative to `Ieseo.exe`. Answers "is the file in the zip", not "does YouTube playback work". If the artifact has expired, the item stays `NOT VERIFIED` and says so.
+- Acceptance: the zip artifact's file list shows the path of `yt-dlp.exe` relative to `Ieseo.exe`. Answers "is the file in the zip", not "does YouTube playback work". `scripts/package-release.ps1:320` already fails the build when the file is missing from staging; the zip listing adds the final layout. The `Ieseo-win-x64` artifact of that run is not expired (187 MB). If it expires first, the item stays `NOT VERIFIED` and says so.
 - Size S · Risk LOW
 
 ## R-5 · Keyboard-focus visual policy for the remaining controls
@@ -50,6 +51,7 @@ States: `proposed · approved · in progress · merged · dropped`.
 - Evidence: the user asked for it on 2026-12-14 (`roadmap.md` N-05). No defect list exists yet because the app has not been run for a visual audit.
 - Outcome: the screens read as one design under the product rules in `.ai/PROJECT_CONTEXT.md` § *Local rules*.
 - Acceptance: a defect list from screenshots; the user approves the changes visually before any merge (`merge_deploys: yes`).
+- Challenge: has no evidence yet; it is a placeholder for the interview, not ready work. Do not approve it together with R-5.
 - Size M · Risk MEDIUM
 
 ## R-7 · Scenario scoring against the 90-point bar
@@ -58,6 +60,10 @@ States: `proposed · approved · in progress · merged · dropped`.
 - Outcome: a scored table the user can read, not a self-assessment.
 - Acceptance: each score cites the observation it rests on; anything not observed is `NOT VERIFIED` and gets no score. libmpv is not present on this machine, so playback scenarios cannot be scored here.
 - Size M · Risk LOW
+
+## Challenge result (adversarial-reviewer, selection only)
+
+Roadmap holds up; nothing dropped. R-1..R-4 evidence verified against the repository and CI. Findings applied above: R-1 how-to and SKIP caveat, R-2 extra sites and a weak test, R-4 partly covered by the package script, R-6 held. R-1 (Smoke project only) and R-2 (`src/VideoPlayer.App/*.cs` only) do not write the same files; R-5 before R-6 is right because both touch `App.xaml`.
 
 ## Run order
 
