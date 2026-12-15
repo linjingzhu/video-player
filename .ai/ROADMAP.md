@@ -223,10 +223,13 @@ Conditions on the new skin (builds in `%TEMP%\ieseo-qa`): `app-base2` = `origin/
 
 | Persona | s (new dev) | b (new baseline) | d (new dev repeat) |
 |---|---|---|---|
-| P2 | running (02:34) | not run | not run |
+| P2 | **59** (A21 B8 C9 D9 E7 F5; 5 major) | running (08:45; the 03:00 report said "starting" but it was not launched until now) | not run |
 | P3, P5, P1, P4 | not run | not run | not run |
 
-- Queue: s2, b2, d2, then P3, P5, then P1 and P4 again on the new skin. One evaluator at a time. `app-dev3` stays frozen until the queue is done; fixes found meanwhile go into source only.
+- Queue: s2 (done), b2, d2, then P3, P5, then P1 and P4 again on the new skin. One evaluator at a time. `app-dev3` stays frozen until the queue is done; fixes found meanwhile go into source only.
+- s2 majors: D-1 the big empty-stage "파일 열기" label was white on silver (1.52:1) - a real defect, also present in `stable`, fixed in `a8203d6` (source only; `app-dev3` still has it); D-2 no stop once media is open (stable's design, #67); D-3 no end-of-video notice, auto-next without notice, caption pill shows only the app name; D-4 range marks are only a thin tick with no notice when marking or clearing; D-8 the 보기 menu has 32 lines with unclear terms. Minor: close and quit are immediate (D-5), empty-screen play/stop do nothing (D-6), names differ between screens (D-7), no volume % on the controller (D-9), seek bar overlaps the buttons by 15 px so its hit area is about 8 px (D-10), small quick-menu text and "빨리감기" jumps 10 s (D-11).
+- Design-level findings on `stable` (no stop on the controller, hidden range controls, thin seek hit area, no end notice) are not mine to override; they go to the user.
+- The scores are from an AI agent, not a person; one run per cell.
 - Evaluators must not kill other Ieseo processes: the user's installed app (`%LOCALAPPDATA%\Programs\Ieseo`) was started at 02:19 and runs on the same desktop.
 
 ## NOT VERIFIED (running)
