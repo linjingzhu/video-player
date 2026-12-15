@@ -448,7 +448,9 @@
           <ControlTemplate TargetType="Button">
             <Border x:Name="fill" Background="{TemplateBinding Background}" CornerRadius="4"
                     BorderBrush="#FFFFFFFF" BorderThickness="0" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <!-- A TextBlock of its own: the global TextBlock style would otherwise paint the label white on the silver fill. -->
+              <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
