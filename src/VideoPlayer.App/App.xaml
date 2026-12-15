@@ -128,8 +128,11 @@
                     BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="10" Padding="{TemplateBinding Padding}"
                     SnapsToDevicePixels="True">
-              <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"
-                          Grid.IsSharedSizeScope="True"/>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                            CanContentScroll="False" Focusable="False">
+                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"
+                            Grid.IsSharedSizeScope="True"/>
+              </ScrollViewer>
             </Border>
           </ControlTemplate>
         </Setter.Value>
@@ -138,7 +141,7 @@
     <Style TargetType="MenuItem">
       <Setter Property="Foreground" Value="#FFFFFFFF"/>
       <Setter Property="Background" Value="#FF2C2C2E"/>
-      <Setter Property="Padding" Value="8,3"/>
+      <Setter Property="Padding" Value="8,2.5"/>
       <Setter Property="FontFamily" Value="Segoe UI"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="OverridesDefaultStyle" Value="True"/>
