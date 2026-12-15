@@ -1,0 +1,223 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using VideoPlayer.Core.Playback;
+
+namespace VideoPlayer.Core.Transcripts;
+
+public sealed record TranscriptExportResult(bool Success, string Status, string? Path = null, string? Source = null)
+{
+    public static TranscriptExportResult Fail(string status) => new(false, status);
+}
+
+/// <summary>
+/// Saves one YouTube video's subtitles as a text file: reads the info with <c>-J --no-playlist</c>, picks the
+/// original-language track (manual before automatic) and fetches it with <c>--write-subs</c> or
+/// <c>--write-auto-subs</c>. Nothing here uses cookies, a login, headers or a range.
+/// </summary>
+public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, string? tempRoot = null)
+{
+    public const string NoSubtitles = "이 영상에는 사용할 수 있는 자막이 없습니다.";
+    public const string SubtitleFailed = "자막을 내려받지 못했습니다.";
+    public const string FolderFailed = "저장 폴더를 만들거나 파일을 쓸 수 없습니다.";
+    public const string NotVideo = "유튜브 영상 주소가 아닙니다.";
+
+    public static IReadOnlyList<string> InfoArguments(string id)
+        => ["-J", "--no-playlist", "--no-warnings", YouTubeUrl.WatchUrl(id)];
+
+    public static IReadOnlyList<string> SubtitleArguments(string id, SubtitleChoice choice, string folder)
+        =>
+        [
+            "--skip-download",
+            "--no-playlist",
+            "--no-warnings",
+            choice.IsAuto ? "--write-auto-subs" : "--write-subs",
+            "--sub-langs", Regex.Escape(choice.Lang),
+            "--sub-format", "vtt/srt/best",
+            "-o", Path.Combine(folder, "%(id)s.%(ext)s"),
+            YouTubeUrl.WatchUrl(id)
+        ];
+
+    public TranscriptExportResult Export(string videoId, string outputFolder)
+    {
+        if (YouTubeUrl.TryGetVideoId(YouTubeUrl.WatchUrl(videoId)) != videoId)
+        {
+            return TranscriptExportResult.Fail(NotVideo);
+        }
+
+        if (string.IsNullOrWhiteSpace(ytdlpPath))
+        {
+            return TranscriptExportResult.Fail(Shell.UiCopy.YtDlpRequired);
+        }
+
+        try
+        {
+            var info = runner.Run(ytdlpPath, InfoArguments(videoId));
+            if (info.ExitCode != 0)
+            {
+                return TranscriptExportResult.Fail(YtDlpErrors.Describe(info.StdErr));
+            }
+
+            using var document = JsonDocument.Parse(info.StdOut);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return TranscriptExportResult.Fail(YtDlpErrors.Generic);
+            }
+
+            if (Reject(root) is { } rejected)
+            {
+                return TranscriptExportResult.Fail(rejected);
+            }
+
+            var title = root.TryGetProperty("title", out var titleValue) && titleValue.ValueKind == JsonValueKind.String
+                ? titleValue.GetString()
+                : null;
+            var choices = SubtitleTracks.Choices(root, null);
+            if (choices.Count == 0)
+            {
+                return TranscriptExportResult.Fail(NoSubtitles);
+            }
+
+            foreach (var choice in choices)
+            {
+                var lines = Fetch(videoId, choice);
+                if (lines.Count == 0)
+                {
+                    continue;
+                }
+
+                var content = TranscriptDocument.Render(
+                    choice.IsAuto ? TranscriptDocument.SourceAuto : TranscriptDocument.SourceManual,
+                    lines,
+                    timestamps: false);
+                return Write(outputFolder, videoId, title, content, choice.Kind);
+            }
+
+            return TranscriptExportResult.Fail(SubtitleFailed);
+        }
+        catch (JsonException)
+        {
+            return TranscriptExportResult.Fail(YtDlpErrors.Generic);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return TranscriptExportResult.Fail(SubtitleFailed);
+        }
+    }
+
+    private static string? Reject(JsonElement info)
+    {
+        if (info.TryGetProperty("_type", out var type) && type.GetString() == "playlist")
+        {
+            return NotVideo;
+        }
+
+        var availability = info.TryGetProperty("availability", out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
+        return availability switch
+        {
+            "private" => YtDlpErrors.Private,
+            "subscriber_only" => YtDlpErrors.MembersOnly,
+            "premium_only" => YtDlpErrors.Paid,
+            _ => null
+        };
+    }
+
+    private IReadOnlyList<SubtitleLine> Fetch(string videoId, SubtitleChoice choice)
+    {
+        var folder = Path.Combine(tempRoot ?? Path.GetTempPath(), "ieseo-sub-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var run = runner.Run(ytdlpPath!, SubtitleArguments(videoId, choice, folder));
+            if (run.ExitCode != 0)
+            {
+                return [];
+            }
+
+            var files = Directory.GetFiles(folder)
+                .Where(path => !path.EndsWith(".part", StringComparison.OrdinalIgnoreCase)
+                    && Path.GetExtension(path).ToLowerInvariant() is ".vtt" or ".srt" or ".json3" or ".json")
+                .OrderBy(path => Path.GetExtension(path).Equals(".vtt", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                .ThenBy(path => path, StringComparer.Ordinal);
+            foreach (var file in files)
+            {
+                var raw = File.ReadAllText(file, Encoding.UTF8);
+                if (string.IsNullOrWhiteSpace(raw) || !SubtitleText.LooksLikeSubtitle(raw))
+                {
+                    continue;
+                }
+
+                var lines = SubtitleText.ToLines(raw, Path.GetExtension(file).TrimStart('.'), dedupe: choice.IsAuto);
+                if (lines.Count > 0)
+                {
+                    return lines;
+                }
+            }
+
+            return [];
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    private static TranscriptExportResult Write(string outputFolder, string videoId, string? title, string content, string source)
+    {
+        try
+        {
+            Directory.CreateDirectory(outputFolder);
+            var path = Path.Combine(outputFolder, TranscriptDocument.BuildFileName(videoId, title));
+            File.WriteAllText(path, content, new UTF8Encoding(false));
+            return new TranscriptExportResult(true, "", path, source);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return TranscriptExportResult.Fail(FolderFailed);
+        }
+    }
+}
+
+/// <summary>Exports several videos with at most three yt-dlp jobs running at once.</summary>
+public static class SubtitleBatch
+{
+    public const int MaxAtOnce = 3;
+
+    public static async Task<IReadOnlyList<(string Id, TranscriptExportResult Result)>> RunAsync(
+        IReadOnlyList<string> ids,
+        SubtitleExporter exporter,
+        string outputFolder,
+        Action<int, int>? progress = null,
+        CancellationToken cancel = default)
+    {
+        using var gate = new SemaphoreSlim(MaxAtOnce);
+        var done = 0;
+        var tasks = ids.Select(async id =>
+        {
+            await gate.WaitAsync(cancel).ConfigureAwait(false);
+            try
+            {
+                var result = await Task.Run(() => exporter.Export(id, outputFolder), cancel).ConfigureAwait(false);
+                progress?.Invoke(Interlocked.Increment(ref done), ids.Count);
+                return (id, result);
+            }
+            finally
+            {
+                gate.Release();
+            }
+        });
+        return await Task.WhenAll(tasks).ConfigureAwait(false);
+    }
+}

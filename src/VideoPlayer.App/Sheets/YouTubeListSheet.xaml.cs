@@ -3,6 +3,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Safety;
+using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Transcripts;
 
 namespace VideoPlayer.App;
 
@@ -21,6 +23,7 @@ public partial class YouTubeListSheet : Window
     private bool _clearArmed;
     private bool _closed;
     private bool _fillingTitles;
+    private readonly CancellationTokenSource _cancel = new();
 
     public YouTubeListSheet(PlaybackSession session, string? ytdlpPath)
     {
@@ -33,7 +36,11 @@ public partial class YouTubeListSheet : Window
             LinkBox.Focus();
             _ = FillTitlesAsync();
         };
-        Closed += (_, _) => _closed = true;
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            _cancel.Cancel();
+        };
         RefreshList();
     }
 
@@ -185,6 +192,75 @@ public partial class YouTubeListSheet : Window
         finally
         {
             _fillingTitles = false;
+        }
+    }
+
+    // Saves each listed video's subtitles as a .txt in a folder the user picks.
+    private async void Export_Click(object sender, RoutedEventArgs e)
+    {
+        var ids = _session.YouTubeList.Items.Select(item => item.Id).ToList();
+        if (_busy || ids.Count == 0)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_ytdlpPath))
+        {
+            StatusText.Text = UiCopy.YtDlpRequired;
+            return;
+        }
+
+        using var picker = new System.Windows.Forms.FolderBrowserDialog
+        {
+            Description = "텍스트 파일을 저장할 폴더",
+            UseDescriptionForTitle = true,
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+        };
+        if (picker.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+        {
+            return;
+        }
+
+        _clearArmed = false;
+        _busy = true;
+        AddButton.IsEnabled = false;
+        ClearButton.IsEnabled = false;
+        ExportButton.IsEnabled = false;
+        StatusText.Text = $"텍스트 저장 중… 0/{ids.Count}";
+        try
+        {
+            var exporter = new SubtitleExporter(YtDlpProcessRunner.Instance, _ytdlpPath);
+            var results = await SubtitleBatch.RunAsync(
+                ids,
+                exporter,
+                picker.SelectedPath,
+                (done, total) => Dispatcher.BeginInvoke(() =>
+                {
+                    if (!_closed)
+                    {
+                        StatusText.Text = $"텍스트 저장 중… {done}/{total}";
+                    }
+                }),
+                _cancel.Token);
+            var saved = results.Count(item => item.Result.Success);
+            var failed = results.Where(item => !item.Result.Success).Select(item => item.Result.Status).ToList();
+            StatusText.Text = failed.Count == 0
+                ? $"{saved}개를 저장했습니다."
+                : $"{saved}개 저장, {failed.Count}개 실패: {failed.GroupBy(reason => reason).OrderByDescending(group => group.Count()).First().Key}";
+        }
+        catch (OperationCanceledException)
+        {
+            // The sheet was closed while videos were still queued.
+        }
+        finally
+        {
+            _busy = false;
+            if (!_closed)
+            {
+                ExportButton.IsEnabled = true;
+                RefreshList();
+                LinkBox_TextChanged(LinkBox, null!);
+            }
         }
     }
 

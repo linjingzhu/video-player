@@ -81,7 +81,7 @@ Transcription included; list auto-play on; entry is a sheet opened from the save
 - Size M · Risk MEDIUM
 
 ## R-9 · Text export from subtitles
-- State: approved, after R-8b
+- State: code done on branch (465 tests, build 0 warnings). Real yt-dlp and real YouTube not run. Review pending.
 - Outcome: from the list sheet each video can be saved as a `.txt` made from its manual subtitles, else its automatic subtitles in the original language.
 - Evidence: the user's request; the logic is tested in yt2txt (`tests/test_subtitles.py`, `test_output.py`, `test_batch.py`). `yt2txt` reads subtitles through the yt-dlp Python API (`extract_info`, `ydl.dl(..., subtitle=True)`), which a process call cannot do; `SubtitleParser.cs` has only SRT and SMI and caps at 2 MB and 5000 cues, so it is not reused.
 - Method: `yt-dlp.exe -J --no-playlist` to read the info JSON; `--skip-download --write-subs/--write-auto-subs --sub-langs --sub-format` to fetch; a process interface that returns exit code, stdout and stderr (the `IYouTubeTextProcess` shape) so the private, members-only, age, region errors can be mapped as in `korean_ytdlp_error`. Pure logic ported to C#: `subtitle_choices`, `match_language_key`, rolling-caption de-duplication (`cues_to_lines`), `build_filename`, `render_document`, VTT and json3 parsing. Export works per video id through `WatchUrl`.

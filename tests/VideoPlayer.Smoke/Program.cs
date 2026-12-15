@@ -299,6 +299,11 @@ internal static class Program
         try
         {
             var session = new VideoPlayer.Core.Playback.PlaybackSession(new VideoPlayer.Core.Playback.FakeMediaEngine(), data);
+            if (Environment.GetEnvironmentVariable("IESEO_SHEET_PNG") is { Length: > 0 })
+            {
+                session.AddYouTubeLinks("https://youtu.be/AAAAAAAAAAA https://youtu.be/BBBBBBBBBBB https://youtu.be/CCCCCCCCCCC", null);
+            }
+
             var sheet = new VideoPlayer.App.YouTubeListSheet(session, null) { Owner = owner };
             var linkBox = sheet.FindName("LinkBox") as System.Windows.Controls.TextBox;
             var add = sheet.FindName("AddButton") as System.Windows.Controls.Button;
@@ -321,7 +326,6 @@ internal static class Program
             // Optional: IESEO_SHEET_PNG=<file> saves a picture of the sheet with sample rows for a visual check.
             if (Environment.GetEnvironmentVariable("IESEO_SHEET_PNG") is { Length: > 0 } picture)
             {
-                session.AddYouTubeLinks("https://youtu.be/AAAAAAAAAAA https://youtu.be/BBBBBBBBBBB https://youtu.be/CCCCCCCCCCC", null);
                 linkBox.Text = "https://www.youtube.com/playlist?list=PLabcdefghijkl";
                 sheet.Show();
                 sheet.UpdateLayout();
