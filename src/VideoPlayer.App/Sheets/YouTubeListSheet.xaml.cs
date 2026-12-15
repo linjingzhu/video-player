@@ -7,14 +7,20 @@ using VideoPlayer.Core.Safety;
 namespace VideoPlayer.App;
 
 /// <summary>
-/// Paste YouTube links, see the saved list, and pick a video to play. Playlist expansion runs
-/// off the UI thread; the session's list is only changed on the UI thread afterwards.
+/// Paste YouTube links, see the saved list, and pick a video to play. yt-dlp runs off the UI thread;
+/// the session's list is only changed on the UI thread afterwards.
 /// </summary>
 public partial class YouTubeListSheet : Window
 {
+    private const int MaxClipboardCharacters = 20_000;
+    private const int TitleLookupsAtOnce = 3;
+
     private readonly PlaybackSession _session;
     private readonly string? _ytdlpPath;
     private bool _busy;
+    private bool _clearArmed;
+    private bool _closed;
+    private bool _fillingTitles;
 
     public YouTubeListSheet(PlaybackSession session, string? ytdlpPath)
     {
@@ -24,9 +30,10 @@ public partial class YouTubeListSheet : Window
         Loaded += (_, _) =>
         {
             PrefillFromClipboard();
-            RefreshList();
             LinkBox.Focus();
+            _ = FillTitlesAsync();
         };
+        Closed += (_, _) => _closed = true;
         RefreshList();
     }
 
@@ -43,7 +50,7 @@ public partial class YouTubeListSheet : Window
             }
 
             var text = Clipboard.GetText();
-            if (!YouTubeLinks.Scan(text).IsEmpty)
+            if (text.Length <= MaxClipboardCharacters && !YouTubeLinks.Scan(text).IsEmpty)
             {
                 LinkBox.Text = text;
                 LinkBox.CaretIndex = text.Length;
@@ -64,6 +71,10 @@ public partial class YouTubeListSheet : Window
         EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         SummaryText.Text = $"저장된 영상 {items.Count}개";
         ClearButton.IsEnabled = items.Count > 0 && !_busy;
+        if (items.Count == 0)
+        {
+            _clearArmed = false;
+        }
     }
 
     private void LinkBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -89,9 +100,11 @@ public partial class YouTubeListSheet : Window
             return;
         }
 
+        _clearArmed = false;
         _busy = true;
         AddButton.IsEnabled = false;
         ClearButton.IsEnabled = false;
+        LinkBox.IsReadOnly = true;
         StatusText.Text = scan.PlaylistUrls.Count > 0 ? "재생목록을 불러오는 중…" : "";
         try
         {
@@ -100,7 +113,9 @@ public partial class YouTubeListSheet : Window
             StatusText.Text = result.Success
                 ? $"{result.Added}개를 목록에 추가했습니다." + (result.Status.Length > 0 ? " " + result.Status : "")
                 : result.Status;
-            if (result.Success)
+
+            // A partly failed paste keeps its text so the failed link can be fixed and tried again.
+            if (result.Success && result.Status.Length == 0)
             {
                 LinkBox.Clear();
             }
@@ -108,18 +123,69 @@ public partial class YouTubeListSheet : Window
         finally
         {
             _busy = false;
+            LinkBox.IsReadOnly = false;
             RefreshList();
             LinkBox_TextChanged(LinkBox, null!);
         }
+
+        await FillTitlesAsync();
     }
 
     // Runs yt-dlp for the playlist links against a scratch store so the real list is not touched
     // from this worker thread, and remembers each answer for the UI-thread pass.
-    private IYouTubeTextProcess PrefetchPlaylists(string text)
+    private RecordingYouTubeProcess PrefetchPlaylists(string text)
     {
-        var recorder = new RecordingProcess(YouTubeListSave.Process);
+        var recorder = new RecordingYouTubeProcess(YouTubeListSave.Process);
         YouTubeListSave.AddLinks(new YouTubeListStore(), text, _ytdlpPath, recorder);
         return recorder;
+    }
+
+    // Pasted single videos start with their id as the title. This looks the real titles up in the
+    // background, a few at a time, and applies each one on the UI thread.
+    private async Task FillTitlesAsync()
+    {
+        if (_fillingTitles || string.IsNullOrWhiteSpace(_ytdlpPath))
+        {
+            return;
+        }
+
+        var ids = _session.YouTubeList.Items.Where(item => item.Title == item.Id).Select(item => item.Id).ToList();
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        _fillingTitles = true;
+        try
+        {
+            using var gate = new SemaphoreSlim(TitleLookupsAtOnce);
+            var lookups = ids.Select(async id =>
+            {
+                await gate.WaitAsync();
+                try
+                {
+                    if (_closed)
+                    {
+                        return;
+                    }
+
+                    var title = await Task.Run(() => YouTubeListSave.ResolveTitle(id, _ytdlpPath, YouTubeListSave.Process));
+                    if (title is not null && !_closed && _session.ApplyYouTubeTitle(id, title))
+                    {
+                        RefreshList();
+                    }
+                }
+                finally
+                {
+                    gate.Release();
+                }
+            });
+            await Task.WhenAll(lookups);
+        }
+        finally
+        {
+            _fillingTitles = false;
+        }
     }
 
     private void Play_Click(object sender, RoutedEventArgs e)
@@ -135,13 +201,23 @@ public partial class YouTubeListSheet : Window
     {
         if (sender is Button { Tag: string { Length: > 0 } id } && _session.RemoveYouTubeListItem(id))
         {
+            _clearArmed = false;
             StatusText.Text = "목록에서 뺐습니다.";
             RefreshList();
         }
     }
 
+    // Emptying the list cannot be undone, so the first press only asks and the second one does it.
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
+        if (!_clearArmed)
+        {
+            _clearArmed = true;
+            StatusText.Text = "한 번 더 누르면 저장된 영상 전체가 지워집니다.";
+            return;
+        }
+
+        _clearArmed = false;
         _session.ClearYouTubeList();
         StatusText.Text = "목록을 비웠습니다.";
         RefreshList();
@@ -158,22 +234,4 @@ public partial class YouTubeListSheet : Window
     }
 
     private sealed record Row(string Id, string Title);
-
-    private sealed class RecordingProcess(IYouTubeTextProcess inner) : IYouTubeTextProcess
-    {
-        private readonly Dictionary<string, (int ExitCode, string Output)> _answers = new(StringComparer.Ordinal);
-
-        public (int ExitCode, string Output) Run(string executable, IReadOnlyList<string> arguments)
-        {
-            var key = string.Join('\n', arguments);
-            if (_answers.TryGetValue(key, out var known))
-            {
-                return known;
-            }
-
-            var answer = inner.Run(executable, arguments);
-            _answers[key] = answer;
-            return answer;
-        }
-    }
 }

@@ -36,6 +36,17 @@ public sealed partial class PlaybackSession
         return result;
     }
 
+    public bool ApplyYouTubeTitle(string id, string title)
+    {
+        if (!YouTubeList.Retitle(id, title))
+        {
+            return false;
+        }
+
+        PersistYouTubeList();
+        return true;
+    }
+
     public bool RemoveYouTubeListItem(string id)
     {
         if (!YouTubeList.Remove(id))

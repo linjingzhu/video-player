@@ -74,7 +74,7 @@ Transcription included; list auto-play on; entry is a sheet opened from the save
 - Size M · Risk MEDIUM (changes a product rule; touches `PlaybackSession.Chrome.cs`, `FileOnlyFeatures`, `ApplyChromeMenus`)
 
 ## R-8b · YouTube list sheet (UI in the yt2txt design)
-- State: approved, after R-8a
+- State: code done on branch (426 tests, build 0 warnings, smoke builds the sheet; independent review: no Critical, one Major — titles shown as ids — fixed by background title lookup, minors fixed). Needs the user's look at `.ai/reports/shots/youtube-list-sheet.png` and a run in the app before merge.
 - Outcome: a sheet opened from the saved-YouTube menu with a link box, a count, the list, and play per row.
 - Evidence: the user's decisions of 2026-12-15 (sheet entry; yt2txt design on new screens only), recorded in `.ai/PROJECT_CONTEXT.md`. yt2txt's window has the link box, per-row status list and summary (`gui_window.py`).
 - Acceptance: the sheet is built from its own `ResourceDictionary` (brushes `#F5F5F7`, `#007AFF`, hairline `#E5E5EA`, rounded corners) and line-icon geometry kept as `StaticResource`, not inline `Path Data` and not in `App.xaml` (`IconAndGaugeContractTests.cs:98-103` fails inline data; `SkinATokenTests.cs:137-165` guards the lime and lime-ban rules in the main files). Markup tests check the new files only use the new dictionary; the smoke window opens the sheet and closes it. The user sees a screenshot before any merge (`merge_deploys: yes`). Answers "does it build and follow the token tests"; looks and keyboard use are checked in a running app and, if not run, listed as NOT VERIFIED.

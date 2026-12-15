@@ -43,6 +43,19 @@ public sealed class YouTubeListStore
         }
     }
 
+    /// <summary>Gives an item a real title only while it still carries its id as the title.</summary>
+    public bool Retitle(string id, string title)
+    {
+        var index = _items.FindIndex(item => item.Id == id && item.Title == item.Id);
+        if (index < 0 || string.IsNullOrWhiteSpace(title))
+        {
+            return false;
+        }
+
+        _items[index] = _items[index] with { Title = title.Trim() };
+        return true;
+    }
+
     public bool Remove(string id) => _items.RemoveAll(item => item.Id == id) > 0;
 
     public void Clear() => _items.Clear();
@@ -300,6 +313,42 @@ public static class YouTubeListSave
 
     private static YouTubeListSaveResult Fail(string status) => new(false, status);
 
+    private const int ProcessTimeoutMilliseconds = 60_000;
+
+    public static IReadOnlyList<string> TitleArguments(string id)
+        => ["--no-warnings", "--no-playlist", "--skip-download", "--print", "%(title)s", YouTubeUrl.WatchUrl(id)];
+
+    /// <summary>The video's real title, or null when yt-dlp is missing, fails, or has nothing better than the id.</summary>
+    public static string? ResolveTitle(string id, string? ytdlpPath, IYouTubeTextProcess process)
+    {
+        if (string.IsNullOrWhiteSpace(ytdlpPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            var (exitCode, output) = process.Run(ytdlpPath, TitleArguments(id));
+            if (exitCode != 0)
+            {
+                return null;
+            }
+
+            var line = output.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(line) || line == id)
+            {
+                return null;
+            }
+
+            return line.Length > 200 ? line[..200] : line;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     private sealed class YouTubeListProcess : IYouTubeTextProcess
     {
         public static readonly YouTubeListProcess Instance = new();
@@ -328,7 +377,19 @@ public static class YouTubeListSave
 
             var stdout = process.StandardOutput.ReadToEndAsync();
             var stderr = process.StandardError.ReadToEndAsync();
-            process.WaitForExit();
+            if (!process.WaitForExit(ProcessTimeoutMilliseconds))
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (InvalidOperationException)
+                {
+                }
+
+                return (-1, "");
+            }
+
             _ = stderr.GetAwaiter().GetResult();
             return (process.ExitCode, stdout.GetAwaiter().GetResult());
         }

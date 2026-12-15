@@ -57,4 +57,77 @@ public class YouTubeListSheetTests
         Assert.NotEmpty(used);
         Assert.All(used, key => Assert.Contains(key, defined));
     }
+
+    [Fact]
+    public void A_title_lookup_replaces_only_an_id_title_and_is_saved()
+    {
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        session.AddYouTubeLinks($"https://youtu.be/{A}", "yt-dlp.exe");
+
+        Assert.True(session.ApplyYouTubeTitle(A, "진짜 제목"));
+        Assert.False(session.ApplyYouTubeTitle(A, "다른 제목"));
+        var reopened = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        Assert.Equal("진짜 제목", Assert.Single(reopened.YouTubeList.Items).Title);
+    }
+
+    [Theory]
+    [InlineData(0, "  첫 제목 \n나머지\n", "첫 제목")]
+    [InlineData(0, "", null)]
+    [InlineData(0, A, null)]
+    [InlineData(1, "첫 제목", null)]
+    public void ResolveTitle_reads_the_first_line_and_gives_up_on_failure(int exitCode, string output, string? expected)
+    {
+        var process = new FixedProcess(exitCode, output);
+
+        Assert.Equal(expected, YouTubeListSave.ResolveTitle(A, "yt-dlp.exe", process));
+        Assert.DoesNotContain(process.Arguments.Single(), argument => argument.Contains("cookie", StringComparison.OrdinalIgnoreCase));
+        Assert.Null(YouTubeListSave.ResolveTitle(A, null, process));
+    }
+
+    [Fact]
+    public void Prefetch_asks_for_each_playlist_once_and_leaves_the_list_alone_until_the_replay()
+    {
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        var text = $"https://www.youtube.com/playlist?list=PLabcdefghijkl https://youtu.be/{B}";
+        var inner = new FixedProcess(0, $"목록\t{A}\t첫 영상\n");
+        var recorder = new RecordingYouTubeProcess(inner);
+
+        YouTubeListSave.AddLinks(new YouTubeListStore(), text, "yt-dlp.exe", recorder);
+        Assert.Empty(session.YouTubeList.Items);
+
+        var result = session.AddYouTubeLinks(text, "yt-dlp.exe", recorder);
+
+        Assert.Equal(2, result.Added);
+        Assert.Single(inner.Arguments);
+        Assert.Equal([A, B], session.YouTubeList.Items.Select(item => item.Id));
+    }
+
+    [Fact]
+    public void A_process_that_throws_is_replayed_as_a_failed_run_without_running_again()
+    {
+        var recorder = new RecordingYouTubeProcess(new ThrowingProcess());
+
+        Assert.Equal(-1, recorder.Run("yt-dlp.exe", ["a"]).ExitCode);
+        Assert.Equal(-1, recorder.Run("yt-dlp.exe", ["a"]).ExitCode);
+        Assert.Equal(1, recorder.RunCount);
+    }
+
+    private sealed class FixedProcess(int exitCode, string output) : IYouTubeTextProcess
+    {
+        public List<IReadOnlyList<string>> Arguments { get; } = [];
+
+        public (int ExitCode, string Output) Run(string executable, IReadOnlyList<string> arguments)
+        {
+            Arguments.Add(arguments);
+            return (exitCode, output);
+        }
+    }
+
+    private sealed class ThrowingProcess : IYouTubeTextProcess
+    {
+        public (int ExitCode, string Output) Run(string executable, IReadOnlyList<string> arguments)
+            => throw new InvalidOperationException("no yt-dlp");
+    }
 }
