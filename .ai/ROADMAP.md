@@ -111,7 +111,7 @@ Q-8b · Shortcut hints on every keyed action (DONE on branch: 501 tests incl. Ke
 - Acceptance: a test that every key handled in `OnPreviewKeyDown` appears as hint text on a menu item or in a tooltip, and the reverse; README rows updated.
 - Size S · Risk LOW
 
-Q-9 · Menu structure and disabled reasons
+Q-9 · Menu structure and disabled reasons (DONE on branch: 502 tests, smoke window PASS, live dump and screenshot of the grouped menu with grey reasons)
 - Outcome: the 보기 menu is grouped, quitting is not next to YouTube items, and a grey item says what turns it on.
 - Evidence: 32 flat items (first menu dump); P2 D-4, D-5; P4 D-9 (reason only as a hover tooltip on quick-menu tiles; P4, quoted). One definition, two instances is confirmed (`MainWindow.xaml:23, 111, 670`); the dynamic items are filled from the `*Menu.cs` files, which are in this item's write set.
 - Decision: groups with separators and a submenu for the four YouTube items; `프로그램 종료` last behind a separator; no confirmation dialog for quitting (nothing is lost: the position is saved on exit); each disabled item shows its reason as grey text in the shortcut column and as a tooltip.
@@ -177,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigate)
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b. Remaining run order: Q-9 → Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9. Remaining run order: Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 

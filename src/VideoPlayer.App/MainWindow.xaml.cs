@@ -338,8 +338,24 @@ public partial class MainWindow : Window
         }
     }
 
-    private static MenuItem? FindMenuByTag(ContextMenu? menu, string tag)
-        => menu?.Items.OfType<MenuItem>().FirstOrDefault(item => tag.Equals(item.Tag as string, StringComparison.Ordinal));
+    // Finds an item at the top of the menu or inside a submenu such as 유튜브.
+    private static MenuItem? FindMenuByTag(ItemsControl? parent, string tag)
+    {
+        foreach (var item in parent?.Items.OfType<MenuItem>() ?? Enumerable.Empty<MenuItem>())
+        {
+            if (tag.Equals(item.Tag as string, StringComparison.Ordinal))
+            {
+                return item;
+            }
+
+            if (item.HasItems && FindMenuByTag(item, tag) is { } nested)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
 
     private static void SetMenuEnabled(ContextMenu? menu, string tag, bool enabled)
     {
