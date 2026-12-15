@@ -14,6 +14,8 @@ public partial class MainWindow
 
     private void InitializeFocusRules()
     {
+        ReturnFocusAfterMouseOnGauge(SeekSlider);
+        ReturnFocusAfterMouseOnGauge(VolumeSlider);
         // Tunnelling mouse-down tells a mouse press from Space or Enter, which only raise Click on key-up.
         PreviewMouseLeftButtonDown += (_, e) =>
             _mouseDrivenChromeClick = e.OriginalSource is DependencyObject source && IsChromeButton(source);
@@ -29,6 +31,14 @@ public partial class MainWindow
             Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(FocusStage));
         }));
     }
+
+    // A mouse click or drag on a gauge leaves focus on it, and then the arrow keys nudge the gauge instead of skipping.
+    // After the mouse is released focus goes back to the player; a gauge reached with Tab keeps its focus.
+    private void ReturnFocusAfterMouseOnGauge(UIElement gauge)
+        => gauge.AddHandler(
+            UIElement.PreviewMouseLeftButtonUpEvent,
+            new MouseButtonEventHandler((_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(FocusStage))),
+            handledEventsToo: true);
 
     // A button of the main window's own chrome: the transport bar, caption bar and sidebar. Sheets and dialogs keep their focus.
     private bool IsChromeButton(DependencyObject source)

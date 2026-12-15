@@ -83,6 +83,8 @@ public class FocusReturnTests
         Assert.Contains("ReferenceEquals(node, ClipOverlay)", focus, StringComparison.Ordinal);
         Assert.Contains("ReferenceEquals(node, CaptureSheet)", focus, StringComparison.Ordinal);
         Assert.Contains("ReferenceEquals(node, JumpSecondsOverlay)", focus, StringComparison.Ordinal);
+        Assert.Contains("ReturnFocusAfterMouseOnGauge(SeekSlider);", focus, StringComparison.Ordinal);
+        Assert.Contains("ReturnFocusAfterMouseOnGauge(VolumeSlider);", focus, StringComparison.Ordinal);
         Assert.Contains("InitializeFocusRules();", Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml.cs")), StringComparison.Ordinal);
     }
 

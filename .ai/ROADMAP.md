@@ -160,7 +160,7 @@ Q-16 · Resume notice, speed shown, sidebar rows (from P1's rerun)  (DONE on bra
 - Acceptance: a short notice names the resumed position; the speed shows next to the time when not 1.0; heading rows are styled apart from files. Harness shots.
 - Size S · Risk LOW
 
-Q-17 · Intermittent ignored seek keys after an episode change (investigate)
+Q-17 · Intermittent ignored seek keys after an episode change (investigated: NOT reproduced with posted keys, 5 trials at 0 to 2 s after a title change all moved 10 s; likely cause is focus left on a slider after a click, where arrows nudge the gauge by one step; fix: focus returns to the player when the mouse is released on the seek or volume slider; real mouse NOT VERIFIED)
 - Evidence: P1 D-3 (Right pressed after a title change moved 1 s or nothing). May be the harness (posted keys) or a real focus or position-sync problem.
 - Acceptance: reproduce in the harness with a delay and without; fix only if it reproduces with real key handling; otherwise record as a harness artifact.
 - Size S · Risk MEDIUM
@@ -177,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigate)
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a, Q-2, Q-7b, Q-12, Q-13, Q-16. Remaining run order: Q-17 → Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a, Q-2, Q-7b, Q-12, Q-13, Q-16, Q-17. Remaining run order: Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 
