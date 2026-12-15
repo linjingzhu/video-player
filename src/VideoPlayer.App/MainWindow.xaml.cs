@@ -610,6 +610,18 @@ public partial class MainWindow : Window
         RefreshShell();
     }
 
+    private void YouTubeListSheet_Click(object sender, RoutedEventArgs e)
+    {
+        var sheet = new YouTubeListSheet(_session, YtDlpLocator.ResolveFromEnvironment()) { Owner = this };
+        if (sheet.ShowDialog() == true && sheet.PlayId is { } id)
+        {
+            _session.OpenUrl(YouTubeUrl.WatchUrl(id));
+            ShowMainPage();
+        }
+
+        RefreshShell();
+    }
+
     private void YouTubeSaved_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not MenuItem { Uid: { Length: > 0 } id })

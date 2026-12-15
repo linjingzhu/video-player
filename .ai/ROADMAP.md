@@ -66,7 +66,7 @@ States: `proposed · approved · in progress · merged · dropped`.
 Transcription included; list auto-play on; entry is a sheet opened from the saved-YouTube menu; new sheets use yt2txt's design (light, `#007AFF`, rounded, line icons) and nothing else restyles. Recorded in `.ai/PROJECT_CONTEXT.md` § *Local rules*. Host is the C# player; the Python GUI, packaging and settings are not carried over. Source of the logic being ported: `linjingzhu/yt2txt` (`subtitles.py`, `output.py`, `links.py`, `media/youtube.py`, `transcribe.py`, `jobs/`).
 
 ## R-8a · YouTube link list: extraction and automatic next (logic)
-- State: approved
+- State: logic done on branch (416/416 tests, build 0 warnings; independent review: no Critical or Major, six Minor fixed). Merge pending. Sheet that calls it is R-8b.
 - Outcome: pasted text becomes video ids in the saved list, and when one YouTube video ends the next list item plays on its own.
 - Evidence: the user's request on 2026-12-15. `YouTubeListItem` holds ids only (`YouTubeListSave.cs:7`); a `list=` link is expanded with `yt-dlp --flat-playlist`; automatic next is gated to local files in `PlaybackSession.Chrome.cs:71`, `MediaSourceKind.cs` (`FileOnlyFeatures.Allows`) and `ApplyChromeMenus` (the 다음 화 자동 재생 item is disabled for URL sources). `OpenUrlTests.cs:190-205` asserts the opposite today.
 - Decisions made here (reviewable): pasted links are appended to the saved list, de-duplicated by video id, capped at 200 (the existing `Add`); playlist links are expanded to ids by the existing process; the list is cleared only by an explicit action. The next video opens through `OpenUrl`, so it resumes at its saved position under the existing video-id resume key, and the last-10-seconds completion rule is unchanged.

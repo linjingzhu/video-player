@@ -246,7 +246,7 @@ internal static class Program
                     {
                         try
                         {
-                            menuProblem = DescribeChromeMenuProblem(window);
+                            menuProblem = DescribeChromeMenuProblem(window) ?? DescribeSheetProblem(window);
                             window.Close();
                         }
                         catch (Exception ex)
@@ -287,8 +287,67 @@ internal static class Program
             return Fail;
         }
 
-        Console.WriteLine("PASS: main window constructed and closed; quick-menu and hamburger menus are separate instances with the same items.");
+        Console.WriteLine("PASS: main window constructed and closed; quick-menu and hamburger menus are separate instances with the same items; the YouTube list sheet builds.");
         return Pass;
+    }
+
+    // Builds the YouTube list sheet (its own theme dictionary) without showing it.
+    private static string? DescribeSheetProblem(System.Windows.Window owner)
+    {
+        var data = Path.Combine(Path.GetTempPath(), "ieseo-smoke-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(data);
+        try
+        {
+            var session = new VideoPlayer.Core.Playback.PlaybackSession(new VideoPlayer.Core.Playback.FakeMediaEngine(), data);
+            var sheet = new VideoPlayer.App.YouTubeListSheet(session, null) { Owner = owner };
+            var linkBox = sheet.FindName("LinkBox") as System.Windows.Controls.TextBox;
+            var add = sheet.FindName("AddButton") as System.Windows.Controls.Button;
+            if (linkBox is null || add is null)
+            {
+                return "the YouTube list sheet is missing its link box or add button.";
+            }
+
+            linkBox.Text = "https://youtu.be/AAAAAAAAAAA";
+            if (!add.IsEnabled)
+            {
+                return "the YouTube list sheet did not enable 'add' for a pasted link.";
+            }
+
+            if (sheet.TryFindResource("YtAccentBrush") is null)
+            {
+                return "the YouTube list sheet did not load its theme dictionary.";
+            }
+
+            // Optional: IESEO_SHEET_PNG=<file> saves a picture of the sheet with sample rows for a visual check.
+            if (Environment.GetEnvironmentVariable("IESEO_SHEET_PNG") is { Length: > 0 } picture)
+            {
+                session.AddYouTubeLinks("https://youtu.be/AAAAAAAAAAA https://youtu.be/BBBBBBBBBBB https://youtu.be/CCCCCCCCCCC", null);
+                linkBox.Text = "https://www.youtube.com/playlist?list=PLabcdefghijkl";
+                sheet.Show();
+                sheet.UpdateLayout();
+                var root = (System.Windows.FrameworkElement)sheet.Content;
+                var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                    (int)root.ActualWidth, (int)root.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                bitmap.Render(root);
+                var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                using var stream = File.Create(picture);
+                encoder.Save(stream);
+            }
+
+            sheet.Close();
+            return null;
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(data, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+        }
     }
 
     // The window's fields are internal, so the buttons are found by name.

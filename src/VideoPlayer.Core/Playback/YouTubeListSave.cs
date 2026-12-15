@@ -43,6 +43,10 @@ public sealed class YouTubeListStore
         }
     }
 
+    public bool Remove(string id) => _items.RemoveAll(item => item.Id == id) > 0;
+
+    public void Clear() => _items.Clear();
+
     public void Add(string id, string? title, bool front)
     {
         if (YouTubeUrl.TryGetVideoId(YouTubeUrl.WatchUrl(id)) != id)
@@ -108,6 +112,7 @@ public static class YouTubeListSave
 {
     public const string MenuHeader = "영상 목록 저장";
     public const string SavedHeader = "저장된 유튜브";
+    public const string OpenSheetLabel = "유튜브 목록 열기…";
     public const string EmptyLabel = "저장된 영상이 없습니다.";
     public const string EmptyList = "저장할 영상이 없습니다.";
     public const string NoLinks = "유튜브 링크가 없습니다.";

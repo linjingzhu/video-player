@@ -36,6 +36,23 @@ public sealed partial class PlaybackSession
         return result;
     }
 
+    public bool RemoveYouTubeListItem(string id)
+    {
+        if (!YouTubeList.Remove(id))
+        {
+            return false;
+        }
+
+        PersistYouTubeList();
+        return true;
+    }
+
+    public void ClearYouTubeList()
+    {
+        YouTubeList.Clear();
+        PersistYouTubeList();
+    }
+
     private string? YouTubeNeighborUrl(int offset)
     {
         if (Current is not { Kind: MediaSourceKind.HttpUrl } current
