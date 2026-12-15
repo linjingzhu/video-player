@@ -78,6 +78,7 @@ public partial class YouTubeListSheet : Window
         EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         SummaryText.Text = $"저장된 영상 {items.Count}개";
         ClearButton.IsEnabled = items.Count > 0 && !_busy;
+        ExportButton.IsEnabled = items.Count > 0 && !_busy;
         if (items.Count == 0)
         {
             _clearArmed = false;
@@ -111,6 +112,7 @@ public partial class YouTubeListSheet : Window
         _busy = true;
         AddButton.IsEnabled = false;
         ClearButton.IsEnabled = false;
+        ExportButton.IsEnabled = false;
         LinkBox.IsReadOnly = true;
         StatusText.Text = scan.PlaylistUrls.Count > 0 ? "재생목록을 불러오는 중…" : "";
         try
@@ -257,7 +259,6 @@ public partial class YouTubeListSheet : Window
             _busy = false;
             if (!_closed)
             {
-                ExportButton.IsEnabled = true;
                 RefreshList();
                 LinkBox_TextChanged(LinkBox, null!);
             }
@@ -309,7 +310,11 @@ public partial class YouTubeListSheet : Window
         }
     }
 
-    private sealed record Row(string Id, string Title);
+    // ToString is what assistive technology reads for a row.
+    private sealed record Row(string Id, string Title)
+    {
+        public override string ToString() => Title;
+    }
 
     private sealed class Win32Owner(IntPtr handle) : System.Windows.Forms.IWin32Window
     {

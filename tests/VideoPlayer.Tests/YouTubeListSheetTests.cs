@@ -163,4 +163,32 @@ public class YouTubeListSheetTests
         Assert.Contains("IESEO_SKIP_STARTUP_SHEET", window, StringComparison.Ordinal);
         Assert.Contains("IESEO_SKIP_STARTUP_SHEET", RepoSources.Read(Path.Combine("tests", "VideoPlayer.Smoke", "Program.cs")), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void The_sheet_offers_only_what_can_work_and_names_its_rows_for_assistive_technology()
+    {
+        var sheet = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeListSheet.xaml"));
+        var code = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeListSheet.xaml.cs"));
+
+        Assert.Contains("ExportButton.IsEnabled = items.Count > 0 && !_busy;", code, StringComparison.Ordinal);
+        Assert.Contains("public override string ToString() => Title;", code, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.Name=\"저장된 유튜브 목록\"", sheet, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.Name=\"{Binding Title, StringFormat=재생 · {0}}\"", sheet, StringComparison.Ordinal);
+
+        // Tab order follows reading order: link box, add, the list, then the footer (empty list, save, close), the title X last.
+        var order = new[] { "TabIndex=\"1\" Background", "TabIndex=\"2\">", "TabIndex=\"3\" Background", "TabIndex=\"4\">", "TabIndex=\"5\">" };
+        var last = -1;
+        foreach (var marker in order)
+        {
+            var at = sheet.IndexOf(marker, StringComparison.Ordinal);
+            Assert.True(at >= 0, marker);
+            Assert.True(at != last, marker);
+            last = at;
+        }
+
+        Assert.True(
+            sheet.IndexOf("KeyboardNavigation.TabIndex=\"0\" AutomationProperties.Name=\"목록 비우기\"", StringComparison.Ordinal) >= 0
+            && sheet.IndexOf("KeyboardNavigation.TabIndex=\"1\" ToolTip=\"자막이 있는 영상을 텍스트 파일로 저장\"", StringComparison.Ordinal) >= 0
+            && sheet.IndexOf("MinWidth=\"72\" KeyboardNavigation.TabIndex=\"2\"", StringComparison.Ordinal) >= 0);
+    }
 }

@@ -21,7 +21,8 @@
   <Border Background="{StaticResource YtSurfaceBrush}" BorderBrush="{StaticResource YtHairlineBrush}"
           BorderThickness="1" CornerRadius="10" Padding="20,16">
     <DockPanel>
-      <Grid DockPanel.Dock="Top" Margin="0,0,0,12" MouseLeftButtonDown="Title_MouseLeftButtonDown" Background="Transparent">
+      <Grid DockPanel.Dock="Top" Margin="0,0,0,12" MouseLeftButtonDown="Title_MouseLeftButtonDown" Background="Transparent"
+            KeyboardNavigation.TabIndex="5">
         <TextBlock Text="유튜브 목록" FontSize="16" FontWeight="SemiBold" Style="{StaticResource YtText}"/>
         <Button x:Name="CloseButton" Style="{StaticResource YtIconButton}" HorizontalAlignment="Right"
                 IsCancel="True" Click="Close_Click" ToolTip="닫기" AutomationProperties.Name="닫기">
@@ -32,7 +33,7 @@
       <TextBlock DockPanel.Dock="Top" Style="{StaticResource YtMutedText}" Margin="0,0,0,8"
                  Text="링크를 한 줄에 하나씩 붙여 넣으세요. 재생목록 주소도 됩니다."/>
 
-      <Border DockPanel.Dock="Top" Background="{StaticResource YtCardBrush}" BorderBrush="{StaticResource YtInputBorderBrush}"
+      <Border DockPanel.Dock="Top" KeyboardNavigation.TabIndex="1" Background="{StaticResource YtCardBrush}" BorderBrush="{StaticResource YtInputBorderBrush}"
               BorderThickness="1" CornerRadius="6">
         <Grid>
           <TextBox x:Name="LinkBox" Height="96" Padding="8" VerticalContentAlignment="Top" AcceptsReturn="True" TextWrapping="NoWrap"
@@ -45,7 +46,7 @@
         </Grid>
       </Border>
 
-      <DockPanel DockPanel.Dock="Top" Margin="0,8,0,12">
+      <DockPanel DockPanel.Dock="Top" Margin="0,8,0,12" KeyboardNavigation.TabIndex="2">
         <Button x:Name="AddButton" DockPanel.Dock="Right" Style="{StaticResource YtAccentButton}" IsEnabled="False"
                 Click="Add_Click" AutomationProperties.Name="목록에 추가">
           <StackPanel Orientation="Horizontal">
@@ -56,18 +57,18 @@
         <TextBlock x:Name="CountText" Style="{StaticResource YtMutedText}" VerticalAlignment="Center" Text="링크 0개"/>
       </DockPanel>
 
-      <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+      <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" KeyboardNavigation.TabIndex="4">
         <Button x:Name="CloseFooterButton" DockPanel.Dock="Right" Style="{StaticResource YtButton}" Click="Close_Click"
-                MinWidth="72" AutomationProperties.Name="닫기"><TextBlock Text="닫기"/></Button>
+                MinWidth="72" KeyboardNavigation.TabIndex="2" AutomationProperties.Name="닫기"><TextBlock Text="닫기"/></Button>
         <Button x:Name="ExportButton" DockPanel.Dock="Right" Style="{StaticResource YtButton}" Click="Export_Click"
-                Margin="0,0,8,0" ToolTip="자막이 있는 영상을 텍스트 파일로 저장" AutomationProperties.Name="텍스트로 저장">
+                Margin="0,0,8,0" KeyboardNavigation.TabIndex="1" ToolTip="자막이 있는 영상을 텍스트 파일로 저장" AutomationProperties.Name="텍스트로 저장">
           <StackPanel Orientation="Horizontal">
             <Path Data="{StaticResource YtLine.Doc}" Style="{StaticResource YtLineIcon}" Margin="0,0,6,0"/>
             <TextBlock Text="텍스트로 저장" VerticalAlignment="Center"/>
           </StackPanel>
         </Button>
         <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{StaticResource YtButton}" Click="Clear_Click"
-                Margin="0,0,8,0" AutomationProperties.Name="목록 비우기">
+                Margin="0,0,8,0" KeyboardNavigation.TabIndex="0" AutomationProperties.Name="목록 비우기">
           <StackPanel Orientation="Horizontal">
             <Path Data="{StaticResource YtLine.Trash}" Style="{StaticResource YtLineIcon}" Margin="0,0,6,0"/>
             <TextBlock Text="목록 비우기" VerticalAlignment="Center"/>
@@ -79,13 +80,13 @@
       <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Style="{StaticResource YtMutedText}" Margin="0,8,0,0"
                  TextTrimming="CharacterEllipsis"/>
 
-      <Border Background="{StaticResource YtCardBrush}" BorderBrush="{StaticResource YtHairlineBrush}"
+      <Border KeyboardNavigation.TabIndex="3" Background="{StaticResource YtCardBrush}" BorderBrush="{StaticResource YtHairlineBrush}"
               BorderThickness="1" CornerRadius="8">
         <Grid>
           <TextBlock x:Name="EmptyText" Text="저장된 영상이 없습니다." Style="{StaticResource YtMutedText}"
                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
-          <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
-            <ItemsControl x:Name="ItemList">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4" Focusable="False">
+            <ItemsControl x:Name="ItemList" AutomationProperties.Name="저장된 유튜브 목록" Focusable="False" IsTabStop="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Border BorderBrush="{StaticResource YtHairlineBrush}" BorderThickness="0,0,0,1" Padding="8,2">
@@ -99,12 +100,12 @@
                                  TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"
                                  ToolTip="{Binding Title}"/>
                       <Button Grid.Column="1" Style="{StaticResource YtIconButton}" Tag="{Binding Id}" Click="Play_Click"
-                              ToolTip="재생" AutomationProperties.Name="재생" Foreground="{StaticResource YtAccentBrush}">
+                              ToolTip="재생" AutomationProperties.Name="{Binding Title, StringFormat=재생 · {0}}" Foreground="{StaticResource YtAccentBrush}">
                         <Path Data="{StaticResource YtLine.Play}" Style="{StaticResource YtLineIcon}"
                               Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>
                       </Button>
                       <Button Grid.Column="2" Style="{StaticResource YtIconButton}" Tag="{Binding Id}" Click="Remove_Click"
-                              ToolTip="목록에서 빼기" AutomationProperties.Name="목록에서 빼기"
+                              ToolTip="목록에서 빼기" AutomationProperties.Name="{Binding Title, StringFormat=목록에서 빼기 · {0}}"
                               Foreground="{StaticResource YtMutedBrush}">
                         <Path Data="{StaticResource YtLine.X}" Style="{StaticResource YtLineIcon}"/>
                       </Button>
