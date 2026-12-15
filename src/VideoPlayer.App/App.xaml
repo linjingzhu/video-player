@@ -427,6 +427,12 @@
         </Trigger>
       </Style.Triggers>
     </Style>
+    <Style x:Key="SeriesOnEmptyLinkButton" TargetType="Button" BasedOn="{StaticResource SeriesOnClearButton}">
+      <Setter Property="Background" Value="#14FFFFFF"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Padding" Value="16,4"/>
+      <Setter Property="Margin" Value="4,0"/>
+    </Style>
     <Style x:Key="SeriesOnEmptyOpenButton" TargetType="Button" BasedOn="{StaticResource SeriesOnClearButton}">
       <Setter Property="Background" Value="{StaticResource SeriesOnAccentBrush}"/>
       <Setter Property="Foreground" Value="#FF101A13"/>

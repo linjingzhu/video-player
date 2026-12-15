@@ -118,7 +118,7 @@ Q-9 · Menu structure and disabled reasons (DONE on branch: 502 tests, smoke win
 - Acceptance: tests on order and grouping; the R-1 smoke check (two equal menus) still passes; harness dump shows the reasons.
 - Depends on Q-8a. Size M · Risk MEDIUM (`SeriesOnTokenTests.cs:220` asserts menu text)
 
-Q-10 · First screen offers the three ways to start (APPROVED: P3 D-05 found the YouTube list only after three menu steps and the menu says 저장된 유튜브 while the sheet says 유튜브 목록)
+Q-10 · First screen offers the three ways to start (DONE on branch: 520 tests; live on the dev build: the empty stage shows 파일 열기, 주소로 열기 and 유튜브 목록, and the UIA Invoke of 유튜브 목록 opened the sheet; real mouse clicks NOT VERIFIED; was APPROVED: P3 D-05 found the YouTube list only after three menu steps and the menu says 저장된 유튜브 while the sheet says 유튜브 목록)
 - Outcome: someone who opens the app with nothing can find files, an address and the YouTube list without a menu.
 - Evidence: only the first-screen picture and P2's praise of the single big button; P3's scenario S1 result is pending in its rerun.
 - State: approved. The menu entry is renamed so the menu and the sheet use one name (done in Q-8a).
@@ -177,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigated: NO
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a, Q-2, Q-7b, Q-12, Q-13, Q-16, Q-17, Q-3b. Remaining run order: Q-10 → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a, Q-2, Q-7b, Q-12, Q-13, Q-16, Q-17, Q-3b. Remaining run order: Q-14.
 
 ## NOT VERIFIED (running)
 
