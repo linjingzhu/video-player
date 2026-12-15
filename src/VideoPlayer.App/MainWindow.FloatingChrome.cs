@@ -62,6 +62,11 @@ public partial class MainWindow
 
         var moved = cursor.X != _lastCursor.X || cursor.Y != _lastCursor.Y;
         _lastCursor = cursor;
+        if (PresentationSource.FromVisual(this) is null || WindowState == WindowState.Minimized || !CursorOverThisApp(cursor))
+        {
+            return;
+        }
+
         var local = PointFromScreen(new Point(cursor.X, cursor.Y));
         var inside = local.X >= 0 && local.Y >= 0 && local.X <= ActualWidth && local.Y <= ActualHeight;
         var overChrome = (_transportInPopup && TransportBar.IsMouseOver) || (_captionInPopup && CaptionBar.IsMouseOver);
@@ -134,6 +139,7 @@ public partial class MainWindow
 
         if (captionFloats)
         {
+            CaptionBar.Visibility = Visibility.Visible; // fullscreen collapsed it; a floating caption must come back visible
             CaptionBar.Background = (Brush)FindResource("SeriesOnFullscreenTransportBrush");
             CaptionBar.CornerRadius = new CornerRadius(SeriesOn.FullscreenTransportRadiusPx);
             CaptionBar.BorderThickness = new Thickness(1);
@@ -190,7 +196,7 @@ public partial class MainWindow
 
         if (WindowState == WindowState.Normal)
         {
-            DragMove();
+            TryDragMove();
         }
     }
 
@@ -277,7 +283,7 @@ public partial class MainWindow
             _stagePressOrigin = null;
             if (CanDragWindow)
             {
-                DragMove();
+                TryDragMove();
             }
         };
     }
@@ -288,4 +294,45 @@ public partial class MainWindow
     /// </summary>
     private void ApplyStageEdgeInset()
         => VideoHostBorder.Padding = new Thickness(CanDragWindow && !_session.Shell.StageEmpty ? ResizeEdge : 0);
+}
+
+public partial class MainWindow
+{
+    [DllImport("user32.dll")]
+    private static extern IntPtr WindowFromPoint(NativePoint point);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    /// <summary>Another app covering the window must not keep this one's chrome awake.</summary>
+    private static bool CursorOverThisApp(NativePoint cursor)
+    {
+        var hwnd = WindowFromPoint(cursor);
+        return hwnd != IntPtr.Zero
+               && GetWindowThreadProcessId(hwnd, out var pid) != 0
+               && pid == (uint)Environment.ProcessId;
+    }
+
+    private void InitChromeRefreshHooks()
+    {
+        // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
+        Activated += (_, _) => ApplyChromeVisibility();
+        Deactivated += (_, _) => ApplyChromeVisibility();
+        StateChanged += (_, _) => ApplyStageEdgeInset();
+    }
+}
+
+public partial class MainWindow
+{
+    private void TryDragMove()
+    {
+        try
+        {
+            DragMove();
+        }
+        catch (InvalidOperationException)
+        {
+            // The button was released before the move started; nothing to drag.
+        }
+    }
 }

@@ -56,6 +56,7 @@ public partial class MainWindow : Window
         _engine.Host.MouseDoubleClick += (_, _) => Dispatcher.BeginInvoke(new Action(ToggleFullscreen));
         _engine.Host.MouseUp += OnVideoHostMouseUp;
         InitStageDrag();
+        InitChromeRefreshHooks();
         _engine.Host.MouseWheel += OnVideoHostMouseWheel;
         ApplySidebar();
         AttachStepperRepeat();
