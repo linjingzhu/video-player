@@ -72,6 +72,13 @@ public sealed partial class PlaybackSession
             if (!_endedHandled)
             {
                 _endedHandled = true;
+                // keep-open leaves the engine on its last frame still marked as playing; mark it ended so the button reads 재생.
+                if (!Engine.IsPaused)
+                {
+                    Engine.Pause();
+                    Shell.IsPaused = true;
+                }
+
                 Checkpoint("ended");
                 if (CanAutoNext && Current is { } current && current.Kind == MediaSourceKind.LocalFile)
                 {

@@ -21,6 +21,13 @@ public sealed partial class PlaybackSession
 
         if (Engine.IsPaused)
         {
+            if (_endedHandled)
+            {
+                Engine.Seek(0);
+                _endedHandled = false;
+                AutoNextOffer.Cancel();
+            }
+
             Engine.Play();
             Shell.IsPaused = false;
         }

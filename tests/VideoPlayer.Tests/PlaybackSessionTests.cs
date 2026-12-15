@@ -35,6 +35,57 @@ public class PlaybackSessionTests
     }
 
     [Fact]
+    public void A_video_that_ends_with_nothing_next_reads_as_paused_and_play_restarts_it()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("Movie.mkv", [1, 2, 3, 4]);
+        var engine = new FakeMediaEngine { Duration = 40 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        var t0 = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
+        Assert.True(session.Open(video).Success);
+        Assert.False(engine.IsPaused);
+
+        engine.Seek(40);
+        session.Tick(t0);
+
+        Assert.True(engine.IsPaused);
+        Assert.True(session.Shell.IsPaused);
+
+        session.PlayPause();
+
+        Assert.False(engine.IsPaused);
+        Assert.False(session.Shell.IsPaused);
+        Assert.Equal(0, engine.Position);
+    }
+
+    [Fact]
+    public void Play_at_the_end_cancels_a_pending_automatic_next()
+    {
+        using var workspace = new TempWorkspace();
+        var season = Path.Combine(workspace.Root, "S01");
+        Directory.CreateDirectory(season);
+        var first = Path.Combine(season, "S01E01.mkv");
+        File.WriteAllBytes(first, [1]);
+        File.WriteAllBytes(Path.Combine(season, "S01E02.mkv"), [2]);
+        var engine = new FakeMediaEngine { Duration = 40 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        var t0 = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
+        session.OpenSeriesFolder(workspace.Root);
+        Assert.True(session.Open(first).Success);
+
+        engine.Seek(40);
+        session.Tick(t0);
+        Assert.True(session.AutoNextOffer.Pending);
+        Assert.True(session.Shell.IsPaused);
+
+        session.PlayPause();
+
+        Assert.False(session.AutoNextOffer.Pending);
+        session.Tick(t0.AddSeconds(5));
+        Assert.Equal(first, session.Current!.Value.Path);
+    }
+
+    [Fact]
     public void Open_play_seek_speed_and_resume_round_trip()
     {
         using var workspace = new TempWorkspace();
