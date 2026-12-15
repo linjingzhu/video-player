@@ -939,7 +939,7 @@ public partial class MainWindow : Window
         {
             var volume = _session.Shell.Volume;
             VolumeSlider.Value = volume.Level;
-            VolumePercent.Text = volume.PercentText;
+            VolumePercent.Text = volume.PercentText + "%";
             VolumeIcon.Data = (Geometry)FindResource(volume.Muted ? "Material.VolumeOff"
                 : volume.Level <= 0.5 ? "Material.VolumeDown" : "Material.VolumeUp");
             VolumeButton.ToolTip = volume.Muted ? "음소거 해제 (M) · 음량 (↑ ↓)" : "음소거 (M) · 음량 (↑ ↓)";
@@ -960,7 +960,7 @@ public partial class MainWindow : Window
         }
 
         _session.SetVolume(e.NewValue);
-        VolumePercent.Text = _session.Shell.Volume.PercentText;
+        VolumePercent.Text = _session.Shell.Volume.PercentText + "%";
     }
 
     private void VolumeButton_Click(object sender, RoutedEventArgs e)

@@ -594,6 +594,18 @@
           <RowDefinition Height="8"/>
           <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
+        <Grid x:Name="SeekHost" Grid.Row="0" Height="24" VerticalAlignment="Top" Margin="0"
+              SizeChanged="SeekHost_SizeChanged">
+          <local:GaugeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0" Height="24" AutomationProperties.Name="재생 위치"
+                  VerticalAlignment="Top" Style="{StaticResource SeriesOnSeekSlider}"
+                  ValueCommitted="SeekSlider_Committed"/>
+          <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="8" VerticalAlignment="Top">
+            <Rectangle x:Name="LoopBand" Height="8" Opacity="0.25" Fill="{StaticResource SeriesOnAccentBrush}"
+                       Visibility="Collapsed" IsHitTestVisible="False"/>
+            <Rectangle x:Name="InTick" Width="2" Height="2" Fill="{StaticResource SeriesOnAccentBrush}" Visibility="Collapsed"/>
+            <Rectangle x:Name="OutTick" Width="2" Height="2" Fill="{StaticResource SeriesOnAccentBrush}" Visibility="Collapsed"/>
+          </Canvas>
+        </Grid>
         <Grid Grid.Row="1">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
@@ -636,7 +648,7 @@
                     Style="{StaticResource SeriesOnVolumeSlider}"
                     PreviewMouseWheel="Volume_MouseWheel"
                     ValueChanged="Volume_Changed"/>
-            <TextBlock x:Name="VolumePercent" Grid.Column="2" Text="100" Width="28" TextAlignment="Right"
+            <TextBlock x:Name="VolumePercent" Grid.Column="2" Text="100%" Width="40" TextAlignment="Right"
                        VerticalAlignment="Center" Margin="4,0,8,0"
                        Foreground="#FFFFFFFF"
                        FontFamily="Segoe UI"
@@ -650,15 +662,15 @@
                      FontSize="13" FontWeight="Regular"
                      IsHitTestVisible="False"/>
           <Rectangle Style="{StaticResource SeriesOnDivider}"/>
-          <Button x:Name="RangeStartButton" Click="RangeStart_Click" ToolTip="구간 시작 (I)"
+          <Button x:Name="RangeStartButton" Width="Auto" MinWidth="44" Click="RangeStart_Click" ToolTip="구간 시작 (I)"
                   AutomationProperties.Name="구간 시작" Style="{StaticResource SeriesOnIconButton}">
             <TextBlock x:Name="RangeStartLabel" Text="시작" FontSize="13" Foreground="#FFFFFFFF"/>
           </Button>
-          <Button x:Name="RangeEndButton" Click="RangeEnd_Click" ToolTip="구간 끝 (O)"
+          <Button x:Name="RangeEndButton" Width="Auto" MinWidth="44" Click="RangeEnd_Click" ToolTip="구간 끝 (O)"
                   AutomationProperties.Name="구간 끝" Style="{StaticResource SeriesOnIconButton}">
             <TextBlock x:Name="RangeEndLabel" Text="끝" FontSize="13" Foreground="#FFFFFFFF"/>
           </Button>
-          <Button x:Name="LoopPlaybackButton" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)"
+          <Button x:Name="LoopPlaybackButton" Width="Auto" MinWidth="44" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)"
                   AutomationProperties.Name="반복 재생" Style="{StaticResource SeriesOnIconButton}">
             <TextBlock x:Name="LoopPlaybackLabel" Text="반복" FontSize="13" Foreground="#FFFFFFFF"/>
           </Button>
@@ -677,18 +689,6 @@
             <local:MaterialIcon Data="{StaticResource Material.Menu}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
           </Button>
         </StackPanel>
-        </Grid>
-        <Grid x:Name="SeekHost" Grid.Row="0" Height="8" VerticalAlignment="Top" Margin="0"
-              SizeChanged="SeekHost_SizeChanged">
-          <local:GaugeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0" AutomationProperties.Name="재생 위치"
-                  VerticalAlignment="Center" Style="{StaticResource SeriesOnSeekSlider}"
-                  ValueCommitted="SeekSlider_Committed"/>
-          <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="8" VerticalAlignment="Center">
-            <Rectangle x:Name="LoopBand" Height="8" Opacity="0.25" Fill="{StaticResource SeriesOnAccentBrush}"
-                       Visibility="Collapsed" IsHitTestVisible="False"/>
-            <Rectangle x:Name="InTick" Width="2" Height="2" Fill="{StaticResource SeriesOnAccentBrush}" Visibility="Collapsed"/>
-            <Rectangle x:Name="OutTick" Width="2" Height="2" Fill="{StaticResource SeriesOnAccentBrush}" Visibility="Collapsed"/>
-          </Canvas>
         </Grid>
       </Grid>
     </Border>

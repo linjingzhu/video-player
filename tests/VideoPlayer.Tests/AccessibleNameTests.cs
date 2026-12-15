@@ -12,7 +12,7 @@ public class AccessibleNameTests
         var xaml = Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
         foreach (var expected in new[]
         {
-            "x:Name=\"SeekSlider\" Minimum=\"0\" Maximum=\"1\" Value=\"0\" AutomationProperties.Name=\"재생 위치\"",
+            "x:Name=\"SeekSlider\" Minimum=\"0\" Maximum=\"1\" Value=\"0\" Height=\"24\" AutomationProperties.Name=\"재생 위치\"",
             "x:Name=\"VolumeSlider\" Grid.Column=\"1\" Minimum=\"0\" Maximum=\"1\" Value=\"1\" AutomationProperties.Name=\"음량\"",
             "x:Name=\"QuickMenuButton\" Click=\"QuickMenuButton_Click\" AutomationProperties.Name=\"퀵메뉴\"",
             "AutomationProperties.Name=\"되감기\"",

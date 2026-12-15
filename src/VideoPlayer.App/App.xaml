@@ -36,7 +36,7 @@
           <Setter TargetName="fill" Property="Opacity" Value="0.85"/>
         </Trigger>
         <Trigger Property="IsEnabled" Value="False">
-          <Setter Property="Opacity" Value="0.45"/>
+          <Setter Property="Opacity" Value="0.6"/>
         </Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate>
@@ -191,7 +191,7 @@
                 <Setter TargetName="Bd" Property="Background" Value="#FF48484A"/>
               </MultiTrigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.4"/>
+                <Setter Property="Opacity" Value="0.55"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -331,7 +331,7 @@
                 <Setter TargetName="bd" Property="BorderThickness" Value="1"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.35"/>
+                <Setter Property="Opacity" Value="0.55"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -365,7 +365,7 @@
                 <Setter TargetName="bd" Property="BorderThickness" Value="1"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.35"/>
+                <Setter Property="Opacity" Value="0.55"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -380,21 +380,24 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Slider">
-            <Grid VerticalAlignment="Center" Background="Transparent" MinHeight="8">
-              <Border Height="4" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
+            <!-- The hit area is the whole 24 px; the visible track stays 4 px thin and square at the top. -->
+            <Grid VerticalAlignment="Stretch" Background="Transparent" MinHeight="24">
+              <Border Height="4" Margin="0,2,0,0" VerticalAlignment="Top" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
               <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
                   <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 줄이기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}" CornerRadius="0"/>
+                        <Border Height="6" VerticalAlignment="Top" Background="Transparent">
+                          <Border Height="4" VerticalAlignment="Bottom" Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}" CornerRadius="0"/>
+                        </Border>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
                 </Track.DecreaseRepeatButton>
                 <Track.Thumb>
                   <!-- Track requires a Thumb for value layout; this one renders nothing. -->
-                  <Thumb Width="0" Height="8"
+                  <Thumb Width="0" Height="24"
                          Focusable="False" IsHitTestVisible="False">
                     <Thumb.Template>
                       <ControlTemplate TargetType="Thumb">
@@ -407,7 +410,7 @@
                   <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 늘리기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Background="Transparent" Height="16"/>
+                        <Border Background="Transparent" Height="24"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
@@ -630,7 +633,7 @@
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.35"/>
+                <Setter Property="Opacity" Value="0.55"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -836,7 +839,7 @@
                 <Setter TargetName="bd" Property="BorderThickness" Value="2"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.45"/>
+                <Setter Property="Opacity" Value="0.6"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
