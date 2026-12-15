@@ -59,7 +59,9 @@
 
       <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" KeyboardNavigation.TabIndex="4">
         <Button x:Name="CloseFooterButton" DockPanel.Dock="Right" Style="{StaticResource YtButton}" Click="Close_Click"
-                MinWidth="72" KeyboardNavigation.TabIndex="2" AutomationProperties.Name="닫기"><TextBlock Text="닫기"/></Button>
+                MinWidth="72" KeyboardNavigation.TabIndex="3" AutomationProperties.Name="닫기"><TextBlock Text="닫기"/></Button>
+        <Button x:Name="OpenFolderButton" DockPanel.Dock="Right" Style="{StaticResource YtButton}" Click="OpenFolder_Click"
+                Margin="0,0,8,0" Visibility="Collapsed" KeyboardNavigation.TabIndex="2" AutomationProperties.Name="저장한 폴더 열기"><TextBlock Text="폴더 열기"/></Button>
         <Button x:Name="ExportButton" DockPanel.Dock="Right" Style="{StaticResource YtButton}" Click="Export_Click"
                 Margin="0,0,8,0" KeyboardNavigation.TabIndex="1" ToolTip="자막이 있는 영상을 텍스트 파일로 저장" AutomationProperties.Name="텍스트로 저장">
           <StackPanel Orientation="Horizontal">

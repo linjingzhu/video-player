@@ -189,6 +189,6 @@ public class YouTubeListSheetTests
         Assert.True(
             sheet.IndexOf("KeyboardNavigation.TabIndex=\"0\" AutomationProperties.Name=\"목록 비우기\"", StringComparison.Ordinal) >= 0
             && sheet.IndexOf("KeyboardNavigation.TabIndex=\"1\" ToolTip=\"자막이 있는 영상을 텍스트 파일로 저장\"", StringComparison.Ordinal) >= 0
-            && sheet.IndexOf("MinWidth=\"72\" KeyboardNavigation.TabIndex=\"2\"", StringComparison.Ordinal) >= 0);
+            && sheet.IndexOf("MinWidth=\"72\" KeyboardNavigation.TabIndex=\"3\"", StringComparison.Ordinal) >= 0);
     }
 }

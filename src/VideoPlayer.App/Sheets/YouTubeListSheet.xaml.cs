@@ -20,6 +20,7 @@ public partial class YouTubeListSheet : Window
     private readonly PlaybackSession _session;
     private readonly string? _ytdlpPath;
     private bool _busy;
+    private string? _exportFolder;
     private bool _clearArmed;
     private bool _closed;
     private bool _fillingTitles;
@@ -123,6 +124,8 @@ public partial class YouTubeListSheet : Window
 
         _clearArmed = false;
         _busy = true;
+        StatusText.ToolTip = null;
+        OpenFolderButton.Visibility = Visibility.Collapsed;
         AddButton.IsEnabled = false;
         ClearButton.IsEnabled = false;
         ExportButton.IsEnabled = false;
@@ -238,6 +241,8 @@ public partial class YouTubeListSheet : Window
 
         _clearArmed = false;
         _busy = true;
+        StatusText.ToolTip = null;
+        OpenFolderButton.Visibility = Visibility.Collapsed;
         AddButton.IsEnabled = false;
         ClearButton.IsEnabled = false;
         ExportButton.IsEnabled = false;
@@ -258,10 +263,29 @@ public partial class YouTubeListSheet : Window
                 }),
                 _cancel.Token);
             var saved = results.Count(item => item.Result.Success);
-            var failed = results.Where(item => !item.Result.Success).Select(item => item.Result.Status).ToList();
-            StatusText.Text = failed.Count == 0
-                ? $"{saved}개를 저장했습니다."
-                : $"{saved}개 저장, {failed.Count}개 실패: {failed.GroupBy(reason => reason).OrderByDescending(group => group.Count()).First().Key}";
+            var failed = results.Where(item => !item.Result.Success).ToList();
+            var folderName = System.IO.Path.GetFileName(picker.SelectedPath.TrimEnd('\\', '/'));
+            if (string.IsNullOrEmpty(folderName))
+            {
+                folderName = picker.SelectedPath;
+            }
+
+            _exportFolder = picker.SelectedPath;
+            OpenFolderButton.Visibility = saved > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (failed.Count == 0)
+            {
+                StatusText.Text = $"{saved}개를 '{folderName}' 폴더에 저장했습니다.";
+                StatusText.ToolTip = null;
+            }
+            else
+            {
+                var titles = _session.YouTubeList.Items.ToDictionary(item => item.Id, item => item.Title);
+                var detail = string.Join("\n", failed.Select(item =>
+                    $"· {(titles.TryGetValue(item.Id, out var title) ? title : item.Id)} — {item.Result.Status}"));
+                StatusText.Text = $"{saved}개 저장, {failed.Count}개 실패 ('{folderName}' 폴더) · 실패: "
+                    + string.Join(", ", failed.Select(item => titles.TryGetValue(item.Id, out var title) ? title : item.Id));
+                StatusText.ToolTip = detail;
+            }
         }
         catch (OperationCanceledException)
         {
@@ -276,6 +300,17 @@ public partial class YouTubeListSheet : Window
                 RefreshLinkCount();
             }
         }
+    }
+
+    private void OpenFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_exportFolder) || !System.IO.Directory.Exists(_exportFolder))
+        {
+            StatusText.Text = "저장한 폴더를 찾을 수 없습니다.";
+            return;
+        }
+
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{_exportFolder}\"") { UseShellExecute = true });
     }
 
     private void Play_Click(object sender, RoutedEventArgs e)
