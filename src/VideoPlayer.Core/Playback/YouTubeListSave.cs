@@ -130,6 +130,14 @@ public static class YouTubeListSave
     public const string EmptyLabel = "저장된 영상이 없습니다.";
     public const string EmptyList = "저장할 영상이 없습니다.";
     public const string NoLinks = "유튜브 링크가 없습니다.";
+
+    public const string AlreadyListed = "이미 목록에 있는 영상입니다.";
+
+    public const string NoLinkHint = "youtube.com 또는 youtu.be 주소를 붙여 넣어 주세요.";
+
+    /// <summary>True for the notes about links that were already listed; those are not a failed paste.</summary>
+    public static bool IsDuplicateNote(string status)
+        => status == AlreadyListed || status.StartsWith("이미 있는 ", StringComparison.Ordinal);
     public const string ListFull = "목록은 최대 200개까지 저장됩니다.";
 
     public static bool CanSave(string? pageUrl)
@@ -281,7 +289,9 @@ public static class YouTubeListSave
             return new YouTubeLinkAddResult(false, failure ?? ListFull, 0);
         }
 
-        return new YouTubeLinkAddResult(true, failure ?? (cut ? ListFull : ""), added);
+        var duplicates = wanted.Select(item => item.Id).Distinct(StringComparer.Ordinal).Count(id => before.Contains(id));
+        var note = failure ?? (cut ? ListFull : duplicates == 0 ? "" : added == 0 ? AlreadyListed : $"이미 있는 {duplicates}개는 건너뛰었습니다.");
+        return new YouTubeLinkAddResult(true, note, added);
     }
 
     private static (YouTubeListSaveResult? Failure, string? Title, IReadOnlyList<YouTubeListItem> Items) ExpandPlaylist(

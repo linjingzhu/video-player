@@ -87,10 +87,23 @@ public partial class YouTubeListSheet : Window
 
     private void LinkBox_TextChanged(object sender, TextChangedEventArgs e)
     {
+        var count = RefreshLinkCount();
+        if (_busy)
+        {
+            return;
+        }
+
+        // Typing replaces an older result; text without any link says what is expected.
+        StatusText.Text = count == 0 && !string.IsNullOrWhiteSpace(LinkBox.Text) ? YouTubeListSave.NoLinkHint : "";
+    }
+
+    private int RefreshLinkCount()
+    {
         Placeholder.Visibility = string.IsNullOrEmpty(LinkBox.Text) ? Visibility.Visible : Visibility.Collapsed;
         var count = YouTubeLinks.Scan(LinkBox.Text).Entries.Count;
         CountText.Text = $"링크 {count}개";
         AddButton.IsEnabled = count > 0 && !_busy;
+        return count;
     }
 
     private async void Add_Click(object sender, RoutedEventArgs e)
@@ -119,12 +132,12 @@ public partial class YouTubeListSheet : Window
         {
             var process = await Task.Run(() => PrefetchPlaylists(text));
             var result = _session.AddYouTubeLinks(text, _ytdlpPath, process);
-            StatusText.Text = result.Success
+            StatusText.Text = result.Success && result.Added > 0
                 ? $"{result.Added}개를 목록에 추가했습니다." + (result.Status.Length > 0 ? " " + result.Status : "")
                 : result.Status;
 
-            // A partly failed paste keeps its text so the failed link can be fixed and tried again.
-            if (result.Success && result.Status.Length == 0)
+            // A partly failed paste keeps its text so the failed link can be fixed and tried again; links already listed are not a failure.
+            if (result.Success && (result.Status.Length == 0 || YouTubeListSave.IsDuplicateNote(result.Status)))
             {
                 LinkBox.Clear();
             }
@@ -134,7 +147,7 @@ public partial class YouTubeListSheet : Window
             _busy = false;
             LinkBox.IsReadOnly = false;
             RefreshList();
-            LinkBox_TextChanged(LinkBox, null!);
+            RefreshLinkCount();
         }
 
         await FillTitlesAsync();
@@ -260,7 +273,7 @@ public partial class YouTubeListSheet : Window
             if (!_closed)
             {
                 RefreshList();
-                LinkBox_TextChanged(LinkBox, null!);
+                RefreshLinkCount();
             }
         }
     }
