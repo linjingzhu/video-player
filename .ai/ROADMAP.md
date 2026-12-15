@@ -105,7 +105,7 @@ Q-8a · Menu wording and a guard (DONE on branch: 499 tests incl. MenuLabelGuard
 - Acceptance: a guard test lists the menu labels and fails on a duplicated label or a bare abbreviation from a short list; README matches the code. Answers "do the strings agree", not "is the wording good" (evaluators judge that).
 - Size M · Risk MEDIUM
 
-Q-8b · Shortcut hints on every keyed action
+Q-8b · Shortcut hints on every keyed action (DONE on branch: 501 tests incl. KeyHintTests; live tooltip check by UIA only)
 - Outcome: every key that works is shown where its action is.
 - Evidence: P4 D-8 (only CC V, 90도 회전 R, I/O L, 캡처 Ctrl+Shift+C shown; Space, arrows, M, I, O, F11 work without a hint; P4, quoted); `MainWindow.xaml.cs:1057-1129` lists the keys that exist.
 - Acceptance: a test that every key handled in `OnPreviewKeyDown` appears as hint text on a menu item or in a tooltip, and the reverse; README rows updated.
@@ -177,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigate)
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a. Remaining run order: Q-8b → Q-9 → Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b. Remaining run order: Q-9 → Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 

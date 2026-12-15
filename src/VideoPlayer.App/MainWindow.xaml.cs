@@ -102,8 +102,8 @@ public partial class MainWindow : Window
         PlayerHost.Visibility = shell.StageEmpty ? Visibility.Hidden : Visibility.Visible;
         PlayIcon.Visibility = shell.IsPaused ? Visibility.Visible : Visibility.Collapsed;
         PauseIcon.Visibility = shell.IsPaused ? Visibility.Collapsed : Visibility.Visible;
-        PlayButton.ToolTip = shell.IsPaused ? "재생" : "일시정지";
-        System.Windows.Automation.AutomationProperties.SetName(PlayButton, (string)PlayButton.ToolTip);
+        PlayButton.ToolTip = (shell.IsPaused ? "재생" : "일시정지") + " (Space)";
+        System.Windows.Automation.AutomationProperties.SetName(PlayButton, shell.IsPaused ? "재생" : "일시정지");
         ApplyChromeMenus(shell);
         SkipCapsule.Visibility = shell.Skip.Visible ? Visibility.Visible : Visibility.Collapsed;
         SkipCapsuleButton.Content = shell.Skip.Label;
@@ -923,7 +923,7 @@ public partial class MainWindow : Window
             VolumePercent.Text = volume.PercentText;
             VolumeIcon.Data = (Geometry)FindResource(volume.Muted ? "Material.VolumeOff"
                 : volume.Level <= 0.5 ? "Material.VolumeDown" : "Material.VolumeUp");
-            VolumeButton.ToolTip = volume.Muted ? "음소거 해제" : "음소거";
+            VolumeButton.ToolTip = volume.Muted ? "음소거 해제 (M) · 음량 (↑ ↓)" : "음소거 (M) · 음량 (↑ ↓)";
             System.Windows.Automation.AutomationProperties.SetName(VolumeButton, (string)VolumeButton.ToolTip);
         }
         finally

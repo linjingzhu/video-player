@@ -37,8 +37,8 @@
       <MenuItem Tag="youtubeSaved" Header="저장된 유튜브" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Header="프로그램 종료" Click="Exit_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <Separator/>
-      <MenuItem Tag="skipBack" Header="-10초" Click="SkipBack_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="skipForward" Header="+10초" Click="SkipForward_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="skipBack" Header="-10초" InputGestureText="←" Click="SkipBack_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="skipForward" Header="+10초" InputGestureText="→" Click="SkipForward_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Header="이동 간격(초)" Click="JumpSecondsMenu_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="prev" Header="이전 화" Click="Prev_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="next" Header="다음 화" Click="Next_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
@@ -51,7 +51,7 @@
       <MenuItem Tag="skipToHere" Header="여기까지 건너뛰기" Click="SkipToHere_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="skipAuto" Header="건너뛰기 자동" IsCheckable="True" IsChecked="False"
                 Click="SkipAuto_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Header="전체화면" Click="Fullscreen_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Header="전체화면" InputGestureText="Enter / F11" Click="Fullscreen_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="autoNext" Header="다음 화 자동 재생" IsCheckable="True" IsChecked="True"
                 Click="AutoNext_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="hdrAuto" Header="HDR 자동" IsCheckable="True" IsChecked="True"
@@ -68,7 +68,7 @@
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="playTo" Header="연결 장치로 재생" Click="PlayTo_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="speed" Header="배속 1.0x" Background="#FF2C2C2E" Foreground="#FFFFFFFF">
+      <MenuItem Tag="speed" Header="배속 1.0x" InputGestureText="X · C · Z" ToolTip="X 느리게 · C 빠르게 · Z 원래 속도" Background="#FF2C2C2E" Foreground="#FFFFFFFF">
         <MenuItem Tag="speed:0.5" Header="0.5x" IsCheckable="True" Click="SpeedPreset_Click"
                   Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
         <MenuItem Tag="speed:1" Header="1.0x" IsCheckable="True" Click="SpeedPreset_Click"
@@ -597,7 +597,7 @@
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Click="SkipBack_Click" ToolTip="되감기" Style="{StaticResource SeriesOnIconButton}">
+          <Button Click="SkipBack_Click" ToolTip="되감기 (←)" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.FastRewind}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
           </Button>
           <Button x:Name="PlayButton" Click="PlayPause_Click" Style="{StaticResource SeriesOnIconButton}" ToolTip="재생">
@@ -609,7 +609,7 @@
           <Button Click="Stop_Click" ToolTip="정지" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Stop}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
           </Button>
-          <Button Click="SkipForward_Click" ToolTip="빨리감기" Style="{StaticResource SeriesOnIconButton}">
+          <Button Click="SkipForward_Click" ToolTip="빨리감기 (→)" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.FastForward}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
           </Button>
           <Rectangle Style="{StaticResource SeriesOnDivider}"/>
@@ -624,7 +624,7 @@
                     PreviewMouseRightButtonDown="VolumeButton_RightClick"
                     PreviewMouseRightButtonUp="VolumeButton_RightClick"
                     ContextMenu="{x:Null}"
-                    ToolTip="음량" Style="{StaticResource SeriesOnIconButton}">
+                    ToolTip="음소거 (M) · 음량 (↑ ↓)" Style="{StaticResource SeriesOnIconButton}">
               <local:MaterialIcon x:Name="VolumeIcon" Data="{StaticResource Material.VolumeUp}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
             </Button>
             <local:GaugeSlider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="1" Value="1"
