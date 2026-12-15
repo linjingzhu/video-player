@@ -21,7 +21,7 @@
                 FocusVisualStyle="{StaticResource PlayerKeyboardFocus}">
           <Button.Template>
             <ControlTemplate TargetType="Button">
-              <Border x:Name="bd" Background="#FF4DBA6C" CornerRadius="6" Padding="16,8">
+              <Border x:Name="bd" Background="#FFD1D1D6" CornerRadius="6" Padding="16,8">
                 <ContentPresenter x:Name="content" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <ControlTemplate.Triggers>
@@ -58,7 +58,7 @@
         <Grid>
           <TextBox x:Name="UrlBox" AutomationProperties.Name="파일 주소 또는 유튜브 링크" Height="36" Padding="8,8" FontSize="13"
                    Background="#FF000000" Foreground="#FFFFFFFF" CaretBrush="#FFFFFFFF"
-                   SelectionBrush="#FF4DBA6C" SelectionTextBrush="#FFFFFFFF"
+                   SelectionBrush="#FFD1D1D6" SelectionTextBrush="#FFFFFFFF"
                    BorderBrush="#FF3A3A3C" BorderThickness="1"
                    VerticalContentAlignment="Center"
                    TextChanged="UrlBox_TextChanged">

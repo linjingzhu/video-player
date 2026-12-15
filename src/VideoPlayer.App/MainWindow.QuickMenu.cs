@@ -58,7 +58,7 @@ public partial class MainWindow
         var hasMedia = _session.Current is not null && _engine.IsOpen;
         QuickMenuPanelControl.Width = Math.Min(708, Math.Max(280, PlayerRoot.ActualWidth - 16));
         QuickMenuPopup.HorizontalOffset = Math.Max(8, PlayerRoot.ActualWidth - QuickMenuPanelControl.Width - 8);
-        QuickMenuPopup.VerticalOffset = CaptionBar.ActualHeight + 8;
+        QuickMenuPopup.VerticalOffset = CaptionBar.ActualHeight + 8 + (_captionInPopup ? FloatingGap : 0);
         QuickMenuPanelControl.SetMediaState(hasMedia, _session.CanCapture, EditableQuickSubtitlePath() is not null);
     }
 

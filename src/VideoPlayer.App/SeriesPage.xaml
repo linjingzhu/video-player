@@ -11,7 +11,7 @@
              SnapsToDevicePixels="True">
   <!--
     Dark series page. Title 15/600, body 13/400, meta 11/400.
-    Selection is accent #4DBA6C. Episode=E03, title=stem.
+    Selection is accent #D1D1D6. Episode=E03, title=stem.
     Keep C header Back. No mock captions as chrome.
   -->
   <UserControl.Resources>
@@ -21,7 +21,7 @@
     <SolidColorBrush x:Key="SkinC.Line" Color="#3A3A3C"/>
     <SolidColorBrush x:Key="SkinC.Text" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="SkinC.Muted" Color="#8E8E93"/>
-    <SolidColorBrush x:Key="SkinC.Accent" Color="#4DBA6C"/>
+    <SolidColorBrush x:Key="SkinC.Accent" Color="#D1D1D6"/>
 
     <Style TargetType="TextBlock">
       <Setter Property="Foreground" Value="{StaticResource SkinC.Text}"/>
@@ -159,7 +159,7 @@
                 <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#244DBA6C"/>
+                <Setter TargetName="Bd" Property="Background" Value="#24D1D1D6"/>
                 <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource SkinC.Line}"/>
               </Trigger>
               <Trigger Property="IsExpanded" Value="False">
@@ -213,7 +213,7 @@
           <Setter Property="Background" Value="#14FFFFFF"/>
         </Trigger>
         <Trigger Property="IsSelected" Value="True">
-          <Setter Property="Background" Value="#244DBA6C"/>
+          <Setter Property="Background" Value="#24D1D1D6"/>
           <Setter Property="Foreground" Value="{StaticResource SeriesOnAccentBrush}"/>
         </Trigger>
       </Style.Triggers>
@@ -312,9 +312,9 @@
                   FontWeight="Regular"
                   MouseDoubleClick="SeriesGrid_Activate">
           <DataGrid.Resources>
-            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#4DBA6C"/>
+            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#D1D1D6"/>
             <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#4DBA6C"/>
+            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#D1D1D6"/>
             <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFFFFF"/>
           </DataGrid.Resources>
           <DataGrid.Columns>

@@ -14,13 +14,13 @@ public class SkinATokenTests
         Assert.Equal(1.0, SkinA.BorderOpacity);
         Assert.Equal("#FFFFFF", SkinA.Text);
         Assert.Equal("#8E8E93", SkinA.Secondary);
-        Assert.Equal("#4DBA6C", SkinA.Accent);
+        Assert.Equal("#D1D1D6", SkinA.Accent);
         Assert.Equal("#FFFFFF", SkinA.PlayTriangle);
-        Assert.Equal("#101A13", SkinA.OnAccent);
+        Assert.Equal("#1C1C1E", SkinA.OnAccent);
         Assert.Equal("#FFFFFF", SkinA.Thumb);
         Assert.Equal("#14FFFFFF", SkinA.HoverWhite);
-        Assert.Equal("#4DBA6C", SkinA.Accent);
-        Assert.NotEqual("#4DBA6C", SkinA.PlayTriangle);
+        Assert.Equal("#D1D1D6", SkinA.Accent);
+        Assert.NotEqual("#D1D1D6", SkinA.PlayTriangle);
     }
 
     [Fact]
@@ -145,16 +145,16 @@ public class SkinATokenTests
         Assert.Contains("YouTubeDownload_Click", codeBehind, StringComparison.Ordinal);
         Assert.Contains("YouTubeDownload.CanDownload", codeBehind, StringComparison.Ordinal);
 
-        Assert.Contains("4DBA6C", appXaml, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("4DBA6C", seriesXaml, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("4DBA6C", urlXaml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("D1D1D6", appXaml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("D1D1D6", seriesXaml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("D1D1D6", urlXaml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("C6FF00", appXaml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("C6FF00", mainXaml, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("4DBA6C", converter, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("D1D1D6", converter, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Text=\"|\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Fill=\"{StaticResource SkinAThumbBrush}\"", appXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("<Ellipse", appXaml, StringComparison.Ordinal);
-        Assert.Contains("4DBA6C", appXaml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("D1D1D6", appXaml, StringComparison.OrdinalIgnoreCase);
         var iconStyle = SliceBetween(appXaml, "x:Key=\"IconButton\"", "x:Key=\"SkinATextButton\"");
         var textStyle = SliceBetween(appXaml, "x:Key=\"SkinATextButton\"", "x:Key=\"SkinAPlayButton\"");
         Assert.Contains("<Setter Property=\"Padding\" Value=\"8,4\"/>", iconStyle, StringComparison.Ordinal);
@@ -181,7 +181,7 @@ public class SkinATokenTests
     public void Skin_a_sheet_tokens_stay_white_while_main_shell_is_serieson()
     {
         var shell = PlayerShell.Boot();
-        Assert.Equal("#4DBA6C", SkinA.Accent);
+        Assert.Equal("#D1D1D6", SkinA.Accent);
         Assert.False(SkinA.AccentIsWhite);
         Assert.Equal(new[] { "퀵메뉴" }, shell.Menus);
         Assert.Equal(0, shell.Sidebar.RailWidthPx);

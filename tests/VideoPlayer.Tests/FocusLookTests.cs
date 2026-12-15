@@ -37,7 +37,7 @@ public class FocusLookTests
     {
         var readme = Read("README.md");
         Assert.DoesNotContain("keyboard focus uses a contrasting outline on controls and gauges", readme, StringComparison.Ordinal);
-        Assert.Contains("filled part of the track turns a lighter green", readme, StringComparison.Ordinal);
+        Assert.Contains("filled part of the track turns lighter", readme, StringComparison.Ordinal);
         Assert.Contains("Keyboard focus on a slider (seek, volume) is never a border", Read(Path.Combine(".ai", "PROJECT_CONTEXT.md")), StringComparison.Ordinal);
     }
 

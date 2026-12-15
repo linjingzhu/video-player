@@ -47,6 +47,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         InitializeFocusRules();
         StateChanged += (_, _) => SyncCaptionButtons();
+        InitRoundedCorners();
         _engine = new MpvMediaEngine();
         _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
         ApplyWindowMemory(_session.Window.Bounds);
@@ -78,6 +79,7 @@ public partial class MainWindow : Window
     private void OnTick()
     {
         ExpireBanners();
+        TrackPointerActivity();
         _session.Tick(DateTimeOffset.UtcNow);
         RefreshShell();
     }
@@ -273,8 +275,8 @@ public partial class MainWindow : Window
 
     private void ApplySidebar()
     {
-        SidebarToggle.Visibility = _fullscreen ? Visibility.Collapsed : Visibility.Visible;
-        if (_fullscreen)
+        
+        if (_session.Shell.IsImmersive)
         {
             SidebarContentColumn.Width = new GridLength(0);
             SidebarPanel.Visibility = Visibility.Collapsed;
@@ -327,50 +329,6 @@ public partial class MainWindow : Window
         ShellMenuHooks.Apply(this);
     }
 
-    private void ApplyChromeVisibility()
-    {
-        var showTransport = !_fullscreen || _session.Shell.ChromeVisible;
-        // A popup has its own HWND, so native mpv video cannot cover the fullscreen controls.
-        if (_fullscreen && !_transportInPopup)
-        {
-            PlayerRoot.Children.Remove(TransportBar);
-            FullscreenTransportPopup.Child = TransportBar;
-            _transportInPopup = true;
-        }
-        else if (!_fullscreen && _transportInPopup)
-        {
-            FullscreenTransportPopup.IsOpen = false;
-            FullscreenTransportPopup.Child = null;
-            PlayerRoot.Children.Add(TransportBar);
-            _transportInPopup = false;
-        }
-
-        TransportBar.Visibility = showTransport ? Visibility.Visible : Visibility.Collapsed;
-        CaptionBar.Visibility = _fullscreen ? Visibility.Collapsed : Visibility.Visible;
-
-        var statusLift = StatusBar.Visibility == Visibility.Visible ? StatusBar.Height : 0;
-        var inset = SeriesOn.FullscreenTransportInsetPx;
-        TransportBar.Background = (Brush)FindResource(_fullscreen
-            ? "SeriesOnFullscreenTransportBrush"
-            : "SeriesOnTransportBrush");
-        TransportBar.CornerRadius = new CornerRadius(_fullscreen ? SeriesOn.FullscreenTransportRadiusPx : 0);
-        TransportBar.BorderThickness = _fullscreen ? new Thickness(0) : new Thickness(0, 1, 0, 0);
-        TransportBar.Margin = new Thickness(0, 0, 0, _fullscreen ? 0 : statusLift);
-        FullscreenTransportPopup.Width = Math.Max(0, ActualWidth - inset * 2);
-        FullscreenTransportPopup.HorizontalOffset = inset;
-        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - SeriesOn.TransportHeightPx - inset - statusLift);
-        FullscreenTransportPopup.IsOpen = _fullscreen && showTransport && IsActive;
-        if (_fullscreen)
-        {
-            TransportDockSlot.Height = 0;
-            TransportDockSlot.Visibility = Visibility.Collapsed;
-        }
-        else
-        {
-            TransportDockSlot.Height = SeriesOn.TransportHeightPx;
-            TransportDockSlot.Visibility = Visibility.Visible;
-        }
-    }
 
     // Finds an item at the top of the menu or inside a submenu such as 유튜브.
     private static MenuItem? FindMenuByTag(ItemsControl? parent, string tag)
@@ -1276,6 +1234,7 @@ public partial class MainWindow : Window
     {
         CloseQuickMenu();
         FullscreenTransportPopup.IsOpen = false;
+        CaptionPopup.IsOpen = false;
         _session.Checkpoint("exit");
         _session.RememberVolume();
         _session.RememberWindow(new WindowBounds(Left, Top, Width, Height));

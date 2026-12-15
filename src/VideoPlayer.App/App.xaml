@@ -7,16 +7,16 @@
     <ResourceDictionary.MergedDictionaries>
       <ResourceDictionary Source="Assets/MaterialIcons.xaml"/>
     </ResourceDictionary.MergedDictionaries>
-    <SolidColorBrush x:Key="SeriesOnAccentBrush" Color="#FF4DBA6C"/>
-    <SolidColorBrush x:Key="SeriesOnOnAccentBrush" Color="#FF101A13"/>
-    <SolidColorBrush x:Key="SeriesOnFocusFillBrush" Color="#FFB5F5C8"/>
+    <SolidColorBrush x:Key="SeriesOnAccentBrush" Color="#FFD1D1D6"/>
+    <SolidColorBrush x:Key="SeriesOnOnAccentBrush" Color="#FF1C1C1E"/>
+    <SolidColorBrush x:Key="SeriesOnFocusFillBrush" Color="#FFFFFFFF"/>
     <Style x:Key="PlayerKeyboardFocus" TargetType="Control">
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Control">
             <Grid SnapsToDevicePixels="True" IsHitTestVisible="False">
               <Rectangle Margin="1" Stroke="#FFFFFFFF" StrokeThickness="1"/>
-              <Rectangle Margin="2" Stroke="#FF101A13" StrokeThickness="1"/>
+              <Rectangle Margin="2" Stroke="#FF1C1C1E" StrokeThickness="1"/>
             </Grid>
           </ControlTemplate>
         </Setter.Value>
@@ -30,7 +30,7 @@
       </Border>
       <ControlTemplate.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
-          <Setter TargetName="fill" Property="Background" Value="#FF6CD486"/>
+          <Setter TargetName="fill" Property="Background" Value="#FFE5E5EA"/>
         </Trigger>
         <Trigger Property="IsPressed" Value="True">
           <Setter TargetName="fill" Property="Opacity" Value="0.85"/>
@@ -63,10 +63,10 @@
     <SolidColorBrush x:Key="BorderBrush" Color="#FF3A3A3C"/>
     <SolidColorBrush x:Key="TextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="MutedBrush" Color="#FF8E8E93"/>
-    <SolidColorBrush x:Key="AccentBrush" Color="#FF4DBA6C"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#FFD1D1D6"/>
     <SolidColorBrush x:Key="HoverBrush" Color="#14FFFFFF"/>
     <SolidColorBrush x:Key="PackPanelBrush" Color="#E61C1C1E"/>
-    <SolidColorBrush x:Key="PackAccentBrush" Color="#FF4DBA6C"/>
+    <SolidColorBrush x:Key="PackAccentBrush" Color="#FFD1D1D6"/>
     <SolidColorBrush x:Key="PackTextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="PackMutedBrush" Color="#FF8E8E93"/>
     <SolidColorBrush x:Key="PackHairlineBrush" Color="#FF3A3A3C"/>
@@ -74,10 +74,10 @@
     <DropShadowEffect x:Key="OverlayShadow" Color="#FF000000" BlurRadius="8" ShadowDepth="0" Opacity="0.85"/>
     <DropShadowEffect x:Key="PackSheetShadow" Color="#FF000000" BlurRadius="18" ShadowDepth="0" Opacity="0.45"/>
     <SolidColorBrush x:Key="CaptureSheetBrush" Color="#FF1C1C1E"/>
-    <SolidColorBrush x:Key="CaptureAccentBrush" Color="#FF4DBA6C"/>
+    <SolidColorBrush x:Key="CaptureAccentBrush" Color="#FFD1D1D6"/>
     <SolidColorBrush x:Key="CaptureTextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="CaptureMutedBrush" Color="#FF8E8E93"/>
-    <SolidColorBrush x:Key="CaptureOnAccentBrush" Color="#FF101A13"/>
+    <SolidColorBrush x:Key="CaptureOnAccentBrush" Color="#FF1C1C1E"/>
     <SolidColorBrush x:Key="CaptureBorderBrush" Color="#FF3A3A3C"/>
     <SolidColorBrush x:Key="CaptureHoverBrush" Color="#14FFFFFF"/>
     <DropShadowEffect x:Key="CaptureSheetShadow" Color="#FF000000" BlurRadius="24" ShadowDepth="0" Opacity="0.45"/>
@@ -184,7 +184,7 @@
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="Bd" Property="Background" Value="#304DBA6C"/>
+                <Setter TargetName="Bd" Property="Background" Value="#30D1D1D6"/>
               </Trigger>
               <MultiTrigger>
                 <MultiTrigger.Conditions>
@@ -225,27 +225,28 @@
     <SolidColorBrush x:Key="SkinABorderBrush" Color="#FF3A3A3C"/>
     <SolidColorBrush x:Key="SkinATextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="SkinASecondaryBrush" Color="#FF8E8E93"/>
-    <SolidColorBrush x:Key="SkinAAccentBrush" Color="#FF4DBA6C"/>
-    <SolidColorBrush x:Key="SkinAOnAccentBrush" Color="#FF101A13"/>
+    <SolidColorBrush x:Key="SkinAAccentBrush" Color="#FFD1D1D6"/>
+    <SolidColorBrush x:Key="SkinAOnAccentBrush" Color="#FF1C1C1E"/>
     <SolidColorBrush x:Key="SkinAPlayTriangleBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="SkinAThumbBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="SkinAHoverBrush" Color="#14FFFFFF"/>
     <SolidColorBrush x:Key="SkinAChromeFillBrush" Color="#FF1C1C1E"/>
     <SolidColorBrush x:Key="SkinATrackRestBrush" Color="#FF3A3A3E"/>
     <SolidColorBrush x:Key="SeriesOnTextBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="SeriesOnChromeBrush" Color="#FF23242A"/>
-    <SolidColorBrush x:Key="SeriesOnTransportBrush" Color="#FF15161A"/>
-    <SolidColorBrush x:Key="SeriesOnFullscreenTransportBrush" Color="#CC15161A"/>
-    <SolidColorBrush x:Key="SeriesOnDividerBrush" Color="#FF101114"/>
-    <SolidColorBrush x:Key="SeriesOnPanelBrush" Color="#FF292A32"/>
-    <SolidColorBrush x:Key="SeriesOnStageBrush" Color="#FF272830"/>
-    <SolidColorBrush x:Key="SeriesOnSecondaryBrush" Color="#FF92949F"/>
+    <SolidColorBrush x:Key="SeriesOnChromeBrush" Color="#FF2B2B2D"/>
+    <SolidColorBrush x:Key="SeriesOnTransportBrush" Color="#FF262628"/>
+    <SolidColorBrush x:Key="SeriesOnFullscreenTransportBrush" Color="#CC2B2B2D"/>
+    <SolidColorBrush x:Key="FloatingEdgeBrush" Color="#33FFFFFF"/>
+    <SolidColorBrush x:Key="SeriesOnDividerBrush" Color="#FF19191A"/>
+    <SolidColorBrush x:Key="SeriesOnPanelBrush" Color="#FF323234"/>
+    <SolidColorBrush x:Key="SeriesOnStageBrush" Color="#FF1E1E1E"/>
+    <SolidColorBrush x:Key="SeriesOnSecondaryBrush" Color="#FF98989D"/>
     <SolidColorBrush x:Key="JumpSheetBrush" Color="#FF1C1C1E"/>
     <SolidColorBrush x:Key="JumpSheetBorderBrush" Color="#FF3A3A3C"/>
     <SolidColorBrush x:Key="JumpTextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="JumpMutedBrush" Color="#FF8E8E93"/>
-    <SolidColorBrush x:Key="JumpAccentBrush" Color="#FF4DBA6C"/>
-    <SolidColorBrush x:Key="JumpOnAccentBrush" Color="#FF101A13"/>
+    <SolidColorBrush x:Key="JumpAccentBrush" Color="#FFD1D1D6"/>
+    <SolidColorBrush x:Key="JumpOnAccentBrush" Color="#FF1C1C1E"/>
     <FontFamily x:Key="JumpFont">Segoe UI</FontFamily>
     <DropShadowEffect x:Key="JumpSheetShadow" Color="#FF000000" BlurRadius="24" ShadowDepth="0" Opacity="0.45"/>
     <Style x:Key="JumpSheetButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -298,7 +299,7 @@
       <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="Background" Value="#FF1C1C1E"/>
     </Style>
-    <SolidColorBrush x:Key="SeriesOnTrackRestBrush" Color="#FF494B54"/>
+    <SolidColorBrush x:Key="SeriesOnTrackRestBrush" Color="#FF5A5A5E"/>
     <BlurEffect x:Key="SkinAChromeBlur" Radius="20" KernelType="Gaussian"/>
     <Style x:Key="SeriesOnDivider" TargetType="Rectangle">
       <Setter Property="Width" Value="1"/>
@@ -438,7 +439,7 @@
     </Style>
     <Style x:Key="SeriesOnEmptyOpenButton" TargetType="Button" BasedOn="{StaticResource SeriesOnClearButton}">
       <Setter Property="Background" Value="{StaticResource SeriesOnAccentBrush}"/>
-      <Setter Property="Foreground" Value="#FF101A13"/>
+      <Setter Property="Foreground" Value="#FF1C1C1E"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Padding" Value="24,4"/>
       <Setter Property="Height" Value="36"/>
@@ -451,7 +452,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="fill" Property="Background" Value="#FF6CD486"/>
+                <Setter TargetName="fill" Property="Background" Value="#FFE5E5EA"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="fill" Property="BorderThickness" Value="1"/>
@@ -475,7 +476,7 @@
                 <Setter TargetName="row" Property="Background" Value="#14FFFFFF"/>
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="row" Property="Background" Value="#244DBA6C"/>
+                <Setter TargetName="row" Property="Background" Value="#24D1D1D6"/>
                 <Setter Property="Foreground" Value="{StaticResource SeriesOnAccentBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -818,8 +819,8 @@
     <SolidColorBrush x:Key="ClipSheetBrush" Color="#FF1C1C1E"/>
     <SolidColorBrush x:Key="ClipTextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="ClipMutedBrush" Color="#FF8E8E93"/>
-    <SolidColorBrush x:Key="ClipAccentBrush" Color="#FF4DBA6C"/>
-    <SolidColorBrush x:Key="ClipOnAccentBrush" Color="#FF101A13"/>
+    <SolidColorBrush x:Key="ClipAccentBrush" Color="#FFD1D1D6"/>
+    <SolidColorBrush x:Key="ClipOnAccentBrush" Color="#FF1C1C1E"/>
     <SolidColorBrush x:Key="ClipBorderBrush" Color="#FF3A3A3C"/>
     <DropShadowEffect x:Key="ClipSheetShadow" Color="#FF000000" BlurRadius="24" ShadowDepth="0" Opacity="0.45"/>
     <Style x:Key="ClipSheetButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -1007,7 +1008,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#244DBA6C"/>
+                <Setter TargetName="bd" Property="Background" Value="#24D1D1D6"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -1097,7 +1098,7 @@
                 <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#244DBA6C"/>
+                <Setter TargetName="Bd" Property="Background" Value="#24D1D1D6"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -1130,7 +1131,7 @@
       <Setter Property="Foreground" Value="#FFFFFFFF"/>
       <Setter Property="TextElement.Foreground" Value="#FFFFFFFF"/>
       <Setter Property="CaretBrush" Value="#FFFFFFFF"/>
-      <Setter Property="SelectionBrush" Value="#FF4DBA6C"/>
+      <Setter Property="SelectionBrush" Value="#FFD1D1D6"/>
       <Setter Property="SelectionTextBrush" Value="#FFFFFFFF"/>
       <Setter Property="BorderBrush" Value="#FF3A3A3C"/>
       <Setter Property="BorderThickness" Value="1"/>

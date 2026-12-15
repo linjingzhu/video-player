@@ -1,7 +1,7 @@
 namespace VideoPlayer.Core.Playback;
 
 /// <summary>
-/// Repeat between the I and O marks. The seek band is lime at 25% and hides
+/// Repeat between the I and O marks. The seek band is the accent at 25% and hides
 /// while the clip-save handles are on the bar.
 /// </summary>
 public static class LoopRange

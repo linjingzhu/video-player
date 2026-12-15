@@ -104,15 +104,15 @@
     <shell:WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
   </shell:WindowChrome.WindowChrome>
   <Grid x:Name="PlayerRoot">
-  <DockPanel>
-    <Border x:Name="CaptionBar" DockPanel.Dock="Top" Background="{StaticResource SeriesOnChromeBrush}" Height="36"
+  <DockPanel x:Name="MainDock">
+    <Border x:Name="CaptionBar" DockPanel.Dock="Top" MouseLeftButtonDown="CaptionBar_MouseLeftButtonDown" Background="{StaticResource SeriesOnChromeBrush}" Height="36"
             BorderBrush="{StaticResource SeriesOnDividerBrush}" BorderThickness="0,0,0,1">
       <Grid>
         <TextBlock x:Name="CaptionTitle" Text="이어서"
                    Foreground="{StaticResource SeriesOnAccentBrush}"
                    FontFamily="Segoe UI"
                    FontSize="15" FontWeight="SemiBold"
-                   HorizontalAlignment="Left" VerticalAlignment="Center" Margin="18,0,220,0"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="220,0"
                    IsHitTestVisible="False"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">
           <Button x:Name="QuickMenuButton" Click="QuickMenuButton_Click" AutomationProperties.Name="퀵메뉴"
@@ -637,7 +637,7 @@
               <local:MaterialIcon x:Name="PauseIcon" Visibility="Collapsed" Data="{StaticResource Material.Pause}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
             </Grid>
           </Button>
-          <Button Click="Stop_Click" ToolTip="정지" AutomationProperties.Name="정지" Style="{StaticResource SeriesOnIconButton}">
+          <Button Tag="FullOnly" Click="Stop_Click" ToolTip="정지" AutomationProperties.Name="정지" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Stop}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
           </Button>
           <Button Click="SkipForward_Click" ToolTip="빨리감기 (→)" AutomationProperties.Name="빨리감기" Style="{StaticResource SeriesOnIconButton}">
@@ -663,7 +663,7 @@
                     Style="{StaticResource SeriesOnVolumeSlider}"
                     PreviewMouseWheel="Volume_MouseWheel"
                     ValueChanged="Volume_Changed"/>
-            <TextBlock x:Name="VolumePercent" Grid.Column="2" Text="100%" Width="40" TextAlignment="Right"
+            <TextBlock Tag="FullOnly" x:Name="VolumePercent" Grid.Column="2" Text="100%" Width="40" TextAlignment="Right"
                        VerticalAlignment="Center" Margin="4,0,8,0"
                        Foreground="#FFFFFFFF"
                        FontFamily="Segoe UI"
@@ -679,26 +679,26 @@
           <TextBlock x:Name="SpeedBadge" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,8,0"
                      Foreground="{StaticResource SeriesOnAccentBrush}" FontFamily="Segoe UI" FontSize="13"
                      AutomationProperties.Name="재생 속도" IsHitTestVisible="False"/>
-          <Rectangle Style="{StaticResource SeriesOnDivider}"/>
-          <Button x:Name="RangeStartButton" Width="Auto" MinWidth="44" Click="RangeStart_Click" ToolTip="구간 시작 (I)"
+          <Rectangle Tag="FullOnly" Style="{StaticResource SeriesOnDivider}"/>
+          <Button Tag="FullOnly" x:Name="RangeStartButton" Width="Auto" MinWidth="44" Click="RangeStart_Click" ToolTip="구간 시작 (I)"
                   AutomationProperties.Name="구간 시작" Style="{StaticResource SeriesOnIconButton}">
             <TextBlock x:Name="RangeStartLabel" Text="시작" FontSize="13" Foreground="#FFFFFFFF"/>
           </Button>
-          <Button x:Name="RangeEndButton" Width="Auto" MinWidth="44" Click="RangeEnd_Click" ToolTip="구간 끝 (O)"
+          <Button Tag="FullOnly" x:Name="RangeEndButton" Width="Auto" MinWidth="44" Click="RangeEnd_Click" ToolTip="구간 끝 (O)"
                   AutomationProperties.Name="구간 끝" Style="{StaticResource SeriesOnIconButton}">
             <TextBlock x:Name="RangeEndLabel" Text="끝" FontSize="13" Foreground="#FFFFFFFF"/>
           </Button>
-          <Button x:Name="LoopPlaybackButton" Width="Auto" MinWidth="44" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)"
+          <Button Tag="FullOnly" x:Name="LoopPlaybackButton" Width="Auto" MinWidth="44" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)"
                   AutomationProperties.Name="반복 재생" Style="{StaticResource SeriesOnIconButton}">
             <TextBlock x:Name="LoopPlaybackLabel" Text="반복" FontSize="13" Foreground="#FFFFFFFF"/>
           </Button>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Click="OpenFile_Click" ToolTip="파일 열기" AutomationProperties.Name="파일 열기"
+          <Button Tag="FullOnly" Click="OpenFile_Click" ToolTip="파일 열기" AutomationProperties.Name="파일 열기"
                   Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
           </Button>
-          <Button x:Name="SidebarToggle" Click="ToggleSidebar_Click" ToolTip="재생목록 열기 / 닫기 (P)"
+          <Button Tag="FullOnly" x:Name="SidebarToggle" Click="ToggleSidebar_Click" ToolTip="재생목록 열기 / 닫기 (P)"
                   AutomationProperties.Name="재생목록 열기 / 닫기" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.PlaylistPlay}" Width="24" Height="24" Foreground="{StaticResource SeriesOnAccentBrush}"/>
           </Button>
@@ -715,6 +715,8 @@
       <local:QuickMenuPanel x:Name="QuickMenuPanelControl"
                             ActionRequested="QuickMenuPanel_ActionRequested" CloseRequested="QuickMenuPanel_CloseRequested"/>
     </Popup>
+    <Popup x:Name="CaptionPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
+           AllowsTransparency="True" StaysOpen="True" Focusable="False"/>
     <Popup x:Name="FullscreenTransportPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
            AllowsTransparency="True" StaysOpen="True" Focusable="False"/>
   </Grid>
