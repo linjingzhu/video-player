@@ -136,7 +136,7 @@ public static class UiCopy
     public const string ClipPalette = "팔레트";
     public const string ClipPaletteValue = "256색";
     public const string ClipEncodingOff = "원본복사에서는 꺼짐";
-    public const string ClipKeyframeNotice = "키프레임 단위로 저장됩니다. 시작이 앞당겨져 더 길어질 수 있습니다.";
+    public const string ClipKeyframeNotice = "키프레임 단위로 저장되어 고른 구간보다 길어질 수 있습니다. 길이를 맞추려면 정확히를 고르세요.";
     public const string ClipFolder = "폴더";
     public const string ClipChangeFolder = "변경";
     public const string ClipSaveAction = "저장";

@@ -48,7 +48,7 @@ public class ClipSaveTests
         Assert.Equal("팔레트", sheet.PaletteLabel);
         Assert.Equal("256색", sheet.PaletteValue);
         Assert.Equal("원본복사에서는 꺼짐", sheet.EncodingLockHint);
-        Assert.Equal("키프레임 단위로 저장됩니다. 시작이 앞당겨져 더 길어질 수 있습니다.", sheet.KeyframeNotice);
+        Assert.Equal("키프레임 단위로 저장되어 고른 구간보다 길어질 수 있습니다. 길이를 맞추려면 정확히를 고르세요.", sheet.KeyframeNotice);
         Assert.Equal("폴더", sheet.FolderFieldLabel);
         Assert.Equal("변경", sheet.ChangeFolderLabel);
         Assert.Equal("저장", sheet.SaveLabel);
