@@ -148,24 +148,7 @@ Q-14 · Round 2 evaluation
 - Acceptance: all five at least 90, each score with evidence; anything under 90 becomes a new item; at most three rounds, then the run stops and reports the gap. A pass means a pass on the observed items with the `NOT VERIFIED` list attached; it does not claim the product would score 90 with real people.
 - Size M · Risk LOW
 
-Q-15 쨌 YouTube list feedback (from P3's rerun)
-- Outcome: the sheet and the player say what is happening with a link.
-- Evidence: P3 D-01 Korean titles shown as replacement characters (FIXED on branch: yt-dlp ignores `PYTHONUTF8` here; `--encoding utf-8` added to the three commands whose text is read back, live check shows 媛뺣궓?ㅽ??? a guard test lists them); D-02 adding a link already listed says only "0媛쒕? 紐⑸줉??異붽??덉뒿?덈떎."; D-03 `hello` shows no message and an older status stays; D-04 pressing ?ъ깮 shows a black screen, a pause icon and `watch?v=?? for 5 to 31 s with no "遺덈윭?ㅻ뒗 以?; D-06 a mixed export says "2媛???? 1媛??ㅽ뙣" without which video or where, and has no button to open the folder.
-- Acceptance: duplicates say "?대? 紐⑸줉???덉뒿?덈떎"; text with no link says so and clears an older status; the main window shows a loading state for a YouTube open; the export summary names the failed titles and the folder and offers ?대뜑 ?닿린. Tests on the message builders; harness for the loading state.
-- Size M 쨌 Risk LOW
-
-Q-16 쨌 Resume notice, speed shown, sidebar rows (from P1's rerun)
-- Outcome: the viewer is told when playback resumes, sees the current speed, and the sidebar separates headings from files.
-- Evidence: P1 D-5 (no "?댁뼱???ъ깮" notice after reopening a file at 21.7 s), D-7 (no current speed on screen; menu says `諛곗냽 2.0x` but its items `2.0`), D-4 (the heading row `理쒓렐 / ?쒕━利? and a folder row look like episodes).
-- Acceptance: a short notice names the resumed position; the speed shows next to the time when not 1.0; heading rows are styled apart from files. Harness shots.
-- Size S 쨌 Risk LOW
-
-Q-17 쨌 Intermittent ignored seek keys after an episode change (investigate)
-- Evidence: P1 D-3 (Right pressed after a title change moved 1 s or nothing). May be the harness (posted keys) or a real focus or position-sync problem.
-- Acceptance: reproduce in the harness with a delay and without; fix only if it reproduces with real key handling; otherwise record as a harness artifact.
-- Size S 쨌 Risk MEDIUM
-
-Q-15 · YouTube list feedback (from P3's rerun)
+Q-15 · YouTube list feedback (from P3's rerun) — **DONE on branch** (duplicates, no-link hint, loading notice with wait cursor, export summary naming folder and failed titles + 폴더 열기). Live: messages seen in the sheet; a YouTube open from the menu finished and played. The loading notice itself is NOT VERIFIED: the UI thread is blocked while it shows, so the harness cannot capture it.
 - Outcome: the sheet and the player say what is happening with a link.
 - Evidence: P3 D-01 Korean titles shown as replacement characters (FIXED on branch: yt-dlp ignores `PYTHONUTF8` here; `--encoding utf-8` added to the three commands whose text is read back, live check shows 강남스타일; a guard test lists them); D-02 adding a link already listed says only "0개를 목록에 추가했습니다."; D-03 `hello` shows no message and an older status stays; D-04 pressing 재생 shows a black screen, a pause icon and `watch?v=…` for 5 to 31 s with no "불러오는 중"; D-06 a mixed export says "2개 저장, 1개 실패" without which video or where, and has no button to open the folder.
 - Acceptance: duplicates say "이미 목록에 있습니다"; text with no link says so and clears an older status; the main window shows a loading state for a YouTube open; the export summary names the failed titles and the folder and offers 폴더 열기. Tests on the message builders; harness for the loading state.
@@ -194,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigate)
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix. Remaining run order: Q-15 → Q-4 → Q-8a → Q-8b → Q-9 → Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15. Remaining run order: Q-4 → Q-8a → Q-8b → Q-9 → Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 

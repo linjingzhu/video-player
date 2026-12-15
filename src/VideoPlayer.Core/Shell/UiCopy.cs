@@ -72,6 +72,7 @@ public static class UiCopy
     public const string PlaybackFailed = "재생 실패";
     public const string NetworkFailed = "연결할 수 없습니다.";
     public const string YtDlpRequired = "yt-dlp 필요";
+    public const string YouTubeOpening = "유튜브 영상을 불러오는 중… 몇 초 걸릴 수 있습니다.";
     public const string YouTubeLoadFailed = "유튜브를 열 수 없습니다.";
     public const string YouTubeLoadingTitle = "불러오는 중…";
 

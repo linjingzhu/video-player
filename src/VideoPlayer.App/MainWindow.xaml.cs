@@ -481,12 +481,36 @@ public partial class MainWindow : Window
 
     private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();
 
+    // Opening a YouTube link waits for yt-dlp on this thread, so the window cannot repaint meanwhile.
+    // Show the notice and a wait cursor first and let one render pass run, then open.
+    private void OpenUrlWithNotice(string? url)
+    {
+        if (!YouTubeUrl.IsYouTube(url))
+        {
+            _session.OpenUrl(url);
+            return;
+        }
+
+        StatusText.Text = UiCopy.YouTubeOpening;
+        StatusBar.Visibility = Visibility.Visible;
+        Mouse.OverrideCursor = Cursors.Wait;
+        try
+        {
+            Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+            _session.OpenUrl(url);
+        }
+        finally
+        {
+            Mouse.OverrideCursor = null;
+        }
+    }
+
     private void OpenUrl_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenUrlDialog { Owner = this };
         if (dialog.ShowDialog() == true && dialog.State.CanOpen)
         {
-            _session.OpenUrl(dialog.Url);
+            OpenUrlWithNotice(dialog.Url);
             ShowMainPage();
             RefreshShell();
         }
@@ -640,7 +664,7 @@ public partial class MainWindow : Window
         var sheet = new YouTubeListSheet(_session, YtDlpLocator.ResolveFromEnvironment()) { Owner = this };
         if (sheet.ShowDialog() == true && sheet.PlayId is { } id)
         {
-            _session.OpenUrl(YouTubeUrl.WatchUrl(id));
+            OpenUrlWithNotice(YouTubeUrl.WatchUrl(id));
             ShowMainPage();
         }
 
@@ -654,7 +678,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        _session.OpenUrl(YouTubeUrl.WatchUrl(id));
+        OpenUrlWithNotice(YouTubeUrl.WatchUrl(id));
         ShowMainPage();
         RefreshShell();
     }
@@ -836,7 +860,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                _session.OpenUrl(source.Path);
+                OpenUrlWithNotice(source.Path);
             }
             ShowMainPage();
         }
