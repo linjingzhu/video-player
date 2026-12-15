@@ -9,7 +9,8 @@ public enum ClipFormat
 {
     StreamCopy,
     Webp,
-    Gif
+    Gif,
+    Exact
 }
 
 public enum ClipBannerKind
@@ -33,13 +34,14 @@ public enum ClipHandle
 public static class ClipFormats
 {
     public static IReadOnlyList<ClipFormat> All { get; } =
-        [ClipFormat.StreamCopy, ClipFormat.Webp, ClipFormat.Gif];
+        [ClipFormat.StreamCopy, ClipFormat.Exact, ClipFormat.Webp, ClipFormat.Gif];
 
     public static string Label(ClipFormat format)
         => format switch
         {
             ClipFormat.Webp => UiCopy.ClipFormatWebp,
             ClipFormat.Gif => UiCopy.ClipFormatGif,
+            ClipFormat.Exact => UiCopy.ClipFormatExact,
             _ => UiCopy.ClipFormatStreamCopy
         };
 
@@ -48,6 +50,7 @@ public static class ClipFormats
         {
             ClipFormat.Webp => "webp",
             ClipFormat.Gif => "gif",
+            ClipFormat.Exact => "mp4",
             _ => SourceExtension(sourcePath)
         };
 
@@ -74,6 +77,11 @@ public static class ClipFormats
             return ClipFormat.Gif;
         }
 
+        if (string.Equals(value, "exact", StringComparison.OrdinalIgnoreCase))
+        {
+            return ClipFormat.Exact;
+        }
+
         return ClipFormat.StreamCopy;
     }
 
@@ -86,6 +94,9 @@ public static class ClipFormats
 
     public static bool KeyframeNoticeVisible(ClipFormat format)
         => format == ClipFormat.StreamCopy;
+
+    public static bool ExactNoticeVisible(ClipFormat format)
+        => format == ClipFormat.Exact;
 }
 
 public sealed record ClipJob(
@@ -446,6 +457,13 @@ public static partial class ClipSave
             return args;
         }
 
+        if (job.Format == ClipFormat.Exact)
+        {
+            // Decoding from the keyframe before the start and cutting on the frame makes the file begin and end where it was asked to; audio is kept.
+            args.AddRange(["-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", outputPath]);
+            return args;
+        }
+
         args.Add("-an");
         var filter = VideoFilter(job);
         if (filter is not null)
@@ -578,6 +596,7 @@ public sealed class ClipSheetState
     public bool PingPongEnabled => ClipSave.EncodingEnabled(Format);
     public bool PaletteNoticeVisible => ClipFormats.PaletteNoticeVisible(Format);
     public bool KeyframeNoticeVisible => ClipFormats.KeyframeNoticeVisible(Format);
+    public bool ExactNoticeVisible => ClipFormats.ExactNoticeVisible(Format);
     public bool EncodingLockHintVisible => !ClipSave.EncodingEnabled(Format);
     public bool HasPaletteControl { get; } = ClipSave.HasPaletteControl;
     public bool HasRecordButton { get; } = ClipSave.HasRecordButton;

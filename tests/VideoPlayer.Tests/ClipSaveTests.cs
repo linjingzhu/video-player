@@ -14,7 +14,7 @@ public class ClipSaveTests
         Assert.False(sheet.Open);
         Assert.Equal(ClipFormat.StreamCopy, sheet.Format);
         Assert.Equal(
-            new[] { ClipFormat.StreamCopy, ClipFormat.Webp, ClipFormat.Gif },
+            new[] { ClipFormat.StreamCopy, ClipFormat.Exact, ClipFormat.Webp, ClipFormat.Gif },
             sheet.Formats);
         Assert.Equal("구간 저장", sheet.Title);
         Assert.Equal("시작", sheet.StartLabel);
@@ -548,6 +548,45 @@ public class ClipSaveTests
     [InlineData(2.16, true)]
     public void Minimum_duration_is_one_second(double seconds, bool expected)
         => Assert.Equal(expected, ClipSave.IsLongEnough(seconds));
+
+    [Fact]
+    public void Exact_cut_re_encodes_to_mp4_with_h264_and_aac_and_names_the_range_in_the_file()
+    {
+        var job = new ClipJob("show.mkv", "show", "/tmp/out", 12.5, 20, ClipFormat.Exact, 15, true);
+        var args = ClipSave.BuildArguments(job, "/tmp/out/show_000012-000020.mp4");
+        Assert.Equal(["-y", "-ss", "12.5", "-i", "show.mkv", "-t", "7.5"], args.Take(7));
+        Assert.Contains("libx264", args);
+        Assert.Contains("aac", args);
+        Assert.DoesNotContain("copy", args);
+        Assert.DoesNotContain("-vf", args);
+        Assert.DoesNotContain("-an", args);
+        Assert.Equal("/tmp/out/show_000012-000020.mp4", args[^1]);
+        Assert.Equal("mp4", ClipFormats.Extension(ClipFormat.Exact, "show.mkv"));
+        Assert.Equal("정확히", ClipFormats.Label(ClipFormat.Exact));
+        Assert.Equal(ClipFormat.Exact, ClipFormats.Parse("exact"));
+        Assert.False(ClipFormats.EncodingEnabled(ClipFormat.Exact));
+        Assert.True(ClipFormats.ExactNoticeVisible(ClipFormat.Exact));
+        Assert.False(ClipFormats.KeyframeNoticeVisible(ClipFormat.Exact));
+        Assert.Equal(ClipFormat.StreamCopy, ClipSave.DefaultFormat);
+    }
+
+    [Fact]
+    public void The_package_script_refuses_an_ffmpeg_without_libx264_or_aac()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        string? script = null;
+        while (dir is not null && script is null)
+        {
+            var candidate = Path.Combine(dir.FullName, "scripts", "package-release.ps1");
+            script = File.Exists(candidate) ? candidate : null;
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(script);
+        var text = File.ReadAllText(script!);
+        Assert.Contains("libx264", text, StringComparison.Ordinal);
+        Assert.Contains("does not list the aac encoder", text, StringComparison.Ordinal);
+    }
 
     [Fact]
     public void Stream_copy_args_ignore_fps_and_pingpong()

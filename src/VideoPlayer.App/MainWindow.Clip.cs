@@ -189,7 +189,9 @@ public partial class MainWindow
         ClipPaletteRow.Visibility = clip.PaletteNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
         ClipEncodingHint.Visibility = clip.EncodingLockHintVisible ? Visibility.Visible : Visibility.Collapsed;
         ClipKeyframeNotice.Visibility = clip.KeyframeNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
+        ClipExactNotice.Visibility = clip.ExactNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
         ApplyFormatButton(ClipFormatCopy, clip.Format == ClipFormat.StreamCopy);
+        ApplyFormatButton(ClipFormatExact, clip.Format == ClipFormat.Exact);
         ApplyFormatButton(ClipFormatWebp, clip.Format == ClipFormat.Webp);
         ApplyFormatButton(ClipFormatGif, clip.Format == ClipFormat.Gif);
         var banner = _session.Shell.ClipBanner;

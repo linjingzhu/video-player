@@ -509,6 +509,8 @@
                   <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button x:Name="ClipFormatCopy" Content="원본복사" Tag="copy" AutomationProperties.Name="원본복사 형식" Click="ClipFormat_Click"
                             Style="{StaticResource ClipFormatButton}"/>
+                    <Button x:Name="ClipFormatExact" Content="정확히" Tag="exact" ToolTip="고른 구간 그대로 자르기 (다시 인코딩)" AutomationProperties.Name="정확히 자르기 형식" Click="ClipFormat_Click"
+                            Style="{StaticResource ClipFormatButton}"/>
                     <Button x:Name="ClipFormatWebp" Content="webp" Tag="webp" AutomationProperties.Name="webp 형식" Click="ClipFormat_Click"
                             Style="{StaticResource ClipFormatButton}"/>
                     <Button x:Name="ClipFormatGif" Content="gif" Tag="gif" AutomationProperties.Name="gif 형식" Click="ClipFormat_Click"
@@ -558,6 +560,9 @@
                            FontFamily="{StaticResource ClipFont}" Margin="0,0,0,2"/>
                 <TextBlock x:Name="ClipKeyframeNotice" Text="키프레임 단위로 저장됩니다. 시작이 앞당겨져 더 길어질 수 있습니다."
                            FontSize="11" Foreground="{StaticResource ClipMutedBrush}"
+                           FontFamily="{StaticResource ClipFont}" Margin="0,0,0,10"/>
+                <TextBlock x:Name="ClipExactNotice" Text="다시 인코딩하므로 시간이 더 걸리지만, 고른 구간 그대로 mp4로 저장됩니다." TextWrapping="Wrap"
+                           FontSize="11" Foreground="{StaticResource ClipMutedBrush}" Visibility="Collapsed"
                            FontFamily="{StaticResource ClipFont}" Margin="0,0,0,10"/>
                 <Grid>
                   <Grid.ColumnDefinitions>

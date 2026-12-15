@@ -127,6 +127,8 @@ public static class UiCopy
     public const string ClipFormatStreamCopy = "원본복사";
     public const string ClipFormatWebp = "webp";
     public const string ClipFormatGif = "gif";
+    public const string ClipFormatExact = "정확히";
+    public const string ClipExactNotice = "다시 인코딩하므로 시간이 더 걸리지만, 고른 구간 그대로 mp4로 저장됩니다.";
     public const string ClipFps = "fps";
     public const string ClipFpsSource = "원본";
     public const string ClipPingPong = "핑퐁";

@@ -60,7 +60,7 @@ Q-3a · The clip sheet says what the file will be (DONE on branch: banner reads 
 - Acceptance: for stream copy the sheet and banner state the real start and length from the file (probe) and not the range; test on the text builder; harness check on the real file.
 - Size S · Risk LOW
 
-Q-3b · Exact-cut clip format
+Q-3b · Exact-cut clip format (DONE on branch: 519 tests; real ffmpeg on the 40 s test video: range 7.5 s gave an exact file of 7.5 s (h264 + aac) and a copy file of 11.7 s; the button row was measured inside the sheet width after the label was shortened to 정확히; saving from the UI with the new format was not run because it writes into the default Videos folder)
 - Outcome: a clip that starts and ends where the user chose, at the cost of re-encoding.
 - Evidence: same as Q-3a. `ClipFormat` has only `StreamCopy`, `Webp`, `Gif` (`ClipSave.cs:35`). The shipped ffmpeg has `libx264` and `aac` (checked with `ffmpeg -encoders` on the installed build); `package-release.ps1:195-211` asserts only `libwebp` and the gif muxer.
 - Decision: a fourth format "정확히 자르기" (mp4, h264 + aac), offered beside the fast copy. Stream copy stays the default until the new format has passed; the user's wish for an accurate clip is met by the choice, not by silently changing the default.
@@ -177,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigated: NO
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a, Q-2, Q-7b, Q-12, Q-13, Q-16, Q-17. Remaining run order: Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a, Q-2, Q-7b, Q-12, Q-13, Q-16, Q-17, Q-3b. Remaining run order: Q-10 → Q-14.
 
 ## NOT VERIFIED (running)
 
