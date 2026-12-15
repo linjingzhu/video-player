@@ -200,10 +200,10 @@ Conditions: `s` = dev build, first run; `b` = baseline build (`app\`, before thi
 
 | Persona | s (dev) | b (baseline) | d (dev repeat) |
 |---|---|---|---|
-| P4 | 69 | 48 (2 blockers: webp and gif saves freeze the window) | stopped by the user before it finished |
+| P4 | 69 | 48 (2 blockers: webp and gif saves freeze the window) | running (restarted 22:36) |
 | P1, P2, P3, P5 | not run | not run | not run |
 
-- STOPPED by the user on 2026-12-15 21:13; resume only on request. Queue order: d4 (stopped, redo) → s1, b1, d1 → s2, b2, d2 → s3, b3, d3 → s5, b5, d5. Sessions use folders `%TEMP%\ieseo-qa\sessions\<name>` (`s3/b3/d3\out` and `s4/b4/d4\clips` already exist).
+- Stopped by the user on 2026-12-15 21:13; RESUMED at 22:36 on the user's request ("테스트 계속"). The d4 folder was emptied first. One evaluator at a time. Queue order: d4 (stopped, redo) → s1, b1, d1 → s2, b2, d2 → s3, b3, d3 → s5, b5, d5. Sessions use folders `%TEMP%\ieseo-qa\sessions\<name>` (`s3/b3/d3\out` and `s4/b4/d4\clips` already exist).
 - Findings from s4 not yet handled (collected for after the runs): the copy format gives 15 s for a 10 s range and the sheet shows no expected length; the view menu is cut off at the bottom of the screen; quick-menu tile names differ from menu names; no progress bar for webp/gif (11 to 14 s); the speed list lacks 0.1 steps; a volume drop to 0 % seen once (cause unknown, possibly the automation).
 - Validity note: scores are from AI agents, not people; one run per cell is a sample of one. A pass needs the major-defect count shown beside the score.
 
