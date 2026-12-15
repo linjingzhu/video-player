@@ -81,11 +81,18 @@ public sealed partial class PlaybackSession
                         AutoNextOffer.Begin(identity.Path, now);
                     }
                 }
+                else if (AutoNext && YouTubeNeighborUrl(+1) is { } nextUrl)
+                {
+                    AutoNextOffer.Begin(nextUrl, now);
+                }
             }
 
             if (AutoNextOffer.ShouldAdvance(now) && AutoNextOffer.NextPath is { } nextPath)
             {
-                Open(nextPath);
+                if (!OpenNextTitle(nextPath))
+                {
+                    AutoNextOffer.Cancel();
+                }
             }
         }
     }
@@ -154,7 +161,22 @@ public sealed partial class PlaybackSession
     private void PlayAdjacentEpisode(int offset)
     {
         AutoNextOffer.ResetForNewTitle();
-        if (_capturing || Current is not { } current || current.Kind != MediaSourceKind.LocalFile)
+        if (_capturing || Current is not { } current)
+        {
+            return;
+        }
+
+        if (current.Kind == MediaSourceKind.HttpUrl)
+        {
+            if (YouTubeNeighborUrl(offset) is { } neighbor)
+            {
+                OpenUrl(neighbor);
+            }
+
+            return;
+        }
+
+        if (current.Kind != MediaSourceKind.LocalFile)
         {
             return;
         }
@@ -170,6 +192,11 @@ public sealed partial class PlaybackSession
 
     private string? NextEpisodePath()
     {
+        if (Current is { Kind: MediaSourceKind.HttpUrl })
+        {
+            return YouTubeNeighborUrl(+1);
+        }
+
         if (Current is not { } current || current.Kind != MediaSourceKind.LocalFile)
         {
             return null;
@@ -180,6 +207,11 @@ public sealed partial class PlaybackSession
 
     private string? PreviousEpisodePath()
     {
+        if (Current is { Kind: MediaSourceKind.HttpUrl })
+        {
+            return YouTubeNeighborUrl(-1);
+        }
+
         if (Current is not { } current || current.Kind != MediaSourceKind.LocalFile)
         {
             return null;

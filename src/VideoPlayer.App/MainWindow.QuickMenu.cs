@@ -297,7 +297,7 @@ public partial class MainWindow
     {
         var menu = CreateQuickActionMenu();
         var autoNext = QuickChoice("다음 화 자동 재생", () => _session.AutoNext = !_session.AutoNext, _session.AutoNext);
-        autoNext.IsEnabled = !_session.IsUrlSource;
+        autoNext.IsEnabled = !_session.IsUrlSource || _session.IsYouTube;
         menu.Items.Add(autoNext);
         menu.Items.Add(QuickChoice("건너뛰기 자동", () => _session.SkipAutoEnabled = !_session.SkipAutoEnabled, _session.SkipAutoEnabled));
         var jump = QuickChoice($"이동 간격 ({_session.JumpSeconds}초)", () => { });

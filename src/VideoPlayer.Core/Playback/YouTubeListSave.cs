@@ -8,6 +8,8 @@ public sealed record YouTubeListItem(string Id, string Title);
 
 public sealed record YouTubeListSaveResult(bool Success, string Status);
 
+public sealed record YouTubeLinkAddResult(bool Success, string Status, int Added);
+
 public interface IYouTubeTextProcess
 {
     (int ExitCode, string Output) Run(string executable, IReadOnlyList<string> arguments);
@@ -40,6 +42,23 @@ public sealed class YouTubeListStore
             }
         }
     }
+
+    /// <summary>Gives an item a real title only while it still carries its id as the title.</summary>
+    public bool Retitle(string id, string title)
+    {
+        var index = _items.FindIndex(item => item.Id == id && item.Title == item.Id);
+        if (index < 0 || string.IsNullOrWhiteSpace(title))
+        {
+            return false;
+        }
+
+        _items[index] = _items[index] with { Title = title.Trim() };
+        return true;
+    }
+
+    public bool Remove(string id) => _items.RemoveAll(item => item.Id == id) > 0;
+
+    public void Clear() => _items.Clear();
 
     public void Add(string id, string? title, bool front)
     {
@@ -106,8 +125,12 @@ public static class YouTubeListSave
 {
     public const string MenuHeader = "영상 목록 저장";
     public const string SavedHeader = "저장된 유튜브";
+    public const string OpenSheetLabel = "유튜브 목록 열기…";
+    public const string OpenAtStartLabel = "시작할 때 목록 열기";
     public const string EmptyLabel = "저장된 영상이 없습니다.";
     public const string EmptyList = "저장할 영상이 없습니다.";
+    public const string NoLinks = "유튜브 링크가 없습니다.";
+    public const string ListFull = "목록은 최대 200개까지 저장됩니다.";
 
     public static bool CanSave(string? pageUrl)
         => YouTubeUrl.IsYouTube(pageUrl) || YouTubeUrl.TryGetPlaylistId(pageUrl) is not null;
@@ -193,9 +216,82 @@ public static class YouTubeListSave
         string? ytdlpPath,
         IYouTubeTextProcess process)
     {
+        var expanded = ExpandPlaylist(pageUrl, ytdlpPath, process);
+        if (expanded.Failure is { } failure)
+        {
+            return failure;
+        }
+
+        store.Replace(expanded.Title, expanded.Items);
+        return new YouTubeListSaveResult(true, "");
+    }
+
+    /// <summary>
+    /// Adds every video named in pasted text to the end of the saved list, without duplicates. A playlist-only link is
+    /// expanded with yt-dlp and its videos are added too. Existing items are kept.
+    /// </summary>
+    public static YouTubeLinkAddResult AddLinks(
+        YouTubeListStore store,
+        string? text,
+        string? ytdlpPath,
+        IYouTubeTextProcess process)
+    {
+        var scan = YouTubeLinks.Scan(text);
+        if (scan.IsEmpty)
+        {
+            return new YouTubeLinkAddResult(false, NoLinks, 0);
+        }
+
+        var before = store.Items.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+        var wanted = new List<YouTubeListItem>();
+        string? failure = null;
+        foreach (var entry in scan.Entries)
+        {
+            if (entry.VideoId is { } id)
+            {
+                wanted.Add(new YouTubeListItem(id, id));
+                continue;
+            }
+
+            var expanded = ExpandPlaylist(entry.PlaylistUrl!, ytdlpPath, process);
+            if (expanded.Failure is { } failed)
+            {
+                failure ??= failed.Status;
+                continue;
+            }
+
+            wanted.AddRange(expanded.Items);
+        }
+
+        foreach (var item in wanted)
+        {
+            if (before.Contains(item.Id))
+            {
+                continue;
+            }
+
+            store.Add(item.Id, item.Title, front: false);
+        }
+
+        var fresh = wanted.Select(item => item.Id).Distinct(StringComparer.Ordinal).Where(id => !before.Contains(id)).ToList();
+        var added = fresh.Count(id => store.Items.Any(item => item.Id == id));
+        var cut = added < fresh.Count;
+        if (added == 0 && (failure is not null || cut))
+        {
+            return new YouTubeLinkAddResult(false, failure ?? ListFull, 0);
+        }
+
+        return new YouTubeLinkAddResult(true, failure ?? (cut ? ListFull : ""), added);
+    }
+
+    private static (YouTubeListSaveResult? Failure, string? Title, IReadOnlyList<YouTubeListItem> Items) ExpandPlaylist(
+        string pageUrl,
+        string? ytdlpPath,
+        IYouTubeTextProcess process)
+    {
         if (string.IsNullOrWhiteSpace(ytdlpPath))
         {
-            return Fail(UiCopy.YtDlpRequired);
+            return (Fail(UiCopy.YtDlpRequired), null, []);
         }
 
         var arguments = PlaylistArguments(pageUrl);
@@ -204,25 +300,55 @@ public static class YouTubeListSave
             var (exitCode, output) = process.Run(ytdlpPath, arguments);
             if (exitCode != 0)
             {
-                return Fail(UiCopy.YouTubeLoadFailed);
+                return (Fail(UiCopy.YouTubeLoadFailed), null, []);
             }
 
             var (title, items) = Parse(output);
-            if (items.Count == 0)
-            {
-                return Fail(EmptyList);
-            }
-
-            store.Replace(title, items);
-            return new YouTubeListSaveResult(true, "");
+            return items.Count == 0 ? (Fail(EmptyList), null, []) : (null, title, items);
         }
         catch (Exception)
         {
-            return Fail(UiCopy.YouTubeLoadFailed);
+            return (Fail(UiCopy.YouTubeLoadFailed), null, []);
         }
     }
 
     private static YouTubeListSaveResult Fail(string status) => new(false, status);
+
+    private const int ProcessTimeoutMilliseconds = 60_000;
+
+    public static IReadOnlyList<string> TitleArguments(string id)
+        => ["--ignore-config", "--no-warnings", "--no-playlist", "--skip-download", "--print", "%(title)s", YouTubeUrl.WatchUrl(id)];
+
+    /// <summary>The video's real title, or null when yt-dlp is missing, fails, or has nothing better than the id.</summary>
+    public static string? ResolveTitle(string id, string? ytdlpPath, IYouTubeTextProcess process)
+    {
+        if (string.IsNullOrWhiteSpace(ytdlpPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            var (exitCode, output) = process.Run(ytdlpPath, TitleArguments(id));
+            if (exitCode != 0)
+            {
+                return null;
+            }
+
+            var line = output.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(line) || line == id)
+            {
+                return null;
+            }
+
+            return line.Length > 200 ? line[..200] : line;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
 
     private sealed class YouTubeListProcess : IYouTubeTextProcess
     {
@@ -236,9 +362,13 @@ public static class YouTubeListSave
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
-                RedirectStandardError = true
+                RedirectStandardError = true,
+                StandardOutputEncoding = System.Text.Encoding.UTF8
             };
 
+            // Korean video and playlist titles must survive the pipe.
+            start.Environment["PYTHONUTF8"] = "1";
+            start.Environment["PYTHONIOENCODING"] = "utf-8";
             foreach (var argument in arguments)
             {
                 start.ArgumentList.Add(argument);
@@ -252,7 +382,19 @@ public static class YouTubeListSave
 
             var stdout = process.StandardOutput.ReadToEndAsync();
             var stderr = process.StandardError.ReadToEndAsync();
-            process.WaitForExit();
+            if (!process.WaitForExit(ProcessTimeoutMilliseconds))
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (InvalidOperationException)
+                {
+                }
+
+                return (-1, "");
+            }
+
             _ = stderr.GetAwaiter().GetResult();
             return (process.ExitCode, stdout.GetAwaiter().GetResult());
         }

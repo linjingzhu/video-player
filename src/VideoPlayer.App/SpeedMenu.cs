@@ -14,7 +14,7 @@ public partial class MainWindow
 
     private void ApplySpeedMenu()
     {
-        foreach (var menu in new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu })
+        foreach (var menu in ChromeMenus)
         {
             var parent = FindMenuByTag(menu, "speed");
             if (parent is null)

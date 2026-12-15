@@ -47,6 +47,8 @@ public partial class App : System.Windows.Application
             _main.OpenFromCommandLine(args);
         }
 
+        _main.OpenYouTubeListAtStartIfWanted(args.Length > 0);
+
         _ = SingleInstance.ListenAsync(paths =>
             Dispatcher.Invoke(() => _main?.OpenFromCommandLine(paths)));
         base.OnStartup(e);

@@ -99,6 +99,20 @@ public sealed partial class PlaybackSession
         set => Shell.Skip.AutoEnabled = value;
     }
     public HdrMode HdrMode => Settings.Hdr;
+    public bool OpenYouTubeListAtStart
+    {
+        get => Settings.OpenYouTubeListAtStart;
+        set
+        {
+            if (Settings.OpenYouTubeListAtStart == value)
+            {
+                return;
+            }
+
+            Settings.SetOpenYouTubeListAtStart(value);
+            Persist();
+        }
+    }
     public int JumpSeconds => Settings.JumpSeconds;
     public bool IsProjecting => Shell.PlayTo.IsConnected;
     public string PlayToMenuLabel => Shell.PlayTo.MenuLabel;

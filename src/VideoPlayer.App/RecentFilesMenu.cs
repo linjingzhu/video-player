@@ -20,7 +20,7 @@ public partial class MainWindow
         }
 
         var entries = RecentFilesMenu.Build(_session.Recent.Items, File.Exists);
-        foreach (var menu in new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu })
+        foreach (var menu in ChromeMenus)
         {
             var parent = FindMenuByTag(menu, "recent");
             if (parent is null)

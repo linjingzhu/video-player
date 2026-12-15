@@ -19,7 +19,7 @@ public partial class MainWindow
             return;
         }
 
-        foreach (var menu in new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu })
+        foreach (var menu in ChromeMenus)
         {
             var parent = FindMenuByTag(menu, "youtubeSaved");
             if (parent is null)
@@ -29,6 +29,20 @@ public partial class MainWindow
 
             parent.Header = YouTubeListSave.SavedHeader;
             parent.Items.Clear();
+            var openSheet = new MenuItem { Header = YouTubeListSave.OpenSheetLabel, Tag = "youtube-open-sheet" };
+            ShellMenuHooks.Style(openSheet, muted: false);
+            openSheet.Click += YouTubeListSheet_Click;
+            parent.Items.Add(openSheet);
+            var atStart = new MenuItem
+            {
+                Header = YouTubeListSave.OpenAtStartLabel,
+                Tag = "youtube-open-at-start",
+                IsCheckable = true,
+                IsChecked = _session.OpenYouTubeListAtStart
+            };
+            ShellMenuHooks.Style(atStart, muted: false);
+            atStart.Click += YouTubeOpenAtStart_Click;
+            parent.Items.Add(atStart);
             if (_session.YouTubeList.Items.Count == 0)
             {
                 var empty = new MenuItem { Header = YouTubeListSave.EmptyLabel, IsEnabled = false };

@@ -217,7 +217,7 @@ public class SeriesOnTokenTests
         Assert.Contains("Video_RightClick", mainXaml, StringComparison.Ordinal);
         Assert.Contains("OpenStageMenuAtCursor", codeBehind, StringComparison.Ordinal);
         Assert.Contains("PlacementMode.MousePoint", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("QuickMenuButton.ContextMenu", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("QuickMenuButton.ContextMenu is not { } menu", codeBehind, StringComparison.Ordinal);
         Assert.Contains("ShouldOpenStageMenuFromRightClick", codeBehind, StringComparison.Ordinal);
         Assert.Contains("OriginatesOnTransportOrMenu", codeBehind, StringComparison.Ordinal);
         Assert.Contains("|| source is ContextMenu", codeBehind, StringComparison.Ordinal);

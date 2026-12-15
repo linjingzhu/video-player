@@ -144,6 +144,8 @@ internal static class Program
             RedirectStandardError = true,
             CreateNoWindow = true
         };
+        // A saved "open the YouTube list at start" setting must not put a modal sheet in front of the close.
+        process.StartInfo.Environment["IESEO_SKIP_STARTUP_SHEET"] = "1";
         process.StartInfo.ArgumentList.Add("--window");
         process.OutputDataReceived += (_, eventArgs) =>
         {
@@ -225,6 +227,7 @@ internal static class Program
         }
 
         var sawWindow = false;
+        string? menuProblem = null;
         Exception? error = null;
         try
         {
@@ -245,6 +248,7 @@ internal static class Program
                     {
                         try
                         {
+                            menuProblem = DescribeChromeMenuProblem(window) ?? DescribeSheetProblem(window);
                             window.Close();
                         }
                         catch (Exception ex)
@@ -279,8 +283,130 @@ internal static class Program
             return Fail;
         }
 
-        Console.WriteLine("PASS: main window constructed and closed.");
+        if (menuProblem is not null)
+        {
+            Console.WriteLine("FAIL: chrome menus: " + menuProblem);
+            return Fail;
+        }
+
+        Console.WriteLine("PASS: main window constructed and closed; quick-menu and hamburger menus are separate instances with the same items; the YouTube list sheet builds.");
         return Pass;
+    }
+
+    // Builds the YouTube list sheet (its own theme dictionary) without showing it.
+    private static string? DescribeSheetProblem(System.Windows.Window owner)
+    {
+        var data = Path.Combine(Path.GetTempPath(), "ieseo-smoke-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(data);
+        try
+        {
+            var session = new VideoPlayer.Core.Playback.PlaybackSession(new VideoPlayer.Core.Playback.FakeMediaEngine(), data);
+            if (Environment.GetEnvironmentVariable("IESEO_SHEET_PNG") is { Length: > 0 })
+            {
+                session.AddYouTubeLinks("https://youtu.be/AAAAAAAAAAA https://youtu.be/BBBBBBBBBBB https://youtu.be/CCCCCCCCCCC", null);
+            }
+
+            var sheet = new VideoPlayer.App.YouTubeListSheet(session, null) { Owner = owner };
+            var linkBox = sheet.FindName("LinkBox") as System.Windows.Controls.TextBox;
+            var add = sheet.FindName("AddButton") as System.Windows.Controls.Button;
+            if (linkBox is null || add is null)
+            {
+                return "the YouTube list sheet is missing its link box or add button.";
+            }
+
+            linkBox.Text = "https://youtu.be/AAAAAAAAAAA";
+            if (!add.IsEnabled)
+            {
+                return "the YouTube list sheet did not enable 'add' for a pasted link.";
+            }
+
+            if (sheet.TryFindResource("YtAccentBrush") is null)
+            {
+                return "the YouTube list sheet did not load its theme dictionary.";
+            }
+
+            // Optional: IESEO_SHEET_PNG=<file> saves a picture of the sheet with sample rows for a visual check.
+            if (Environment.GetEnvironmentVariable("IESEO_SHEET_PNG") is { Length: > 0 } picture)
+            {
+                linkBox.Text = "https://www.youtube.com/playlist?list=PLabcdefghijkl";
+                sheet.Show();
+                sheet.UpdateLayout();
+                var root = (System.Windows.FrameworkElement)sheet.Content;
+                var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                    (int)root.ActualWidth, (int)root.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                bitmap.Render(root);
+                var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                using var stream = File.Create(picture);
+                encoder.Save(stream);
+            }
+
+            sheet.Close();
+            return null;
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(data, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    // The window's fields are internal, so the buttons are found by name.
+    private static string? DescribeChromeMenuProblem(System.Windows.Window window)
+    {
+        var quick = (window.FindName("QuickMenuButton") as System.Windows.Controls.Button)?.ContextMenu;
+        var hamburger = (window.FindName("HamburgerButton") as System.Windows.Controls.Button)?.ContextMenu;
+        if (quick is null || hamburger is null)
+        {
+            return "the quick-menu or hamburger button has no context menu.";
+        }
+
+        if (ReferenceEquals(quick, hamburger))
+        {
+            return "the quick-menu and hamburger buttons share one context menu instance.";
+        }
+
+        var quickItems = MenuSignature(quick);
+        var hamburgerItems = MenuSignature(hamburger);
+        if (quickItems.Count == 0)
+        {
+            return "the context menus have no items.";
+        }
+
+        if (!quickItems.SequenceEqual(hamburgerItems, StringComparer.Ordinal))
+        {
+            return $"the two menus differ ({quickItems.Count} items vs {hamburgerItems.Count}).";
+        }
+
+        return null;
+    }
+
+    private static List<string> MenuSignature(System.Windows.Controls.ItemsControl menu)
+    {
+        var signature = new List<string>();
+        foreach (var item in menu.Items)
+        {
+            switch (item)
+            {
+                case System.Windows.Controls.MenuItem menuItem:
+                    signature.Add($"{menuItem.Tag}|{menuItem.Header}");
+                    signature.AddRange(MenuSignature(menuItem).Select(static child => "  " + child));
+                    break;
+                case System.Windows.Controls.Separator separator:
+                    signature.Add("---" + separator.Tag);
+                    break;
+                default:
+                    signature.Add(item.GetType().Name);
+                    break;
+            }
+        }
+
+        return signature;
     }
 
     private static bool DesktopLooksAvailable(out string reason)

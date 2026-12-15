@@ -1,0 +1,318 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using VideoPlayer.Core.Playback;
+using VideoPlayer.Core.Safety;
+using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Transcripts;
+
+namespace VideoPlayer.App;
+
+/// <summary>
+/// Paste YouTube links, see the saved list, and pick a video to play. yt-dlp runs off the UI thread;
+/// the session's list is only changed on the UI thread afterwards.
+/// </summary>
+public partial class YouTubeListSheet : Window
+{
+    private const int MaxClipboardCharacters = 20_000;
+    private const int TitleLookupsAtOnce = 3;
+
+    private readonly PlaybackSession _session;
+    private readonly string? _ytdlpPath;
+    private bool _busy;
+    private bool _clearArmed;
+    private bool _closed;
+    private bool _fillingTitles;
+    private readonly CancellationTokenSource _cancel = new();
+
+    public YouTubeListSheet(PlaybackSession session, string? ytdlpPath)
+    {
+        _session = session;
+        _ytdlpPath = ytdlpPath;
+        InitializeComponent();
+        Loaded += (_, _) =>
+        {
+            PrefillFromClipboard();
+            LinkBox.Focus();
+            _ = FillTitlesAsync();
+        };
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            _cancel.Cancel();
+        };
+        RefreshList();
+    }
+
+    /// <summary>The video the user chose to play, or null when the sheet was just closed.</summary>
+    public string? PlayId { get; private set; }
+
+    private void PrefillFromClipboard()
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(LinkBox.Text) || !Clipboard.ContainsText())
+            {
+                return;
+            }
+
+            var text = Clipboard.GetText();
+            if (text.Length <= MaxClipboardCharacters && !YouTubeLinks.Scan(text).IsEmpty)
+            {
+                LinkBox.Text = text;
+                LinkBox.CaretIndex = text.Length;
+            }
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            // Another program holds the clipboard; the box simply stays empty.
+        }
+    }
+
+    private void RefreshList()
+    {
+        var items = _session.YouTubeList.Items
+            .Select((item, index) => new Row(item.Id, $"{index + 1}. {FileNameSanitizer.ForDisplay(item.Title)}"))
+            .ToList();
+        ItemList.ItemsSource = items;
+        EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SummaryText.Text = $"저장된 영상 {items.Count}개";
+        ClearButton.IsEnabled = items.Count > 0 && !_busy;
+        if (items.Count == 0)
+        {
+            _clearArmed = false;
+        }
+    }
+
+    private void LinkBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        Placeholder.Visibility = string.IsNullOrEmpty(LinkBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        var count = YouTubeLinks.Scan(LinkBox.Text).Entries.Count;
+        CountText.Text = $"링크 {count}개";
+        AddButton.IsEnabled = count > 0 && !_busy;
+    }
+
+    private async void Add_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        var text = LinkBox.Text;
+        var scan = YouTubeLinks.Scan(text);
+        if (scan.IsEmpty)
+        {
+            StatusText.Text = YouTubeListSave.NoLinks;
+            return;
+        }
+
+        _clearArmed = false;
+        _busy = true;
+        AddButton.IsEnabled = false;
+        ClearButton.IsEnabled = false;
+        LinkBox.IsReadOnly = true;
+        StatusText.Text = scan.PlaylistUrls.Count > 0 ? "재생목록을 불러오는 중…" : "";
+        try
+        {
+            var process = await Task.Run(() => PrefetchPlaylists(text));
+            var result = _session.AddYouTubeLinks(text, _ytdlpPath, process);
+            StatusText.Text = result.Success
+                ? $"{result.Added}개를 목록에 추가했습니다." + (result.Status.Length > 0 ? " " + result.Status : "")
+                : result.Status;
+
+            // A partly failed paste keeps its text so the failed link can be fixed and tried again.
+            if (result.Success && result.Status.Length == 0)
+            {
+                LinkBox.Clear();
+            }
+        }
+        finally
+        {
+            _busy = false;
+            LinkBox.IsReadOnly = false;
+            RefreshList();
+            LinkBox_TextChanged(LinkBox, null!);
+        }
+
+        await FillTitlesAsync();
+    }
+
+    // Runs yt-dlp for the playlist links against a scratch store so the real list is not touched
+    // from this worker thread, and remembers each answer for the UI-thread pass.
+    private RecordingYouTubeProcess PrefetchPlaylists(string text)
+    {
+        var recorder = new RecordingYouTubeProcess(YouTubeListSave.Process);
+        YouTubeListSave.AddLinks(new YouTubeListStore(), text, _ytdlpPath, recorder);
+        return recorder;
+    }
+
+    // Pasted single videos start with their id as the title. This looks the real titles up in the
+    // background, a few at a time, and applies each one on the UI thread.
+    private async Task FillTitlesAsync()
+    {
+        if (_fillingTitles || string.IsNullOrWhiteSpace(_ytdlpPath))
+        {
+            return;
+        }
+
+        var ids = _session.YouTubeList.Items.Where(item => item.Title == item.Id).Select(item => item.Id).ToList();
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        _fillingTitles = true;
+        try
+        {
+            using var gate = new SemaphoreSlim(TitleLookupsAtOnce);
+            var lookups = ids.Select(async id =>
+            {
+                await gate.WaitAsync();
+                try
+                {
+                    if (_closed)
+                    {
+                        return;
+                    }
+
+                    var title = await Task.Run(() => YouTubeListSave.ResolveTitle(id, _ytdlpPath, YouTubeListSave.Process));
+                    if (title is not null && !_closed && _session.ApplyYouTubeTitle(id, title))
+                    {
+                        RefreshList();
+                    }
+                }
+                finally
+                {
+                    gate.Release();
+                }
+            });
+            await Task.WhenAll(lookups);
+        }
+        finally
+        {
+            _fillingTitles = false;
+        }
+    }
+
+    // Saves each listed video's subtitles as a .txt in a folder the user picks.
+    private async void Export_Click(object sender, RoutedEventArgs e)
+    {
+        var ids = _session.YouTubeList.Items.Select(item => item.Id).ToList();
+        if (_busy || ids.Count == 0)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_ytdlpPath))
+        {
+            StatusText.Text = UiCopy.YtDlpRequired;
+            return;
+        }
+
+        using var picker = new System.Windows.Forms.FolderBrowserDialog
+        {
+            Description = "텍스트 파일을 저장할 폴더",
+            UseDescriptionForTitle = true,
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+        };
+        if (picker.ShowDialog(new Win32Owner(new System.Windows.Interop.WindowInteropHelper(this).Handle)) != System.Windows.Forms.DialogResult.OK)
+        {
+            return;
+        }
+
+        _clearArmed = false;
+        _busy = true;
+        AddButton.IsEnabled = false;
+        ClearButton.IsEnabled = false;
+        ExportButton.IsEnabled = false;
+        StatusText.Text = $"텍스트 저장 중… 0/{ids.Count}";
+        try
+        {
+            var exporter = new SubtitleExporter(YtDlpProcessRunner.Instance, _ytdlpPath);
+            var results = await SubtitleBatch.RunAsync(
+                ids,
+                exporter,
+                picker.SelectedPath,
+                (done, total) => Dispatcher.BeginInvoke(() =>
+                {
+                    if (!_closed)
+                    {
+                        StatusText.Text = $"텍스트 저장 중… {done}/{total}";
+                    }
+                }),
+                _cancel.Token);
+            var saved = results.Count(item => item.Result.Success);
+            var failed = results.Where(item => !item.Result.Success).Select(item => item.Result.Status).ToList();
+            StatusText.Text = failed.Count == 0
+                ? $"{saved}개를 저장했습니다."
+                : $"{saved}개 저장, {failed.Count}개 실패: {failed.GroupBy(reason => reason).OrderByDescending(group => group.Count()).First().Key}";
+        }
+        catch (OperationCanceledException)
+        {
+            // The sheet was closed while videos were still queued.
+        }
+        finally
+        {
+            _busy = false;
+            if (!_closed)
+            {
+                ExportButton.IsEnabled = true;
+                RefreshList();
+                LinkBox_TextChanged(LinkBox, null!);
+            }
+        }
+    }
+
+    private void Play_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string { Length: > 0 } id })
+        {
+            PlayId = id;
+            DialogResult = true;
+        }
+    }
+
+    private void Remove_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string { Length: > 0 } id } && _session.RemoveYouTubeListItem(id))
+        {
+            _clearArmed = false;
+            StatusText.Text = "목록에서 뺐습니다.";
+            RefreshList();
+        }
+    }
+
+    // Emptying the list cannot be undone, so the first press only asks and the second one does it.
+    private void Clear_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_clearArmed)
+        {
+            _clearArmed = true;
+            StatusText.Text = "한 번 더 누르면 저장된 영상 전체가 지워집니다.";
+            return;
+        }
+
+        _clearArmed = false;
+        _session.ClearYouTubeList();
+        StatusText.Text = "목록을 비웠습니다.";
+        RefreshList();
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+
+    private void Title_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed)
+        {
+            DragMove();
+        }
+    }
+
+    private sealed record Row(string Id, string Title);
+
+    private sealed class Win32Owner(IntPtr handle) : System.Windows.Forms.IWin32Window
+    {
+        public IntPtr Handle { get; } = handle;
+    }
+}

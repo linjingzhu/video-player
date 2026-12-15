@@ -1,0 +1,166 @@
+using System.Text.RegularExpressions;
+using VideoPlayer.Core.Playback;
+
+namespace VideoPlayer.Tests;
+
+public class YouTubeListSheetTests
+{
+    private const string A = "AAAAAAAAAAA";
+    private const string B = "BBBBBBBBBBB";
+
+    [Fact]
+    public void Remove_and_clear_change_the_list_and_survive_a_restart()
+    {
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        session.AddYouTubeLinks($"https://youtu.be/{A} https://youtu.be/{B}", "yt-dlp.exe");
+
+        Assert.True(session.RemoveYouTubeListItem(A));
+        Assert.False(session.RemoveYouTubeListItem(A));
+        var reopened = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        Assert.Equal([B], reopened.YouTubeList.Items.Select(item => item.Id));
+
+        reopened.ClearYouTubeList();
+        var again = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        Assert.Empty(again.YouTubeList.Items);
+    }
+
+    [Fact]
+    public void Sheet_uses_its_own_theme_with_line_icons_and_no_lime_or_app_brushes()
+    {
+        var theme = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeSheetTheme.xaml"));
+        var sheet = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeListSheet.xaml"));
+        var app = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "App.xaml"));
+
+        Assert.Contains("007AFF", theme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("F5F5F7", theme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("YouTubeSheetTheme.xaml", sheet, StringComparison.Ordinal);
+        Assert.DoesNotContain("YtAccentBrush", app, StringComparison.Ordinal);
+        foreach (var text in new[] { theme, sheet })
+        {
+            Assert.DoesNotContain("C6FF00", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("4DBA6C", text, StringComparison.OrdinalIgnoreCase);
+        }
+
+        Assert.DoesNotMatch(new Regex("<Path\\b[^>]*\\sData=\"(?!\\{)"), sheet);
+        Assert.DoesNotContain("SkinA", sheet, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_static_resource_the_sheet_uses_is_defined_in_its_theme()
+    {
+        var theme = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeSheetTheme.xaml"));
+        var sheet = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeListSheet.xaml"));
+        var defined = Regex.Matches(theme, "x:Key=\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToHashSet();
+        var used = Regex.Matches(sheet, "\\{StaticResource ([^}]+)\\}").Select(match => match.Groups[1].Value).Distinct().ToList();
+
+        Assert.NotEmpty(used);
+        Assert.All(used, key => Assert.Contains(key, defined));
+    }
+
+    [Fact]
+    public void A_title_lookup_replaces_only_an_id_title_and_is_saved()
+    {
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        session.AddYouTubeLinks($"https://youtu.be/{A}", "yt-dlp.exe");
+
+        Assert.True(session.ApplyYouTubeTitle(A, "진짜 제목"));
+        Assert.False(session.ApplyYouTubeTitle(A, "다른 제목"));
+        var reopened = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        Assert.Equal("진짜 제목", Assert.Single(reopened.YouTubeList.Items).Title);
+    }
+
+    [Theory]
+    [InlineData(0, "  첫 제목 \n나머지\n", "첫 제목")]
+    [InlineData(0, "", null)]
+    [InlineData(0, A, null)]
+    [InlineData(1, "첫 제목", null)]
+    public void ResolveTitle_reads_the_first_line_and_gives_up_on_failure(int exitCode, string output, string? expected)
+    {
+        var process = new FixedProcess(exitCode, output);
+
+        Assert.Equal(expected, YouTubeListSave.ResolveTitle(A, "yt-dlp.exe", process));
+        Assert.DoesNotContain(process.Arguments.Single(), argument => argument.Contains("cookie", StringComparison.OrdinalIgnoreCase));
+        Assert.Null(YouTubeListSave.ResolveTitle(A, null, process));
+    }
+
+    [Fact]
+    public void Prefetch_asks_for_each_playlist_once_and_leaves_the_list_alone_until_the_replay()
+    {
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        var text = $"https://www.youtube.com/playlist?list=PLabcdefghijkl https://youtu.be/{B}";
+        var inner = new FixedProcess(0, $"목록\t{A}\t첫 영상\n");
+        var recorder = new RecordingYouTubeProcess(inner);
+
+        YouTubeListSave.AddLinks(new YouTubeListStore(), text, "yt-dlp.exe", recorder);
+        Assert.Empty(session.YouTubeList.Items);
+
+        var result = session.AddYouTubeLinks(text, "yt-dlp.exe", recorder);
+
+        Assert.Equal(2, result.Added);
+        Assert.Single(inner.Arguments);
+        Assert.Equal([A, B], session.YouTubeList.Items.Select(item => item.Id));
+    }
+
+    [Fact]
+    public void A_process_that_throws_is_replayed_as_a_failed_run_without_running_again()
+    {
+        var recorder = new RecordingYouTubeProcess(new ThrowingProcess());
+
+        Assert.Equal(-1, recorder.Run("yt-dlp.exe", ["a"]).ExitCode);
+        Assert.Equal(-1, recorder.Run("yt-dlp.exe", ["a"]).ExitCode);
+        Assert.Equal(1, recorder.RunCount);
+    }
+
+    private sealed class FixedProcess(int exitCode, string output) : IYouTubeTextProcess
+    {
+        public List<IReadOnlyList<string>> Arguments { get; } = [];
+
+        public (int ExitCode, string Output) Run(string executable, IReadOnlyList<string> arguments)
+        {
+            Arguments.Add(arguments);
+            return (exitCode, output);
+        }
+    }
+
+    private sealed class ThrowingProcess : IYouTubeTextProcess
+    {
+        public (int ExitCode, string Output) Run(string executable, IReadOnlyList<string> arguments)
+            => throw new InvalidOperationException("no yt-dlp");
+    }
+
+    [Fact]
+    public void Opening_the_list_at_start_is_off_by_default_and_survives_a_restart()
+    {
+        Assert.False(VideoPlayer.Core.Library.AppSettings.FromJson(null).OpenYouTubeListAtStart);
+        Assert.False(VideoPlayer.Core.Library.AppSettings.FromJson("""{"openYouTubeListAtStart":"yes"}""").OpenYouTubeListAtStart);
+
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        Assert.False(session.OpenYouTubeListAtStart);
+
+        session.OpenYouTubeListAtStart = true;
+        var reopened = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        Assert.True(reopened.OpenYouTubeListAtStart);
+
+        reopened.OpenYouTubeListAtStart = false;
+        Assert.False(new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe").OpenYouTubeListAtStart);
+    }
+
+    [Fact]
+    public void The_start_setting_is_a_menu_item_and_is_applied_only_when_no_files_were_passed()
+    {
+        var menu = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "YouTubeListMenu.cs"));
+        var app = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "App.xaml.cs"));
+        var window = RepoSources.MainWindowCode();
+
+        Assert.Contains("OpenAtStartLabel", menu, StringComparison.Ordinal);
+        Assert.Contains("IsCheckable = true", menu, StringComparison.Ordinal);
+        Assert.Contains("OpenYouTubeListAtStartIfWanted(args.Length > 0)", app, StringComparison.Ordinal);
+        Assert.Contains("launchedWithFiles", window, StringComparison.Ordinal);
+        Assert.Contains("IESEO_SKIP_STARTUP_SHEET", window, StringComparison.Ordinal);
+        Assert.Contains("IESEO_SKIP_STARTUP_SHEET", RepoSources.Read(Path.Combine("tests", "VideoPlayer.Smoke", "Program.cs")), StringComparison.Ordinal);
+    }
+}

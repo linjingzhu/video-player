@@ -14,7 +14,7 @@ public partial class MainWindow
     private void ApplyFitMenu()
     {
         var cover = FitModes.IsCover(_session.FitMode);
-        foreach (var menu in new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu })
+        foreach (var menu in ChromeMenus)
         {
             var parent = FindMenuByTag(menu, "fit");
             if (parent is null)

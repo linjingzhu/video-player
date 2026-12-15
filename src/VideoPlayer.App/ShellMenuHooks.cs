@@ -43,14 +43,19 @@ internal static class ShellMenuHooks
 
 public partial class MainWindow
 {
-    internal bool SharedMenusAreOpen
-        => QuickMenuButton.ContextMenu?.IsOpen == true
-           || HamburgerButton.ContextMenu?.IsOpen == true;
+    internal ContextMenu[] ChromeMenus
+        => new ContextMenu?[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu }
+            .OfType<ContextMenu>()
+            .ToArray();
+
+    internal bool SharedMenusAreOpen => ChromeMenus.Any(menu => menu.IsOpen);
 
     internal void ArrangeSharedMenus()
     {
-        ArrangeMenu(QuickMenuButton.ContextMenu);
-        ArrangeMenu(HamburgerButton.ContextMenu);
+        foreach (var menu in ChromeMenus)
+        {
+            ArrangeMenu(menu);
+        }
     }
 
     private static void ArrangeMenu(ContextMenu? menu)
