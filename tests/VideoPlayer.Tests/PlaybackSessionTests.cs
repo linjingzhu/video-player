@@ -269,6 +269,28 @@ public class PlaybackSessionTests
         Assert.Equal(40, loaded.Bounds.X);
         Assert.Equal(WindowBounds.Default.Width, new WindowBounds(0, 0, -1, 10).Sanitize().Width);
     }
+    [Fact]
+    public void Chrome_is_forced_visible_for_the_last_thirty_seconds_even_when_idle()
+    {
+        var start = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
+        var idle = start.AddSeconds(60);
+        Assert.False(FullscreenChromeController.ShouldShow(true, paused: false, idle, start, TimeSpan.FromSeconds(30)));
+        Assert.True(FullscreenChromeController.ShouldShow(true, paused: false, idle, start, TimeSpan.FromSeconds(29.9)));
+        Assert.True(FullscreenChromeController.ShouldShow(true, paused: false, idle, start, TimeSpan.Zero));
+        Assert.False(FullscreenChromeController.ShouldShow(true, paused: false, idle, start, null));
+        Assert.Equal(TimeSpan.FromSeconds(30), FullscreenChromeController.EndForceShow);
+    }
+
+    [Fact]
+    public void Arrow_key_seeking_is_exempt_from_waking_the_chrome()
+    {
+        var code = RepoSources.MainWindowCode();
+        var start = code.IndexOf("private void OnPreviewKeyDown", StringComparison.Ordinal);
+        var end = code.IndexOf("private void OnPreviewMouseMove", StringComparison.Ordinal);
+        Assert.InRange(start, 0, end);
+        Assert.Contains("e.Key is not (Key.Left or Key.Right)", code[start..end], StringComparison.Ordinal);
+    }
+
 
     [Fact]
     public void Fullscreen_chrome_hides_after_idle_but_stays_when_paused()
