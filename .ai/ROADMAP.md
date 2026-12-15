@@ -194,6 +194,19 @@ Write sets (two items never write one file at once):
 - Not reproduced and probably a harness effect: P1 D-2 and P5 D-3/D-4 (keys dead, sheet opens without focus). Five agents shared one desktop, so the app window was not the active window; with the window inactive, posted keys did not act in a fullscreen test here either. Round 3 runs one evaluator at a time.
 - Left as decided or out of reach: slider focus look (user rule: no border); YouTube load time of 13 to 50 s (yt-dlp and network); the light sheet skin (user decision); quick-menu tile names without spaces (tile width).
 
+### Round 3 and calibration runs (AI evaluators, one at a time on an idle desktop; same scenario files `%TEMP%\ieseo-qa\personas\P1..P5.md` for every condition)
+
+Conditions: `s` = dev build, first run; `b` = baseline build (`app\`, before this run's changes); `d` = dev build, repeat. The dev build in `app-dev\` must not change until all runs are done.
+
+| Persona | s (dev) | b (baseline) | d (dev repeat) |
+|---|---|---|---|
+| P4 | 69 | 48 (2 blockers: webp and gif saves freeze the window) | running |
+| P1, P2, P3, P5 | not run | not run | not run |
+
+- Queue order: d4 (running) → s1, b1, d1 → s2, b2, d2 → s3, b3, d3 → s5, b5, d5. Sessions use folders `%TEMP%\ieseo-qa\sessions\<name>` (`s3/b3/d3\out` and `s4/b4/d4\clips` already exist).
+- Findings from s4 not yet handled (collected for after the runs): the copy format gives 15 s for a 10 s range and the sheet shows no expected length; the view menu is cut off at the bottom of the screen; quick-menu tile names differ from menu names; no progress bar for webp/gif (11 to 14 s); the speed list lacks 0.1 steps; a volume drop to 0 % seen once (cause unknown, possibly the automation).
+- Validity note: scores are from AI agents, not people; one run per cell is a sample of one. A pass needs the major-defect count shown beside the score.
+
 ## NOT VERIFIED (running)
 
 - Real mouse, hover, wheel and drag-and-drop behaviour; the capture and clip banners as pictures (not in the window capture).
