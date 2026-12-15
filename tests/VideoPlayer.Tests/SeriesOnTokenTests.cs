@@ -8,11 +8,11 @@ public class SeriesOnTokenTests
     [Fact]
     public void Accent_and_density_match_serieson_lock()
     {
-        Assert.Equal("#4DBA6C", SeriesOn.Accent);
-        Assert.Equal("#272830", SeriesOn.Background);
-        Assert.Equal("#23242A", SeriesOn.Elevated);
+        Assert.Equal("#D1D1D6", SeriesOn.Accent);
+        Assert.Equal("#1E1E1E", SeriesOn.Background);
+        Assert.Equal("#2B2B2D", SeriesOn.Elevated);
         Assert.Equal("#FFFFFF", SeriesOn.Text);
-        Assert.Equal("#92949F", SeriesOn.Secondary);
+        Assert.Equal("#98989D", SeriesOn.Secondary);
         Assert.True(SeriesOn.TitleIsAccent);
         Assert.True(SeriesOn.VolumeFillIsAccent);
         Assert.True(SeriesOn.TimecodeIsAccent);
@@ -44,7 +44,7 @@ public class SeriesOnTokenTests
         Assert.True(SeriesOn.WindowedTransportIsDocked);
         Assert.Equal(0.80, SeriesOn.FullscreenTransportOpacity);
         Assert.Equal(16, SeriesOn.FullscreenTransportInsetPx);
-        Assert.Equal(4, SeriesOn.FullscreenTransportRadiusPx);
+        Assert.Equal(12, SeriesOn.FullscreenTransportRadiusPx);
         Assert.Equal(3, SeriesOn.FullscreenIdleHideSeconds);
         Assert.True(SeriesOn.StageDoubleClickTogglesFullscreen);
         Assert.False(SeriesOn.TransportDoubleClickTogglesFullscreen);
@@ -64,8 +64,8 @@ public class SeriesOnTokenTests
         Assert.True(SeriesOn.ChromeIsSolid);
         Assert.False(SeriesOn.ChromeHasBlur);
         Assert.False(SeriesOn.ChromeHasWhiteOverlay);
-        Assert.Equal("#23242A", SeriesOn.ChromeFill);
-        Assert.Equal("#101114", SeriesOn.Divider);
+        Assert.Equal("#2B2B2D", SeriesOn.ChromeFill);
+        Assert.Equal("#19191A", SeriesOn.Divider);
         Assert.Equal(1.0, SeriesOn.DividerOpacity);
         Assert.Equal(1, SeriesOn.TransportSeparatorPx);
         Assert.Equal(56, SeriesOn.TransportHeightPx);
@@ -77,7 +77,7 @@ public class SeriesOnTokenTests
         Assert.Equal(ShellLayout.TransportHeightPx, SeriesOn.TransportHeightPx);
         Assert.Equal(SkinA.SidebarRailWidthPx, SeriesOn.SidebarRailWidthPx);
         Assert.Equal(SkinA.Accent, SeriesOn.Accent);
-        Assert.Equal("#4DBA6C", SkinC.Accent);
+        Assert.Equal("#D1D1D6", SkinC.Accent);
         Assert.Equal(SkinA.Accent, SkinC.Accent);
     }
 
@@ -185,7 +185,7 @@ public class SeriesOnTokenTests
         Assert.Contains("SeriesOnChromeBrush", mainXaml, StringComparison.Ordinal);
         Assert.Contains("SeriesOnDividerBrush", mainXaml, StringComparison.Ordinal);
         Assert.Contains("SeriesOnAccentBrush", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("4DBA6C", appXaml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("D1D1D6", appXaml, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Style=\"{StaticResource CaptionCloseButton}\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Click=\"Minimize_Click\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Click=\"Maximize_Click\"", mainXaml, StringComparison.Ordinal);
@@ -258,8 +258,8 @@ public class SeriesOnTokenTests
         Assert.Contains("Content=\"확인\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Content=\"점프 초\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("전송줄에 설정 칸 없음", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"SeriesOnChromeBrush\" Color=\"#FF23242A\"", appXaml, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"SeriesOnDividerBrush\" Color=\"#FF101114\"", appXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Key=\"SeriesOnChromeBrush\" Color=\"#FF2B2B2D\"", appXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Key=\"SeriesOnDividerBrush\" Color=\"#FF19191A\"", appXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"CaptionBar\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"TransportBar\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("VolumePopover", mainXaml, StringComparison.Ordinal);
@@ -394,7 +394,7 @@ public class SeriesOnTokenTests
         Assert.True(shell.NextEpisode.EndRegionOnly);
         Assert.False(shell.NextEpisode.OnTransport);
         Assert.Equal("다음 화 >", shell.NextEpisode.Label);
-        Assert.Equal("#4DBA6C", SkinC.Accent);
+        Assert.Equal("#D1D1D6", SkinC.Accent);
         Assert.True(shell.Series.Enabled);
         Assert.False(shell.Series.PlaylistButton);
     }

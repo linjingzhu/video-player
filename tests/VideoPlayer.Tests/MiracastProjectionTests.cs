@@ -198,10 +198,10 @@ public class MiracastProjectionTests
     }
 
     [Fact]
-    public void Serieson_chrome_stays_lime_solid_stop_clear_and_horizontal_volume()
+    public void Serieson_chrome_is_quicktime_graphite_solid_stop_clear_and_horizontal_volume()
     {
-        Assert.Equal("#4DBA6C", SeriesOn.Accent);
-        Assert.Equal("#272830", SeriesOn.Background);
+        Assert.Equal("#D1D1D6", SeriesOn.Accent);
+        Assert.Equal("#1E1E1E", SeriesOn.Background);
         Assert.True(SeriesOn.StopButtonExists);
         Assert.Equal("지우기", UiCopy.Clear);
         Assert.False(SeriesOn.ClearIsTextLabel);
@@ -238,7 +238,7 @@ public class MiracastProjectionTests
         Assert.Contains("WindowsProjectionHost", codeBehind, StringComparison.Ordinal);
         Assert.Contains("PlayTo_Click", codeBehind, StringComparison.Ordinal);
         Assert.Contains("SetMenuHeader(menu, \"playTo\"", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("4DBA6C", ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "App.xaml")), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("D1D1D6", ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "App.xaml")), StringComparison.OrdinalIgnoreCase);
     }
 
     private static string ReadRepoFile(string relative)

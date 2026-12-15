@@ -6,9 +6,9 @@ public static class FullscreenChromeController
 {
     public static readonly TimeSpan IdleHide = TimeSpan.FromSeconds(SeriesOn.FullscreenIdleHideSeconds);
 
-    public static bool ShouldShow(bool fullscreen, bool paused, DateTimeOffset now, DateTimeOffset lastActivity)
+    public static bool ShouldShow(bool immersive, bool paused, DateTimeOffset now, DateTimeOffset lastActivity)
     {
-        if (!fullscreen)
+        if (!immersive)
         {
             return true;
         }
