@@ -6,7 +6,7 @@ SeriesOnPlayer is a visual reference only. Naver login, SeriesOn catalog/store/p
 
 UI action icons use Google's official Material Icons, bundled as local vector geometry. The pinned source revision and Apache-2.0 license ship in `Assets/MaterialIcons.NOTICE.txt` and `Assets/MaterialIcons.LICENSE.txt`. Gauge tracks and fills have square corners and no visible handles, including clip endpoints. Click or drag anywhere on a gauge; focused gauges retain keyboard navigation.
 
-The player, subtitle/series selections and auxiliary actions share the green accent. Primary buttons use dark text on green; keyboard focus uses a contrasting outline on controls and gauges. The volume icon and its tooltip reflect muted, low and high volume, and the play tooltip follows the current play/pause action. Icon sizes stay 18px in the caption, 24px in the transport and 30px in the quick menu.
+The player, subtitle/series selections and auxiliary actions share the green accent. Primary buttons use dark text on green; keyboard focus shows a white outer and dark inner rectangle on buttons and list rows, and on the seek and volume sliders the filled part of the track turns a lighter green while the slider has focus (no border and no handle on a slider, by the user's request). A focused menu row is grey, a checked one keeps its check mark and a light green tint, so the two are not confused. The volume icon and its tooltip reflect muted, low and high volume, and the play tooltip follows the current play/pause action. Icon sizes stay 18px in the caption, 24px in the transport and 30px in the quick menu.
 
 ## Confirmed P0
 

@@ -9,6 +9,7 @@
     </ResourceDictionary.MergedDictionaries>
     <SolidColorBrush x:Key="SeriesOnAccentBrush" Color="#FF4DBA6C"/>
     <SolidColorBrush x:Key="SeriesOnOnAccentBrush" Color="#FF101A13"/>
+    <SolidColorBrush x:Key="SeriesOnFocusFillBrush" Color="#FFB5F5C8"/>
     <Style x:Key="PlayerKeyboardFocus" TargetType="Control">
       <Setter Property="Template">
         <Setter.Value>
@@ -187,7 +188,7 @@
                   <Condition Property="IsHighlighted" Value="True"/>
                   <Condition Property="IsEnabled" Value="True"/>
                 </MultiTrigger.Conditions>
-                <Setter TargetName="Bd" Property="Background" Value="#304DBA6C"/>
+                <Setter TargetName="Bd" Property="Background" Value="#FF48484A"/>
               </MultiTrigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.4"/>
@@ -386,7 +387,7 @@
                   <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 줄이기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" Background="{StaticResource SeriesOnAccentBrush}" CornerRadius="0"/>
+                        <Border Height="4" Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}" CornerRadius="0"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
@@ -416,6 +417,12 @@
           </ControlTemplate>
         </Setter.Value>
       </Setter>
+      <Style.Triggers>
+        <!-- Keyboard focus on a slider: the filled part of the track brightens. No border, no handle, square corners kept. -->
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource SeriesOnFocusFillBrush}"/>
+        </Trigger>
+      </Style.Triggers>
     </Style>
     <Style x:Key="SeriesOnEmptyOpenButton" TargetType="Button" BasedOn="{StaticResource SeriesOnClearButton}">
       <Setter Property="Background" Value="{StaticResource SeriesOnAccentBrush}"/>
@@ -547,7 +554,7 @@
                   <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 줄이기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" Background="{StaticResource SeriesOnAccentBrush}" CornerRadius="0"/>
+                        <Border Height="4" Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}" CornerRadius="0"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
@@ -577,6 +584,12 @@
           </ControlTemplate>
         </Setter.Value>
       </Setter>
+      <Style.Triggers>
+        <!-- Keyboard focus on a slider: the filled part of the track brightens. No border, no handle, square corners kept. -->
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource SeriesOnFocusFillBrush}"/>
+        </Trigger>
+      </Style.Triggers>
     </Style>
     <Style x:Key="SkinATitleText" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>

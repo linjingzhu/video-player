@@ -85,7 +85,7 @@ Q-6 · Accessible names and states in the main window (DONE on branch: 505 tests
 - Acceptance: a smoke step walks the visual tree and fails on an enabled `Button`, `Slider`, `TextBox` or `ListBox` without an automation name, and on slider repeat buttons that are Tab stops; toggle-like buttons expose state. Answers "is a name present", not "does a screen reader speak it well".
 - Size M · Risk MEDIUM (shared XAML, slider templates; text-asserting tests may need updates)
 
-Q-7a · One keyboard-focus look
+Q-7a · One keyboard-focus look (DONE on branch: 509 tests; screenshot shows the seek fill turning lighter on focus; the volume slider could not be given focus through UIA, so its look is NOT VERIFIED live; menu row shot not taken)
 - Outcome: wherever keyboard focus is, it can be seen, and a focused menu item is not confused with a checked one.
 - Evidence: P5 D-3 (seek slider has no focus cue, volume slider a faint dotted line), D-5 (focused and checked menu items share a green fill).
 - Decision: the user earlier asked to remove the white focus border on the seek slider, so sliders show keyboard focus without a border: the filled part of the track brightens while focused, with no handle and square corners kept. Buttons keep the white outer and dark inner rectangle. A checked menu item keeps its check mark and a different fill from the focused one. `README.md:9` ("keyboard focus uses a contrasting outline on controls and gauges") is edited in the same commit, and the earlier slider request is recorded as a Local rule in `.ai/PROJECT_CONTEXT.md` (it was only in the old roadmap).
@@ -177,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigate)
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6. Remaining run order: Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a. Remaining run order: Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 
