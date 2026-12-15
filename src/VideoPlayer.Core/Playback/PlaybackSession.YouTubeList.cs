@@ -21,4 +21,80 @@ public sealed partial class PlaybackSession
 
         return result;
     }
+
+    public YouTubeLinkAddResult AddYouTubeLinks(string? text, string? ytdlpPath)
+        => AddYouTubeLinks(text, ytdlpPath, YouTubeListSave.Process);
+
+    public YouTubeLinkAddResult AddYouTubeLinks(string? text, string? ytdlpPath, IYouTubeTextProcess process)
+    {
+        var result = YouTubeListSave.AddLinks(YouTubeList, text, ytdlpPath, process);
+        if (result.Added > 0)
+        {
+            PersistYouTubeList();
+        }
+
+        return result;
+    }
+
+    public bool ApplyYouTubeTitle(string id, string title)
+    {
+        if (!YouTubeList.Retitle(id, title))
+        {
+            return false;
+        }
+
+        PersistYouTubeList();
+        return true;
+    }
+
+    public bool RemoveYouTubeListItem(string id)
+    {
+        if (!YouTubeList.Remove(id))
+        {
+            return false;
+        }
+
+        PersistYouTubeList();
+        return true;
+    }
+
+    public void ClearYouTubeList()
+    {
+        YouTubeList.Clear();
+        PersistYouTubeList();
+    }
+
+    private string? YouTubeNeighborUrl(int offset)
+    {
+        if (Current is not { Kind: MediaSourceKind.HttpUrl } current
+            || YouTubeUrl.TryGetVideoId(current.Path) is not { } id)
+        {
+            return null;
+        }
+
+        var items = YouTubeList.Items;
+        for (var index = 0; index < items.Count; index++)
+        {
+            if (items[index].Id != id)
+            {
+                continue;
+            }
+
+            var target = index + offset;
+            return target >= 0 && target < items.Count ? YouTubeUrl.WatchUrl(items[target].Id) : null;
+        }
+
+        return null;
+    }
+
+    private bool OpenNextTitle(string path)
+    {
+        if (YouTubeUrl.IsYouTube(path))
+        {
+            return OpenUrl(path).Success;
+        }
+
+        Open(path);
+        return true;
+    }
 }

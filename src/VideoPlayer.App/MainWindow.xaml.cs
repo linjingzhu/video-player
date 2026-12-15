@@ -259,7 +259,7 @@ public partial class MainWindow : Window
 
     private void ApplyChromeMenus(PlayerShell shell)
     {
-        foreach (var menu in new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu })
+        foreach (var menu in ChromeMenus)
         {
             SetMenuHeader(menu, "skipBack", shell.Transport.SkipBackLabel);
             SetMenuHeader(menu, "skipForward", shell.Transport.SkipForwardLabel);
@@ -267,7 +267,7 @@ public partial class MainWindow : Window
             SetMenuEnabled(menu, "prev", shell.Transport.HasPrevious);
             SetMenuEnabled(menu, "next", shell.Transport.HasNext);
             SetMenuEnabled(menu, "series", shell.Series.Enabled);
-            SetMenuEnabled(menu, "autoNext", !_session.IsUrlSource);
+            SetMenuEnabled(menu, "autoNext", !_session.IsUrlSource || _session.IsYouTube);
             SetMenuChecked(menu, "autoNext", _session.AutoNext);
             SetMenuChecked(menu, "skipAuto", _session.SkipAutoEnabled);
             SetMenuChecked(menu, "hdrAuto", _session.HdrMode == HdrMode.Auto);
@@ -417,7 +417,7 @@ public partial class MainWindow : Window
             return false;
         }
 
-        if (QuickMenuPopup.IsOpen || QuickMenuButton.ContextMenu?.IsOpen == true || HamburgerButton.ContextMenu?.IsOpen == true)
+        if (QuickMenuPopup.IsOpen || SharedMenusAreOpen)
         {
             return false;
         }
@@ -606,6 +606,43 @@ public partial class MainWindow : Window
         if (!saved.Success)
         {
             _session.Shell.Status.Fail(saved.Status);
+        }
+
+        RefreshShell();
+    }
+
+    private void YouTubeOpenAtStart_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem item)
+        {
+            _session.OpenYouTubeListAtStart = item.IsChecked;
+            RefreshShell();
+        }
+    }
+
+    // Called once after the window is shown. Skipped when the app was started to open files, and in the
+    // smoke run, which must close the window without a modal sheet in the way.
+    internal void OpenYouTubeListAtStartIfWanted(bool launchedWithFiles)
+    {
+        if (!_session.OpenYouTubeListAtStart
+            || launchedWithFiles
+            || Environment.GetEnvironmentVariable("IESEO_SKIP_STARTUP_SHEET") is { Length: > 0 })
+        {
+            return;
+        }
+
+        Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+            new Action(() => YouTubeListSheet_Click(this, new RoutedEventArgs())));
+    }
+
+    private void YouTubeListSheet_Click(object sender, RoutedEventArgs e)
+    {
+        var sheet = new YouTubeListSheet(_session, YtDlpLocator.ResolveFromEnvironment()) { Owner = this };
+        if (sheet.ShowDialog() == true && sheet.PlayId is { } id)
+        {
+            _session.OpenUrl(YouTubeUrl.WatchUrl(id));
+            ShowMainPage();
         }
 
         RefreshShell();

@@ -13,7 +13,7 @@ public partial class MainWindow
     private void ApplyLoopMenu()
     {
         _session.SyncLoopAvailability();
-        foreach (var menu in new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu })
+        foreach (var menu in ChromeMenus)
         {
             var item = FindMenuByTag(menu, "loopRange");
             if (item is null)
