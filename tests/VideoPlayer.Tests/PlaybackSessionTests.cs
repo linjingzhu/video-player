@@ -59,6 +59,47 @@ public class PlaybackSessionTests
     }
 
     [Fact]
+    public void A_file_opened_on_its_own_still_gets_previous_and_next_from_its_folder()
+    {
+        using var workspace = new TempWorkspace();
+        var folder = Path.Combine(workspace.Root, "Show");
+        Directory.CreateDirectory(folder);
+        var e1 = Path.Combine(folder, "Show.S01E01.mkv");
+        var e2 = Path.Combine(folder, "Show.S01E02.mkv");
+        var e3 = Path.Combine(folder, "Show.S01E03.mkv");
+        foreach (var episode in new[] { e3, e1, e2 })
+        {
+            File.WriteAllBytes(episode, [1]);
+        }
+
+        var engine = new FakeMediaEngine { Duration = 40 };
+        var session = new PlaybackSession(engine, workspace.Data);
+
+        Assert.True(session.Open(e2).Success);
+        Assert.True(session.Shell.Transport.HasNext);
+
+        session.PlayNextEpisode();
+        Assert.Equal(e3, session.Current!.Value.Path);
+        Assert.False(session.Shell.Transport.HasNext);
+
+        session.PlayPreviousEpisode();
+        session.PlayPreviousEpisode();
+        Assert.Equal(e1, session.Current!.Value.Path);
+    }
+
+    [Fact]
+    public void A_lone_video_in_its_folder_has_no_next()
+    {
+        using var workspace = new TempWorkspace();
+        var movie = workspace.File("Movie.mkv", [1]);
+        var session = new PlaybackSession(new FakeMediaEngine { Duration = 40 }, workspace.Data);
+
+        Assert.True(session.Open(movie).Success);
+
+        Assert.False(session.Shell.Transport.HasNext);
+    }
+
+    [Fact]
     public void Play_at_the_end_cancels_a_pending_automatic_next()
     {
         using var workspace = new TempWorkspace();

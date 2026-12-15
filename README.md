@@ -43,6 +43,7 @@ The player, subtitle/series selections and auxiliary actions share the green acc
 - Drill-down: show → season → episode (folder = season)
 - Columns: 회차 / 제목 / 진행. Sort by episode only. No explorer file table
 - Auto next **ON** by default. Natural end waits 3 seconds (cancel) and shows an end-region **다음 화** CTA
+- A local file opened on its own (file dialog, drag-drop, command line) takes **이전 화 / 다음 화** and auto next from the videos beside it in the same folder, in episode order, unless a series that already contains it is loaded. A folder with one video has no next. When a video ends with nothing to play next, the play button reads 재생 and pressing it plays from the start.
 - The main player’s right-hand playlist reuses the existing series index; this page retains the show → season → episode drill-down.
 
 ## Build
