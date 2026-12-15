@@ -143,7 +143,7 @@ Q-13 · Save banners show where the file went (DONE on branch: 514 tests; live: 
 - Acceptance: banner text carries the full path (shortened in the middle if long); harness text.
 - Size S · Risk LOW
 
-Q-14 · Round 2 evaluation
+Q-14 · Evaluation rounds (round 1 done, round 2 below, round 3 in progress)
 - Outcome: a scored table from five new evaluators.
 - Acceptance: all five at least 90, each score with evidence; anything under 90 becomes a new item; at most three rounds, then the run stops and reports the gap. A pass means a pass on the observed items with the `NOT VERIFIED` list attached; it does not claim the product would score 90 with real people.
 - Size M · Risk LOW
@@ -178,6 +178,21 @@ Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
 - Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a, Q-2, Q-7b, Q-12, Q-13, Q-16, Q-17, Q-3b. Remaining run order: Q-14.
+
+### Round 2 result (five new AI evaluators, run in parallel on one locked desktop; scores are from AI agents, not people)
+
+| Persona | Round 1 | Round 2 |
+|---|---|---|
+| P1 | 61 | 62 |
+| P2 | 64 | 65 |
+| P3 | 66 | 67 |
+| P4 | 63 | 49 |
+| P5 | 59 | 62 |
+
+- No persona reached 90. Reports: `%TEMP%\ieseo-qa\sessions\r1..r5\REPORT.md` (P3's agent could not write its file; its report was returned in chat).
+- Real defects found and fixed on the branch: P4 D-1 blocker (saving with 정확히 or webp froze the window: ffmpeg's stderr pipe was read only after exit, and the call ran on the UI thread; now drained while it runs, run on a worker thread, a "저장하는 중" banner shows; live: a 23 s webp took about 26 s and the window kept answering); P4 D-2 (a second save with the same name overwrote the first; now " (2)" is added); P4 D-7 (구간 시작/끝 표시 had no menu entry or key hint; added with I and O); P1/P2/P5 sidebar list for a lone file (the folder's videos now list); P3 loading notice for YouTube (also after an automatic next) and failure reasons in the export summary; P5 readable slider values and menu reasons for screen readers, Esc from the sidebar toggle; P2 how to clear a range (hint on the second mark).
+- Not reproduced and probably a harness effect: P1 D-2 and P5 D-3/D-4 (keys dead, sheet opens without focus). Five agents shared one desktop, so the app window was not the active window; with the window inactive, posted keys did not act in a fullscreen test here either. Round 3 runs one evaluator at a time.
+- Left as decided or out of reach: slider focus look (user rule: no border); YouTube load time of 13 to 50 s (yt-dlp and network); the light sheet skin (user decision); quick-menu tile names without spaces (tile width).
 
 ## NOT VERIFIED (running)
 
