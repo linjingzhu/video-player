@@ -137,7 +137,12 @@ public sealed partial class PlaybackSession
     public void ToggleSidebar() => Shell.Sidebar.Open = !Shell.Sidebar.Open;
 
     public void UpdateChromeVisibility(DateTimeOffset now)
-        => Shell.ChromeVisible = FullscreenChromeController.ShouldShow(Shell.IsImmersive, Shell.IsPaused, now, _lastActivity);
+        => Shell.ChromeVisible = FullscreenChromeController.ShouldShow(Shell.IsImmersive, Shell.IsPaused, now, _lastActivity, RemainingPlayback());
+
+    private TimeSpan? RemainingPlayback()
+        => Engine.IsOpen && Engine.Duration > 0
+            ? TimeSpan.FromSeconds(Math.Max(0, Engine.Duration - Engine.Position))
+            : null;
 
     public void NoteActivity(DateTimeOffset now) => _lastActivity = now;
 

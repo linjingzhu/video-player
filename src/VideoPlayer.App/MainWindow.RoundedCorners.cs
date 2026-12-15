@@ -19,6 +19,9 @@ public partial class MainWindow
     private static extern int SetWindowRgn(IntPtr hWnd, IntPtr region, bool redraw);
 
     [DllImport("gdi32.dll")]
+    private static extern bool DeleteObject(IntPtr obj);
+
+    [DllImport("gdi32.dll")]
     private static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int ellipseWidth, int ellipseHeight);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -57,6 +60,9 @@ public partial class MainWindow
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var diameter = (int)Math.Round(SeriesOn.RadiusWindow * 2 * scale);
         var region = CreateRoundRectRgn(0, 0, r.Right - r.Left + 1, r.Bottom - r.Top + 1, diameter, diameter);
-        SetWindowRgn(hwnd, region, true); // the system owns the region after this call
+        if (SetWindowRgn(hwnd, region, true) == 0)
+        {
+            DeleteObject(region); // the system only takes ownership when the call succeeds
+        }
     }
 }

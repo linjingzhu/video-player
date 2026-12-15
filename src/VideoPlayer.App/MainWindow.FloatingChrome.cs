@@ -62,6 +62,11 @@ public partial class MainWindow
 
         var moved = cursor.X != _lastCursor.X || cursor.Y != _lastCursor.Y;
         _lastCursor = cursor;
+        if (PresentationSource.FromVisual(this) is null || WindowState == WindowState.Minimized || !CursorOverThisApp(cursor))
+        {
+            return;
+        }
+
         var local = PointFromScreen(new Point(cursor.X, cursor.Y));
         var inside = local.X >= 0 && local.Y >= 0 && local.X <= ActualWidth && local.Y <= ActualHeight;
         var overChrome = (_transportInPopup && TransportBar.IsMouseOver) || (_captionInPopup && CaptionBar.IsMouseOver);
@@ -134,6 +139,7 @@ public partial class MainWindow
 
         if (captionFloats)
         {
+            CaptionBar.Visibility = Visibility.Visible; // fullscreen collapsed it; a floating caption must come back visible
             CaptionBar.Background = (Brush)FindResource("SeriesOnFullscreenTransportBrush");
             CaptionBar.CornerRadius = new CornerRadius(SeriesOn.FullscreenTransportRadiusPx);
             CaptionBar.BorderThickness = new Thickness(1);
@@ -170,6 +176,7 @@ public partial class MainWindow
             TransportDockSlot.Visibility = Visibility.Visible;
         }
 
+        ApplyStageEdgeInset();
         ApplySidebar();
     }
 
@@ -189,7 +196,7 @@ public partial class MainWindow
 
         if (WindowState == WindowState.Normal)
         {
-            DragMove();
+            TryDragMove();
         }
     }
 
@@ -206,5 +213,126 @@ public partial class MainWindow
         }
 
         return null;
+    }
+}
+
+/// <summary>Window move by dragging the picture, and an inset that leaves the resize edge to WindowChrome.</summary>
+public partial class MainWindow
+{
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+    private const int WmNcLButtonDown = 0x00A1;
+    private const int HtCaption = 2;
+
+    /// <summary>Width of the strip around the picture that belongs to the window frame (matches WindowChrome).</summary>
+    private const double ResizeEdge = 6;
+
+    private System.Drawing.Point? _hostPressOrigin;
+    private Point? _stagePressOrigin;
+
+    private bool CanDragWindow => !_fullscreen && WindowState == WindowState.Normal;
+
+    private void InitStageDrag()
+    {
+        // The native mpv panel raises WinForms events, not WPF ones, so it gets its own handlers.
+        _engine.Host.MouseDown += (_, e) =>
+            _hostPressOrigin = e.Button == System.Windows.Forms.MouseButtons.Left ? e.Location : null;
+        _engine.Host.MouseUp += (_, _) => _hostPressOrigin = null;
+        _engine.Host.MouseMove += (_, e) =>
+        {
+            if (_hostPressOrigin is not { } origin || e.Button != System.Windows.Forms.MouseButtons.Left)
+            {
+                return;
+            }
+
+            var threshold = System.Windows.Forms.SystemInformation.DragSize;
+            if (Math.Abs(e.X - origin.X) < threshold.Width && Math.Abs(e.Y - origin.Y) < threshold.Height)
+            {
+                return;
+            }
+
+            _hostPressOrigin = null;
+            if (CanDragWindow)
+            {
+                // Hand the drag to the system move loop; a plain click or double-click never gets here.
+                ReleaseCapture();
+                SendMessage(new System.Windows.Interop.WindowInteropHelper(this).Handle, WmNcLButtonDown, (IntPtr)HtCaption, IntPtr.Zero);
+            }
+        };
+
+        VideoHostBorder.PreviewMouseLeftButtonDown += (_, e) => _stagePressOrigin = e.GetPosition(this);
+        VideoHostBorder.PreviewMouseLeftButtonUp += (_, _) => _stagePressOrigin = null;
+        VideoHostBorder.MouseMove += (_, e) =>
+        {
+            if (_stagePressOrigin is not { } origin || e.LeftButton != MouseButtonState.Pressed)
+            {
+                return;
+            }
+
+            var now = e.GetPosition(this);
+            if (Math.Abs(now.X - origin.X) < SystemParameters.MinimumHorizontalDragDistance
+                && Math.Abs(now.Y - origin.Y) < SystemParameters.MinimumVerticalDragDistance)
+            {
+                return;
+            }
+
+            _stagePressOrigin = null;
+            if (CanDragWindow)
+            {
+                TryDragMove();
+            }
+        };
+    }
+
+    /// <summary>
+    /// The native video panel would swallow the mouse at the window edge, so keep a thin strip of WPF
+    /// surface around it; WindowChrome turns that strip into the resize border. Fullscreen/maximized: no strip.
+    /// </summary>
+    private void ApplyStageEdgeInset()
+        => VideoHostBorder.Padding = new Thickness(CanDragWindow && !_session.Shell.StageEmpty ? ResizeEdge : 0);
+}
+
+public partial class MainWindow
+{
+    [DllImport("user32.dll")]
+    private static extern IntPtr WindowFromPoint(NativePoint point);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    /// <summary>Another app covering the window must not keep this one's chrome awake.</summary>
+    private static bool CursorOverThisApp(NativePoint cursor)
+    {
+        var hwnd = WindowFromPoint(cursor);
+        return hwnd != IntPtr.Zero
+               && GetWindowThreadProcessId(hwnd, out var pid) != 0
+               && pid == (uint)Environment.ProcessId;
+    }
+
+    private void InitChromeRefreshHooks()
+    {
+        // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
+        Activated += (_, _) => ApplyChromeVisibility();
+        Deactivated += (_, _) => ApplyChromeVisibility();
+        StateChanged += (_, _) => ApplyStageEdgeInset();
+    }
+}
+
+public partial class MainWindow
+{
+    private void TryDragMove()
+    {
+        try
+        {
+            DragMove();
+        }
+        catch (InvalidOperationException)
+        {
+            // The button was released before the move started; nothing to drag.
+        }
     }
 }
