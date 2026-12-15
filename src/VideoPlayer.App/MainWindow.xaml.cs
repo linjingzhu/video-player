@@ -48,12 +48,14 @@ public partial class MainWindow : Window
         InitializeComponent();
         StateChanged += (_, _) => SyncCaptionButtons();
         InitRoundedCorners();
+
         _engine = new MpvMediaEngine();
         _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
         ApplyWindowMemory(_session.Window.Bounds);
         PlayerHost.Child = _engine.Host;
         _engine.Host.MouseDoubleClick += (_, _) => Dispatcher.BeginInvoke(new Action(ToggleFullscreen));
         _engine.Host.MouseUp += OnVideoHostMouseUp;
+        InitStageDrag();
         _engine.Host.MouseWheel += OnVideoHostMouseWheel;
         ApplySidebar();
         AttachStepperRepeat();
@@ -946,7 +948,12 @@ public partial class MainWindow : Window
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        _session.NoteActivity(DateTimeOffset.UtcNow);
+        // Arrow-key seeking must not wake the floating player; every other key still counts as activity.
+        if (e.Key is not (Key.Left or Key.Right))
+        {
+            _session.NoteActivity(DateTimeOffset.UtcNow);
+        }
+
         if (QuickMenuPopup.IsOpen)
         {
             if (e.Key == Key.Escape)

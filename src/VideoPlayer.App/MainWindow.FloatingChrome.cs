@@ -170,6 +170,7 @@ public partial class MainWindow
             TransportDockSlot.Visibility = Visibility.Visible;
         }
 
+        ApplyStageEdgeInset();
         ApplySidebar();
     }
 
@@ -207,4 +208,84 @@ public partial class MainWindow
 
         return null;
     }
+}
+
+/// <summary>Window move by dragging the picture, and an inset that leaves the resize edge to WindowChrome.</summary>
+public partial class MainWindow
+{
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+    private const int WmNcLButtonDown = 0x00A1;
+    private const int HtCaption = 2;
+
+    /// <summary>Width of the strip around the picture that belongs to the window frame (matches WindowChrome).</summary>
+    private const double ResizeEdge = 6;
+
+    private System.Drawing.Point? _hostPressOrigin;
+    private Point? _stagePressOrigin;
+
+    private bool CanDragWindow => !_fullscreen && WindowState == WindowState.Normal;
+
+    private void InitStageDrag()
+    {
+        // The native mpv panel raises WinForms events, not WPF ones, so it gets its own handlers.
+        _engine.Host.MouseDown += (_, e) =>
+            _hostPressOrigin = e.Button == System.Windows.Forms.MouseButtons.Left ? e.Location : null;
+        _engine.Host.MouseUp += (_, _) => _hostPressOrigin = null;
+        _engine.Host.MouseMove += (_, e) =>
+        {
+            if (_hostPressOrigin is not { } origin || e.Button != System.Windows.Forms.MouseButtons.Left)
+            {
+                return;
+            }
+
+            var threshold = System.Windows.Forms.SystemInformation.DragSize;
+            if (Math.Abs(e.X - origin.X) < threshold.Width && Math.Abs(e.Y - origin.Y) < threshold.Height)
+            {
+                return;
+            }
+
+            _hostPressOrigin = null;
+            if (CanDragWindow)
+            {
+                // Hand the drag to the system move loop; a plain click or double-click never gets here.
+                ReleaseCapture();
+                SendMessage(new System.Windows.Interop.WindowInteropHelper(this).Handle, WmNcLButtonDown, (IntPtr)HtCaption, IntPtr.Zero);
+            }
+        };
+
+        VideoHostBorder.PreviewMouseLeftButtonDown += (_, e) => _stagePressOrigin = e.GetPosition(this);
+        VideoHostBorder.PreviewMouseLeftButtonUp += (_, _) => _stagePressOrigin = null;
+        VideoHostBorder.MouseMove += (_, e) =>
+        {
+            if (_stagePressOrigin is not { } origin || e.LeftButton != MouseButtonState.Pressed)
+            {
+                return;
+            }
+
+            var now = e.GetPosition(this);
+            if (Math.Abs(now.X - origin.X) < SystemParameters.MinimumHorizontalDragDistance
+                && Math.Abs(now.Y - origin.Y) < SystemParameters.MinimumVerticalDragDistance)
+            {
+                return;
+            }
+
+            _stagePressOrigin = null;
+            if (CanDragWindow)
+            {
+                DragMove();
+            }
+        };
+    }
+
+    /// <summary>
+    /// The native video panel would swallow the mouse at the window edge, so keep a thin strip of WPF
+    /// surface around it; WindowChrome turns that strip into the resize border. Fullscreen/maximized: no strip.
+    /// </summary>
+    private void ApplyStageEdgeInset()
+        => VideoHostBorder.Padding = new Thickness(CanDragWindow && !_session.Shell.StageEmpty ? ResizeEdge : 0);
 }

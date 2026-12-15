@@ -6,9 +6,17 @@ public static class FullscreenChromeController
 {
     public static readonly TimeSpan IdleHide = TimeSpan.FromSeconds(SeriesOn.FullscreenIdleHideSeconds);
 
-    public static bool ShouldShow(bool immersive, bool paused, DateTimeOffset now, DateTimeOffset lastActivity)
+    /// <summary>The controller stays up for the last stretch of a video so the end is never a surprise.</summary>
+    public static readonly TimeSpan EndForceShow = TimeSpan.FromSeconds(30);
+
+    public static bool ShouldShow(bool immersive, bool paused, DateTimeOffset now, DateTimeOffset lastActivity, TimeSpan? remaining = null)
     {
         if (!immersive)
+        {
+            return true;
+        }
+
+        if (remaining is { } left && left < EndForceShow)
         {
             return true;
         }
