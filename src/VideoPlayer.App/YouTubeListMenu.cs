@@ -19,7 +19,7 @@ public partial class MainWindow
             return;
         }
 
-        foreach (var menu in new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu })
+        foreach (var menu in ChromeMenus)
         {
             var parent = FindMenuByTag(menu, "youtubeSaved");
             if (parent is null)

@@ -52,6 +52,22 @@ public class UiWiringTests
     }
 
     [Fact]
+    public void The_chrome_menu_pair_is_named_in_one_place()
+    {
+        var sources = Directory.GetFiles(RepoSources.AppDirectory(), "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                           && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .ToDictionary(path => path, File.ReadAllText);
+
+        var naming = sources.Where(pair => pair.Value.Contains("HamburgerButton.ContextMenu", StringComparison.Ordinal)).ToList();
+        var only = Assert.Single(naming);
+        Assert.EndsWith("ShellMenuHooks.cs", only.Key, StringComparison.Ordinal);
+
+        var users = sources.Count(pair => Regex.IsMatch(pair.Value, @"foreach \(var menu in ChromeMenus\)"));
+        Assert.True(users >= 7, $"expected the menu hooks to iterate ChromeMenus, found {users} files");
+    }
+
+    [Fact]
     public void Stateful_menu_commands_are_tagged_on_both_menus()
     {
         var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));

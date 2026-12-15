@@ -19,7 +19,7 @@ States: `proposed · approved · in progress · merged · dropped`.
 - Size S · Risk LOW
 
 ## R-2 · One definition of the chrome-menu pair in code
-- State: approved
+- State: done on branch, merge pending. Verified: build 0 warnings/0 errors, 401/401 tests (new test fails if a second place names the pair), smoke window=PASS with R-1 check. Stage right-click still opens the quick-menu instance by design.
 - Evidence: `new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu }` appears at 7 sites in `ChapterMenu.cs`, `FitMenu.cs`, `LoopRangeMenu.cs`, `MainWindow.xaml.cs`, `RecentFilesMenu.cs`, `SpeedMenu.cs`, `YouTubeListMenu.cs`; `ShellMenuHooks.cs:47-48,52-53` and `MainWindow.xaml.cs:386,419` name the menus individually, outside the array.
 - Outcome: adding a third chrome menu, or changing how the pair is found, touches one place.
 - Acceptance: one accessor; no remaining literal of that array, and the individual sites above use it or are justified; build and 400 tests pass; R-1 still passes. `SeriesOnTokenTests.cs:220` only asserts the text `QuickMenuButton.ContextMenu` appears in the code and would pass after R-2 without checking it, so it is read and tightened rather than left as is.

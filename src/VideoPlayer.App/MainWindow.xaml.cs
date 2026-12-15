@@ -258,7 +258,7 @@ public partial class MainWindow : Window
 
     private void ApplyChromeMenus(PlayerShell shell)
     {
-        foreach (var menu in new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu })
+        foreach (var menu in ChromeMenus)
         {
             SetMenuHeader(menu, "skipBack", shell.Transport.SkipBackLabel);
             SetMenuHeader(menu, "skipForward", shell.Transport.SkipForwardLabel);
@@ -416,7 +416,7 @@ public partial class MainWindow : Window
             return false;
         }
 
-        if (QuickMenuPopup.IsOpen || QuickMenuButton.ContextMenu?.IsOpen == true || HamburgerButton.ContextMenu?.IsOpen == true)
+        if (QuickMenuPopup.IsOpen || SharedMenusAreOpen)
         {
             return false;
         }

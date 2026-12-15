@@ -20,7 +20,7 @@ public partial class MainWindow
         }
 
         var entries = ChapterMenu.Build(_session.Chapters);
-        foreach (var menu in new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu })
+        foreach (var menu in ChromeMenus)
         {
             var parent = FindMenuByTag(menu, "chapters");
             if (parent is null)
