@@ -67,7 +67,7 @@ Q-3b · Exact-cut clip format
 - Acceptance: the package script fails if `libx264` or `aac` is missing; for the test video the exact-cut file duration is within 0.5 s of the range (ffmpeg on the real file); `FileName`, format buttons, `ClipFormats` and README updated.
 - Size L · Risk MEDIUM (file output, new format)
 
-Q-4 · Range and mark feedback
+Q-4 · Range and mark feedback (DONE on branch: tests, live check of times on the bar, banner, Delete and the cleared state; menu item and tooltip by UIA only)
 - Outcome: the user sees the start and end they set, is told when a mark is set, and can remove the range.
 - Evidence: P4 D-1 (no way to clear; labels stay green; P4, quoted), P2 D-9 (a mark gives only a colour change), P2 first-use confusion about 시작/종료/반복.
 - Acceptance: the range shows as times; setting a mark shows a short message; a clear action exists in the menu and as a key chosen from keys not already used (I, O, L, R, M, V, Space, arrows, F11, Enter, Esc, Ctrl+Shift+C) and listed in README. Answers via harness text and a screenshot.
@@ -177,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigate)
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15. Remaining run order: Q-4 → Q-8a → Q-8b → Q-9 → Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4. Remaining run order: Q-8a → Q-8b → Q-9 → Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 

@@ -98,6 +98,51 @@ public class ClipSaveTests
     }
 
     [Fact]
+    public void Setting_a_mark_says_so_and_a_range_can_be_cleared()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("show.mkv", [1]);
+        var engine = new FakeMediaEngine { Duration = 80 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        session.Open(video);
+
+        Assert.False(session.HasRange);
+        session.ClearRange();
+        Assert.False(session.Shell.ClipBanner.Visible);
+
+        session.SeekAbsolute(12);
+        session.SetInMark();
+        Assert.Equal("구간 시작을 00:00:12에 표시했습니다.", session.Shell.ClipBanner.Text);
+        session.SeekAbsolute(28);
+        session.SetOutMark();
+        Assert.Equal("구간 끝을 00:00:28에 표시했습니다.", session.Shell.ClipBanner.Text);
+        Assert.True(session.HasRange);
+
+        session.ToggleLoopRange();
+        Assert.True(session.LoopEnabled);
+        session.ClearRange();
+        Assert.False(session.HasRange);
+        Assert.Null(session.Shell.Clip.InMark);
+        Assert.Null(session.Shell.Clip.OutMark);
+        Assert.False(session.LoopEnabled);
+        Assert.Equal(UiCopy.RangeCleared, session.Shell.ClipBanner.Text);
+    }
+
+    [Fact]
+    public void Clearing_the_range_leaves_a_whole_file_repeat_on()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("show.mkv", [1]);
+        var session = new PlaybackSession(new FakeMediaEngine { Duration = 80 }, workspace.Data);
+        session.Open(video);
+        session.TogglePlaybackLoop();
+        Assert.True(session.FileLoopEnabled);
+        session.SetInMark();
+        session.ClearRange();
+        Assert.True(session.FileLoopEnabled);
+    }
+
+    [Fact]
     public void Sheet_current_actions_set_in_and_out_to_playback_time()
     {
         using var workspace = new TempWorkspace();

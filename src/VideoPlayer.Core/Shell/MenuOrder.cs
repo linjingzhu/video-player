@@ -27,6 +27,7 @@ public static class MenuOrder
             "skipBack" or "skipForward" => 50,
             "playTo" => 60,
             "loopRange" => 200,
+            "clearRange" => 205,
             "chapters" => 210,
             "fit" => 220,
             "viewSeparator" => 230,

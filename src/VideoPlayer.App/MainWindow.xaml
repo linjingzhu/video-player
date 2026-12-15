@@ -86,6 +86,8 @@
       <Separator Tag="viewSeparator" Background="#FF3A3A3C"/>
       <MenuItem Tag="loopRange" Header="구간 반복" InputGestureText="L" IsCheckable="True"
                 Click="LoopRange_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="clearRange" Header="구간 지우기" InputGestureText="Delete" Click="ClearRange_Click"
+                Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="clip" Header="구간 저장" Click="ClipSaveMenu_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
     </ContextMenu>

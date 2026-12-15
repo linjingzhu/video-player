@@ -27,12 +27,23 @@ public partial class MainWindow
             item.IsCheckable = enabled;
             item.IsChecked = enabled && _session.LoopEnabled;
             ShellMenuHooks.Style(item, muted: !enabled);
+            if (FindMenuByTag(menu, "clearRange") is { } clear)
+            {
+                clear.IsEnabled = _session.HasRange;
+                ShellMenuHooks.Style(clear, muted: !_session.HasRange);
+            }
         }
     }
 
     private void LoopRange_Click(object sender, RoutedEventArgs e)
     {
         _session.ToggleLoopRange();
+        RefreshShell();
+    }
+
+    private void ClearRange_Click(object sender, RoutedEventArgs e)
+    {
+        _session.ClearRange();
         RefreshShell();
     }
 

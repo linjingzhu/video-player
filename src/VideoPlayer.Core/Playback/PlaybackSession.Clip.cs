@@ -39,6 +39,7 @@ public sealed partial class PlaybackSession
         }
 
         Shell.Clip.InMark = ClipSave.ClampMark(Engine.Position, Engine.Duration);
+        Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RangeStartSet, TransportState.Format(Shell.Clip.InMark ?? 0)));
         SyncClipSheet();
     }
 
@@ -50,6 +51,7 @@ public sealed partial class PlaybackSession
         }
 
         Shell.Clip.OutMark = ClipSave.ClampMark(Engine.Position, Engine.Duration);
+        Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RangeEndSet, TransportState.Format(Shell.Clip.OutMark ?? 0)));
         SyncClipSheet();
     }
 
@@ -58,6 +60,22 @@ public sealed partial class PlaybackSession
     public bool FileLoopEnabled { get; private set; }
 
     public bool PlaybackLoopOn => LoopEnabled || FileLoopEnabled;
+
+    public bool HasRange => Shell.Clip.InMark is not null || Shell.Clip.OutMark is not null;
+
+    // Forgets both marks and the range repeat that depended on them. A whole-file repeat is left alone.
+    public void ClearRange()
+    {
+        if (!HasRange)
+        {
+            return;
+        }
+
+        Shell.Clip.ClearMarks();
+        LoopEnabled = false;
+        Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.RangeCleared);
+        SyncClipSheet();
+    }
 
     public bool LoopMenuEnabled => LoopRange.HasBothMarks(Shell.Clip.InMark, Shell.Clip.OutMark);
 

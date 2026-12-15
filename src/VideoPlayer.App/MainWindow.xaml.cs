@@ -1116,6 +1116,11 @@ public partial class MainWindow : Window
                 _session.RotateQuarterTurn();
                 e.Handled = true;
                 break;
+            case Key.Delete when Keyboard.Modifiers == ModifierKeys.None && _session.HasRange:
+                _session.ClearRange();
+                RefreshShell();
+                e.Handled = true;
+                break;
             case Key.L when Keyboard.Modifiers == ModifierKeys.None:
                 _session.TogglePlaybackLoop();
                 RefreshShell();

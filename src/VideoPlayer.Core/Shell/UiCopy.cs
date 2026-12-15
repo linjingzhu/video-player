@@ -114,6 +114,12 @@ public static class UiCopy
     public const string ClipStart = "시작";
     public const string ClipEnd = "끝";
     public const string ClipSetStartFromNow = "현재를 시작";
+    public const string RangeStartSet = "구간 시작을 {0}에 표시했습니다.";
+    public const string RangeEndSet = "구간 끝을 {0}에 표시했습니다.";
+    public const string RangeCleared = "구간을 지웠습니다.";
+    public const string RangeClearHeader = "구간 지우기";
+    public const string RangeLabelStart = "시작";
+    public const string RangeLabelEnd = "종료";
     public const string ClipSetEndFromNow = "현재를 끝";
     public const string ClipDuration = "길이";
     public const string ClipFormat = "형식";
