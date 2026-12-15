@@ -187,6 +187,24 @@ public class YouTubeListPlaybackTests
     }
 
     [Fact]
+    public void A_youtube_video_reads_as_loading_until_it_has_played_and_never_while_paused()
+    {
+        using var workspace = new TempWorkspace();
+        var engine = new FakeMediaEngine { Duration = 50 };
+        var session = ListedSession(workspace, engine, A, B);
+
+        Assert.True(session.OpenUrl(YouTubeUrl.WatchUrl(A)).Success);
+        Assert.True(session.IsLoadingStream);
+
+        engine.Seek(3);
+        Assert.False(session.IsLoadingStream);
+
+        engine.Seek(0);
+        session.PlayPause();
+        Assert.False(session.IsLoadingStream);
+    }
+
+    [Fact]
     public void Cancelling_inside_the_window_keeps_the_ended_video()
     {
         using var workspace = new TempWorkspace();

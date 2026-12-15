@@ -43,6 +43,7 @@ public partial class MainWindow
                 var reason = enabled ? null : DisabledReason(tag);
                 item.InputGestureText = reason ?? gesture;
                 item.ToolTip = reason;
+                System.Windows.Automation.AutomationProperties.SetItemStatus(item, reason ?? "");
             }
         }
     }

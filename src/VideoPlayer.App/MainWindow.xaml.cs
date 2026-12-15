@@ -89,9 +89,13 @@ public partial class MainWindow : Window
         Title = _session.Current is { } cur
             ? $"{UiCopy.AppTitle} — {(_session.IsYouTube ? _session.TitleCaption : _session.IsUrlSource ? OpenUrlRules.DisplayName(cur.Path) : Path.GetFileName(cur.Path))}"
             : UiCopy.AppTitle;
-        StatusText.Text = shell.Status.Text;
-        StatusBar.Visibility = shell.Status.Visible ? Visibility.Visible : Visibility.Collapsed;
+        // A failure message wins; otherwise a YouTube video that has not started shows the loading notice, also after an automatic next.
+        var loading = !shell.Status.Visible && _session.IsLoadingStream;
+        StatusText.Text = loading ? UiCopy.YouTubeOpening : shell.Status.Text;
+        StatusBar.Visibility = shell.Status.Visible || loading ? Visibility.Visible : Visibility.Collapsed;
         OverlayTime.Text = shell.OverlayTime;
+        // A screen reader gets the readable value, not the raw 0..duration number of the slider.
+        System.Windows.Automation.AutomationProperties.SetItemStatus(SeekSlider, shell.OverlayTime);
         SpeedBadge.Visibility = Math.Abs(_session.Speed - 1.0) > 0.001 ? Visibility.Visible : Visibility.Collapsed;
         SpeedBadge.Text = PlaybackSpeed.Format(_session.Speed);
         OverlaySubtitle.Text = shell.OverlaySubtitle;
@@ -971,6 +975,7 @@ public partial class MainWindow : Window
                 : volume.Level <= 0.5 ? "Material.VolumeDown" : "Material.VolumeUp");
             VolumeButton.ToolTip = volume.Muted ? "음소거 해제 (M) · 음량 (↑ ↓)" : "음소거 (M) · 음량 (↑ ↓)";
             System.Windows.Automation.AutomationProperties.SetItemStatus(VolumeButton, volume.Muted ? "음소거됨" : "소리 켜짐");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(VolumeSlider, volume.PercentText + "%");
             System.Windows.Automation.AutomationProperties.SetName(VolumeButton, volume.Muted ? "음소거 해제" : "음소거");
         }
         finally
@@ -1173,7 +1178,7 @@ public partial class MainWindow : Window
                 RefreshShell();
                 e.Handled = true;
                 break;
-            case Key.Escape when _session.Shell.Sidebar.Open && SidebarPanel.IsKeyboardFocusWithin:
+            case Key.Escape when _session.Shell.Sidebar.Open && (SidebarPanel.IsKeyboardFocusWithin || SidebarToggle.IsKeyboardFocused):
                 CloseSidebarToStage();
                 e.Handled = true;
                 break;

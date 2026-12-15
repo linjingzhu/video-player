@@ -80,7 +80,7 @@
       </DockPanel>
 
       <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Style="{StaticResource YtMutedText}" Margin="0,8,0,0"
-                 TextTrimming="CharacterEllipsis"/>
+                 TextWrapping="Wrap" MaxHeight="96" TextTrimming="CharacterEllipsis"/>
 
       <Border KeyboardNavigation.TabIndex="3" Background="{StaticResource YtCardBrush}" BorderBrush="{StaticResource YtHairlineBrush}"
               BorderThickness="1" CornerRadius="8">

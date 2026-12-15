@@ -132,6 +132,9 @@ public sealed partial class PlaybackSession
     public bool IsUrlSource => SourceKind == MediaSourceKind.HttpUrl;
     public bool IsYouTube => YouTubeUrl.IsYouTube(Current?.Path);
 
+    /// <summary>True while a YouTube link is opened but nothing has played yet (yt-dlp and the stream are still being fetched).</summary>
+    public bool IsLoadingStream => IsYouTube && Engine.IsOpen && !Engine.IsPaused && Engine.Position <= 0.05;
+
     public string TitleCaption
         => Current is { } current && YouTubeUrl.IsYouTube(current.Path)
             ? YouTubeTitle.Display(Engine.MediaTitle, current.Path)

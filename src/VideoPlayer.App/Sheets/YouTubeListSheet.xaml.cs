@@ -282,8 +282,11 @@ public partial class YouTubeListSheet : Window
                 var titles = _session.YouTubeList.Items.ToDictionary(item => item.Id, item => item.Title);
                 var detail = string.Join("\n", failed.Select(item =>
                     $"· {(titles.TryGetValue(item.Id, out var title) ? title : item.Id)} — {item.Result.Status}"));
-                StatusText.Text = $"{saved}개 저장, {failed.Count}개 실패 ('{folderName}' 폴더) · 실패: "
-                    + string.Join(", ", failed.Select(item => titles.TryGetValue(item.Id, out var title) ? title : item.Id));
+                // The reason is on screen, not only in the tooltip: a video without captions is not a program error.
+                StatusText.Text = $"{saved}개 저장, {failed.Count}개 실패 ('{folderName}' 폴더)\n"
+                    + string.Join("\n", failed.Take(3).Select(item =>
+                        $"· {(titles.TryGetValue(item.Id, out var title) ? title : item.Id)} — {item.Result.Status}"))
+                    + (failed.Count > 3 ? $"\n… 외 {failed.Count - 3}개" : "");
                 StatusText.ToolTip = detail;
             }
         }

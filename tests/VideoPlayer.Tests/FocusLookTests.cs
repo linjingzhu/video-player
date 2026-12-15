@@ -92,7 +92,7 @@ public class FocusReturnTests
     public void The_sidebar_opens_with_P_takes_focus_and_Escape_closes_it_and_the_quick_menu_returns_focus()
     {
         var code = Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml.cs"));
-        Assert.Contains("case Key.Escape when _session.Shell.Sidebar.Open && SidebarPanel.IsKeyboardFocusWithin:", code, StringComparison.Ordinal);
+        Assert.Contains("case Key.Escape when _session.Shell.Sidebar.Open && (SidebarPanel.IsKeyboardFocusWithin || SidebarToggle.IsKeyboardFocused):", code, StringComparison.Ordinal);
         Assert.Contains("case Key.P when Keyboard.Modifiers == ModifierKeys.None:", code, StringComparison.Ordinal);
         Assert.Contains("OpenSidebarWithFocus()", code, StringComparison.Ordinal);
         Assert.Contains("FocusStage();", Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.QuickMenu.cs")), StringComparison.Ordinal);
