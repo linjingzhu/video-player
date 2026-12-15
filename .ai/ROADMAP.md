@@ -79,7 +79,7 @@ Q-5 · YouTube sheet corrections (DONE on branch: live check of button state, na
 - Acceptance: with an empty list the button is disabled; row and list have names that read as the title; Tab order follows reading order; markup tests and harness.
 - Size S · Risk LOW
 
-Q-6 · Accessible names and states in the main window
+Q-6 · Accessible names and states in the main window (DONE on branch: 505 tests, smoke walks the live tree and failed first on SidebarList and SkipCapsuleButton, then passed; live UIA dump shows names, item status and non-focusable repeat buttons; no screen reader used)
 - Outcome: every control and slider has a spoken name; on/off state is available to assistive technology.
 - Evidence: P5 D-1 (unnamed sliders, plus two nameless Tab stops each from the slider's inner `DecreaseLarge`/`IncreaseLarge` repeat buttons), D-2 (반복, 구간, 사이드바 state only by colour or fixed name), D-8 (URL box unnamed).
 - Acceptance: a smoke step walks the visual tree and fails on an enabled `Button`, `Slider`, `TextBox` or `ListBox` without an automation name, and on slider repeat buttons that are Tab stops; toggle-like buttons expose state. Answers "is a name present", not "does a screen reader speak it well".
@@ -177,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigate)
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9. Remaining run order: Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6. Remaining run order: Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 

@@ -111,7 +111,7 @@
                    HorizontalAlignment="Left" VerticalAlignment="Center" Margin="18,0,220,0"
                    IsHitTestVisible="False"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">
-          <Button x:Name="QuickMenuButton" Click="QuickMenuButton_Click"
+          <Button x:Name="QuickMenuButton" Click="QuickMenuButton_Click" AutomationProperties.Name="퀵메뉴"
                   PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick"
                   Style="{StaticResource QuickMenuButton}" ToolTip="퀵메뉴"
                   ContextMenu="{StaticResource MainContextMenu}"
@@ -179,7 +179,7 @@
           </Border>
           <TextBlock x:Name="PlaylistHeading" DockPanel.Dock="Top" Text="최근 / 시리즈" Margin="14,14,14,8"
                      Foreground="{StaticResource SeriesOnSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
-          <ListBox x:Name="SidebarList" MouseDoubleClick="Sidebar_Activate" KeyDown="Sidebar_KeyDown"
+          <ListBox x:Name="SidebarList" AutomationProperties.Name="재생목록" MouseDoubleClick="Sidebar_Activate" KeyDown="Sidebar_KeyDown"
                    Background="Transparent" Foreground="{StaticResource SeriesOnTextBrush}" BorderThickness="0"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource SeriesOnPlaylistItem}"
                    FontFamily="Segoe UI" FontSize="13" FontWeight="Regular"/>
@@ -221,7 +221,7 @@
                         PreviewMouseLeftButtonDown="OverlayChrome_MouseDown"
                         Visibility="Collapsed">
                   <StackPanel>
-                    <Button x:Name="SkipCapsuleButton" Content="인트로 건너뛰기"
+                    <Button x:Name="SkipCapsuleButton" Content="인트로 건너뛰기" AutomationProperties.Name="인트로 건너뛰기"
                             Click="SkipCapsule_Click" Style="{StaticResource SkipCapsuleButton}"/>
                     <Button x:Name="SkipCancelButton" Content="취소 (3)"
                             Click="SkipCancel_Click" Style="{StaticResource SkipCapsuleButton}"
@@ -601,7 +601,7 @@
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Click="SkipBack_Click" ToolTip="되감기 (←)" Style="{StaticResource SeriesOnIconButton}">
+          <Button Click="SkipBack_Click" ToolTip="되감기 (←)" AutomationProperties.Name="되감기" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.FastRewind}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
           </Button>
           <Button x:Name="PlayButton" Click="PlayPause_Click" Style="{StaticResource SeriesOnIconButton}" ToolTip="재생">
@@ -610,10 +610,10 @@
               <local:MaterialIcon x:Name="PauseIcon" Visibility="Collapsed" Data="{StaticResource Material.Pause}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
             </Grid>
           </Button>
-          <Button Click="Stop_Click" ToolTip="정지" Style="{StaticResource SeriesOnIconButton}">
+          <Button Click="Stop_Click" ToolTip="정지" AutomationProperties.Name="정지" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Stop}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
           </Button>
-          <Button Click="SkipForward_Click" ToolTip="빨리감기 (→)" Style="{StaticResource SeriesOnIconButton}">
+          <Button Click="SkipForward_Click" ToolTip="빨리감기 (→)" AutomationProperties.Name="빨리감기" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.FastForward}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
           </Button>
           <Rectangle Style="{StaticResource SeriesOnDivider}"/>
@@ -623,7 +623,7 @@
               <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Button x:Name="VolumeButton" Click="VolumeButton_Click"
+            <Button x:Name="VolumeButton" Click="VolumeButton_Click" AutomationProperties.Name="음소거"
                     PreviewMouseWheel="Volume_MouseWheel"
                     PreviewMouseRightButtonDown="VolumeButton_RightClick"
                     PreviewMouseRightButtonUp="VolumeButton_RightClick"
@@ -631,7 +631,7 @@
                     ToolTip="음소거 (M) · 음량 (↑ ↓)" Style="{StaticResource SeriesOnIconButton}">
               <local:MaterialIcon x:Name="VolumeIcon" Data="{StaticResource Material.VolumeUp}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
             </Button>
-            <local:GaugeSlider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="1" Value="1"
+            <local:GaugeSlider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="1" Value="1" AutomationProperties.Name="음량"
                     VerticalAlignment="Center" Margin="4,0"
                     Style="{StaticResource SeriesOnVolumeSlider}"
                     PreviewMouseWheel="Volume_MouseWheel"
@@ -680,7 +680,7 @@
         </Grid>
         <Grid x:Name="SeekHost" Grid.Row="0" Height="8" VerticalAlignment="Top" Margin="0"
               SizeChanged="SeekHost_SizeChanged">
-          <local:GaugeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0"
+          <local:GaugeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0" AutomationProperties.Name="재생 위치"
                   VerticalAlignment="Center" Style="{StaticResource SeriesOnSeekSlider}"
                   ValueCommitted="SeekSlider_Committed"/>
           <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="8" VerticalAlignment="Center">

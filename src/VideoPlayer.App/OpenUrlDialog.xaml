@@ -56,7 +56,7 @@
       </StackPanel>
       <StackPanel>
         <Grid>
-          <TextBox x:Name="UrlBox" Height="36" Padding="8,8" FontSize="13"
+          <TextBox x:Name="UrlBox" AutomationProperties.Name="파일 주소 또는 유튜브 링크" Height="36" Padding="8,8" FontSize="13"
                    Background="#FF000000" Foreground="#FFFFFFFF" CaretBrush="#FFFFFFFF"
                    SelectionBrush="#FF4DBA6C" SelectionTextBrush="#FFFFFFFF"
                    BorderBrush="#FF3A3A3C" BorderThickness="1"

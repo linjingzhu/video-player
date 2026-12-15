@@ -248,7 +248,7 @@ internal static class Program
                     {
                         try
                         {
-                            menuProblem = DescribeChromeMenuProblem(window) ?? DescribeSheetProblem(window);
+                            menuProblem = DescribeChromeMenuProblem(window) ?? DescribeSheetProblem(window) ?? DescribeAccessibilityProblem(window);
                             window.Close();
                         }
                         catch (Exception ex)
@@ -285,12 +285,66 @@ internal static class Program
 
         if (menuProblem is not null)
         {
-            Console.WriteLine("FAIL: chrome menus: " + menuProblem);
+            Console.WriteLine("FAIL: window check: " + menuProblem);
             return Fail;
         }
 
-        Console.WriteLine("PASS: main window constructed and closed; quick-menu and hamburger menus are separate instances with the same items; the YouTube list sheet builds.");
+        Console.WriteLine("PASS: main window constructed and closed; quick-menu and hamburger menus are separate instances with the same items; the YouTube list sheet builds; every enabled button, slider, text box and list in the main window has an automation name and no slider repeat button is a Tab stop.");
         return Pass;
+    }
+
+    // Walks the main window's tree and reports an enabled Button, Slider, TextBox or ListBox that has no
+    // automation name, and a slider's inner repeat buttons that can take keyboard focus.
+    // It answers "is a name present", not whether a screen reader speaks it well.
+    private static string? DescribeAccessibilityProblem(System.Windows.Window window)
+    {
+        var problems = new List<string>();
+        Walk(window);
+        return problems.Count == 0 ? null : string.Join("; ", problems.Take(8)) + (problems.Count > 8 ? $" (+{problems.Count - 8} more)" : "");
+
+        void Walk(System.Windows.DependencyObject node)
+        {
+            if (node is System.Windows.FrameworkElement element
+                && (element is System.Windows.Controls.Primitives.ButtonBase
+                    || element is System.Windows.Controls.Primitives.RangeBase
+                    || element is System.Windows.Controls.TextBox
+                    || element is System.Windows.Controls.ListBox)
+                && element.IsEnabled)
+            {
+                var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(element);
+                var name = peer?.GetName();
+                if (string.IsNullOrWhiteSpace(name) && element is not System.Windows.Controls.Primitives.ScrollBar)
+                {
+                    problems.Add($"{element.GetType().Name} '{element.Name}' has no name");
+                }
+            }
+
+            if (node is System.Windows.Controls.Primitives.RepeatButton { Focusable: true } repeat
+                && System.Windows.Media.VisualTreeHelper.GetParent(repeat) is not null
+                && FindAncestor<System.Windows.Controls.Slider>(repeat) is not null)
+            {
+                problems.Add("a slider's inner repeat button can take keyboard focus");
+            }
+
+            var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
+            for (var i = 0; i < count; i++)
+            {
+                Walk(System.Windows.Media.VisualTreeHelper.GetChild(node, i));
+            }
+        }
+    }
+
+    private static T? FindAncestor<T>(System.Windows.DependencyObject node) where T : System.Windows.DependencyObject
+    {
+        for (var parent = System.Windows.Media.VisualTreeHelper.GetParent(node); parent is not null; parent = System.Windows.Media.VisualTreeHelper.GetParent(parent))
+        {
+            if (parent is T found)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     // Builds the YouTube list sheet (its own theme dictionary) without showing it.

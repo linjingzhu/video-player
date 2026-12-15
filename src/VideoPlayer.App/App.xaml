@@ -383,7 +383,7 @@
               <Border Height="4" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
               <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
-                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False">
+                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 줄이기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Height="4" Background="{StaticResource SeriesOnAccentBrush}" CornerRadius="0"/>
@@ -403,7 +403,7 @@
                   </Thumb>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
-                  <RepeatButton Command="Slider.IncreaseLarge">
+                  <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 늘리기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Background="Transparent" Height="16"/>
@@ -544,7 +544,7 @@
               <Border Height="4" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
               <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
-                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False">
+                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 줄이기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Height="4" Background="{StaticResource SeriesOnAccentBrush}" CornerRadius="0"/>
@@ -564,7 +564,7 @@
                   </Thumb>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
-                  <RepeatButton Command="Slider.IncreaseLarge">
+                  <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 늘리기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Background="Transparent" Height="16"/>
@@ -861,7 +861,7 @@
               <Border Width="4" Background="{StaticResource SkinATrackRestBrush}" CornerRadius="0"/>
               <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
-                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False">
+                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 줄이기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Width="4" Background="{StaticResource SkinAAccentBrush}" CornerRadius="0"
@@ -882,7 +882,7 @@
                   </Thumb>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
-                  <RepeatButton Command="Slider.IncreaseLarge">
+                  <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 늘리기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Background="Transparent" Width="16"/>
@@ -908,7 +908,7 @@
               <Border Height="4" Background="{StaticResource SkinATrackRestBrush}" CornerRadius="0"/>
               <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
-                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False">
+                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 줄이기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Height="4" Background="{StaticResource SkinAAccentBrush}" CornerRadius="0"/>
@@ -928,7 +928,7 @@
                   </Thumb>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
-                  <RepeatButton Command="Slider.IncreaseLarge">
+                  <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 늘리기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Background="Transparent" Height="16"/>

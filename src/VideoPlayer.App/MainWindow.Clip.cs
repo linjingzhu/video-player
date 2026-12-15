@@ -166,6 +166,13 @@ public partial class MainWindow
         RangeStartLabel.Text = clip.InMark is { } inMark ? $"{UiCopy.RangeLabelStart} {TransportState.Format(inMark)}" : UiCopy.RangeLabelStart;
         RangeEndLabel.Text = clip.OutMark is { } outMark ? $"{UiCopy.RangeLabelEnd} {TransportState.Format(outMark)}" : UiCopy.RangeLabelEnd;
         LoopPlaybackLabel.Foreground = _session.PlaybackLoopOn ? accent : text;
+        System.Windows.Automation.AutomationProperties.SetItemStatus(LoopPlaybackButton, _session.PlaybackLoopOn ? "켜짐" : "꺼짐");
+        System.Windows.Automation.AutomationProperties.SetItemStatus(
+            RangeStartButton,
+            clip.InMark is { } markedStart ? $"표시됨 {TransportState.Format(markedStart)}" : "표시 안 됨");
+        System.Windows.Automation.AutomationProperties.SetItemStatus(
+            RangeEndButton,
+            clip.OutMark is { } markedEnd ? $"표시됨 {TransportState.Format(markedEnd)}" : "표시 안 됨");
         LoopPlaybackButton.ToolTip = _session.LoopMenuEnabled ? "구간 반복 (L)" : "반복 재생 (L)";
         System.Windows.Automation.AutomationProperties.SetName(
             LoopPlaybackButton,

@@ -107,6 +107,7 @@ public partial class MainWindow : Window
         ApplyChromeMenus(shell);
         SkipCapsule.Visibility = shell.Skip.Visible ? Visibility.Visible : Visibility.Collapsed;
         SkipCapsuleButton.Content = shell.Skip.Label;
+        System.Windows.Automation.AutomationProperties.SetName(SkipCapsuleButton, string.IsNullOrWhiteSpace(shell.Skip.Label) ? "건너뛰기" : shell.Skip.Label);
         SkipCancelButton.Content = shell.Skip.CancelLabel;
         SkipCancelButton.Visibility = shell.Skip.TwoLine ? Visibility.Visible : Visibility.Collapsed;
         SubtitleSheet.Visibility = shell.Subtitles.Open ? Visibility.Visible : Visibility.Collapsed;
@@ -254,6 +255,7 @@ public partial class MainWindow : Window
             : new GridLength(0);
         SidebarPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         SidebarToggle.ToolTip = open ? "재생목록 닫기" : "재생목록 열기";
+        System.Windows.Automation.AutomationProperties.SetItemStatus(SidebarToggle, open ? "열림" : "닫힘");
     }
 
     private void ApplyChromeMenus(PlayerShell shell)
@@ -940,7 +942,8 @@ public partial class MainWindow : Window
             VolumeIcon.Data = (Geometry)FindResource(volume.Muted ? "Material.VolumeOff"
                 : volume.Level <= 0.5 ? "Material.VolumeDown" : "Material.VolumeUp");
             VolumeButton.ToolTip = volume.Muted ? "음소거 해제 (M) · 음량 (↑ ↓)" : "음소거 (M) · 음량 (↑ ↓)";
-            System.Windows.Automation.AutomationProperties.SetName(VolumeButton, (string)VolumeButton.ToolTip);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(VolumeButton, volume.Muted ? "음소거됨" : "소리 켜짐");
+            System.Windows.Automation.AutomationProperties.SetName(VolumeButton, volume.Muted ? "음소거 해제" : "음소거");
         }
         finally
         {
