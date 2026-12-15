@@ -12,7 +12,11 @@ public partial class App : System.Windows.Application
     public const string MutexName = @"Local\Ieseo.SingleInstance";
     public const string PipeName = "Ieseo.HandOff";
 
+    /// <summary>A second launch sends this instead of a path when it has nothing to open, so the running window still comes forward.</summary>
+    internal const string ActivateRequest = "--activate";
+
     private Mutex? _mutex;
+    private bool _ownsMutex;
     private MainWindow? _main;
     private int _reportingFailure;
 
@@ -26,8 +30,8 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        var createdNew = false;
-        _mutex = new Mutex(true, MutexName, out createdNew);
+        _mutex = new Mutex(true, SingleInstance.Scoped(MutexName), out var createdNew);
+        _ownsMutex = createdNew;
         var args = Environment.GetCommandLineArgs().Skip(1).ToArray();
 
         if (!createdNew)
@@ -50,13 +54,38 @@ public partial class App : System.Windows.Application
         _main.OpenYouTubeListAtStartIfWanted(args.Length > 0);
 
         _ = SingleInstance.ListenAsync(paths =>
-            Dispatcher.Invoke(() => _main?.OpenFromCommandLine(paths)));
+            Dispatcher.Invoke(() => BringForwardAndOpen(paths)));
         base.OnStartup(e);
+    }
+
+    private void BringForwardAndOpen(string[] paths)
+    {
+        if (_main is null)
+        {
+            return;
+        }
+
+        if (_main.WindowState == WindowState.Minimized)
+        {
+            _main.WindowState = WindowState.Normal;
+        }
+
+        _main.Activate();
+        var toOpen = paths.Where(p => p != ActivateRequest).ToArray();
+        if (toOpen.Length > 0)
+        {
+            _main.OpenFromCommandLine(toOpen);
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
-        _mutex?.ReleaseMutex();
+        // A second launch never owned the mutex; releasing it would throw and write a crash entry on every double-click.
+        if (_ownsMutex)
+        {
+            _mutex?.ReleaseMutex();
+        }
+
         _mutex?.Dispose();
         base.OnExit(e);
     }
@@ -112,16 +141,29 @@ public partial class App : System.Windows.Application
 
 internal static class SingleInstance
 {
+    /// <summary>Instances that use different data folders (test runs) do not see each other; normal launches share one name.</summary>
+    public static string Scoped(string name)
+        => Environment.GetEnvironmentVariable(CrashLog.DataDirectoryVariable) is { Length: > 0 } dir
+            ? name + "." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(dir)))[..12]
+            : name;
+
     public static void SendToExisting(IEnumerable<string> paths)
     {
         try
         {
-            using var client = new NamedPipeClientStream(".", App.PipeName, PipeDirection.Out);
+            using var client = new NamedPipeClientStream(".", Scoped(App.PipeName), PipeDirection.Out);
             client.Connect(800);
             using var writer = new StreamWriter(client);
+            var any = false;
             foreach (var path in paths)
             {
                 writer.WriteLine(path);
+                any = true;
+            }
+
+            if (!any)
+            {
+                writer.WriteLine(App.ActivateRequest);
             }
         }
         catch (IOException)
@@ -139,7 +181,7 @@ internal static class SingleInstance
         {
             try
             {
-                using var server = new NamedPipeServerStream(App.PipeName, PipeDirection.In, 1);
+                using var server = new NamedPipeServerStream(Scoped(App.PipeName), PipeDirection.In, 1);
                 await server.WaitForConnectionAsync().ConfigureAwait(false);
                 using var reader = new StreamReader(server);
                 var lines = new List<string>();

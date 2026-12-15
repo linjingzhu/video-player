@@ -46,6 +46,24 @@ public class CrashResilienceTests
     }
 
     [Fact]
+    public void Second_launch_does_not_release_a_mutex_it_never_owned()
+    {
+        // A second launch exits through OnExit; ReleaseMutex on a mutex it does not own throws and wrote a crash entry each time.
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "VideoPlayer.sln")))
+        {
+            dir = Path.GetDirectoryName(dir);
+        }
+
+        Assert.NotNull(dir);
+        var app = File.ReadAllText(Path.Combine(dir, "src", "VideoPlayer.App", "App.xaml.cs"));
+        var release = app.IndexOf("ReleaseMutex()", StringComparison.Ordinal);
+        Assert.True(release > 0);
+        Assert.Contains("if (_ownsMutex)", app[..release], StringComparison.Ordinal);
+        Assert.Contains("_ownsMutex = createdNew;", app, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Crash_log_appends_under_the_given_directory_and_survives_a_blocked_path()
     {
         using var workspace = new TempWorkspace();
