@@ -21,6 +21,7 @@ public sealed class AppSettings
     public const string HdrKey = "hdr";
     public const string VolumeKey = "volume";
     public const string MutedKey = "muted";
+    public const string OpenYouTubeListAtStartKey = "openYouTubeListAtStart";
     public const double DefaultVolume = 1.0;
 
     public int JumpSeconds { get; private set; } = JumpInterval.DefaultSeconds;
@@ -29,6 +30,15 @@ public sealed class AppSettings
     public HdrMode Hdr { get; private set; } = HdrPassThrough.Default;
     public double Volume { get; private set; } = DefaultVolume;
     public bool Muted { get; private set; }
+
+    /// <summary>Open the YouTube list sheet (yt2txt) when the app starts. Off by default.</summary>
+    public bool OpenYouTubeListAtStart { get; private set; }
+
+    public bool SetOpenYouTubeListAtStart(bool on)
+    {
+        OpenYouTubeListAtStart = on;
+        return OpenYouTubeListAtStart;
+    }
 
     /// <summary>Live-apply hook. Clamps 1–60 and is used by the next skip immediately.</summary>
     public int SetJumpSeconds(int seconds)
@@ -74,7 +84,7 @@ public sealed class AppSettings
 
     public string ToJson()
         => JsonSerializer.Serialize(
-            new AppSettingsDto(JumpSeconds, CaptureFolder, ClipFolder, HdrPassThrough.ToSetting(Hdr), Volume, Muted),
+            new AppSettingsDto(JumpSeconds, CaptureFolder, ClipFolder, HdrPassThrough.ToSetting(Hdr), Volume, Muted, OpenYouTubeListAtStart),
             JsonOptions);
 
     public static AppSettings FromJson(string? json)
@@ -137,6 +147,12 @@ public sealed class AppSettings
                 settings.Muted = muted.GetBoolean();
             }
 
+            if (document.RootElement.TryGetProperty(OpenYouTubeListAtStartKey, out var atStart)
+                && atStart.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                settings.OpenYouTubeListAtStart = atStart.GetBoolean();
+            }
+
             if (settings.Volume <= 0)
             {
                 settings.Muted = true;
@@ -156,7 +172,8 @@ public sealed class AppSettings
         string? ClipFolder,
         string Hdr,
         double Volume,
-        bool Muted);
+        bool Muted,
+        bool OpenYouTubeListAtStart);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

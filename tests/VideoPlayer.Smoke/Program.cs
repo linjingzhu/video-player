@@ -144,6 +144,8 @@ internal static class Program
             RedirectStandardError = true,
             CreateNoWindow = true
         };
+        // A saved "open the YouTube list at start" setting must not put a modal sheet in front of the close.
+        process.StartInfo.Environment["IESEO_SKIP_STARTUP_SHEET"] = "1";
         process.StartInfo.ArgumentList.Add("--window");
         process.OutputDataReceived += (_, eventArgs) =>
         {

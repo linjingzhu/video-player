@@ -610,6 +610,31 @@ public partial class MainWindow : Window
         RefreshShell();
     }
 
+    private void YouTubeOpenAtStart_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem item)
+        {
+            _session.OpenYouTubeListAtStart = item.IsChecked;
+            RefreshShell();
+        }
+    }
+
+    // Called once after the window is shown. Skipped when the app was started to open files, and in the
+    // smoke run, which must close the window without a modal sheet in the way.
+    internal void OpenYouTubeListAtStartIfWanted(bool launchedWithFiles)
+    {
+        if (!_session.OpenYouTubeListAtStart
+            || launchedWithFiles
+            || Environment.GetEnvironmentVariable("IESEO_SKIP_STARTUP_SHEET") is { Length: > 0 })
+        {
+            return;
+        }
+
+        Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+            new Action(() => YouTubeListSheet_Click(this, new RoutedEventArgs())));
+    }
+
     private void YouTubeListSheet_Click(object sender, RoutedEventArgs e)
     {
         var sheet = new YouTubeListSheet(_session, YtDlpLocator.ResolveFromEnvironment()) { Owner = this };

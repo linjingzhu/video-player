@@ -33,6 +33,16 @@ public partial class MainWindow
             ShellMenuHooks.Style(openSheet, muted: false);
             openSheet.Click += YouTubeListSheet_Click;
             parent.Items.Add(openSheet);
+            var atStart = new MenuItem
+            {
+                Header = YouTubeListSave.OpenAtStartLabel,
+                Tag = "youtube-open-at-start",
+                IsCheckable = true,
+                IsChecked = _session.OpenYouTubeListAtStart
+            };
+            ShellMenuHooks.Style(atStart, muted: false);
+            atStart.Click += YouTubeOpenAtStart_Click;
+            parent.Items.Add(atStart);
             if (_session.YouTubeList.Items.Count == 0)
             {
                 var empty = new MenuItem { Header = YouTubeListSave.EmptyLabel, IsEnabled = false };

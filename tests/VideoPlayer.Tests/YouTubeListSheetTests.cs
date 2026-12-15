@@ -130,4 +130,37 @@ public class YouTubeListSheetTests
         public (int ExitCode, string Output) Run(string executable, IReadOnlyList<string> arguments)
             => throw new InvalidOperationException("no yt-dlp");
     }
+
+    [Fact]
+    public void Opening_the_list_at_start_is_off_by_default_and_survives_a_restart()
+    {
+        Assert.False(VideoPlayer.Core.Library.AppSettings.FromJson(null).OpenYouTubeListAtStart);
+        Assert.False(VideoPlayer.Core.Library.AppSettings.FromJson("""{"openYouTubeListAtStart":"yes"}""").OpenYouTubeListAtStart);
+
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        Assert.False(session.OpenYouTubeListAtStart);
+
+        session.OpenYouTubeListAtStart = true;
+        var reopened = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        Assert.True(reopened.OpenYouTubeListAtStart);
+
+        reopened.OpenYouTubeListAtStart = false;
+        Assert.False(new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe").OpenYouTubeListAtStart);
+    }
+
+    [Fact]
+    public void The_start_setting_is_a_menu_item_and_is_applied_only_when_no_files_were_passed()
+    {
+        var menu = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "YouTubeListMenu.cs"));
+        var app = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "App.xaml.cs"));
+        var window = RepoSources.MainWindowCode();
+
+        Assert.Contains("OpenAtStartLabel", menu, StringComparison.Ordinal);
+        Assert.Contains("IsCheckable = true", menu, StringComparison.Ordinal);
+        Assert.Contains("OpenYouTubeListAtStartIfWanted(args.Length > 0)", app, StringComparison.Ordinal);
+        Assert.Contains("launchedWithFiles", window, StringComparison.Ordinal);
+        Assert.Contains("IESEO_SKIP_STARTUP_SHEET", window, StringComparison.Ordinal);
+        Assert.Contains("IESEO_SKIP_STARTUP_SHEET", RepoSources.Read(Path.Combine("tests", "VideoPlayer.Smoke", "Program.cs")), StringComparison.Ordinal);
+    }
 }
