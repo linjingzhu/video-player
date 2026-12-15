@@ -23,6 +23,29 @@ public class CrashResilienceTests
     }
 
     [Fact]
+    public void Data_directory_variable_redirects_the_saved_state_folder()
+    {
+        var before = Environment.GetEnvironmentVariable(CrashLog.DataDirectoryVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(CrashLog.DataDirectoryVariable, null);
+            var normal = CrashLog.DefaultDirectory();
+            Assert.EndsWith(CrashLog.FolderName, normal, StringComparison.Ordinal);
+
+            var scratch = Path.Combine(Path.GetTempPath(), "ieseo-data-override");
+            Environment.SetEnvironmentVariable(CrashLog.DataDirectoryVariable, scratch);
+            Assert.Equal(scratch, CrashLog.DefaultDirectory());
+
+            Environment.SetEnvironmentVariable(CrashLog.DataDirectoryVariable, "");
+            Assert.Equal(normal, CrashLog.DefaultDirectory());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(CrashLog.DataDirectoryVariable, before);
+        }
+    }
+
+    [Fact]
     public void Crash_log_appends_under_the_given_directory_and_survives_a_blocked_path()
     {
         using var workspace = new TempWorkspace();

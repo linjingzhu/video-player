@@ -38,8 +38,7 @@ public partial class MainWindow : Window
     private WindowState _windowedState = WindowState.Normal;
     private WindowStyle _windowedStyle = WindowStyle.None;
 
-    public MainWindow() : this(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VideoPlayer"))
+    public MainWindow() : this(CrashLog.DefaultDirectory())
     {
     }
 

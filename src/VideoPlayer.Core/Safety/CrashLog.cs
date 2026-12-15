@@ -13,8 +13,13 @@ public static class CrashLog
     public const string FileName = "crash.log";
     public const string BannerText = "예기치 않은 오류";
 
+    /// <summary>Names a folder that replaces the AppData one, so a test run never reads or writes the user's saved state.</summary>
+    public const string DataDirectoryVariable = "IESEO_DATA_DIR";
+
     public static string DefaultDirectory()
-        => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), FolderName);
+        => Environment.GetEnvironmentVariable(DataDirectoryVariable) is { Length: > 0 } overridden
+            ? overridden
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), FolderName);
 
     public static string FormatEntry(DateTimeOffset when, string source, Exception? exception, bool terminating = false)
     {
