@@ -883,8 +883,13 @@ public partial class MainWindow : Window
         RefreshShell();
     }
 
+    // A double-click leaves focus on the list row; the player takes it back so Space and the arrow keys act on playback again.
+    // Enter in the list keeps focus there, so a keyboard user can go on down the list.
     private void Sidebar_Activate(object sender, MouseButtonEventArgs e)
-        => ActivateSidebarItem();
+    {
+        ActivateSidebarItem();
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(FocusStage));
+    }
 
     private void Sidebar_KeyDown(object sender, KeyEventArgs e)
     {
@@ -1082,7 +1087,7 @@ public partial class MainWindow : Window
         {
             return;
         }
-        if (SidebarList.IsKeyboardFocusWithin && e.Key is Key.Enter or Key.Up or Key.Down or Key.Space)
+        if (SidebarList.IsKeyboardFocusWithin && e.Key is Key.Enter or Key.Up or Key.Down)
         {
             return;
         }
