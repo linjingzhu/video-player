@@ -118,6 +118,7 @@ public static class UiCopy
     public const string RangeStartSet = "구간 시작을 {0}에 표시했습니다.";
     public const string RangeEndSet = "구간 끝을 {0}에 표시했습니다.";
     public const string RangeCleared = "구간을 지웠습니다.";
+    public const string RangeClearHint = " (지우기: Delete 키)";
     public const string RangeClearHeader = "구간 지우기";
     public const string RangeLabelStart = "시작";
     public const string RangeLabelEnd = "끝";

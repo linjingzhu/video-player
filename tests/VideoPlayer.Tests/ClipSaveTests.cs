@@ -115,7 +115,7 @@ public class ClipSaveTests
         Assert.Equal("구간 시작을 00:00:12에 표시했습니다.", session.Shell.ClipBanner.Text);
         session.SeekAbsolute(28);
         session.SetOutMark();
-        Assert.Equal("구간 끝을 00:00:28에 표시했습니다.", session.Shell.ClipBanner.Text);
+        Assert.Equal("구간 끝을 00:00:28에 표시했습니다." + UiCopy.RangeClearHint, session.Shell.ClipBanner.Text);
         Assert.True(session.HasRange);
 
         session.ToggleLoopRange();

@@ -39,7 +39,7 @@ public sealed partial class PlaybackSession
         }
 
         Shell.Clip.InMark = ClipSave.ClampMark(Engine.Position, Engine.Duration);
-        Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RangeStartSet, TransportState.Format(Shell.Clip.InMark ?? 0)));
+        Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RangeStartSet, TransportState.Format(Shell.Clip.InMark ?? 0)) + ClearHint());
         SyncClipSheet();
     }
 
@@ -51,9 +51,12 @@ public sealed partial class PlaybackSession
         }
 
         Shell.Clip.OutMark = ClipSave.ClampMark(Engine.Position, Engine.Duration);
-        Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RangeEndSet, TransportState.Format(Shell.Clip.OutMark ?? 0)));
+        Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RangeEndSet, TransportState.Format(Shell.Clip.OutMark ?? 0)) + ClearHint());
         SyncClipSheet();
     }
+
+    // Once both marks stand, say how to take them back: the transport bar has no clear button.
+    private string ClearHint() => LoopRange.HasBothMarks(Shell.Clip.InMark, Shell.Clip.OutMark) ? UiCopy.RangeClearHint : "";
 
     public bool LoopEnabled { get; private set; }
 
