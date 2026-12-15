@@ -1,117 +1,169 @@
 # Auto-dev roadmap
 
 State card for the auto-dev loop. Read this first after a context reset.
-Started by the user on 2026-12-14. Base: `stable` at `3e64178`. Working branch: `linjingzhu/auto-dev-roadmap`.
-Verification: `dotnet build src/VideoPlayer.App/VideoPlayer.App.csproj -c Release`,
-`dotnet test tests/VideoPlayer.Tests/VideoPlayer.Tests.csproj`,
-`dotnet run --project tests/VideoPlayer.Smoke -c Release`.
-`repository_mode: protected`: merging to `stable` needs the user's explicit instruction, and `merge_deploys: yes` means a visible change is shown before it merges.
-The repository root `roadmap.md` is the user's own checklist (N-01..N-05); R-1..R-7 below map onto it.
-
 States: `proposed · approved · in progress · merged · dropped`.
+`repository_mode: protected`: merging to `stable` needs the user's explicit instruction; `merge_deploys: yes` means a visible change is shown before it merges.
+Verification: `dotnet build src/VideoPlayer.App/VideoPlayer.App.csproj -c Release`, `dotnet test tests/VideoPlayer.Tests/VideoPlayer.Tests.csproj`, `dotnet run --project tests/VideoPlayer.Smoke -c Release`, and the runtime evaluation harness described under *How the 90-point bar is measured*.
 
-## R-1 · Runtime check that the two chrome menus are distinct, complete instances
-- State: done on branch, merge pending (protected: needs the user's explicit instruction). Verified: build 0 warnings/0 errors, 400/400 tests, smoke window=PASS with the shared menu; negative check (x:Shared removed) gave window=FAIL "share one context menu instance"; XAML restored.
-- Outcome: a broken or shared-instance context menu fails a check instead of reaching a user.
-- Evidence: PR #65 moved the quick-menu and hamburger menus to one `x:Shared="False"` resource; its Verification section lists opening the menus in a running app as not run. Existing tests only read the XAML text.
-- Acceptance: the smoke window child fails when `QuickMenuButton.ContextMenu` and `HamburgerButton.ContextMenu` are null, are the same object, or differ in item count or item order. Answers "does the real window build two equal menus". Does not answer whether a click opens them or whether dynamic items fill in.
-- How (from the challenge): the Smoke project cannot read the internal `QuickMenuButton` and `HamburgerButton` fields (no `InternalsVisibleTo`), so it looks them up with `FindName`, at the `ApplicationIdle` close point in `tests/VideoPlayer.Smoke/Program.cs:242-255`. On a runner with no desktop that probe returns SKIP (`Program.cs:223`), so the check fails only where the window runs. CI run `49271025100` showed `window=PASS`, so it does run there.
+## Run 2 — product quality to 90 (started by the user 2026-12-15)
+
+User request: every product function works; five virtual users each score at least 90 in a real run (no false reports); UI design with consistency, unity, visibility, operability and usability. The user also said "decide as recommended" for open product choices; each such choice is marked **Decision** below, so it can be reviewed and reversed.
+Branch: `linjingzhu/qa-ux-90`, from `stable` at `644465a`.
+
+### How the 90-point bar is measured
+
+- Evaluators are AI agents playing five personas (P1 drama binge viewer, P2 68-year-old novice, P3 YouTube-list language learner, P4 video editor, P5 low-vision keyboard and screen-reader user). They are not people; a score is the result of this simulated evaluation and says so wherever it is quoted.
+- Each evaluator runs the real `Ieseo.exe` (libmpv, ffmpeg, yt-dlp, real YouTube) through a UI-automation harness, captures the window with `PrintWindow`, looks at the pictures, and scores a fixed 100-point rubric: function 30, visibility 15, operability 15, consistency 15, usability and recovery 15, would-keep-using 10. Unobserved items get no score and are listed.
+- The Windows session on this machine is locked: real mouse, hover, wheel and drag-and-drop cannot be exercised, and posted mouse messages did not reach WPF. Those stay `NOT VERIFIED` in every score.
+- Round 1 (baseline) is the evidence for this roadmap. A final round with new evaluators decides pass or fail. No evaluator sees another's scores or this roadmap.
+- Harness and rubric live outside the repository (`%TEMP%\ieseo-qa`) and are copied into `.ai/reports/qa-harness/` when the run ends.
+
+### Baseline (round 1, build `644465a` plus the instance-lock fix)
+
+| Persona | Score | Notes |
+| --- | --- | --- |
+| P1 김민준 | pending (rerun) | first attempt blocked by a stray app instance, not scored |
+| P2 박순자 | 64 | A22 B10 C11 D9 E7 F5 |
+| P3 이서연 | pending (rerun) | first attempt blocked, not scored |
+| P4 최도윤 | 63 | A20 B10 C9 D9 E10 F5 |
+| P5 정하늘 | 59 | A21 B8 C8 D9 E9 F4 |
+
+
+### Challenge result (adversarial-reviewer, selection only, 2026-12-15)
+
+Applied: Q-1 fix location (the real engine's pause flag is never synced at end of file, so a fake-engine test alone passes while the app stays broken); Q-3 split (the sheet already warns about keyframes; the wrong part is the 10 s label, and exact cut is a new format, not a toggle); Q-7 split and a README edit; Q-8 split; Q-2 acceptance made feasible; Q-6 names inner slider parts; Q-10 deferred; Q-11's duplicate-entry claim dropped (two sidebar shots show one entry); Q-13 merged into Q-4; quit confirmation decided. P4's report was refused as a file by its sandbox, so P4 findings are quoted in this file; they are marked "(P4, quoted)".
+
+### Items
+
+Q-0 · Test isolation and second launch (done on branch)
+- Outcome: a test run never touches the user's saved data, and launching the player twice never writes a crash entry.
+- Evidence: P1, P2, P3, P5 recorded `Mutex.ReleaseMutex … App.OnExit` in `crash.log`; code: `OnExit` released a mutex the second process never owned.
+- Acceptance: `IESEO_DATA_DIR` redirects state and instance scope; a second launch exits without an exception and brings the first window forward (`CrashResilienceTests`). A live double launch is checked in the harness.
 - Size S · Risk LOW
 
-## R-2 · One definition of the chrome-menu pair in code
-- State: done on branch, merge pending. Verified: build 0 warnings/0 errors, 401/401 tests (new test fails if a second place names the pair), smoke window=PASS with R-1 check. Stage right-click still opens the quick-menu instance by design.
-- Evidence: `new[] { QuickMenuButton.ContextMenu, HamburgerButton.ContextMenu }` appears at 7 sites in `ChapterMenu.cs`, `FitMenu.cs`, `LoopRangeMenu.cs`, `MainWindow.xaml.cs`, `RecentFilesMenu.cs`, `SpeedMenu.cs`, `YouTubeListMenu.cs`; `ShellMenuHooks.cs:47-48,52-53` and `MainWindow.xaml.cs:386,419` name the menus individually, outside the array.
-- Outcome: adding a third chrome menu, or changing how the pair is found, touches one place.
-- Acceptance: one accessor; no remaining literal of that array, and the individual sites above use it or are justified; build and 400 tests pass; R-1 still passes. `SeriesOnTokenTests.cs:220` only asserts the text `QuickMenuButton.ContextMenu` appears in the code and would pass after R-2 without checking it, so it is read and tightened rather than left as is.
-- Depends on R-1. Size S · Risk LOW
+Q-1 · An ended video shows an ended state
+- Outcome: when a video ends with nothing to play next, the play button says 재생 and pressing it plays from the start.
+- Evidence: P2 D-1, P5 D-4. Code: `MpvMediaEngine.cs:697` sets `keep-open=yes`; the end-file event reaches only `OpenFailureWatch` (`:552-554`) and `IsPaused` is never set on a natural end; `PlaybackSession.Chrome.cs:253` copies `Engine.IsPaused` to the button; `Chrome.cs:70-88` handles the end without touching it. The first Space then sends `Pause()` and the second plays.
+- Acceptance: the real engine adapter sets its paused state at a natural end (unit test on the adapter's end handling); the gating check is the harness: the play button name is 재생 at the end and one Space plays from 0. With a next item the 3 second offer still starts and is unchanged.
+- Size S · Risk MEDIUM (playback state)
 
-## R-3 · Record in the owner ledger that Actions now run
-- State: done on branch (OA-1 cites the runs; row left open for the owner)
-- Evidence: `OA-1` is `open` and says no run was created. Runs `49270782947` (PR #65, Release) and `49271025100` (push to `stable`, CI) completed with success on 2026-12-14.
-- Outcome: the ledger no longer tells the next run that CI cannot run.
-- Acceptance: the row cites those runs. Closing the row is the owner's call and is left to them. A persistent report is written because a ledger row changes.
+Q-2 · Space plays or pauses after a mouse click
+- Outcome: clicking a button in the player does not make the next Space press that button again.
+- Evidence: P4 D-3 (P4, quoted); reproduced here: invoke 구간 시작, press Space, the mark is set again and playback does not pause.
+- Decision: after a mouse click on a button of the main window chrome (transport bar, sidebar buttons; not sheets, dialogs or menus), keyboard focus returns to the stage. Keyboard activation (Tab then Space or Enter) keeps focus on the button, so keyboard users are not harmed (P5). Scope is decided together with Q-7b.
+- Acceptance: a markup test that the stage can take focus and the click handler moves it; a harness check that Tab then Space still presses the focused button. A real mouse click on the locked session is `NOT VERIFIED`.
+- Size S · Risk MEDIUM (keyboard behaviour)
+
+Q-3a · The clip sheet says what the file will be
+- Outcome: the length shown for a clip matches the file.
+- Evidence: P4 D-2 (P4, quoted): range 5 s to 15 s, sheet says 10 s, file 15.0 s starting at 0 (`ffmpeg -i`). Code: `ClipSave.cs:436-443` runs `-ss 5 -i src -t 10 -c copy -avoid_negative_ts make_zero`, so ffmpeg starts at the keyframe before 5 s (0 s) and `-t` adds the lead-in. The sheet already warns "키프레임 단위로 저장됩니다." (`UiCopy.cs:128`, asserted in `ClipSaveTests.cs:51`) without numbers.
+- Acceptance: for stream copy the sheet and banner state the real start and length from the file (probe) and not the range; test on the text builder; harness check on the real file.
 - Size S · Risk LOW
 
-## R-4 · Confirm the CI-built release zip has `yt-dlp.exe` beside `Ieseo.exe`
-- State: done (CI zip root lists Ieseo.exe, yt-dlp.exe, ffmpeg.exe, libmpv-2.dll side by side; artifact of run 49270782947)
-- Evidence: `NOT VERIFIED` in `.ai/reports/2026-11-24-ytdlp-release-zip.md`. Release run `49270782947` built a zip on 2026-12-14.
-- Outcome: the question that report left open is answered or stays listed.
-- Acceptance: the zip artifact's file list shows the path of `yt-dlp.exe` relative to `Ieseo.exe`. Answers "is the file in the zip", not "does YouTube playback work". `scripts/package-release.ps1:320` already fails the build when the file is missing from staging; the zip listing adds the final layout. The `Ieseo-win-x64` artifact of that run is not expired (187 MB). If it expires first, the item stays `NOT VERIFIED` and says so.
+Q-3b · Exact-cut clip format
+- Outcome: a clip that starts and ends where the user chose, at the cost of re-encoding.
+- Evidence: same as Q-3a. `ClipFormat` has only `StreamCopy`, `Webp`, `Gif` (`ClipSave.cs:35`). The shipped ffmpeg has `libx264` and `aac` (checked with `ffmpeg -encoders` on the installed build); `package-release.ps1:195-211` asserts only `libwebp` and the gif muxer.
+- Decision: a fourth format "정확히 자르기" (mp4, h264 + aac), offered beside the fast copy. Stream copy stays the default until the new format has passed; the user's wish for an accurate clip is met by the choice, not by silently changing the default.
+- Acceptance: the package script fails if `libx264` or `aac` is missing; for the test video the exact-cut file duration is within 0.5 s of the range (ffmpeg on the real file); `FileName`, format buttons, `ClipFormats` and README updated.
+- Size L · Risk MEDIUM (file output, new format)
+
+Q-4 · Range and mark feedback
+- Outcome: the user sees the start and end they set, is told when a mark is set, and can remove the range.
+- Evidence: P4 D-1 (no way to clear; labels stay green; P4, quoted), P2 D-9 (a mark gives only a colour change), P2 first-use confusion about 시작/종료/반복.
+- Acceptance: the range shows as times; setting a mark shows a short message; a clear action exists in the menu and as a key chosen from keys not already used (I, O, L, R, M, V, Space, arrows, F11, Enter, Esc, Ctrl+Shift+C) and listed in README. Answers via harness text and a screenshot.
 - Size S · Risk LOW
 
-## R-5 · Keyboard-focus visual policy for the remaining controls
-- State: proposed, blocked on a product decision
-- Evidence: `PlayerKeyboardFocus` (white outer and dark inner rectangle) is still the focus visual in 14 places in `App.xaml`, 7 in `SeriesPage.xaml` and 2 in `OpenUrlDialog.xaml`. Only the seek and volume sliders were changed to no focus visual, at the user's request.
-- Outcome: one stated rule for which controls show a keyboard focus indicator.
-- Acceptance: the user chooses between all removed, buttons keep one, or a different style; the choice is applied and tested; Tab order is still readable in a running app.
-- Size M · Risk MEDIUM (keyboard accessibility)
+Q-5 · YouTube sheet corrections
+- Outcome: no action is offered that cannot work, and each row is readable by assistive technology.
+- Evidence: 텍스트로 저장 is enabled with an empty list (`p3\shots\s2-empty-export-win1.png`, shows it enabled beside "저장된 영상이 없습니다"); P5 D-7 (rows named `Row { Id = …, Title = … }`, list unnamed), P5 D-9 (Tab order puts 재생 last).
+- Acceptance: with an empty list the button is disabled; row and list have names that read as the title; Tab order follows reading order; markup tests and harness.
+- Size S · Risk LOW
 
-## R-6 · UI design polish
-- State: proposed, blocked on R-5 and on an interview with the user
-- Evidence: the user asked for it on 2026-12-14 (`roadmap.md` N-05). No defect list exists yet because the app has not been run for a visual audit.
-- Outcome: the screens read as one design under the product rules in `.ai/PROJECT_CONTEXT.md` § *Local rules*.
-- Acceptance: a defect list from screenshots; the user approves the changes visually before any merge (`merge_deploys: yes`).
-- Challenge: has no evidence yet; it is a placeholder for the interview, not ready work. Do not approve it together with R-5.
+Q-6 · Accessible names and states in the main window
+- Outcome: every control and slider has a spoken name; on/off state is available to assistive technology.
+- Evidence: P5 D-1 (unnamed sliders, plus two nameless Tab stops each from the slider's inner `DecreaseLarge`/`IncreaseLarge` repeat buttons), D-2 (반복, 구간, 사이드바 state only by colour or fixed name), D-8 (URL box unnamed).
+- Acceptance: a smoke step walks the visual tree and fails on an enabled `Button`, `Slider`, `TextBox` or `ListBox` without an automation name, and on slider repeat buttons that are Tab stops; toggle-like buttons expose state. Answers "is a name present", not "does a screen reader speak it well".
+- Size M · Risk MEDIUM (shared XAML, slider templates; text-asserting tests may need updates)
+
+Q-7a · One keyboard-focus look
+- Outcome: wherever keyboard focus is, it can be seen, and a focused menu item is not confused with a checked one.
+- Evidence: P5 D-3 (seek slider has no focus cue, volume slider a faint dotted line), D-5 (focused and checked menu items share a green fill).
+- Decision: the user earlier asked to remove the white focus border on the seek slider, so sliders show keyboard focus without a border: the filled part of the track brightens while focused, with no handle and square corners kept. Buttons keep the white outer and dark inner rectangle. A checked menu item keeps its check mark and a different fill from the focused one. `README.md:9` ("keyboard focus uses a contrasting outline on controls and gauges") is edited in the same commit, and the earlier slider request is recorded as a Local rule in `.ai/PROJECT_CONTEXT.md` (it was only in the old roadmap).
+- Acceptance: markup tests for the rule; harness shots of each state, read by eye.
+- Size M · Risk MEDIUM (`App.xaml`, README, tests)
+
+Q-7b · Sidebar and focus return by keyboard
+- Outcome: the sidebar is reachable and closable by keyboard, and closing a panel returns focus to a sensible place.
+- Evidence: P5 D-6 (opening the sidebar does not take focus, the list is not on the Tab path, Esc does not close it, no key), D-10 (focus lost after closing the quick menu with Esc).
+- Acceptance: harness: Tab reaches the sidebar list; Esc closes the sidebar; after Esc from the quick menu focus is on a control of the main window. Decided together with Q-2.
+- Size M · Risk MEDIUM (keyboard behaviour)
+
+Q-8a · Menu wording and a guard
+- Outcome: the same word means the same thing everywhere and common names are Korean words with no unexplained abbreviations.
+- Evidence: P2 D-3 (visible bar text 종료 = range end, menu 종료 = quit; the accessible names and tooltips of the bar buttons already say 구간 시작/구간 종료, `MainWindow.xaml:647-652`, so this is a visible-text change), D-6 (CC, HDR 자동/끄기, I/O 먼저, 챕터, 스킵, 점프 초, 배속 1.0x), D-10 (파일열기 / 파일 열기 / 열기…); P4 D-4 (맞춤 in three places, 화면조정 vs 화면 맞춤), D-5 (speed items without ×), D-7 (I/O 먼저 changes label; P4, quoted), 점프 초 vs 이동 간격 (P4, quoted), status line `SW 폴백 · AV1 · Opus` (P5 D-14).
+- Decision: Korean words first with the abbreviation in brackets where it is the common name; the menu item `종료` becomes `프로그램 종료`; the bar's visible 시작/종료 become 구간 시작/구간 끝. README label text and the asserting tests (`UiCopy`, `SeriesOnTokenTests`, others found by search) are updated in the same commit.
+- Acceptance: a guard test lists the menu labels and fails on a duplicated label or a bare abbreviation from a short list; README matches the code. Answers "do the strings agree", not "is the wording good" (evaluators judge that).
 - Size M · Risk MEDIUM
 
-## R-7 · Scenario scoring against the 90-point bar
-- State: proposed, last
-- Evidence: the user's original request for scenario-based evaluation to 90 or more.
-- Outcome: a scored table the user can read, not a self-assessment.
-- Acceptance: each score cites the observation it rests on; anything not observed is `NOT VERIFIED` and gets no score. libmpv is not present on this machine, so playback scenarios cannot be scored here.
+Q-8b · Shortcut hints on every keyed action
+- Outcome: every key that works is shown where its action is.
+- Evidence: P4 D-8 (only CC V, 90도 회전 R, I/O L, 캡처 Ctrl+Shift+C shown; Space, arrows, M, I, O, F11 work without a hint; P4, quoted); `MainWindow.xaml.cs:1057-1129` lists the keys that exist.
+- Acceptance: a test that every key handled in `OnPreviewKeyDown` appears as hint text on a menu item or in a tooltip, and the reverse; README rows updated.
+- Size S · Risk LOW
+
+Q-9 · Menu structure and disabled reasons
+- Outcome: the 보기 menu is grouped, quitting is not next to YouTube items, and a grey item says what turns it on.
+- Evidence: 32 flat items (first menu dump); P2 D-4, D-5; P4 D-9 (reason only as a hover tooltip on quick-menu tiles; P4, quoted). One definition, two instances is confirmed (`MainWindow.xaml:23, 111, 670`); the dynamic items are filled from the `*Menu.cs` files, which are in this item's write set.
+- Decision: groups with separators and a submenu for the four YouTube items; `프로그램 종료` last behind a separator; no confirmation dialog for quitting (nothing is lost: the position is saved on exit); each disabled item shows its reason as grey text in the shortcut column and as a tooltip.
+- Acceptance: tests on order and grouping; the R-1 smoke check (two equal menus) still passes; harness dump shows the reasons.
+- Depends on Q-8a. Size M · Risk MEDIUM (`SeriesOnTokenTests.cs:220` asserts menu text)
+
+Q-10 · First screen offers the three ways to start (deferred)
+- Outcome: someone who opens the app with nothing can find files, an address and the YouTube list without a menu.
+- Evidence: only the first-screen picture and P2's praise of the single big button; P3's scenario S1 result is pending in its rerun.
+- State: proposed; goes ahead only if P3's rerun shows the YouTube list was hard to find.
+- Size S · Risk LOW
+
+Q-11 · Series opened through the file dialog
+- Outcome: opening E01 lists the folder's other episodes and enables 이전 화 / 다음 화, or the product says why not.
+- Evidence: P2 D-2 (dialog route: only E01 listed, 이전/다음 화 grey); the argument route is in P1's rerun. The earlier "duplicate entry" claim is dropped (`p1` and `p2` sidebar shots show one entry).
+- Acceptance: classify with P1's rerun and a harness run of both routes; fix only if the routes differ or the behaviour contradicts README.
+- Size S–M · Risk MEDIUM
+
+Q-12 · Readability of small controls
+- Outcome: the seek bar is easy to hit and grey text can be read.
+- Evidence: P2 D-7 (seek slider 1896×12 px by UIA), P4 and P5 (low-contrast disabled text; contrast figures are the evaluators' visual estimates), P2 D-8 (volume figure `100` has no unit).
+- Decision: the visible track stays thin and square; the clickable height grows (transparent padding); disabled text goes one step lighter; the volume figure gets a `%`.
+- Acceptance: UIA rect of the seek slider at least 24 px tall; contrast measured from the saved picture with a script.
+- Size S · Risk LOW
+
+Q-13 · Save banners show where the file went
+- Outcome: capture and clip banners carry the full folder path.
+- Evidence: P4 D-6 (banner shows only `Pictures`; P4, quoted). Mark feedback moved to Q-4.
+- Acceptance: banner text carries the full path (shortened in the middle if long); harness text.
+- Size S · Risk LOW
+
+Q-14 · Round 2 evaluation
+- Outcome: a scored table from five new evaluators.
+- Acceptance: all five at least 90, each score with evidence; anything under 90 becomes a new item; at most three rounds, then the run stops and reports the gap. A pass means a pass on the observed items with the `NOT VERIFIED` list attached; it does not claim the product would score 90 with real people.
 - Size M · Risk LOW
 
-## Merge with yt2txt (user decisions, 2026-12-15)
+### Superseded or dropped
 
-Transcription included; list auto-play on; entry is a sheet opened from the saved-YouTube menu; new sheets use yt2txt's design (light, `#007AFF`, rounded, line icons) and nothing else restyles. Recorded in `.ai/PROJECT_CONTEXT.md` § *Local rules*. Host is the C# player; the Python GUI, packaging and settings are not carried over. Source of the logic being ported: `linjingzhu/yt2txt` (`subtitles.py`, `output.py`, `links.py`, `media/youtube.py`, `transcribe.py`, `jobs/`).
+- R-5 (focus policy) → Q-7a, Q-7b. R-6 (UI polish) → Q-8a to Q-13, now that a defect list exists. R-7 (scenario scoring) → Q-14, done by persona runs instead of self-assessment.
+- R-10b (speech-to-text) stays proposed and untouched: it needs its own approval and a large download decision.
+- Not changed on purpose: the YouTube sheet keeps its light yt2txt look (user decision 2026-12-15). The Open-URL dialog keeps its hint drawn in white (user rule recorded in the README); the evaluators' note that it looks like typed text is a known trade-off.
+- Not covered by evaluators and left `NOT VERIFIED`: real mouse, hover tooltips, wheel, drag-and-drop, speech-to-text, a real screen reader, GPU decoding differences, long videos.
 
-## R-8a · YouTube link list: extraction and automatic next (logic)
-- State: logic done on branch (416/416 tests, build 0 warnings; independent review: no Critical or Major, six Minor fixed). Merge pending. Sheet that calls it is R-8b.
-- Outcome: pasted text becomes video ids in the saved list, and when one YouTube video ends the next list item plays on its own.
-- Evidence: the user's request on 2026-12-15. `YouTubeListItem` holds ids only (`YouTubeListSave.cs:7`); a `list=` link is expanded with `yt-dlp --flat-playlist`; automatic next is gated to local files in `PlaybackSession.Chrome.cs:71`, `MediaSourceKind.cs` (`FileOnlyFeatures.Allows`) and `ApplyChromeMenus` (the 다음 화 자동 재생 item is disabled for URL sources). `OpenUrlTests.cs:190-205` asserts the opposite today.
-- Decisions made here (reviewable): pasted links are appended to the saved list, de-duplicated by video id, capped at 200 (the existing `Add`); playlist links are expanded to ids by the existing process; the list is cleared only by an explicit action. The next video opens through `OpenUrl`, so it resumes at its saved position under the existing video-id resume key, and the last-10-seconds completion rule is unchanged.
-- Acceptance: tests show (a) extraction keeps YouTube links only, de-duplicates by video id, passes playlist links to expansion, ignores other hosts; (b) with a fake engine the next list item opens after a natural end, nothing opens after the last item, nothing opens for a `v=` URL that is not in the list, and a cancel inside the 3 second window stops it; (c) local-file auto-next and series behaviour are unchanged; (d) `OpenUrlTests` is updated to the new rule and still asserts that an unlisted URL has no auto-next. README rule for YouTube automatic next is rewritten. Answers "does the logic behave with a fake engine"; does not answer real network playback or the sheet.
-- Size M · Risk MEDIUM (changes a product rule; touches `PlaybackSession.Chrome.cs`, `FileOnlyFeatures`, `ApplyChromeMenus`)
+### Order and conflict map
 
-## R-8b · YouTube list sheet (UI in the yt2txt design)
-- State: code done on branch (426 tests, build 0 warnings, smoke builds the sheet; independent review: no Critical, one Major — titles shown as ids — fixed by background title lookup, minors fixed). Needs the user's look at `.ai/reports/shots/youtube-list-sheet.png` and a run in the app before merge.
-- Outcome: a sheet opened from the saved-YouTube menu with a link box, a count, the list, and play per row.
-- Evidence: the user's decisions of 2026-12-15 (sheet entry; yt2txt design on new screens only), recorded in `.ai/PROJECT_CONTEXT.md`. yt2txt's window has the link box, per-row status list and summary (`gui_window.py`).
-- Acceptance: the sheet is built from its own `ResourceDictionary` (brushes `#F5F5F7`, `#007AFF`, hairline `#E5E5EA`, rounded corners) and line-icon geometry kept as `StaticResource`, not inline `Path Data` and not in `App.xaml` (`IconAndGaugeContractTests.cs:98-103` fails inline data; `SkinATokenTests.cs:137-165` guards the lime and lime-ban rules in the main files). Markup tests check the new files only use the new dictionary; the smoke window opens the sheet and closes it. The user sees a screenshot before any merge (`merge_deploys: yes`). Answers "does it build and follow the token tests"; looks and keyboard use are checked in a running app and, if not run, listed as NOT VERIFIED.
-- Size M · Risk MEDIUM
-
-## R-9 · Text export from subtitles
-- State: code done on branch (471 tests, build 0 warnings; independent review: one Major — user yt-dlp config could add cookies, fixed with --ignore-config on the new commands — and minors fixed). Real yt-dlp and real YouTube not run (no yt-dlp on this machine). Not applied: the older playlist expansion and YouTubeDownload commands still read the user config.
-- Outcome: from the list sheet each video can be saved as a `.txt` made from its manual subtitles, else its automatic subtitles in the original language.
-- Evidence: the user's request; the logic is tested in yt2txt (`tests/test_subtitles.py`, `test_output.py`, `test_batch.py`). `yt2txt` reads subtitles through the yt-dlp Python API (`extract_info`, `ydl.dl(..., subtitle=True)`), which a process call cannot do; `SubtitleParser.cs` has only SRT and SMI and caps at 2 MB and 5000 cues, so it is not reused.
-- Method: `yt-dlp.exe -J --no-playlist` to read the info JSON; `--skip-download --write-subs/--write-auto-subs --sub-langs --sub-format` to fetch; a process interface that returns exit code, stdout and stderr (the `IYouTubeTextProcess` shape) so the private, members-only, age, region errors can be mapped as in `korean_ytdlp_error`. Pure logic ported to C#: `subtitle_choices`, `match_language_key`, rolling-caption de-duplication (`cues_to_lines`), `build_filename`, `render_document`, VTT and json3 parsing. Export works per video id through `WatchUrl`.
-- Acceptance: ported tests pass; at most 3 fetches run at once; a fake process covers success, no subtitles, private, members-only, age-restricted, region-blocked, malformed output; no cookie, login, header or range option appears in any command. Answers "does the code do what yt2txt does with fake inputs"; does not answer real YouTube.
-- Size M · Risk MEDIUM
-
-## R-10a · Speech-to-text spike
-- State: done — see `.ai/reports/2026-12-15-whisper-spike.md` (base: real-time factor 0.16 on CPU, one Korean slip; turbo q5: 2.1–2.5 on CPU; GPU not verified)
-- Outcome: a written decision on which engine can transcribe inside the .NET app, with measured numbers.
-- Evidence: the user's request; yt2txt uses `faster-whisper large-v3-turbo`, CUDA `float16` or CPU `int8`, one transcription at a time.
-- Acceptance: on this machine, with CPU only if no GPU is usable, one sample (made with the Windows speech synthesizer if no recording exists) is transcribed by the candidate engine (Whisper.net on whisper.cpp first); the note records package size, model size, load time, real-time factor and whether the text is right. How the native runtime would be pinned by SHA-256 and kept out of git is stated, and that audio extraction reuses the shipped `ffmpeg.exe`. If the faster-whisper numbers cannot be run here, the comparison is `NOT VERIFIED`. Answers "does it work on this sample here"; does not answer other languages, GPUs, long videos or playback contention.
-- Size M · Risk MEDIUM
-
-## R-10b · Speech-to-text integration
-- State: proposed, needs a separate approval after R-10a
-- Outcome: a video without usable subtitles is transcribed on this machine and saved the same way.
-- Acceptance (draft): behind an interface with a fake for tests; model downloaded on first use to a cache folder with a pinned SHA-256, never inside the release zip; native runtime pinned in `scripts/package-release.ps1` and the zip layout in `.ai/PROJECT_CONTEXT.md` § *Release packaging* updated; one transcription at a time; a user setting, default off, for transcribing while a video plays.
-- Size L · Risk HIGH (new native dependency, large download, GPU contention with libmpv)
-
-## Challenge result (adversarial-reviewer, selection only)
-
-Roadmap holds up; nothing dropped. R-1..R-4 evidence verified against the repository and CI. Findings applied above: R-1 how-to and SKIP caveat, R-2 extra sites and a weak test, R-4 partly covered by the package script, R-6 held. R-1 (Smoke project only) and R-2 (`src/VideoPlayer.App/*.cs` only) do not write the same files; R-5 before R-6 is right because both touch `App.xaml`.
-
-Second challenge (R-8..R-10, adversarial-reviewer, verdict FAIL, all findings demonstrated in code): R-8 mixed replace and append semantics, did not name the auto-next gates (`Chrome.cs:71`, `FileOnlyFeatures`, `ApplyChromeMenus`, `OpenUrlTests.cs:190-205`) and was three items, so it is split into R-8a and R-8b; R-9 assumed the yt-dlp Python API, so the method is now `-J` plus `--write-subs` through a process that returns stdout and stderr, and `SubtitleParser.cs` is not reused; R-10 hid a setting, had integration approved with the spike, and ignored the pinned-binary rule, so it is split into R-10a (approved) and R-10b (needs its own approval); new sheets must keep icons as `StaticResource` geometry and their brushes out of `App.xaml`. Not demonstrated by the reviewer: `batch.py` concurrency, `transcribe.py`, `links.py`, Whisper.net size.
-
-## Run order
-
-R-1 and R-2 are done on branch. Approved and run in this order: R-8a, R-8b, R-9, R-10a, then R-3, R-4. R-10b needs its own approval after the spike. R-5, R-6, R-7 wait for the user. Merging is never part of a run (`protected`).
+Write sets (two items never write one file at once):
+- Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
+- Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
+- Run order: Q-1 → Q-5 → Q-3a → Q-4 → Q-8a → Q-8b → Q-9 → Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 
-- Whether the shared menu opens from the quick-menu button, the hamburger button and a stage right-click, and whether recent-file, chapter and checked-state items match in a running app.
-- libmpv playback, GPU and HDR behaviour, the Windows shell, device projection.
+- Real mouse, hover, wheel and drag-and-drop behaviour; the capture and clip banners as pictures (not in the window capture).
+- P1 and P3 baselines (rerun in progress); P4's own report file was not preserved.
+- Speech-to-text, long videos, GPU differences.
