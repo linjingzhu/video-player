@@ -42,6 +42,8 @@ public sealed class PlayerShell
     public string OverlaySecondarySubtitle { get; set; } = "";
     public bool IsPaused { get; set; } = true;
     public bool ChromeVisible { get; set; } = true;
+    /// <summary>Fullscreen, or windowed with media loaded: chrome floats over the video and hides while playing.</summary>
+    public bool IsImmersive => Screen == ShellScreen.Fullscreen || (Screen == ShellScreen.Main && !StageEmpty);
     public bool CenterPlayIcon { get; } = false;
     public bool StageEmpty { get; set; } = true;
     public bool StageRightClickOpensExistingMenu { get; } = SeriesOn.StageRightClickOpensExistingMenu;

@@ -29,7 +29,7 @@ public class StillFrameCaptureTests
         Assert.Equal("취소", sheet.CancelLabel);
         Assert.Equal("변경", sheet.ChangeFolderLabel);
         Assert.Equal("#1C1C1E", sheet.PanelColor);
-        Assert.Equal("#4DBA6C", sheet.StartColor);
+        Assert.Equal("#D1D1D6", sheet.StartColor);
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
         Assert.Equal(SkinA.Accent, sheet.StartColor);
         Assert.Equal(10, sheet.PanelRadius);

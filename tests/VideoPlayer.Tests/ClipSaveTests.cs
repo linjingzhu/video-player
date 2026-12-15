@@ -56,10 +56,10 @@ public class ClipSaveTests
         Assert.Equal(@"Videos\구간", sheet.FolderLabel);
         Assert.Equal(@"Videos\구간", ClipSave.DefaultFolderLabel);
         Assert.Equal("#1C1C1E", sheet.PanelColor);
-        Assert.Equal("#4DBA6C", sheet.SaveColor);
+        Assert.Equal("#D1D1D6", sheet.SaveColor);
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
         Assert.Equal(SkinA.Accent, sheet.SaveColor);
-        Assert.Equal("#4DBA6C", sheet.TickColor);
+        Assert.Equal("#D1D1D6", sheet.TickColor);
         Assert.Equal(SeriesOn.Accent, sheet.TickColor);
         Assert.Equal(ClipTickKind.Square, sheet.TickKind);
         Assert.Equal(2, sheet.TickSizePx);

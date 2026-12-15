@@ -6,15 +6,15 @@ namespace VideoPlayer.Core.Shell;
 /// </summary>
 public static class SeriesOn
 {
-    public const string Background = "#272830";
-    public const string Elevated = "#23242A";
-    public const string Panel = "#292A32";
-    public const string Border = "#101114";
+    public const string Background = "#1E1E1E";
+    public const string Elevated = "#2B2B2D";
+    public const string Panel = "#323234";
+    public const string Border = "#19191A";
     public const double BorderOpacity = 1;
     public const string Text = "#FFFFFF";
-    public const string Secondary = "#92949F";
-    public const string Accent = "#4DBA6C";
-    public const string OnAccent = "#101A13";
+    public const string Secondary = "#98989D";
+    public const string Accent = "#D1D1D6";
+    public const string OnAccent = "#1C1C1E";
     public const string Thumb = Accent;
     public const string HoverWhite = "#14FFFFFF";
     public const string ChromeFill = Elevated;
@@ -38,7 +38,7 @@ public static class SeriesOn
     public const int SpacingMax = SkinA.SpacingMax;
     public const int RadiusControl = SkinA.RadiusControl;
     public const int RadiusPanel = SkinA.RadiusPanel;
-    public const int RadiusWindow = 0;
+    public const int RadiusWindow = 10;
     public const int HeaderHeightPx = 36;
     public const int TransportHeightPx = 56;
     public const int TransportSeparatorPx = 1;
@@ -77,7 +77,8 @@ public static class SeriesOn
     public const bool WindowedTransportIsDocked = true;
     public const double FullscreenTransportOpacity = 0.80;
     public const int FullscreenTransportInsetPx = 16;
-    public const int FullscreenTransportRadiusPx = 4;
+    public const int FullscreenTransportRadiusPx = 12;
+    public const int FloatingTransportWidthPx = 560;
     public const int FullscreenIdleHideSeconds = 3;
     public const bool StageDoubleClickTogglesFullscreen = true;
     public const bool TransportDoubleClickTogglesFullscreen = false;

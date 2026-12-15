@@ -1,0 +1,209 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shell;
+using VideoPlayer.Core.Shell;
+
+namespace VideoPlayer.App;
+
+/// <summary>
+/// QuickTime-style chrome: with media loaded the title bar and transport leave the layout and float over the
+/// video as translucent, compact panels. They appear while the pointer moves (or the video is paused) and
+/// disappear again after <see cref="SeriesOn.FullscreenIdleHideSeconds"/> seconds of stillness.
+/// Popups have their own HWND, so they also draw above the native mpv window.
+/// </summary>
+public partial class MainWindow
+{
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out NativePoint point);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X, Y;
+    }
+
+    private const double FloatingGap = 12;
+    private const double CaptionHeight = 36;
+
+    private bool _captionInPopup;
+    private NativePoint _lastCursor;
+    private List<UIElement>? _fullOnlyItems;
+
+    private List<UIElement> FullOnlyItems => _fullOnlyItems ??= CollectFullOnly(TransportBar);
+
+    private static List<UIElement> CollectFullOnly(DependencyObject root)
+    {
+        var found = new List<UIElement>();
+        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+        {
+            if (child is FrameworkElement { Tag: "FullOnly" } element)
+            {
+                found.Add(element);
+            }
+            else if (child is FrameworkElement { Tag: not "FullOnly" })
+            {
+                found.AddRange(CollectFullOnly(child));
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>The pointer over the native video host raises no WPF mouse events, so poll the cursor instead.</summary>
+    private void TrackPointerActivity()
+    {
+        if (!GetCursorPos(out var cursor))
+        {
+            return;
+        }
+
+        var moved = cursor.X != _lastCursor.X || cursor.Y != _lastCursor.Y;
+        _lastCursor = cursor;
+        var local = PointFromScreen(new Point(cursor.X, cursor.Y));
+        var inside = local.X >= 0 && local.Y >= 0 && local.X <= ActualWidth && local.Y <= ActualHeight;
+        var overChrome = (_transportInPopup && TransportBar.IsMouseOver) || (_captionInPopup && CaptionBar.IsMouseOver);
+        if ((moved && inside) || overChrome)
+        {
+            _session.NoteActivity(DateTimeOffset.UtcNow);
+        }
+    }
+
+    private void ApplyChromeVisibility()
+    {
+        var shell = _session.Shell;
+        var floating = shell.IsImmersive;
+        var show = !floating || shell.ChromeVisible;
+        var inset = SeriesOn.FullscreenTransportInsetPx;
+        var statusLift = StatusBar.Visibility == Visibility.Visible ? StatusBar.Height : 0;
+
+        // Transport: docked bar <-> floating popup.
+        if (floating && !_transportInPopup)
+        {
+            PlayerRoot.Children.Remove(TransportBar);
+            FullscreenTransportPopup.Child = TransportBar;
+            _transportInPopup = true;
+        }
+        else if (!floating && _transportInPopup)
+        {
+            FullscreenTransportPopup.IsOpen = false;
+            FullscreenTransportPopup.Child = null;
+            PlayerRoot.Children.Add(TransportBar);
+            _transportInPopup = false;
+        }
+
+        // Caption: docked bar <-> floating pill. Fullscreen has no caption at all.
+        var captionFloats = floating && !_fullscreen;
+        if (captionFloats && !_captionInPopup)
+        {
+            MainDock.Children.Remove(CaptionBar);
+            CaptionPopup.Child = CaptionBar;
+            _captionInPopup = true;
+        }
+        else if (!captionFloats && _captionInPopup)
+        {
+            CaptionPopup.IsOpen = false;
+            CaptionPopup.Child = null;
+            MainDock.Children.Insert(0, CaptionBar);
+            _captionInPopup = false;
+        }
+
+        foreach (var item in FullOnlyItems)
+        {
+            item.Visibility = floating ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        SidebarToggle.Visibility = floating ? Visibility.Collapsed : Visibility.Visible;
+        SeekHost.Margin = new Thickness(floating ? SeriesOn.FullscreenTransportRadiusPx : 0, 0, floating ? SeriesOn.FullscreenTransportRadiusPx : 0, 0);
+        TransportBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        TransportBar.Background = (Brush)FindResource(floating ? "SeriesOnFullscreenTransportBrush" : "SeriesOnTransportBrush");
+        TransportBar.CornerRadius = new CornerRadius(floating ? SeriesOn.FullscreenTransportRadiusPx : 0);
+        TransportBar.BorderThickness = floating ? new Thickness(1) : new Thickness(0, 1, 0, 0);
+        TransportBar.BorderBrush = (Brush)FindResource(floating ? "FloatingEdgeBrush" : "SeriesOnDividerBrush");
+        TransportBar.Margin = new Thickness(0, 0, 0, floating ? 0 : statusLift);
+
+        var width = floating
+            ? Math.Max(0, Math.Min(SeriesOn.FloatingTransportWidthPx, ActualWidth - inset * 2))
+            : ActualWidth;
+        FullscreenTransportPopup.Width = width;
+        FullscreenTransportPopup.HorizontalOffset = (ActualWidth - width) / 2;
+        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - SeriesOn.TransportHeightPx - inset - statusLift);
+        FullscreenTransportPopup.IsOpen = floating && show && IsActive;
+
+        if (captionFloats)
+        {
+            CaptionBar.Background = (Brush)FindResource("SeriesOnFullscreenTransportBrush");
+            CaptionBar.CornerRadius = new CornerRadius(SeriesOn.FullscreenTransportRadiusPx);
+            CaptionBar.BorderThickness = new Thickness(1);
+            CaptionBar.BorderBrush = (Brush)FindResource("FloatingEdgeBrush");
+            CaptionPopup.Width = Math.Max(0, ActualWidth - FloatingGap * 2);
+            CaptionPopup.HorizontalOffset = FloatingGap;
+            CaptionPopup.VerticalOffset = FloatingGap;
+            CaptionPopup.IsOpen = show && IsActive;
+        }
+        else
+        {
+            CaptionBar.Background = (Brush)FindResource("SeriesOnChromeBrush");
+            CaptionBar.CornerRadius = new CornerRadius(0);
+            CaptionBar.BorderThickness = new Thickness(0, 0, 0, 1);
+            CaptionBar.BorderBrush = (Brush)FindResource("SeriesOnDividerBrush");
+            CaptionBar.Visibility = _fullscreen ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        // A hidden caption must not leave an invisible drag strip over the video.
+        if (WindowChrome.GetWindowChrome(this) is { } chrome)
+        {
+            chrome.CaptionHeight = captionFloats ? 0 : CaptionHeight;
+        }
+
+        if (floating)
+        {
+            TransportDockSlot.Height = 0;
+            TransportDockSlot.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            TransportDockSlot.Height = SeriesOn.TransportHeightPx;
+            TransportDockSlot.Visibility = Visibility.Visible;
+        }
+
+        ApplySidebar();
+    }
+
+    /// <summary>The floating caption sits in a popup, so the window caption no longer drags it.</summary>
+    private void CaptionBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_captionInPopup || e.OriginalSource is not DependencyObject source || FindParent<Button>(source) is not null)
+        {
+            return;
+        }
+
+        if (e.ClickCount == 2)
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            return;
+        }
+
+        if (WindowState == WindowState.Normal)
+        {
+            DragMove();
+        }
+    }
+
+    private static T? FindParent<T>(DependencyObject child) where T : DependencyObject
+    {
+        for (var node = child; node is not null; node = node is Visual or System.Windows.Media.Media3D.Visual3D
+                     ? VisualTreeHelper.GetParent(node)
+                     : LogicalTreeHelper.GetParent(node))
+        {
+            if (node is T match)
+            {
+                return match;
+            }
+        }
+
+        return null;
+    }
+}
