@@ -26,7 +26,7 @@ public class YouTubeListTests
         var arguments = YouTubeListSave.PlaylistArguments(Watch);
 
         Assert.Equal(
-            ["--flat-playlist", "--no-warnings", "--print", "%(playlist_title)s\t%(id)s\t%(title)s", Watch],
+            ["--flat-playlist", "--no-warnings", "--encoding", "utf-8", "--print", "%(playlist_title)s\t%(id)s\t%(title)s", Watch],
             arguments);
         Assert.DoesNotContain(arguments, argument =>
             argument.Contains("no-playlist", StringComparison.Ordinal)

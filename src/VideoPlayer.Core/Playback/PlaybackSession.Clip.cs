@@ -248,13 +248,18 @@ public sealed partial class PlaybackSession
     {
         if (result.Saved)
         {
+            var requested = Math.Max(0, Shell.Clip.EndSeconds - Shell.Clip.StartSeconds);
+            var copied = Shell.Clip.Format == ClipFormat.StreamCopy;
             Shell.Clip.Open = false;
             Shell.ClipBanner.Clear();
             if (!string.IsNullOrWhiteSpace(result.Path))
             {
-                Shell.ClipBanner.Show(
-                    ClipBannerKind.Info,
-                    string.Format(UiCopy.ClipSavedBanner, Path.GetFileName(result.Path)));
+                var name = Path.GetFileName(result.Path);
+                // A copy can only cut at a keyframe, so the file may be longer than the range the sheet showed; say what was written.
+                var banner = copied && result.ActualSeconds is { } actual && Math.Abs(actual - requested) > 0.5
+                    ? string.Format(UiCopy.ClipSavedKeyframeBanner, name, TransportState.Format(actual), TransportState.Format(requested))
+                    : string.Format(UiCopy.ClipSavedBanner, name);
+                Shell.ClipBanner.Show(ClipBannerKind.Info, banner);
                 Shell.ClipBanner.FolderPath = Path.GetDirectoryName(result.Path);
             }
 

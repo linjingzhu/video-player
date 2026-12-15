@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Shell;
 
@@ -103,7 +104,8 @@ public sealed record ClipRunResult(
     ClipBannerKind BannerKind,
     string Banner,
     bool SheetStaysOpen,
-    IReadOnlyList<string> Arguments);
+    IReadOnlyList<string> Arguments,
+    double? ActualSeconds = null);
 
 public readonly record struct ClipProcessResult(bool Success, int ExitCode, string Error);
 
@@ -121,7 +123,7 @@ public interface IClipProcessRunner
 /// Default range is playhead at sheet-open → media end. Export that range only.
 /// Handle drag is allowed; dragging empty seek to create a range is not.
 /// </summary>
-public static class ClipSave
+public static partial class ClipSave
 {
     public const double MinDurationSeconds = 1;
     public const int MinFps = 1;
@@ -507,8 +509,37 @@ public static class ClipSave
             return Fail(UiCopy.ClipSaveFailed, args);
         }
 
-        return new ClipRunResult(true, output, ClipBannerKind.None, "", false, args);
+        double? actual = null;
+        if (job.Format == ClipFormat.StreamCopy)
+        {
+            // Opening the file with no output makes ffmpeg exit non-zero but still print its length.
+            actual = ParseOutputSeconds(runner.Run(runner.Executable, ["-hide_banner", "-i", output]).Error);
+        }
+
+        return new ClipRunResult(true, output, ClipBannerKind.None, "", false, args, actual);
     }
+
+    /// <summary>The `Duration: HH:MM:SS.xx` line ffmpeg prints when it opens the written file is its real length (the closing `time=` statistics leave out the lead-in before the keyframe).</summary>
+    public static double? ParseOutputSeconds(string? stderr)
+    {
+        if (string.IsNullOrEmpty(stderr))
+        {
+            return null;
+        }
+
+        var match = OutputTimeRegex().Match(stderr);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        return int.Parse(match.Groups["h"].Value, CultureInfo.InvariantCulture) * 3600
+            + int.Parse(match.Groups["m"].Value, CultureInfo.InvariantCulture) * 60
+            + double.Parse(match.Groups["s"].Value, CultureInfo.InvariantCulture);
+    }
+
+    [GeneratedRegex(@"Duration: (?<h>[0-9]{2,}):(?<m>[0-9]{2}):(?<s>[0-9]{2}(?:\.[0-9]+)?)")]
+    private static partial Regex OutputTimeRegex();
 
     private static ClipRunResult Fail(string banner, IReadOnlyList<string> arguments)
         => new(false, null, ClipBannerKind.Failure, banner, true, arguments);

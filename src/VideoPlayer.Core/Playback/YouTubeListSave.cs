@@ -136,7 +136,7 @@ public static class YouTubeListSave
         => YouTubeUrl.IsYouTube(pageUrl) || YouTubeUrl.TryGetPlaylistId(pageUrl) is not null;
 
     public static IReadOnlyList<string> PlaylistArguments(string pageUrl)
-        => ["--flat-playlist", "--no-warnings", "--print", "%(playlist_title)s\t%(id)s\t%(title)s", pageUrl];
+        => ["--flat-playlist", "--no-warnings", "--encoding", "utf-8", "--print", "%(playlist_title)s\t%(id)s\t%(title)s", pageUrl];
 
     public static YouTubeListSaveResult Save(
         YouTubeListStore store,
@@ -317,7 +317,7 @@ public static class YouTubeListSave
     private const int ProcessTimeoutMilliseconds = 60_000;
 
     public static IReadOnlyList<string> TitleArguments(string id)
-        => ["--ignore-config", "--no-warnings", "--no-playlist", "--skip-download", "--print", "%(title)s", YouTubeUrl.WatchUrl(id)];
+        => ["--ignore-config", "--no-warnings", "--encoding", "utf-8", "--no-playlist", "--skip-download", "--print", "%(title)s", YouTubeUrl.WatchUrl(id)];
 
     /// <summary>The video's real title, or null when yt-dlp is missing, fails, or has nothing better than the id.</summary>
     public static string? ResolveTitle(string id, string? ytdlpPath, IYouTubeTextProcess process)

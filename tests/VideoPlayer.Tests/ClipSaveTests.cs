@@ -48,7 +48,7 @@ public class ClipSaveTests
         Assert.Equal("팔레트", sheet.PaletteLabel);
         Assert.Equal("256색", sheet.PaletteValue);
         Assert.Equal("원본복사에서는 꺼짐", sheet.EncodingLockHint);
-        Assert.Equal("키프레임 단위로 저장됩니다.", sheet.KeyframeNotice);
+        Assert.Equal("키프레임 단위로 저장됩니다. 시작이 앞당겨져 더 길어질 수 있습니다.", sheet.KeyframeNotice);
         Assert.Equal("폴더", sheet.FolderFieldLabel);
         Assert.Equal("변경", sheet.ChangeFolderLabel);
         Assert.Equal("저장", sheet.SaveLabel);
@@ -261,6 +261,38 @@ public class ClipSaveTests
         Assert.Equal("15", runner.LastArguments[runner.LastArguments.IndexOf("-ss") + 1]);
         Assert.Contains("-t", runner.LastArguments);
         Assert.Equal("85", runner.LastArguments[runner.LastArguments.IndexOf("-t") + 1]);
+    }
+
+    [Fact]
+    public void A_stream_copy_longer_than_the_range_says_what_was_written()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("show.mkv", [1]);
+        var engine = new FakeMediaEngine { Duration = 100 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        session.Open(video);
+        session.SeekAbsolute(5);
+        session.SetClipFolder(Path.Combine(workspace.Root, "clips"));
+        session.OpenClipSheet();
+        session.SeekAbsolute(15);
+        session.SetOutMark();
+        var runner = new FakeClipProcessRunner { Stderr = "  Duration: 00:00:15.00, start: 0.000000, bitrate: 7528 kb/s" };
+
+        var result = session.RunClipSave(runner);
+
+        Assert.True(result.Saved);
+        Assert.Equal(15, result.ActualSeconds!.Value, 2);
+        Assert.Contains("키프레임 단위라 00:00:15", session.Shell.ClipBanner.Text, StringComparison.Ordinal);
+        Assert.Contains("선택한 구간 00:00:10", session.Shell.ClipBanner.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_duration_line_of_the_written_file_is_read_and_missing_text_gives_nothing()
+    {
+        Assert.Equal(10.04, ClipSave.ParseOutputSeconds("Input #0, mov\n  Duration: 00:00:10.04, start: 0.000000, bitrate: 1")!.Value, 2);
+        Assert.Equal(3725.5, ClipSave.ParseOutputSeconds("  Duration: 01:02:05.50, start: 0")!.Value, 2);
+        Assert.Null(ClipSave.ParseOutputSeconds("no statistics here"));
+        Assert.Null(ClipSave.ParseOutputSeconds(null));
     }
 
     [Fact]
@@ -712,11 +744,18 @@ internal sealed class FakeClipProcessRunner : IClipProcessRunner
 {
     public string? Executable { get; set; } = "ffmpeg";
     public bool Succeed { get; set; } = true;
+    public string Stderr { get; set; } = "";
     public List<string> LastArguments { get; } = [];
 
     public ClipProcessResult Run(string executable, IReadOnlyList<string> arguments)
     {
         _ = executable;
+        if (arguments.Count > 0 && arguments[0] == "-hide_banner")
+        {
+            // The length probe after a save is not the save itself.
+            return new ClipProcessResult(false, 1, Stderr);
+        }
+
         LastArguments.Clear();
         LastArguments.AddRange(arguments);
         var output = arguments.Count > 0 ? arguments[^1] : null;
@@ -732,7 +771,7 @@ internal sealed class FakeClipProcessRunner : IClipProcessRunner
         }
 
         return Succeed
-            ? new ClipProcessResult(true, 0, "")
+            ? new ClipProcessResult(true, 0, Stderr)
             : new ClipProcessResult(false, 1, "fail");
     }
 }

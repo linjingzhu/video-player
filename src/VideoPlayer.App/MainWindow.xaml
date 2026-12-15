@@ -550,7 +550,7 @@
                 <TextBlock x:Name="ClipEncodingHint" Text="원본복사에서는 꺼짐"
                            FontSize="11" Foreground="{StaticResource ClipMutedBrush}"
                            FontFamily="{StaticResource ClipFont}" Margin="0,0,0,2"/>
-                <TextBlock x:Name="ClipKeyframeNotice" Text="키프레임 단위로 저장됩니다."
+                <TextBlock x:Name="ClipKeyframeNotice" Text="키프레임 단위로 저장됩니다. 시작이 앞당겨져 더 길어질 수 있습니다."
                            FontSize="11" Foreground="{StaticResource ClipMutedBrush}"
                            FontFamily="{StaticResource ClipFont}" Margin="0,0,0,10"/>
                 <Grid>

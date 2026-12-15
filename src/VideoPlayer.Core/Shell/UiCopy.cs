@@ -125,12 +125,13 @@ public static class UiCopy
     public const string ClipPalette = "팔레트";
     public const string ClipPaletteValue = "256색";
     public const string ClipEncodingOff = "원본복사에서는 꺼짐";
-    public const string ClipKeyframeNotice = "키프레임 단위로 저장됩니다.";
+    public const string ClipKeyframeNotice = "키프레임 단위로 저장됩니다. 시작이 앞당겨져 더 길어질 수 있습니다.";
     public const string ClipFolder = "폴더";
     public const string ClipChangeFolder = "변경";
     public const string ClipSaveAction = "저장";
     public const string ClipCancel = "취소";
     public const string ClipSavedBanner = "저장됨 · {0}";
+    public const string ClipSavedKeyframeBanner = "저장됨 · {0} · 키프레임 단위라 {1} (선택한 구간 {2})";
     public const string ClipSaveBlocked = "시작과 끝을 지정해 주세요. 구간은 1초 이상이어야 합니다.";
     public const string ClipNoMedia = "재생 중인 영상이 없습니다.";
     public const string ClipTooShort = "구간은 1초 이상이어야 합니다.";
