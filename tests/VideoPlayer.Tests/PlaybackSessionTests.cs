@@ -77,6 +77,8 @@ public class PlaybackSessionTests
 
         Assert.True(session.Open(e2).Success);
         Assert.True(session.Shell.Transport.HasNext);
+        // The sidebar draws its list from this: all three videos, in episode order.
+        Assert.Equal([e1, e2, e3], session.FolderEpisodes.Select(episode => episode.Path).ToArray());
 
         session.PlayNextEpisode();
         Assert.Equal(e3, session.Current!.Value.Path);

@@ -15,6 +15,9 @@ public sealed partial class PlaybackSession
     private readonly HardwareDecodePolicy _hw = new();
     private readonly SeriesDrillDown _drill = new();
     private IReadOnlyList<SeriesEpisode> _flatEpisodes = [];
+
+    /// <summary>The videos beside the current file, in episode order. Empty until a file has been opened.</summary>
+    public IReadOnlyList<SeriesEpisode> FolderEpisodes => _flatEpisodes;
     private IReadOnlyList<SkipSegment> _skipSegments = [];
     private readonly HashSet<SkipKind> _dismissedSkips = [];
     private readonly SkipAutoOffer _skipAuto = new();

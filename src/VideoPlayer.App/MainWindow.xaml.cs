@@ -173,10 +173,19 @@ public partial class MainWindow : Window
             season = null;
         }
 
+        // A file opened on its own has no scanned season; its folder mates still make up the list.
+        IReadOnlyList<SeriesEpisode> folderEpisodes = season?.Episodes ?? [];
+        if (season is null && currentPath is not null && !_session.IsUrlSource
+            && _session.FolderEpisodes.Count > 1
+            && _session.FolderEpisodes.Any(episode => string.Equals(episode.Path, currentPath, PathValidator.PathComparison)))
+        {
+            folderEpisodes = _session.FolderEpisodes;
+        }
+
         var resume = _session.Shell.Sidebar.Resume;
         var recent = _session.Shell.Sidebar.RecentSeries;
         var key = string.Join('\n', new[] { _session.Current?.Path, season?.FolderPath, resume?.Path }
-            .Concat(season?.Episodes.Select(episode => episode.Path) ?? [])
+            .Concat(folderEpisodes.Select(episode => episode.Path))
             .Concat(recent.Select(series => series.FolderPath)));
         if (key == _sidebarKey)
         {
@@ -185,11 +194,13 @@ public partial class MainWindow : Window
 
         _sidebarKey = key;
         SidebarList.Items.Clear();
-        PlaylistHeading.Text = season?.Name ?? UiCopy.SidebarTitle;
-        var hasEpisodes = season is not null && season.Episodes.Count > 0;
+        PlaylistHeading.Text = season?.Name
+            ?? (folderEpisodes.Count > 0 ? Path.GetFileName(Path.GetDirectoryName(currentPath)) : null)
+            ?? UiCopy.SidebarTitle;
+        var hasEpisodes = folderEpisodes.Count > 0;
         if (hasEpisodes)
         {
-            foreach (var episode in season!.Episodes)
+            foreach (var episode in folderEpisodes)
             {
                 var row = SidebarRow(episode.FileName, episode);
                 row.IsSelected = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
