@@ -859,3 +859,35 @@ internal sealed class FakeClipProcessRunner : IClipProcessRunner
             : new ClipProcessResult(false, 1, "fail");
     }
 }
+
+public class ClipSaveSafetyTests
+{
+    [Fact]
+    public void A_saved_clip_never_replaces_a_file_that_is_already_there()
+    {
+        using var workspace = new TempWorkspace();
+        var first = Path.Combine(workspace.Root, "show_000005-000015.mp4");
+        Assert.Equal(first, ClipSave.UniquePath(first));
+
+        File.WriteAllBytes(first, [1]);
+        var second = ClipSave.UniquePath(first);
+        Assert.Equal(Path.Combine(workspace.Root, "show_000005-000015 (2).mp4"), second);
+
+        File.WriteAllBytes(second, [2]);
+        Assert.Equal(Path.Combine(workspace.Root, "show_000005-000015 (3).mp4"), ClipSave.UniquePath(first));
+    }
+
+    [Fact]
+    public void The_window_runs_ffmpeg_off_the_ui_thread_and_drains_its_pipes()
+    {
+        var window = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.Clip.cs"));
+        Assert.Contains("await Task.Run(() => ClipSave.Run(job, runner))", window, StringComparison.Ordinal);
+        Assert.Contains("PrepareClipSave", window, StringComparison.Ordinal);
+
+        var runner = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Clip", "FfmpegClipRunner.cs"));
+        Assert.Contains("ReadToEndAsync", runner, StringComparison.Ordinal);
+        Assert.True(
+            runner.IndexOf("ReadToEndAsync", StringComparison.Ordinal) < runner.IndexOf("WaitForExit", StringComparison.Ordinal),
+            "the pipes must be read before waiting for the process");
+    }
+}

@@ -142,6 +142,7 @@ public static class UiCopy
     public const string ClipSaveAction = "저장";
     public const string ClipCancel = "취소";
     public const string ClipSavedBanner = "저장됨 · {0} · {1}";
+    public const string ClipSaving = "구간을 저장하는 중… 길면 몇 분 걸릴 수 있습니다.";
     public const string ClipSavedKeyframeBanner = "저장됨 · {0} · 키프레임 단위라 {1} (선택한 구간 {2})";
     public const string ClipSaveBlocked = "시작과 끝을 지정해 주세요. 구간은 1초 이상이어야 합니다.";
     public const string ClipNoMedia = "재생 중인 영상이 없습니다.";

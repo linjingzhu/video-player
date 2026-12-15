@@ -15,7 +15,7 @@ public partial class MainWindow
         ("saveAs", ""), ("youtubeDownload", ""), ("youtubeSection", ""), ("youtubeListSave", ""),
         ("prev", ""), ("next", ""), ("autoNext", ""),
         ("subtitles", ""), ("skipToHere", ""),
-        ("loopRange", "L"), ("clearRange", "Delete"), ("clip", ""), ("capture", "Ctrl+Shift+C")
+        ("rangeStart", "I"), ("rangeEnd", "O"), ("loopRange", "L"), ("clearRange", "Delete"), ("clip", ""), ("capture", "Ctrl+Shift+C")
     ];
 
     [ModuleInitializer]

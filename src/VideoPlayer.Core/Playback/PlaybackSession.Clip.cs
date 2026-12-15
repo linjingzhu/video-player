@@ -243,15 +243,30 @@ public sealed partial class PlaybackSession
 
     public ClipRunResult RunClipSave(IClipProcessRunner runner)
     {
-        SyncClipSheet();
-        if (IsUrlSource || !CanClipSave || !Engine.IsOpen || Current is null)
+        var job = PrepareClipSave(out var missing);
+        if (job is null)
         {
-            var missing = new ClipRunResult(false, null, ClipBannerKind.Failure, UiCopy.ClipNoMedia, true, []);
-            ApplyClipResult(missing);
-            return missing;
+            return missing!;
         }
 
-        var job = new ClipJob(
+        var result = ClipSave.Run(job, runner);
+        ApplyClipResult(result);
+        return result;
+    }
+
+    /// <summary>The window runs ffmpeg on a worker thread: it takes the job here, runs <see cref="ClipSave.Run"/>, then hands the result to <see cref="FinishClipSave"/> on the UI thread.</summary>
+    public ClipJob? PrepareClipSave(out ClipRunResult? missing)
+    {
+        SyncClipSheet();
+        missing = null;
+        if (IsUrlSource || !CanClipSave || !Engine.IsOpen || Current is null)
+        {
+            missing = new ClipRunResult(false, null, ClipBannerKind.Failure, UiCopy.ClipNoMedia, true, []);
+            ApplyClipResult(missing);
+            return null;
+        }
+
+        return new ClipJob(
             Current.Value.Path,
             Shell.Clip.Stem,
             Shell.Clip.FolderPath,
@@ -260,10 +275,9 @@ public sealed partial class PlaybackSession
             Shell.Clip.Format,
             ClipSave.EffectiveFps(Shell.Clip.Format, Shell.Clip.Fps),
             ClipSave.EffectivePingPong(Shell.Clip.Format, Shell.Clip.PingPong));
-        var result = ClipSave.Run(job, runner);
-        ApplyClipResult(result);
-        return result;
     }
+
+    public void FinishClipSave(ClipRunResult result) => ApplyClipResult(result);
 
     private void ApplyClipResult(ClipRunResult result)
     {

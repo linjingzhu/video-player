@@ -49,6 +49,8 @@ public static class MenuOrder
             "skipToHere" => 320,
             "skipAuto" => 330,
             "sep:text" => 340,
+            "rangeStart" => 390,
+            "rangeEnd" => 395,
             "loopRange" => 400,
             "clearRange" => 410,
             "clip" => 420,

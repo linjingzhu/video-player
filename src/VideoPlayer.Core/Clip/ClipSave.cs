@@ -510,6 +510,8 @@ public static partial class ClipSave
         var output = Path.Combine(
             folderCheck.FullPath,
             FileName(job.Stem, job.StartSeconds, job.EndSeconds, job.Format, job.SourcePath));
+        // Never replace a file that is already there (a copy and an exact cut of one range share a name).
+        output = UniquePath(output);
         if (!PathValidator.IsInsideDirectory(output, folderCheck.FullPath))
         {
             return Fail(UiCopy.ClipSaveFailed, Array.Empty<string>());
@@ -535,6 +537,28 @@ public static partial class ClipSave
         }
 
         return new ClipRunResult(true, output, ClipBannerKind.None, "", false, args, actual);
+    }
+
+    public static string UniquePath(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return path;
+        }
+
+        var folder = Path.GetDirectoryName(path) ?? "";
+        var stem = Path.GetFileNameWithoutExtension(path);
+        var extension = Path.GetExtension(path);
+        for (var n = 2; n < 1000; n++)
+        {
+            var candidate = Path.Combine(folder, $"{stem} ({n}){extension}");
+            if (!File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return path;
     }
 
     /// <summary>The `Duration: HH:MM:SS.xx` line ffmpeg prints when it opens the written file is its real length (the closing `time=` statistics leave out the lead-in before the keyframe).</summary>

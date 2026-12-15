@@ -21,6 +21,16 @@ public partial class MainWindow
                 continue;
             }
 
+            foreach (var tag in new[] { "rangeStart", "rangeEnd" })
+            {
+                if (FindMenuByTag(menu, tag) is { } mark)
+                {
+                    var open = _session.Current is not null;
+                    mark.IsEnabled = open;
+                    ShellMenuHooks.Style(mark, muted: !open);
+                }
+            }
+
             var enabled = _session.LoopMenuEnabled;
             item.Header = LoopRange.ItemHeader;
             item.IsEnabled = enabled;

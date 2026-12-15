@@ -79,6 +79,10 @@
       <MenuItem Tag="skipAuto" Header="건너뛰기 자동" IsCheckable="True" IsChecked="False"
                 Click="SkipAuto_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <Separator Tag="sep:text" Background="#FF3A3A3C"/>
+      <MenuItem Tag="rangeStart" Header="구간 시작 표시" InputGestureText="I" Click="RangeStart_Click"
+                Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="rangeEnd" Header="구간 끝 표시" InputGestureText="O" Click="RangeEnd_Click"
+                Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="loopRange" Header="구간 반복" InputGestureText="L" IsCheckable="True"
                 Click="LoopRange_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="clearRange" Header="구간 지우기" InputGestureText="Delete" Click="ClearRange_Click"

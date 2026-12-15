@@ -63,9 +63,38 @@ public partial class MainWindow
         RefreshShell();
     }
 
-    private void ClipSave_Click(object sender, RoutedEventArgs e)
+    private bool _clipSaving;
+
+    // ffmpeg runs on a worker thread so the window keeps repainting (a re-encode can take minutes).
+    // The session is only touched on this thread: the job is taken before, the result handed back after.
+    private async void ClipSave_Click(object sender, RoutedEventArgs e)
     {
-        _session.RunClipSave(_clipRunner);
+        if (_clipSaving)
+        {
+            return;
+        }
+
+        var job = _session.PrepareClipSave(out _);
+        if (job is null)
+        {
+            RefreshShell();
+            return;
+        }
+
+        _clipSaving = true;
+        _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.ClipSaving);
+        RefreshShell();
+        try
+        {
+            var runner = _clipRunner;
+            var result = await Task.Run(() => ClipSave.Run(job, runner));
+            _session.FinishClipSave(result);
+        }
+        finally
+        {
+            _clipSaving = false;
+        }
+
         RefreshShell();
     }
 
