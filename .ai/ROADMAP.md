@@ -137,7 +137,7 @@ Q-12 · Readability of small controls (DONE on branch: seek slider UIA 36 px = 2
 - Acceptance: UIA rect of the seek slider at least 24 px tall; contrast measured from the saved picture with a script.
 - Size S · Risk LOW
 
-Q-13 · Save banners show where the file went
+Q-13 · Save banners show where the file went (DONE on branch: 514 tests; live: a real stream-copy clip banner shows the keyframe line and the folder path on a second line; capture banner covered by test only; the test clip was deleted afterwards)
 - Outcome: capture and clip banners carry the full folder path.
 - Evidence: P4 D-6 (banner shows only `Pictures`; P4, quoted). Mark feedback moved to Q-4.
 - Acceptance: banner text carries the full path (shortened in the middle if long); harness text.
@@ -177,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigate)
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a, Q-2, Q-7b, Q-12. Remaining run order: Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a, Q-2, Q-7b, Q-12, Q-13. Remaining run order: Q-16 → Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 

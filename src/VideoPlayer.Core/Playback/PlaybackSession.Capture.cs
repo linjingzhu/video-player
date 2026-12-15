@@ -85,7 +85,7 @@ public sealed partial class PlaybackSession
                 {
                     Shell.CaptureBanner.Show(
                         CaptureBannerKind.Info,
-                        string.Format(UiCopy.CaptureSavedBanner, result.Saved, Shell.Capture.FolderLabel));
+                        string.Format(UiCopy.CaptureSavedBanner, result.Saved, PathDisplay.Shorten(Shell.Capture.FolderPath)));
                     Shell.CaptureBanner.FolderPath = Shell.Capture.FolderPath;
                 }
             }

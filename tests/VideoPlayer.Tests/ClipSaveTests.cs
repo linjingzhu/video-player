@@ -701,7 +701,7 @@ public class ClipSaveTests
         Assert.False(session.Shell.Clip.Open);
         Assert.Equal("드라마_000012-000020.gif", Path.GetFileName(result.Path));
         Assert.Equal(ClipBannerKind.Info, session.Shell.ClipBanner.Kind);
-        Assert.Equal("저장됨 · 드라마_000012-000020.gif", session.Shell.ClipBanner.Text);
+        Assert.Equal($"저장됨 · 드라마_000012-000020.gif · {PathDisplay.Shorten(Path.GetDirectoryName(result.Path))}", session.Shell.ClipBanner.Text);
         Assert.True(session.Shell.ClipBanner.HasFolderLink);
         Assert.Equal(Path.GetDirectoryName(result.Path), session.Shell.ClipBanner.FolderPath);
         session.OpenClipSheet();
