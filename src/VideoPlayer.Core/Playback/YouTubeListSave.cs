@@ -111,6 +111,7 @@ public static class YouTubeListSave
     public const string EmptyLabel = "저장된 영상이 없습니다.";
     public const string EmptyList = "저장할 영상이 없습니다.";
     public const string NoLinks = "유튜브 링크가 없습니다.";
+    public const string ListFull = "목록은 최대 200개까지 저장됩니다.";
 
     public static bool CanSave(string? pageUrl)
         => YouTubeUrl.IsYouTube(pageUrl) || YouTubeUrl.TryGetPlaylistId(pageUrl) is not null;
@@ -224,15 +225,16 @@ public static class YouTubeListSave
 
         var before = store.Items.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
         var wanted = new List<YouTubeListItem>();
-        foreach (var id in scan.VideoIds)
-        {
-            wanted.Add(new YouTubeListItem(id, id));
-        }
-
         string? failure = null;
-        foreach (var playlistUrl in scan.PlaylistUrls)
+        foreach (var entry in scan.Entries)
         {
-            var expanded = ExpandPlaylist(playlistUrl, ytdlpPath, process);
+            if (entry.VideoId is { } id)
+            {
+                wanted.Add(new YouTubeListItem(id, id));
+                continue;
+            }
+
+            var expanded = ExpandPlaylist(entry.PlaylistUrl!, ytdlpPath, process);
             if (expanded.Failure is { } failed)
             {
                 failure ??= failed.Status;
@@ -252,14 +254,15 @@ public static class YouTubeListSave
             store.Add(item.Id, item.Title, front: false);
         }
 
-        var added = wanted.Select(item => item.Id).Distinct(StringComparer.Ordinal)
-            .Count(id => !before.Contains(id) && store.Items.Any(item => item.Id == id));
-        if (added == 0 && failure is not null)
+        var fresh = wanted.Select(item => item.Id).Distinct(StringComparer.Ordinal).Where(id => !before.Contains(id)).ToList();
+        var added = fresh.Count(id => store.Items.Any(item => item.Id == id));
+        var cut = added < fresh.Count;
+        if (added == 0 && (failure is not null || cut))
         {
-            return new YouTubeLinkAddResult(false, failure, 0);
+            return new YouTubeLinkAddResult(false, failure ?? ListFull, 0);
         }
 
-        return new YouTubeLinkAddResult(true, failure ?? "", added);
+        return new YouTubeLinkAddResult(true, failure ?? (cut ? ListFull : ""), added);
     }
 
     private static (YouTubeListSaveResult? Failure, string? Title, IReadOnlyList<YouTubeListItem> Items) ExpandPlaylist(

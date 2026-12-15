@@ -36,6 +36,48 @@ public class YouTubeListPlaybackTests
         => Assert.True(YouTubeLinks.Scan(text).IsEmpty);
 
     [Fact]
+    public void Scan_keeps_text_order_and_ignores_prefixed_hosts_and_trailing_marks()
+    {
+        var scan = YouTubeLinks.Scan(
+            $"https://www.youtube.com/playlist?list={Playlist} https://youtu.be/{A}! see notyoutube.com/watch?v={B} https://youtu.be/{C}?");
+
+        Assert.Equal<string?>([null, A, C], scan.Entries.Select(entry => entry.VideoId));
+        Assert.Equal(["https://www.youtube.com/playlist?list=" + Playlist], scan.PlaylistUrls);
+    }
+
+    [Fact]
+    public void A_playlist_pasted_before_a_video_stays_before_it_in_the_list()
+    {
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+
+        session.AddYouTubeLinks(
+            $"https://www.youtube.com/playlist?list={Playlist}\nhttps://youtu.be/{A}",
+            "yt-dlp.exe",
+            new ListProcess($"목록\t{C}\t셋째\n목록\t{D}\t넷째\n"));
+
+        Assert.Equal([C, D, A], session.YouTubeList.Items.Select(item => item.Id));
+    }
+
+    [Fact]
+    public void A_full_list_says_so_instead_of_dropping_links_silently()
+    {
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
+        session.YouTubeList.Replace(
+            null,
+            Enumerable.Range(0, YouTubeListStore.MaxItems).Select(index => new YouTubeListItem(index.ToString("D11"), "t")).ToList());
+
+        var result = session.AddYouTubeLinks($"https://youtu.be/{A}", "yt-dlp.exe", new ListProcess(""));
+
+        Assert.False(result.Success);
+        Assert.Equal(YouTubeListSave.ListFull, result.Status);
+        Assert.Equal(0, result.Added);
+        Assert.Equal(YouTubeListStore.MaxItems, session.YouTubeList.Items.Count);
+        Assert.DoesNotContain(session.YouTubeList.Items, item => item.Id == A);
+    }
+
+    [Fact]
     public void Adding_links_appends_without_duplicates_and_keeps_saved_items()
     {
         using var workspace = new TempWorkspace();
