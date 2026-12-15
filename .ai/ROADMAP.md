@@ -26,14 +26,14 @@ States: `proposed · approved · in progress · merged · dropped`.
 - Depends on R-1. Size S · Risk LOW
 
 ## R-3 · Record in the owner ledger that Actions now run
-- State: approved
+- State: done on branch (OA-1 cites the runs; row left open for the owner)
 - Evidence: `OA-1` is `open` and says no run was created. Runs `49270782947` (PR #65, Release) and `49271025100` (push to `stable`, CI) completed with success on 2026-12-14.
 - Outcome: the ledger no longer tells the next run that CI cannot run.
 - Acceptance: the row cites those runs. Closing the row is the owner's call and is left to them. A persistent report is written because a ledger row changes.
 - Size S · Risk LOW
 
 ## R-4 · Confirm the CI-built release zip has `yt-dlp.exe` beside `Ieseo.exe`
-- State: approved
+- State: done (CI zip root lists Ieseo.exe, yt-dlp.exe, ffmpeg.exe, libmpv-2.dll side by side; artifact of run 49270782947)
 - Evidence: `NOT VERIFIED` in `.ai/reports/2026-11-24-ytdlp-release-zip.md`. Release run `49270782947` built a zip on 2026-12-14.
 - Outcome: the question that report left open is answered or stays listed.
 - Acceptance: the zip artifact's file list shows the path of `yt-dlp.exe` relative to `Ieseo.exe`. Answers "is the file in the zip", not "does YouTube playback work". `scripts/package-release.ps1:320` already fails the build when the file is missing from staging; the zip listing adds the final layout. The `Ieseo-win-x64` artifact of that run is not expired (187 MB). If it expires first, the item stays `NOT VERIFIED` and says so.
@@ -89,7 +89,7 @@ Transcription included; list auto-play on; entry is a sheet opened from the save
 - Size M · Risk MEDIUM
 
 ## R-10a · Speech-to-text spike
-- State: approved
+- State: done — see `.ai/reports/2026-12-15-whisper-spike.md` (base: real-time factor 0.16 on CPU, one Korean slip; turbo q5: 2.1–2.5 on CPU; GPU not verified)
 - Outcome: a written decision on which engine can transcribe inside the .NET app, with measured numbers.
 - Evidence: the user's request; yt2txt uses `faster-whisper large-v3-turbo`, CUDA `float16` or CPU `int8`, one transcription at a time.
 - Acceptance: on this machine, with CPU only if no GPU is usable, one sample (made with the Windows speech synthesizer if no recording exists) is transcribed by the candidate engine (Whisper.net on whisper.cpp first); the note records package size, model size, load time, real-time factor and whether the text is right. How the native runtime would be pinned by SHA-256 and kept out of git is stated, and that audio extraction reuses the shipped `ffmpeg.exe`. If the faster-whisper numbers cannot be run here, the comparison is `NOT VERIFIED`. Answers "does it work on this sample here"; does not answer other languages, GPUs, long videos or playback contention.
