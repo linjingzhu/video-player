@@ -92,6 +92,8 @@ public partial class MainWindow : Window
         StatusText.Text = shell.Status.Text;
         StatusBar.Visibility = shell.Status.Visible ? Visibility.Visible : Visibility.Collapsed;
         OverlayTime.Text = shell.OverlayTime;
+        SpeedBadge.Visibility = Math.Abs(_session.Speed - 1.0) > 0.001 ? Visibility.Visible : Visibility.Collapsed;
+        SpeedBadge.Text = PlaybackSpeed.Format(_session.Speed);
         OverlaySubtitle.Text = shell.OverlaySubtitle;
         OverlaySecondarySubtitle.Text = shell.OverlaySecondarySubtitle;
         OverlaySkip.Text = shell.OverlaySkip;
@@ -193,7 +195,6 @@ public partial class MainWindow : Window
                 row.IsSelected = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
                 SidebarList.Items.Add(row);
             }
-            SidebarList.Items.Add(new ListBoxItem { Content = UiCopy.SidebarTitle, IsEnabled = false });
         }
         else if (_session.Current is { } source)
         {
@@ -218,11 +219,26 @@ public partial class MainWindow : Window
             });
         }
 
+        if (recent.Count > 0)
+        {
+            SidebarList.Items.Add(SidebarHeading(UiCopy.SidebarTitle));
+        }
+
         foreach (var series in recent)
         {
             SidebarList.Items.Add(SidebarRow(series.Title, series));
         }
     }
+
+    // A section title in the list: smaller, muted, not selectable, so it cannot be mistaken for a file.
+    private ListBoxItem SidebarHeading(string text) => new()
+    {
+        Content = new TextBlock { Text = text, FontSize = 11, Foreground = (Brush)FindResource("SeriesOnSecondaryBrush") },
+        Padding = new Thickness(14, 14, 14, 4),
+        IsEnabled = false,
+        Focusable = false,
+        IsHitTestVisible = false
+    };
 
     private static ListBoxItem SidebarRow(string label, object tag) => new()
     {

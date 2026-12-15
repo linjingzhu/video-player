@@ -431,6 +431,7 @@ public sealed partial class PlaybackSession
         if (resumeAt > 0)
         {
             Engine.Seek(resumeAt);
+            ShowSkipOsd(string.Format(UiCopy.ResumedAt, TransportState.Format(resumeAt)), 4);
         }
 
         Engine.Speed = Speed;

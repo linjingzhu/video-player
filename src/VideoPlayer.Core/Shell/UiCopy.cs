@@ -21,6 +21,7 @@ public static class UiCopy
 
     public const string SidebarTitle = "최근 / 시리즈";
     public const string ContinueWatching = "이어보기";
+    public const string ResumedAt = "이어서 재생 · {0}부터";
     public const string RecentSeries = "최근 시리즈";
     public const string SkipBack = "-10초";
     public const string SkipForward = "+10초";

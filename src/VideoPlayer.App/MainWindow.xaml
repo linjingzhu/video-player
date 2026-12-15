@@ -661,6 +661,9 @@
                      FontFamily="Segoe UI"
                      FontSize="13" FontWeight="Regular"
                      IsHitTestVisible="False"/>
+          <TextBlock x:Name="SpeedBadge" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,8,0"
+                     Foreground="{StaticResource SeriesOnAccentBrush}" FontFamily="Segoe UI" FontSize="13"
+                     AutomationProperties.Name="재생 속도" IsHitTestVisible="False"/>
           <Rectangle Style="{StaticResource SeriesOnDivider}"/>
           <Button x:Name="RangeStartButton" Width="Auto" MinWidth="44" Click="RangeStart_Click" ToolTip="구간 시작 (I)"
                   AutomationProperties.Name="구간 시작" Style="{StaticResource SeriesOnIconButton}">

@@ -96,3 +96,59 @@ public class ResumeTests
     public void Invalid_resume_keys_do_not_parse(string? key)
         => Assert.False(ResumeKey.TryParse(key, out _, out _));
 }
+
+public class ResumeNoticeTests
+{
+    [Fact]
+    public void Reopening_a_file_at_a_saved_position_says_where_playback_resumes()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("show.mkv", [1]);
+
+        var first = new PlaybackSession(new FakeMediaEngine { Duration = 80 }, workspace.Data);
+        first.Open(video);
+        first.SeekAbsolute(21);
+        first.Checkpoint("exit");
+
+        var second = new PlaybackSession(new FakeMediaEngine { Duration = 80 }, workspace.Data);
+        second.Open(video);
+        Assert.Equal("이어서 재생 · 00:00:21부터", second.Shell.OverlaySkip);
+    }
+
+    [Fact]
+    public void A_file_opened_for_the_first_time_gives_no_resume_notice()
+    {
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine { Duration = 80 }, workspace.Data);
+        session.Open(workspace.File("new.mkv", [2]));
+        Assert.DoesNotContain("이어서 재생", session.Shell.OverlaySkip);
+    }
+
+    [Fact]
+    public void Speed_badge_and_sidebar_headings_are_wired_in_the_window()
+    {
+        var code = File.ReadAllText(FindRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml.cs")));
+        var xaml = File.ReadAllText(FindRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml")));
+        Assert.Contains("SpeedBadge.Visibility = Math.Abs(_session.Speed - 1.0) > 0.001", code, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"SpeedBadge\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("SidebarHeading(UiCopy.SidebarTitle)", code, StringComparison.Ordinal);
+        Assert.Contains("IsHitTestVisible = false", code, StringComparison.Ordinal);
+    }
+
+    private static string FindRepoFile(string relative)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, relative);
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            dir = dir.Parent;
+        }
+
+        throw new FileNotFoundException(relative);
+    }
+}

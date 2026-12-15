@@ -154,7 +154,7 @@ Q-15 · YouTube list feedback (from P3's rerun) — **DONE on branch** (duplicat
 - Acceptance: duplicates say "이미 목록에 있습니다"; text with no link says so and clears an older status; the main window shows a loading state for a YouTube open; the export summary names the failed titles and the folder and offers 폴더 열기. Tests on the message builders; harness for the loading state.
 - Size M · Risk LOW
 
-Q-16 · Resume notice, speed shown, sidebar rows (from P1's rerun)
+Q-16 · Resume notice, speed shown, sidebar rows (from P1's rerun)  (DONE on branch: 517 tests; live: reopening at 6 s shows "이어서 재생 · 00:00:06부터", speed 1.1x shows next to the time in a screenshot; the sidebar heading style for recent series is covered by markup test only, no recent series existed to look at)
 - Outcome: the viewer is told when playback resumes, sees the current speed, and the sidebar separates headings from files.
 - Evidence: P1 D-5 (no "이어서 재생" notice after reopening a file at 21.7 s), D-7 (no current speed on screen; menu says `배속 2.0x` but its items `2.0`), D-4 (the heading row `최근 / 시리즈` and a folder row look like episodes).
 - Acceptance: a short notice names the resumed position; the speed shows next to the time when not 1.0; heading rows are styled apart from files. Harness shots.
@@ -177,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigate)
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a, Q-2, Q-7b, Q-12, Q-13. Remaining run order: Q-16 → Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a, Q-2, Q-7b, Q-12, Q-13, Q-16. Remaining run order: Q-17 → Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 

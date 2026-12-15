@@ -276,10 +276,10 @@ public sealed partial class PlaybackSession
         Shell.Jump.Bind(seconds);
     }
 
-    private void ShowSkipOsd(string label)
+    private void ShowSkipOsd(string label, double seconds = 1.2)
     {
         Shell.OverlaySkip = label;
-        _skipOsdUntil = DateTimeOffset.UtcNow.AddSeconds(1.2);
+        _skipOsdUntil = DateTimeOffset.UtcNow.AddSeconds(seconds);
     }
 
     private void ExpireSkipOsd(DateTimeOffset now)
