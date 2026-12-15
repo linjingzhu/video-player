@@ -141,7 +141,8 @@ public partial class MainWindow
             CaptionPopup.Width = Math.Max(0, ActualWidth - FloatingGap * 2);
             CaptionPopup.HorizontalOffset = FloatingGap;
             CaptionPopup.VerticalOffset = FloatingGap;
-            CaptionPopup.IsOpen = show && IsActive;
+            // The header stays out of the way while playing; it only appears once playback is paused.
+            CaptionPopup.IsOpen = show && IsActive && shell.IsPaused;
         }
         else
         {

@@ -697,6 +697,9 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
             MpvNative.Option(_mpv, "keep-open", "yes");
             MpvNative.Option(_mpv, "osc", "no");
             MpvNative.Option(_mpv, "input-default-bindings", "no");
+            // Seeking must not draw mpv's own on-screen progress gauge; the shell has its own chrome.
+            MpvNative.Option(_mpv, "osd-level", "0");
+            MpvNative.Option(_mpv, "osd-bar", "no");
             if (MpvNative.mpv_initialize(_mpv) < 0)
             {
                 LastError = "libmpv 초기화에 실패했습니다.";
