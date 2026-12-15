@@ -65,34 +65,51 @@ States: `proposed · approved · in progress · merged · dropped`.
 
 Transcription included; list auto-play on; entry is a sheet opened from the saved-YouTube menu; new sheets use yt2txt's design (light, `#007AFF`, rounded, line icons) and nothing else restyles. Recorded in `.ai/PROJECT_CONTEXT.md` § *Local rules*. Host is the C# player; the Python GUI, packaging and settings are not carried over. Source of the logic being ported: `linjingzhu/yt2txt` (`subtitles.py`, `output.py`, `links.py`, `media/youtube.py`, `transcribe.py`, `jobs/`).
 
-## R-8 · YouTube link list sheet and automatic next playback
+## R-8a · YouTube link list: extraction and automatic next (logic)
 - State: approved
-- Outcome: the user pastes several YouTube links (or one playlist link) into one sheet, they become the saved list, and playback moves on to the next video in the list when one ends.
-- Evidence: the user's request on 2026-12-15. `YouTubeListStore` already keeps up to 200 items and persists them; there is no multi-link paste and README says automatic next is file-only for YouTube.
-- Acceptance: tests show (a) link extraction keeps YouTube links only, de-duplicates by video id, keeps playlist links, (b) with a fake engine the next list item opens when the current one ends and the run stops after the last, (c) a single `v=` URL still plays alone. README rule for YouTube automatic next is updated. Answers "does the logic behave"; does not answer real network playback or how the sheet looks.
-- Size M · Risk MEDIUM (changes a README product rule; resume and completion marking)
+- Outcome: pasted text becomes video ids in the saved list, and when one YouTube video ends the next list item plays on its own.
+- Evidence: the user's request on 2026-12-15. `YouTubeListItem` holds ids only (`YouTubeListSave.cs:7`); a `list=` link is expanded with `yt-dlp --flat-playlist`; automatic next is gated to local files in `PlaybackSession.Chrome.cs:71`, `MediaSourceKind.cs` (`FileOnlyFeatures.Allows`) and `ApplyChromeMenus` (the 다음 화 자동 재생 item is disabled for URL sources). `OpenUrlTests.cs:190-205` asserts the opposite today.
+- Decisions made here (reviewable): pasted links are appended to the saved list, de-duplicated by video id, capped at 200 (the existing `Add`); playlist links are expanded to ids by the existing process; the list is cleared only by an explicit action. The next video opens through `OpenUrl`, so it resumes at its saved position under the existing video-id resume key, and the last-10-seconds completion rule is unchanged.
+- Acceptance: tests show (a) extraction keeps YouTube links only, de-duplicates by video id, passes playlist links to expansion, ignores other hosts; (b) with a fake engine the next list item opens after a natural end, nothing opens after the last item, nothing opens for a `v=` URL that is not in the list, and a cancel inside the 3 second window stops it; (c) local-file auto-next and series behaviour are unchanged; (d) `OpenUrlTests` is updated to the new rule and still asserts that an unlisted URL has no auto-next. README rule for YouTube automatic next is rewritten. Answers "does the logic behave with a fake engine"; does not answer real network playback or the sheet.
+- Size M · Risk MEDIUM (changes a product rule; touches `PlaybackSession.Chrome.cs`, `FileOnlyFeatures`, `ApplyChromeMenus`)
 
-## R-9 · Text export from subtitles
-- State: approved, after R-8
-- Outcome: from the list sheet, each video can be saved as a `.txt` made from its manual subtitles, else its automatic subtitles in the original language.
-- Evidence: the user's request; the logic exists and is tested in yt2txt (`tests/test_subtitles.py`, `tests/test_output.py`, `tests/test_batch.py`). The release zip already ships `yt-dlp.exe`.
-- Acceptance: ported tests pass (subtitle choice, rolling-caption de-duplication, `{id}_{title}.txt` naming, first line source label, optional `[hh:mm:ss]`); a job queue runs at most 3 subtitle fetches at once; a fake yt-dlp process covers success, no subtitles, private, members-only, age-restricted, region-blocked; no cookies or login options appear in any command. Answers "does the code do what yt2txt does with fake inputs"; does not answer real YouTube.
+## R-8b · YouTube list sheet (UI in the yt2txt design)
+- State: approved, after R-8a
+- Outcome: a sheet opened from the saved-YouTube menu with a link box, a count, the list, and play per row.
+- Evidence: the user's decisions of 2026-12-15 (sheet entry; yt2txt design on new screens only), recorded in `.ai/PROJECT_CONTEXT.md`. yt2txt's window has the link box, per-row status list and summary (`gui_window.py`).
+- Acceptance: the sheet is built from its own `ResourceDictionary` (brushes `#F5F5F7`, `#007AFF`, hairline `#E5E5EA`, rounded corners) and line-icon geometry kept as `StaticResource`, not inline `Path Data` and not in `App.xaml` (`IconAndGaugeContractTests.cs:98-103` fails inline data; `SkinATokenTests.cs:137-165` guards the lime and lime-ban rules in the main files). Markup tests check the new files only use the new dictionary; the smoke window opens the sheet and closes it. The user sees a screenshot before any merge (`merge_deploys: yes`). Answers "does it build and follow the token tests"; looks and keyboard use are checked in a running app and, if not run, listed as NOT VERIFIED.
 - Size M · Risk MEDIUM
 
-## R-10 · Speech-to-text when a video has no subtitles
-- State: approved, spike first
+## R-9 · Text export from subtitles
+- State: approved, after R-8b
+- Outcome: from the list sheet each video can be saved as a `.txt` made from its manual subtitles, else its automatic subtitles in the original language.
+- Evidence: the user's request; the logic is tested in yt2txt (`tests/test_subtitles.py`, `test_output.py`, `test_batch.py`). `yt2txt` reads subtitles through the yt-dlp Python API (`extract_info`, `ydl.dl(..., subtitle=True)`), which a process call cannot do; `SubtitleParser.cs` has only SRT and SMI and caps at 2 MB and 5000 cues, so it is not reused.
+- Method: `yt-dlp.exe -J --no-playlist` to read the info JSON; `--skip-download --write-subs/--write-auto-subs --sub-langs --sub-format` to fetch; a process interface that returns exit code, stdout and stderr (the `IYouTubeTextProcess` shape) so the private, members-only, age, region errors can be mapped as in `korean_ytdlp_error`. Pure logic ported to C#: `subtitle_choices`, `match_language_key`, rolling-caption de-duplication (`cues_to_lines`), `build_filename`, `render_document`, VTT and json3 parsing. Export works per video id through `WatchUrl`.
+- Acceptance: ported tests pass; at most 3 fetches run at once; a fake process covers success, no subtitles, private, members-only, age-restricted, region-blocked, malformed output; no cookie, login, header or range option appears in any command. Answers "does the code do what yt2txt does with fake inputs"; does not answer real YouTube.
+- Size M · Risk MEDIUM
+
+## R-10a · Speech-to-text spike
+- State: approved
+- Outcome: a written decision on which engine can transcribe inside the .NET app, with measured numbers.
+- Evidence: the user's request; yt2txt uses `faster-whisper large-v3-turbo`, CUDA `float16` or CPU `int8`, one transcription at a time.
+- Acceptance: on this machine, with CPU only if no GPU is usable, one sample (made with the Windows speech synthesizer if no recording exists) is transcribed by the candidate engine (Whisper.net on whisper.cpp first); the note records package size, model size, load time, real-time factor and whether the text is right. How the native runtime would be pinned by SHA-256 and kept out of git is stated, and that audio extraction reuses the shipped `ffmpeg.exe`. If the faster-whisper numbers cannot be run here, the comparison is `NOT VERIFIED`. Answers "does it work on this sample here"; does not answer other languages, GPUs, long videos or playback contention.
+- Size M · Risk MEDIUM
+
+## R-10b · Speech-to-text integration
+- State: proposed, needs a separate approval after R-10a
 - Outcome: a video without usable subtitles is transcribed on this machine and saved the same way.
-- Evidence: the user's request; yt2txt does this with `faster-whisper large-v3-turbo`, CUDA `float16` or CPU `int8`, one transcription at a time.
-- Acceptance: (1) spike: pick an engine that runs inside the .NET app (candidate: Whisper.net on whisper.cpp), record package size, model size, and speed and accuracy on one sample on this machine, compare with the faster-whisper numbers if it can be run; the decision is written here before integration; (2) integration behind an interface with a fake for tests; model downloaded on first use to a cache folder with a pinned SHA-256 and never inside the release zip; transcription is one at a time and does not start during playback unless the user allows it. Answers "does it transcribe the sample"; does not answer other languages, GPUs, or long videos.
+- Acceptance (draft): behind an interface with a fake for tests; model downloaded on first use to a cache folder with a pinned SHA-256, never inside the release zip; native runtime pinned in `scripts/package-release.ps1` and the zip layout in `.ai/PROJECT_CONTEXT.md` § *Release packaging* updated; one transcription at a time; a user setting, default off, for transcribing while a video plays.
 - Size L · Risk HIGH (new native dependency, large download, GPU contention with libmpv)
 
 ## Challenge result (adversarial-reviewer, selection only)
 
 Roadmap holds up; nothing dropped. R-1..R-4 evidence verified against the repository and CI. Findings applied above: R-1 how-to and SKIP caveat, R-2 extra sites and a weak test, R-4 partly covered by the package script, R-6 held. R-1 (Smoke project only) and R-2 (`src/VideoPlayer.App/*.cs` only) do not write the same files; R-5 before R-6 is right because both touch `App.xaml`.
 
+Second challenge (R-8..R-10, adversarial-reviewer, verdict FAIL, all findings demonstrated in code): R-8 mixed replace and append semantics, did not name the auto-next gates (`Chrome.cs:71`, `FileOnlyFeatures`, `ApplyChromeMenus`, `OpenUrlTests.cs:190-205`) and was three items, so it is split into R-8a and R-8b; R-9 assumed the yt-dlp Python API, so the method is now `-J` plus `--write-subs` through a process that returns stdout and stderr, and `SubtitleParser.cs` is not reused; R-10 hid a setting, had integration approved with the spike, and ignored the pinned-binary rule, so it is split into R-10a (approved) and R-10b (needs its own approval); new sheets must keep icons as `StaticResource` geometry and their brushes out of `App.xaml`. Not demonstrated by the reviewer: `batch.py` concurrency, `transcribe.py`, `links.py`, Whisper.net size.
+
 ## Run order
 
-R-1 done on branch. Approved and run in this order: R-2, R-8, R-9, R-10, then R-3, R-4. R-5, R-6, R-7 wait for the user. Merging is never part of a run (`protected`).
+R-1 and R-2 are done on branch. Approved and run in this order: R-8a, R-8b, R-9, R-10a, then R-3, R-4. R-10b needs its own approval after the spike. R-5, R-6, R-7 wait for the user. Merging is never part of a run (`protected`).
 
 ## NOT VERIFIED (running)
 
