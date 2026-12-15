@@ -44,6 +44,7 @@ public partial class MainWindow
             _quickActionMenu = null;
         }
         _quickCaptureWindow?.Close();
+        FocusStage();
     }
 
     private void RefreshQuickMenuState()

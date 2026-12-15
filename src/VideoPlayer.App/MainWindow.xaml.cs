@@ -45,6 +45,7 @@ public partial class MainWindow : Window
     internal MainWindow(string dataDirectory)
     {
         InitializeComponent();
+        InitializeFocusRules();
         StateChanged += (_, _) => SyncCaptionButtons();
         _engine = new MpvMediaEngine();
         _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
@@ -254,7 +255,7 @@ public partial class MainWindow : Window
             ? new GridLength(ShellLayout.SidebarOpenPanelWidthPx)
             : new GridLength(0);
         SidebarPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        SidebarToggle.ToolTip = open ? "재생목록 닫기" : "재생목록 열기";
+        SidebarToggle.ToolTip = (open ? "재생목록 닫기" : "재생목록 열기") + " (P)";
         System.Windows.Automation.AutomationProperties.SetItemStatus(SidebarToggle, open ? "열림" : "닫힘");
     }
 
@@ -1143,6 +1144,22 @@ public partial class MainWindow : Window
             case Key.L when Keyboard.Modifiers == ModifierKeys.None:
                 _session.TogglePlaybackLoop();
                 RefreshShell();
+                e.Handled = true;
+                break;
+            case Key.Escape when _session.Shell.Sidebar.Open && SidebarPanel.IsKeyboardFocusWithin:
+                CloseSidebarToStage();
+                e.Handled = true;
+                break;
+            case Key.P when Keyboard.Modifiers == ModifierKeys.None:
+                if (_session.Shell.Sidebar.Open && SidebarPanel.IsKeyboardFocusWithin)
+                {
+                    CloseSidebarToStage();
+                }
+                else
+                {
+                    OpenSidebarWithFocus();
+                }
+
                 e.Handled = true;
                 break;
             case Key.Escape when _session.Shell.Clip.Open:

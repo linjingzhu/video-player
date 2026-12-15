@@ -67,7 +67,7 @@
       </MenuItem>
       <MenuItem Header="90도 회전" InputGestureText="R" Click="Rotate_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Header="사이드바" Click="ToggleSidebar_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Header="사이드바" InputGestureText="P" Click="ToggleSidebar_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="chapters" Header="챕터" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="playTo" Header="연결 장치로 재생" Click="PlayTo_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
@@ -668,7 +668,7 @@
                   Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
           </Button>
-          <Button x:Name="SidebarToggle" Click="ToggleSidebar_Click" ToolTip="재생목록 열기 / 닫기"
+          <Button x:Name="SidebarToggle" Click="ToggleSidebar_Click" ToolTip="재생목록 열기 / 닫기 (P)"
                   AutomationProperties.Name="재생목록 열기 / 닫기" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.PlaylistPlay}" Width="24" Height="24" Foreground="{StaticResource SeriesOnAccentBrush}"/>
           </Button>

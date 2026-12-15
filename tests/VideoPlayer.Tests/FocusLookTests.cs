@@ -67,3 +67,49 @@ public class FocusLookTests
         throw new FileNotFoundException(relative);
     }
 }
+
+// Answers: is the focus-return and sidebar-key wiring present? Whether it feels right with a real mouse is not answered here.
+public class FocusReturnTests
+{
+    [Fact]
+    public void A_mouse_click_on_a_chrome_button_returns_focus_to_the_stage_but_a_key_press_does_not()
+    {
+        var focus = Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.Focus.cs"));
+        Assert.Contains("PreviewMouseLeftButtonDown", focus, StringComparison.Ordinal);
+        Assert.Contains("ButtonBase.ClickEvent", focus, StringComparison.Ordinal);
+        Assert.Contains("if (!_mouseDrivenChromeClick)", focus, StringComparison.Ordinal);
+        Assert.Contains("Keyboard.Focus(this)", focus, StringComparison.Ordinal);
+        // Sheets and dialogs are left alone.
+        Assert.Contains("ReferenceEquals(node, ClipOverlay)", focus, StringComparison.Ordinal);
+        Assert.Contains("ReferenceEquals(node, CaptureSheet)", focus, StringComparison.Ordinal);
+        Assert.Contains("ReferenceEquals(node, JumpSecondsOverlay)", focus, StringComparison.Ordinal);
+        Assert.Contains("InitializeFocusRules();", Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml.cs")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_sidebar_opens_with_P_takes_focus_and_Escape_closes_it_and_the_quick_menu_returns_focus()
+    {
+        var code = Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml.cs"));
+        Assert.Contains("case Key.Escape when _session.Shell.Sidebar.Open && SidebarPanel.IsKeyboardFocusWithin:", code, StringComparison.Ordinal);
+        Assert.Contains("case Key.P when Keyboard.Modifiers == ModifierKeys.None:", code, StringComparison.Ordinal);
+        Assert.Contains("OpenSidebarWithFocus()", code, StringComparison.Ordinal);
+        Assert.Contains("FocusStage();", Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.QuickMenu.cs")), StringComparison.Ordinal);
+    }
+
+    private static string Read(string relative)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, relative);
+            if (File.Exists(candidate))
+            {
+                return File.ReadAllText(candidate);
+            }
+
+            dir = dir.Parent;
+        }
+
+        throw new FileNotFoundException(relative);
+    }
+}

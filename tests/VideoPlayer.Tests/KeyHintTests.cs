@@ -18,6 +18,7 @@ public class KeyHintTests
         ["O"] = "(O)",
         ["R"] = "InputGestureText=\"R\"",
         ["Delete"] = "InputGestureText=\"Delete\"",
+        ["P"] = "InputGestureText=\"P\"",
         ["L"] = "(L)",
         ["Escape"] = "(Esc)",
         ["Enter"] = "Enter / F11",

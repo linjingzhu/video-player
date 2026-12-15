@@ -47,7 +47,7 @@ Q-1 · An ended video shows an ended state (DONE on branch: 2 unit tests; live: 
 - Acceptance: the real engine adapter sets its paused state at a natural end (unit test on the adapter's end handling); the gating check is the harness: the play button name is 재생 at the end and one Space plays from 0. With a next item the 3 second offer still starts and is unchanged.
 - Size S · Risk MEDIUM (playback state)
 
-Q-2 · Space plays or pauses after a mouse click
+Q-2 · Space plays or pauses after a mouse click (DONE on branch: markup tests; a real mouse click is NOT VERIFIED here because the session is locked; UIA Invoke is not a mouse click and keeps focus like the keyboard path)
 - Outcome: clicking a button in the player does not make the next Space press that button again.
 - Evidence: P4 D-3 (P4, quoted); reproduced here: invoke 구간 시작, press Space, the mark is set again and playback does not pause.
 - Decision: after a mouse click on a button of the main window chrome (transport bar, sidebar buttons; not sheets, dialogs or menus), keyboard focus returns to the stage. Keyboard activation (Tab then Space or Enter) keeps focus on the button, so keyboard users are not harmed (P5). Scope is decided together with Q-7b.
@@ -92,7 +92,7 @@ Q-7a · One keyboard-focus look (DONE on branch: 509 tests; screenshot shows the
 - Acceptance: markup tests for the rule; harness shots of each state, read by eye.
 - Size M · Risk MEDIUM (`App.xaml`, README, tests)
 
-Q-7b · Sidebar and focus return by keyboard
+Q-7b · Sidebar and focus return by keyboard (DONE on branch: live: P opens the sidebar with focus on the first row, Esc closes it; quick-menu Esc focus return covered by markup test only)
 - Outcome: the sidebar is reachable and closable by keyboard, and closing a panel returns focus to a sensible place.
 - Evidence: P5 D-6 (opening the sidebar does not take focus, the list is not on the Tab path, Esc does not close it, no key), D-10 (focus lost after closing the quick menu with Esc).
 - Acceptance: harness: Tab reaches the sidebar list; Esc closes the sidebar; after Esc from the quick menu focus is on a control of the main window. Decided together with Q-2.
@@ -177,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigate)
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a. Remaining run order: Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a, Q-8b, Q-9, Q-6, Q-7a, Q-2, Q-7b. Remaining run order: Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 
