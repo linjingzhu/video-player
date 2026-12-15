@@ -20,8 +20,8 @@ public static class MenuOrder
     {
         var group = key switch
         {
-            "열기..." => 10,
-            "URL 열기" => 20,
+            "파일 열기…" => 10,
+            "주소로 열기" => 20,
             "recent" => 30,
             "speed" => 40,
             "skipBack" or "skipForward" => 50,
@@ -32,7 +32,7 @@ public static class MenuOrder
             "fit" => 220,
             "viewSeparator" => 230,
             "clip" => 240,
-            "점프 초" => 250,
+            "이동 간격(초)" => 250,
             "capture" => 260,
             "hdrAuto" or "hdrOff" => 270,
             _ => 100

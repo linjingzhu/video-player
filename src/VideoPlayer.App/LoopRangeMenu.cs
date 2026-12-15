@@ -22,7 +22,8 @@ public partial class MainWindow
             }
 
             var enabled = _session.LoopMenuEnabled;
-            item.Header = enabled ? LoopRange.ItemHeader : LoopRange.NeedsMarksHeader;
+            item.Header = LoopRange.ItemHeader;
+            item.ToolTip = enabled ? null : LoopRange.NeedsMarksHint;
             item.IsEnabled = enabled;
             item.IsCheckable = enabled;
             item.IsChecked = enabled && _session.LoopEnabled;

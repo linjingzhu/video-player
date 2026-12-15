@@ -79,7 +79,7 @@ public sealed partial class PlaybackSession
 
     public bool LoopMenuEnabled => LoopRange.HasBothMarks(Shell.Clip.InMark, Shell.Clip.OutMark);
 
-    public string LoopMenuHeader => LoopMenuEnabled ? LoopRange.ItemHeader : LoopRange.NeedsMarksHeader;
+    public string LoopMenuHeader => LoopRange.ItemHeader;
 
     public void SyncLoopAvailability()
     {

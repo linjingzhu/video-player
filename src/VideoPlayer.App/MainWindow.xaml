@@ -22,8 +22,8 @@
   <Window.Resources>
     <ContextMenu x:Key="MainContextMenu" x:Shared="False" Background="#FF2C2C2E" Foreground="#FFFFFFFF"
                  PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick">
-      <MenuItem Header="열기..." Click="OpenFile_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Header="URL 열기" Click="OpenUrl_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Header="파일 열기…" Click="OpenFile_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Header="주소로 열기" Click="OpenUrl_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="recent" Header="최근 파일" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Header="폴더 열기" Click="OpenFolder_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="saveAs" Header="다른 이름으로 저장" Click="SaveAs_Click" IsEnabled="False"
@@ -35,20 +35,20 @@
       <MenuItem Tag="youtubeListSave" Header="영상 목록 저장" Click="YouTubeListSave_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="youtubeSaved" Header="저장된 유튜브" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Header="종료" Click="Exit_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Header="프로그램 종료" Click="Exit_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <Separator/>
       <MenuItem Tag="skipBack" Header="-10초" Click="SkipBack_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="skipForward" Header="+10초" Click="SkipForward_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Header="점프 초" Click="JumpSecondsMenu_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Header="이동 간격(초)" Click="JumpSecondsMenu_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="prev" Header="이전 화" Click="Prev_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="next" Header="다음 화" Click="Next_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <Separator/>
       <MenuItem Tag="chapters" Header="챕터" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Header="사이드바" Click="ToggleSidebar_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="subtitles" Header="자막" Click="SubtitlesMenu_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="captions" Header="CC" InputGestureText="V" IsCheckable="True" IsChecked="True"
+      <MenuItem Tag="captions" Header="자막 표시" InputGestureText="V" IsCheckable="True" IsChecked="True"
                 Click="Captions_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="skipToHere" Header="여기까지 스킵" Click="SkipToHere_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="skipToHere" Header="여기까지 건너뛰기" Click="SkipToHere_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="skipAuto" Header="건너뛰기 자동" IsCheckable="True" IsChecked="False"
                 Click="SkipAuto_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Header="전체화면" Click="Fullscreen_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
@@ -59,7 +59,7 @@
       <MenuItem Tag="hdrOff" Header="HDR 끄기" IsCheckable="True" IsChecked="False"
                 Click="HdrOff_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="fit" Header="화면 맞춤" Background="#FF2C2C2E" Foreground="#FFFFFFFF">
-        <MenuItem Tag="fit:contain" Header="맞춤" IsCheckable="True" IsChecked="True"
+        <MenuItem Tag="fit:contain" Header="전체 보이게" IsCheckable="True" IsChecked="True"
                   Click="FitMode_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
         <MenuItem Tag="fit:cover" Header="채우기" IsCheckable="True" IsChecked="False"
                   Click="FitMode_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
@@ -69,15 +69,15 @@
       <MenuItem Tag="playTo" Header="연결 장치로 재생" Click="PlayTo_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="speed" Header="배속 1.0x" Background="#FF2C2C2E" Foreground="#FFFFFFFF">
-        <MenuItem Tag="speed:0.5" Header="0.5" IsCheckable="True" Click="SpeedPreset_Click"
+        <MenuItem Tag="speed:0.5" Header="0.5x" IsCheckable="True" Click="SpeedPreset_Click"
                   Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-        <MenuItem Tag="speed:1" Header="1.0" IsCheckable="True" Click="SpeedPreset_Click"
+        <MenuItem Tag="speed:1" Header="1.0x" IsCheckable="True" Click="SpeedPreset_Click"
                   Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-        <MenuItem Tag="speed:1.25" Header="1.25" IsCheckable="True" Click="SpeedPreset_Click"
+        <MenuItem Tag="speed:1.25" Header="1.25x" IsCheckable="True" Click="SpeedPreset_Click"
                   Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-        <MenuItem Tag="speed:1.5" Header="1.5" IsCheckable="True" Click="SpeedPreset_Click"
+        <MenuItem Tag="speed:1.5" Header="1.5x" IsCheckable="True" Click="SpeedPreset_Click"
                   Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-        <MenuItem Tag="speed:2" Header="2.0" IsCheckable="True" Click="SpeedPreset_Click"
+        <MenuItem Tag="speed:2" Header="2.0x" IsCheckable="True" Click="SpeedPreset_Click"
                   Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       </MenuItem>
       <Separator/>
@@ -338,7 +338,7 @@
                         Effect="{StaticResource JumpSheetShadow}"
                         MouseLeftButtonDown="JumpSecondsSheet_EatClick">
                   <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="점프 초"
+                    <TextBlock DockPanel.Dock="Top" Text="이동 간격(초)"
                                FontFamily="{StaticResource JumpFont}" FontSize="15" FontWeight="SemiBold"
                                Foreground="{StaticResource JumpTextBrush}" Margin="0,0,0,14"/>
                     <Grid DockPanel.Dock="Bottom" Margin="0,16,0,0">
@@ -359,13 +359,13 @@
                                    FontFamily="{StaticResource JumpFont}" FontSize="13"/>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"
                                     VerticalAlignment="Center">
-                          <Button Click="JumpSecondsMinus_Click" Style="{StaticResource JumpStepperButton}" ToolTip="점프 초 줄이기" AutomationProperties.Name="점프 초 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
+                          <Button Click="JumpSecondsMinus_Click" Style="{StaticResource JumpStepperButton}" ToolTip="이동 간격(초) 줄이기" AutomationProperties.Name="이동 간격(초) 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
                           <Border Style="{StaticResource JumpValueBorder}">
                             <TextBlock x:Name="JumpSecondsValue" Text="10" Width="40" TextAlignment="Center"
                                        VerticalAlignment="Center" FontFamily="{StaticResource JumpFont}" FontSize="13"
                                        Foreground="{StaticResource JumpTextBrush}"/>
                           </Border>
-                          <Button Click="JumpSecondsPlus_Click" Style="{StaticResource JumpStepperButton}" ToolTip="점프 초 늘리기" AutomationProperties.Name="점프 초 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
+                          <Button Click="JumpSecondsPlus_Click" Style="{StaticResource JumpStepperButton}" ToolTip="이동 간격(초) 늘리기" AutomationProperties.Name="이동 간격(초) 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
                         </StackPanel>
                         <TextBlock Grid.Column="2" Text="1–60 정수" VerticalAlignment="Center"
                                    Foreground="{StaticResource JumpMutedBrush}" FontSize="11"
@@ -650,9 +650,9 @@
                   AutomationProperties.Name="구간 시작" Style="{StaticResource SeriesOnIconButton}">
             <TextBlock x:Name="RangeStartLabel" Text="시작" FontSize="13" Foreground="#FFFFFFFF"/>
           </Button>
-          <Button x:Name="RangeEndButton" Click="RangeEnd_Click" ToolTip="구간 종료 (O)"
-                  AutomationProperties.Name="구간 종료" Style="{StaticResource SeriesOnIconButton}">
-            <TextBlock x:Name="RangeEndLabel" Text="종료" FontSize="13" Foreground="#FFFFFFFF"/>
+          <Button x:Name="RangeEndButton" Click="RangeEnd_Click" ToolTip="구간 끝 (O)"
+                  AutomationProperties.Name="구간 끝" Style="{StaticResource SeriesOnIconButton}">
+            <TextBlock x:Name="RangeEndLabel" Text="끝" FontSize="13" Foreground="#FFFFFFFF"/>
           </Button>
           <Button x:Name="LoopPlaybackButton" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)"
                   AutomationProperties.Name="반복 재생" Style="{StaticResource SeriesOnIconButton}">

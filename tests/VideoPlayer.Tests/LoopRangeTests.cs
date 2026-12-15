@@ -9,7 +9,7 @@ public class LoopRangeTests
     {
         Assert.False(LoopRange.HasBothMarks(null, 10));
         Assert.False(LoopRange.HasBothMarks(1, null));
-        Assert.Equal(LoopRange.NeedsMarksHeader, "I/O 먼저");
+        Assert.Equal("시작(I)과 끝(O)을 먼저 표시하세요.", LoopRange.NeedsMarksHint);
         Assert.Equal("L", LoopRange.Key);
         Assert.Equal(0.25, LoopRange.BandOpacity);
 
@@ -87,7 +87,7 @@ public class LoopRangeTests
         session.Open(file);
 
         Assert.False(session.LoopMenuEnabled);
-        Assert.Equal("I/O 먼저", session.LoopMenuHeader);
+        Assert.Equal("구간 반복", session.LoopMenuHeader);
         Assert.False(session.ToggleLoopRange());
 
         engine.Seek(12);

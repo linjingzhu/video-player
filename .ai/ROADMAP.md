@@ -98,7 +98,7 @@ Q-7b · Sidebar and focus return by keyboard
 - Acceptance: harness: Tab reaches the sidebar list; Esc closes the sidebar; after Esc from the quick menu focus is on a control of the main window. Decided together with Q-2.
 - Size M · Risk MEDIUM (keyboard behaviour)
 
-Q-8a · Menu wording and a guard
+Q-8a · Menu wording and a guard (DONE on branch: 499 tests incl. MenuLabelGuardTests; live menu dump shows the new labels; HDR 자동/끄기 and 챕터 left as common names, 점프 초 became 이동 간격(초))
 - Outcome: the same word means the same thing everywhere and common names are Korean words with no unexplained abbreviations.
 - Evidence: P2 D-3 (visible bar text 종료 = range end, menu 종료 = quit; the accessible names and tooltips of the bar buttons already say 구간 시작/구간 종료, `MainWindow.xaml:647-652`, so this is a visible-text change), D-6 (CC, HDR 자동/끄기, I/O 먼저, 챕터, 스킵, 점프 초, 배속 1.0x), D-10 (파일열기 / 파일 열기 / 열기…); P4 D-4 (맞춤 in three places, 화면조정 vs 화면 맞춤), D-5 (speed items without ×), D-7 (I/O 먼저 changes label; P4, quoted), 점프 초 vs 이동 간격 (P4, quoted), status line `SW 폴백 · AV1 · Opus` (P5 D-14).
 - Decision: Korean words first with the abbreviation in brackets where it is the common name; the menu item `종료` becomes `프로그램 종료`; the bar's visible 시작/종료 become 구간 시작/구간 끝. README label text and the asserting tests (`UiCopy`, `SeriesOnTokenTests`, others found by search) are updated in the same commit.
@@ -177,7 +177,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigate)
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4. Remaining run order: Q-8a → Q-8b → Q-9 → Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix, Q-15, Q-4, Q-8a. Remaining run order: Q-8b → Q-9 → Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 

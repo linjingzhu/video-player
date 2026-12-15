@@ -24,7 +24,7 @@ public static class UiCopy
     public const string RecentSeries = "최근 시리즈";
     public const string SkipBack = "-10초";
     public const string SkipForward = "+10초";
-    public const string JumpSeconds = "점프 초";
+    public const string JumpSeconds = "이동 간격(초)";
     public const string JumpSecondsSameValue = "앞뒤 같은 값";
     public const string JumpSecondsHint = "1–60 정수";
     public const string JumpSecondsFooter = "기본 10 · 전역 · AppData";
@@ -37,13 +37,13 @@ public static class UiCopy
     public const string NextEpisodeCancel = "취소";
     public const string PreviousEpisodeIcon = "⏮";
     public const string NextEpisodeIcon = "⏭";
-    public const string Captions = "CC";
+    public const string Captions = "자막 표시";
     public const string CaptionsKey = "V";
     public const string SpeedDefault = "1.0x";
 
     public const string OpenFolder = "폴더 열기";
-    public const string OpenFile = "열기...";
-    public const string OpenUrl = "URL 열기";
+    public const string OpenFile = "파일 열기…";
+    public const string OpenUrl = "주소로 열기";
     public const string OpenUrlPlaceholder = "파일 주소 또는 유튜브 링크";
     public const string OpenUrlExample = "예: https://youtu.be/… 또는 .mp4 주소";
     public const string OpenUrlHttpOnlyReason = "http(s)만 열 수 있습니다.";
@@ -56,7 +56,7 @@ public static class UiCopy
     public const string SaveAs = "다른 이름으로 저장";
     public const string SaveFailed = "저장 실패";
     public const string SaveAsNeedsSecrets = "쿠키·키·헤더는 지원하지 않습니다.";
-    public const string Exit = "종료";
+    public const string Exit = "프로그램 종료";
     public const string SeriesPanel = "시리즈";
     public const string ToggleSidebar = "사이드바";
     public const string AutoNext = "다음 화 자동 재생";
@@ -107,7 +107,7 @@ public static class UiCopy
     public const string SkipCredits = "크레딧 건너뛰기";
     public const string SkipCancel = "취소";
     public const string SkipCancelCountdown = "취소 ({0})";
-    public const string SkipToHere = "여기까지 스킵";
+    public const string SkipToHere = "여기까지 건너뛰기";
     public const string SkipAuto = "건너뛰기 자동";
 
     public const string ClipSave = "구간 저장";
@@ -119,7 +119,7 @@ public static class UiCopy
     public const string RangeCleared = "구간을 지웠습니다.";
     public const string RangeClearHeader = "구간 지우기";
     public const string RangeLabelStart = "시작";
-    public const string RangeLabelEnd = "종료";
+    public const string RangeLabelEnd = "끝";
     public const string ClipSetEndFromNow = "현재를 끝";
     public const string ClipDuration = "길이";
     public const string ClipFormat = "형식";

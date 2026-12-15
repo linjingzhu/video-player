@@ -9,7 +9,7 @@ public static class FitModes
     public const string Contain = "contain";
     public const string Cover = "cover";
     public const string MenuHeader = "화면 맞춤";
-    public const string ContainLabel = "맞춤";
+    public const string ContainLabel = "전체 보이게";
     public const string CoverLabel = "채우기";
 
     public static string Normalize(string? mode)

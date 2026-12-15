@@ -18,7 +18,7 @@ public class FitModeTests
     public void Fit_mode_is_one_appdata_value_and_is_applied_on_launch()
     {
         Assert.Equal("화면 맞춤", FitModes.MenuHeader);
-        Assert.Equal("맞춤", FitModes.ContainLabel);
+        Assert.Equal("전체 보이게", FitModes.ContainLabel);
         Assert.Equal("채우기", FitModes.CoverLabel);
 
         using var workspace = new TempWorkspace();

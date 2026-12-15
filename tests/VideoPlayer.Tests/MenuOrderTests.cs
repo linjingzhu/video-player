@@ -11,9 +11,9 @@ public class MenuOrderTests
         [
             "시리즈",
             "capture",
-            "열기...",
+            "파일 열기…",
             "clip",
-            "URL 열기",
+            "주소로 열기",
             "hdrAuto",
             "hdrOff",
             "speed",
@@ -21,7 +21,7 @@ public class MenuOrderTests
             "skipForward",
             "playTo",
             "loopRange",
-            "점프 초",
+            "이동 간격(초)",
             "fit",
             "chapters",
             "viewSeparator",
@@ -31,8 +31,8 @@ public class MenuOrderTests
 
         Assert.Equal(
             [
-                "열기...",
-                "URL 열기",
+                "파일 열기…",
+                "주소로 열기",
                 "recent",
                 "speed",
                 "skipBack",
@@ -45,7 +45,7 @@ public class MenuOrderTests
                 "fit",
                 "viewSeparator",
                 "clip",
-                "점프 초",
+                "이동 간격(초)",
                 "capture",
                 "hdrAuto",
                 "hdrOff"

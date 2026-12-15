@@ -104,15 +104,15 @@ public class SeriesOnTokenTests
         {
             "-10초",
             "+10초",
-            "점프 초",
+            "이동 간격(초)",
             "이전 화",
             "다음 화",
 
             "사이드바",
             "자막",
-            "여기까지 스킵",
+            "여기까지 건너뛰기",
             "건너뛰기 자동",
-            "CC",
+            "자막 표시",
             "전체화면",
             "다음 화 자동 재생",
             "HDR 자동",
@@ -122,7 +122,7 @@ public class SeriesOnTokenTests
             "캡처",
             "구간 저장"
         });
-        Assert.Equal(new[] { "열기...", "URL 열기", "폴더 열기", "다른 이름으로 저장", "종료" }, UiCopy.FileMenuItems);
+        Assert.Equal(new[] { "파일 열기…", "주소로 열기", "폴더 열기", "다른 이름으로 저장", "프로그램 종료" }, UiCopy.FileMenuItems);
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public class SeriesOnTokenTests
         Assert.DoesNotContain("E10600", mainXaml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("SkinAPlayTriangleBrush", mainXaml, StringComparison.Ordinal);
         Assert.Contains("ToolTip=\"보기\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("Header=\"열기...\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("Header=\"파일 열기…\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"MainMenu\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Header=\"파일\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Header=\"보기\"", mainXaml, StringComparison.Ordinal);
@@ -250,13 +250,13 @@ public class SeriesOnTokenTests
         Assert.DoesNotContain("Content=\"+10초\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Header=\"-10초\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Header=\"+10초\"", mainXaml, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(mainXaml, "Header=\"점프 초\""));
+        Assert.Equal(1, CountOccurrences(mainXaml, "Header=\"이동 간격(초)\""));
         Assert.Contains("x:Name=\"JumpSecondsSheet\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"앞뒤 같은 값\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"1–60 정수\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"기본 10 · 전역 · AppData\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Content=\"확인\"", mainXaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("Content=\"점프 초\"", mainXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Content=\"이동 간격(초)\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("전송줄에 설정 칸 없음", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Key=\"SeriesOnChromeBrush\" Color=\"#FF23242A\"", appXaml, StringComparison.Ordinal);
         Assert.Contains("x:Key=\"SeriesOnDividerBrush\" Color=\"#FF101114\"", appXaml, StringComparison.Ordinal);
