@@ -22,39 +22,41 @@ public static class SubtitleText
     private static readonly Regex Ass = new("\\{[^}]*\\}", RegexOptions.None, RegexTimeout);
     private static readonly Regex Spaces = new("\\s+", RegexOptions.None, RegexTimeout);
     private static readonly Regex BlockBreak = new("\\n\\s*\\n", RegexOptions.None, RegexTimeout);
-    private static readonly Regex LongTime = new("(\\d+):(\\d{2}):(\\d{2})[.,](\\d{1,3})", RegexOptions.None, RegexTimeout);
-    private static readonly Regex ShortTime = new("(\\d+):(\\d{2})[.,](\\d{1,3})", RegexOptions.None, RegexTimeout);
+    private static readonly Regex LongTime = new("([0-9]+):([0-9]{2}):([0-9]{2})[.,]([0-9]{1,3})", RegexOptions.None, RegexTimeout);
+    private static readonly Regex ShortTime = new("([0-9]+):([0-9]{2})[.,]([0-9]{1,3})", RegexOptions.None, RegexTimeout);
 
     public static double? ParseTimestamp(string token)
     {
         var longMatch = LongTime.Match(token);
         if (longMatch.Success)
         {
-            return int.Parse(longMatch.Groups[1].Value) * 3600
-                + int.Parse(longMatch.Groups[2].Value) * 60
-                + int.Parse(longMatch.Groups[3].Value)
+            return Num(longMatch.Groups[1].Value) * 3600
+                + Num(longMatch.Groups[2].Value) * 60
+                + Num(longMatch.Groups[3].Value)
                 + Millis(longMatch.Groups[4].Value) / 1000.0;
         }
 
         var shortMatch = ShortTime.Match(token);
         if (shortMatch.Success)
         {
-            return int.Parse(shortMatch.Groups[1].Value) * 60
-                + int.Parse(shortMatch.Groups[2].Value)
+            return Num(shortMatch.Groups[1].Value) * 60
+                + Num(shortMatch.Groups[2].Value)
                 + Millis(shortMatch.Groups[3].Value) / 1000.0;
         }
 
         return null;
     }
 
-    private static int Millis(string digits) => int.Parse(digits.PadRight(3, '0'));
+    private static double Num(string digits) => double.Parse(digits, System.Globalization.CultureInfo.InvariantCulture);
+
+    private static double Millis(string digits) => Num(digits.PadRight(3, '0'));
 
     public static string CleanLine(string line)
     {
-        var text = WebUtility.HtmlDecode(line.Replace(" ", " ").Replace("﻿", ""));
+        var text = WebUtility.HtmlDecode(line.Replace("\u00a0", " ").Replace("\ufeff", ""));
         text = Tag.Replace(text, "");
         text = Ass.Replace(text, "");
-        text = WebUtility.HtmlDecode(text).Replace(" ", " ").Replace("﻿", "");
+        text = WebUtility.HtmlDecode(text).Replace("\u00a0", " ").Replace("\ufeff", "");
         text = Spaces.Replace(text, " ").Trim();
         if (text.StartsWith(">>", StringComparison.Ordinal))
         {
@@ -66,7 +68,7 @@ public static class SubtitleText
 
     public static IReadOnlyList<SubtitleCue> ParseVttOrSrt(string raw)
     {
-        var text = raw.Replace("\r\n", "\n").Replace('\r', '\n').TrimStart('﻿');
+        var text = raw.Replace("\r\n", "\n").Replace('\r', '\n').TrimStart('\ufeff');
         var cues = new List<SubtitleCue>();
         foreach (var block in BlockBreak.Split(text))
         {
@@ -218,7 +220,7 @@ public static class SubtitleText
     public static IReadOnlyList<SubtitleLine> ToLines(string raw, string? ext, bool dedupe)
     {
         var kind = (ext ?? "").ToLowerInvariant();
-        var stripped = raw.TrimStart('﻿', ' ', '\t', '\r', '\n');
+        var stripped = raw.TrimStart('\ufeff', ' ', '\t', '\r', '\n');
         var head = stripped.Length > 800 ? stripped[..800] : stripped;
         var cues = kind == "json3" || (stripped.StartsWith('{') && head.Contains("\"events\"", StringComparison.Ordinal))
             ? ParseJson3(raw)
@@ -229,7 +231,7 @@ public static class SubtitleText
     /// <summary>False for an HTML error page saved in place of a subtitle file.</summary>
     public static bool LooksLikeSubtitle(string raw)
     {
-        var head = raw.TrimStart('﻿', ' ', '\t', '\r', '\n');
+        var head = raw.TrimStart('\ufeff', ' ', '\t', '\r', '\n');
         head = (head.Length > 200 ? head[..200] : head).ToLowerInvariant();
         return !(head.StartsWith("<!doctype html", StringComparison.Ordinal) || head.StartsWith("<html", StringComparison.Ordinal));
     }

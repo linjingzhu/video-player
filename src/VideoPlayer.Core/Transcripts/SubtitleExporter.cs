@@ -23,18 +23,20 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
     public const string NotVideo = "유튜브 영상 주소가 아닙니다.";
 
     public static IReadOnlyList<string> InfoArguments(string id)
-        => ["-J", "--no-playlist", "--no-warnings", YouTubeUrl.WatchUrl(id)];
+        => ["--ignore-config", "-J", "--no-playlist", "--no-warnings", YouTubeUrl.WatchUrl(id)];
 
     public static IReadOnlyList<string> SubtitleArguments(string id, SubtitleChoice choice, string folder)
         =>
         [
+            "--ignore-config",
             "--skip-download",
             "--no-playlist",
             "--no-warnings",
             choice.IsAuto ? "--write-auto-subs" : "--write-subs",
             "--sub-langs", Regex.Escape(choice.Lang),
             "--sub-format", "vtt/srt/best",
-            "-o", Path.Combine(folder, "%(id)s.%(ext)s"),
+            "-P", folder,
+            "-o", "%(id)s.%(ext)s",
             YouTubeUrl.WatchUrl(id)
         ];
 
@@ -100,7 +102,7 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
         {
             return TranscriptExportResult.Fail(YtDlpErrors.Generic);
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or FormatException or OverflowException or RegexMatchTimeoutException or System.ComponentModel.Win32Exception)
         {
             return TranscriptExportResult.Fail(SubtitleFailed);
         }
@@ -209,7 +211,16 @@ public static class SubtitleBatch
             await gate.WaitAsync(cancel).ConfigureAwait(false);
             try
             {
-                var result = await Task.Run(() => exporter.Export(id, outputFolder), cancel).ConfigureAwait(false);
+                TranscriptExportResult result;
+                try
+                {
+                    result = await Task.Run(() => exporter.Export(id, outputFolder), cancel).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    result = TranscriptExportResult.Fail(SubtitleExporter.SubtitleFailed);
+                }
+
                 progress?.Invoke(Interlocked.Increment(ref done), ids.Count);
                 return (id, result);
             }

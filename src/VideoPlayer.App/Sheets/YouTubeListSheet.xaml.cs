@@ -216,7 +216,7 @@ public partial class YouTubeListSheet : Window
             UseDescriptionForTitle = true,
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
         };
-        if (picker.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+        if (picker.ShowDialog(new Win32Owner(new System.Windows.Interop.WindowInteropHelper(this).Handle)) != System.Windows.Forms.DialogResult.OK)
         {
             return;
         }
@@ -310,4 +310,9 @@ public partial class YouTubeListSheet : Window
     }
 
     private sealed record Row(string Id, string Title);
+
+    private sealed class Win32Owner(IntPtr handle) : System.Windows.Forms.IWin32Window
+    {
+        public IntPtr Handle { get; } = handle;
+    }
 }

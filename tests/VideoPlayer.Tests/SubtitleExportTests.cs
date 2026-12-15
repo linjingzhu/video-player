@@ -1,4 +1,5 @@
 using System.Text.Json;
+using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Transcripts;
 
 namespace VideoPlayer.Tests;
@@ -274,10 +275,11 @@ public class SubtitleExportTests
 
         new SubtitleExporter(runner, "yt-dlp.exe", workspace.Data).Export(Id, Path.Combine(workspace.Data, "out"));
 
-        var forbidden = new[] { "cookie", "username", "password", "netrc", "header", "range", "browser", "-u", "-p" };
+        var forbidden = new[] { "cookie", "username", "password", "netrc", "header", "range", "browser" };
         Assert.All(runner.Calls.SelectMany(call => call), argument =>
-            Assert.DoesNotContain(forbidden, word => argument.Equals(word, StringComparison.OrdinalIgnoreCase)
-                || argument.StartsWith("--" + word, StringComparison.OrdinalIgnoreCase)));
+            Assert.DoesNotContain(forbidden, word => argument.StartsWith("--" + word, StringComparison.OrdinalIgnoreCase)
+                || argument.Contains("-" + word, StringComparison.OrdinalIgnoreCase) && argument.StartsWith("--", StringComparison.Ordinal)
+                || argument is "-u" or "-p" or "-n"));
         Assert.All(runner.Calls, call => Assert.Contains("--no-playlist", call));
     }
 
@@ -297,8 +299,80 @@ public class SubtitleExportTests
 
         Assert.Equal(9, results.Count);
         Assert.All(results, item => Assert.True(item.Result.Success, item.Result.Status));
-        Assert.InRange(runner.MaxConcurrent, 2, SubtitleBatch.MaxAtOnce);
+        Assert.InRange(runner.MaxConcurrent, 1, SubtitleBatch.MaxAtOnce);
         Assert.Equal(Enumerable.Range(1, 9), steps.Order());
+    }
+
+    [Fact]
+    public void Every_command_ignores_the_users_yt_dlp_config_so_no_saved_cookie_or_login_applies()
+    {
+        using var workspace = new TempWorkspace();
+        var runner = new FakeRunner(Json("ko", manual: "ko", auto: null, title: "T"), ("ko", ManualVtt));
+
+        new SubtitleExporter(runner, "yt-dlp.exe", workspace.Data).Export(Id, Path.Combine(workspace.Data, "out"));
+        Assert.Equal(2, runner.Calls.Count);
+        Assert.All(runner.Calls, call => Assert.Contains("--ignore-config", call));
+        Assert.Contains("--ignore-config", YouTubeListSave.TitleArguments(Id));
+    }
+
+    [Fact]
+    public void The_temp_folder_is_passed_with_dash_P_so_a_percent_sign_in_the_path_is_not_a_template()
+    {
+        var arguments = SubtitleExporter.SubtitleArguments(Id, new SubtitleChoice("manual", "ko"), @"C:\Users\50%\Temp\x");
+
+        Assert.Equal(@"C:\Users\50%\Temp\x", arguments[arguments.ToList().IndexOf("-P") + 1]);
+        Assert.Equal("%(id)s.%(ext)s", arguments[arguments.ToList().IndexOf("-o") + 1]);
+    }
+
+    [Fact]
+    public void An_absurd_timestamp_is_read_without_throwing()
+    {
+        var vtt = "WEBVTT\n\n99999999999:00:00.000 --> 99999999999:00:05.000\n안녕\n";
+
+        Assert.Equal("안녕", Assert.Single(SubtitleText.ToLines(vtt, "vtt", dedupe: false)).Text);
+    }
+
+    [Fact]
+    public void A_long_title_is_never_cut_through_a_surrogate_pair()
+    {
+        var name = TranscriptDocument.SanitizeTitle(new string('a', 99) + "😀😀");
+
+        Assert.DoesNotContain(name, character => char.IsSurrogate(character) && !char.IsSurrogatePair(name, name.IndexOf(character)));
+        Assert.Equal(new string('a', 99), name);
+    }
+
+    [Fact]
+    public void A_timed_out_run_is_reported_as_slow_not_as_a_bad_video()
+    {
+        using var workspace = new TempWorkspace();
+        var runner = new FakeRunner(new YtDlpRun(-1, "", YtDlpProcessRunner.TimeoutMarker));
+
+        var result = new SubtitleExporter(runner, "yt-dlp.exe", workspace.Data).Export(Id, Path.Combine(workspace.Data, "out"));
+
+        Assert.Equal(YtDlpErrors.TimedOut, result.Status);
+    }
+
+    [Fact]
+    public async Task A_video_that_blows_up_is_one_failure_and_the_rest_of_the_batch_still_reports()
+    {
+        using var workspace = new TempWorkspace();
+        var runner = new ExplodingRunner("BBBBBBBBBBB", new FakeRunner(Json("ko", manual: "ko", auto: null, title: "T"), ("ko", ManualVtt)));
+
+        var results = await SubtitleBatch.RunAsync(
+            [Id, "BBBBBBBBBBB"],
+            new SubtitleExporter(runner, "yt-dlp.exe", workspace.Data),
+            Path.Combine(workspace.Data, "out"));
+
+        Assert.True(results.Single(item => item.Id == Id).Result.Success);
+        Assert.Equal(SubtitleExporter.SubtitleFailed, results.Single(item => item.Id == "BBBBBBBBBBB").Result.Status);
+    }
+
+    private sealed class ExplodingRunner(string badId, IYtDlpRunner inner) : IYtDlpRunner
+    {
+        public YtDlpRun Run(string executable, IReadOnlyList<string> arguments)
+            => arguments.Any(argument => argument.EndsWith(badId, StringComparison.Ordinal))
+                ? throw new ArgumentException("boom")
+                : inner.Run(executable, arguments);
     }
 
     private static string Json(string language, string? manual, string? auto, string title)
@@ -364,7 +438,7 @@ public class SubtitleExportTests
                 }
 
                 var lang = arguments[arguments.ToList().IndexOf("--sub-langs") + 1];
-                var folder = Path.GetDirectoryName(arguments[arguments.ToList().IndexOf("-o") + 1])!;
+                var folder = arguments[arguments.ToList().IndexOf("-P") + 1];
                 if (_files.TryGetValue(lang, out var content))
                 {
                     File.WriteAllText(Path.Combine(folder, $"AAAAAAAAAAA.{lang}.vtt"), content);

@@ -16,6 +16,8 @@ public sealed class YtDlpProcessRunner : IYtDlpRunner
 {
     public static YtDlpProcessRunner Instance { get; } = new();
 
+    public const string TimeoutMarker = "ieseo:timeout";
+
     public int TimeoutMilliseconds { get; init; } = 120_000;
 
     public YtDlpRun Run(string executable, IReadOnlyList<string> arguments)
@@ -56,7 +58,7 @@ public sealed class YtDlpProcessRunner : IYtDlpRunner
             {
             }
 
-            return new YtDlpRun(-1, "", "timeout");
+            return new YtDlpRun(-1, "", TimeoutMarker);
         }
 
         return new YtDlpRun(process.ExitCode, stdout.GetAwaiter().GetResult(), stderr.GetAwaiter().GetResult());
@@ -74,10 +76,16 @@ public static class YtDlpErrors
     public const string Unavailable = "영상을 찾을 수 없거나 주소가 잘못되었습니다.";
     public const string Removed = "삭제된 영상입니다.";
     public const string Generic = "영상 정보를 가져오지 못했습니다.";
+    public const string TimedOut = "시간이 너무 오래 걸려 중단했습니다.";
 
     public static string Describe(string? stderr)
     {
         var text = (stderr ?? "").ToLowerInvariant();
+        if (text.Contains(YtDlpProcessRunner.TimeoutMarker))
+        {
+            return TimedOut;
+        }
+
         if (text.Contains("private video") || text.Contains("video is private"))
         {
             return Private;

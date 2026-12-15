@@ -316,7 +316,7 @@ public static class YouTubeListSave
     private const int ProcessTimeoutMilliseconds = 60_000;
 
     public static IReadOnlyList<string> TitleArguments(string id)
-        => ["--no-warnings", "--no-playlist", "--skip-download", "--print", "%(title)s", YouTubeUrl.WatchUrl(id)];
+        => ["--ignore-config", "--no-warnings", "--no-playlist", "--skip-download", "--print", "%(title)s", YouTubeUrl.WatchUrl(id)];
 
     /// <summary>The video's real title, or null when yt-dlp is missing, fails, or has nothing better than the id.</summary>
     public static string? ResolveTitle(string id, string? ytdlpPath, IYouTubeTextProcess process)
@@ -361,9 +361,13 @@ public static class YouTubeListSave
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
-                RedirectStandardError = true
+                RedirectStandardError = true,
+                StandardOutputEncoding = System.Text.Encoding.UTF8
             };
 
+            // Korean video and playlist titles must survive the pipe.
+            start.Environment["PYTHONUTF8"] = "1";
+            start.Environment["PYTHONIOENCODING"] = "utf-8";
             foreach (var argument in arguments)
             {
                 start.ArgumentList.Add(argument);

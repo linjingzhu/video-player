@@ -34,7 +34,8 @@ public static class TranscriptDocument
         var cleaned = kept.ToString().Trim().TrimEnd(' ', '.');
         if (cleaned.Length > limit)
         {
-            cleaned = cleaned[..limit].TrimEnd().TrimEnd('.');
+            var cut = char.IsHighSurrogate(cleaned[limit - 1]) ? limit - 1 : limit;
+            cleaned = cleaned[..cut].TrimEnd().TrimEnd('.');
         }
 
         return cleaned;
