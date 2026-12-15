@@ -22,9 +22,9 @@ Branch: `linjingzhu/qa-ux-90`, from `stable` at `644465a`.
 
 | Persona | Score | Notes |
 | --- | --- | --- |
-| P1 김민준 | pending (rerun) | first attempt blocked by a stray app instance, not scored |
+| P1 김민준 | 61 | A17 B11 C10 D9 E9 F5 (rerun; the first attempt was blocked by a stray app instance) |
 | P2 박순자 | 64 | A22 B10 C11 D9 E7 F5 |
-| P3 이서연 | pending (rerun) | first attempt blocked, not scored |
+| P3 이서연 | 66 | A19 B10 C9 D8 E7 F6 (rerun) |
 | P4 최도윤 | 63 | A20 B10 C9 D9 E10 F5 |
 | P5 정하늘 | 59 | A21 B8 C8 D9 E9 F4 |
 
@@ -35,13 +35,13 @@ Applied: Q-1 fix location (the real engine's pause flag is never synced at end o
 
 ### Items
 
-Q-0 · Test isolation and second launch (done on branch)
+Q-0 · Test isolation and second launch (DONE on branch)
 - Outcome: a test run never touches the user's saved data, and launching the player twice never writes a crash entry.
 - Evidence: P1, P2, P3, P5 recorded `Mutex.ReleaseMutex … App.OnExit` in `crash.log`; code: `OnExit` released a mutex the second process never owned.
 - Acceptance: `IESEO_DATA_DIR` redirects state and instance scope; a second launch exits without an exception and brings the first window forward (`CrashResilienceTests`). A live double launch is checked in the harness.
 - Size S · Risk LOW
 
-Q-1 · An ended video shows an ended state
+Q-1 · An ended video shows an ended state (DONE on branch: 2 unit tests; live: button 재생 at the end, one Space plays from 0)
 - Outcome: when a video ends with nothing to play next, the play button says 재생 and pressing it plays from the start.
 - Evidence: P2 D-1, P5 D-4. Code: `MpvMediaEngine.cs:697` sets `keep-open=yes`; the end-file event reaches only `OpenFailureWatch` (`:552-554`) and `IsPaused` is never set on a natural end; `PlaybackSession.Chrome.cs:253` copies `Engine.IsPaused` to the button; `Chrome.cs:70-88` handles the end without touching it. The first Space then sends `Pause()` and the second plays.
 - Acceptance: the real engine adapter sets its paused state at a natural end (unit test on the adapter's end handling); the gating check is the harness: the play button name is 재생 at the end and one Space plays from 0. With a next item the 3 second offer still starts and is unchanged.
@@ -54,7 +54,7 @@ Q-2 · Space plays or pauses after a mouse click
 - Acceptance: a markup test that the stage can take focus and the click handler moves it; a harness check that Tab then Space still presses the focused button. A real mouse click on the locked session is `NOT VERIFIED`.
 - Size S · Risk MEDIUM (keyboard behaviour)
 
-Q-3a · The clip sheet says what the file will be
+Q-3a · The clip sheet says what the file will be (DONE on branch: banner reads the written file's Duration; live: 15-27 s range gave "키프레임 단위라 00:00:18 (선택한 구간 00:00:11)", real file 18.85 s)
 - Outcome: the length shown for a clip matches the file.
 - Evidence: P4 D-2 (P4, quoted): range 5 s to 15 s, sheet says 10 s, file 15.0 s starting at 0 (`ffmpeg -i`). Code: `ClipSave.cs:436-443` runs `-ss 5 -i src -t 10 -c copy -avoid_negative_ts make_zero`, so ffmpeg starts at the keyframe before 5 s (0 s) and `-t` adds the lead-in. The sheet already warns "키프레임 단위로 저장됩니다." (`UiCopy.cs:128`, asserted in `ClipSaveTests.cs:51`) without numbers.
 - Acceptance: for stream copy the sheet and banner state the real start and length from the file (probe) and not the range; test on the text builder; harness check on the real file.
@@ -73,7 +73,7 @@ Q-4 · Range and mark feedback
 - Acceptance: the range shows as times; setting a mark shows a short message; a clear action exists in the menu and as a key chosen from keys not already used (I, O, L, R, M, V, Space, arrows, F11, Enter, Esc, Ctrl+Shift+C) and listed in README. Answers via harness text and a screenshot.
 - Size S · Risk LOW
 
-Q-5 · YouTube sheet corrections
+Q-5 · YouTube sheet corrections (DONE on branch: live check of button state, names and Tab order)
 - Outcome: no action is offered that cannot work, and each row is readable by assistive technology.
 - Evidence: 텍스트로 저장 is enabled with an empty list (`p3\shots\s2-empty-export-win1.png`, shows it enabled beside "저장된 영상이 없습니다"); P5 D-7 (rows named `Row { Id = …, Title = … }`, list unnamed), P5 D-9 (Tab order puts 재생 last).
 - Acceptance: with an empty list the button is disabled; row and list have names that read as the title; Tab order follows reading order; markup tests and harness.
@@ -118,13 +118,13 @@ Q-9 · Menu structure and disabled reasons
 - Acceptance: tests on order and grouping; the R-1 smoke check (two equal menus) still passes; harness dump shows the reasons.
 - Depends on Q-8a. Size M · Risk MEDIUM (`SeriesOnTokenTests.cs:220` asserts menu text)
 
-Q-10 · First screen offers the three ways to start (deferred)
+Q-10 · First screen offers the three ways to start (APPROVED: P3 D-05 found the YouTube list only after three menu steps and the menu says 저장된 유튜브 while the sheet says 유튜브 목록)
 - Outcome: someone who opens the app with nothing can find files, an address and the YouTube list without a menu.
 - Evidence: only the first-screen picture and P2's praise of the single big button; P3's scenario S1 result is pending in its rerun.
-- State: proposed; goes ahead only if P3's rerun shows the YouTube list was hard to find.
+- State: approved. The menu entry is renamed so the menu and the sheet use one name (done in Q-8a).
 - Size S · Risk LOW
 
-Q-11 · Series opened through the file dialog
+Q-11 · Series opened through the file dialog or a command-line file (DONE on branch: P1 D-1 and P2 D-2 confirmed as one defect; `Open` now loads the folder's videos as the episode list; live: E01 opened alone, 다음 화 enabled, "다음 화 (1) 취소" then E02 played)
 - Outcome: opening E01 lists the folder's other episodes and enables 이전 화 / 다음 화, or the product says why not.
 - Evidence: P2 D-2 (dialog route: only E01 listed, 이전/다음 화 grey); the argument route is in P1's rerun. The earlier "duplicate entry" claim is dropped (`p1` and `p2` sidebar shots show one entry).
 - Acceptance: classify with P1's rerun and a harness run of both routes; fix only if the routes differ or the behaviour contradicts README.
@@ -148,6 +148,40 @@ Q-14 · Round 2 evaluation
 - Acceptance: all five at least 90, each score with evidence; anything under 90 becomes a new item; at most three rounds, then the run stops and reports the gap. A pass means a pass on the observed items with the `NOT VERIFIED` list attached; it does not claim the product would score 90 with real people.
 - Size M · Risk LOW
 
+Q-15 쨌 YouTube list feedback (from P3's rerun)
+- Outcome: the sheet and the player say what is happening with a link.
+- Evidence: P3 D-01 Korean titles shown as replacement characters (FIXED on branch: yt-dlp ignores `PYTHONUTF8` here; `--encoding utf-8` added to the three commands whose text is read back, live check shows 媛뺣궓?ㅽ??? a guard test lists them); D-02 adding a link already listed says only "0媛쒕? 紐⑸줉??異붽??덉뒿?덈떎."; D-03 `hello` shows no message and an older status stays; D-04 pressing ?ъ깮 shows a black screen, a pause icon and `watch?v=?? for 5 to 31 s with no "遺덈윭?ㅻ뒗 以?; D-06 a mixed export says "2媛???? 1媛??ㅽ뙣" without which video or where, and has no button to open the folder.
+- Acceptance: duplicates say "?대? 紐⑸줉???덉뒿?덈떎"; text with no link says so and clears an older status; the main window shows a loading state for a YouTube open; the export summary names the failed titles and the folder and offers ?대뜑 ?닿린. Tests on the message builders; harness for the loading state.
+- Size M 쨌 Risk LOW
+
+Q-16 쨌 Resume notice, speed shown, sidebar rows (from P1's rerun)
+- Outcome: the viewer is told when playback resumes, sees the current speed, and the sidebar separates headings from files.
+- Evidence: P1 D-5 (no "?댁뼱???ъ깮" notice after reopening a file at 21.7 s), D-7 (no current speed on screen; menu says `諛곗냽 2.0x` but its items `2.0`), D-4 (the heading row `理쒓렐 / ?쒕━利? and a folder row look like episodes).
+- Acceptance: a short notice names the resumed position; the speed shows next to the time when not 1.0; heading rows are styled apart from files. Harness shots.
+- Size S 쨌 Risk LOW
+
+Q-17 쨌 Intermittent ignored seek keys after an episode change (investigate)
+- Evidence: P1 D-3 (Right pressed after a title change moved 1 s or nothing). May be the harness (posted keys) or a real focus or position-sync problem.
+- Acceptance: reproduce in the harness with a delay and without; fix only if it reproduces with real key handling; otherwise record as a harness artifact.
+- Size S 쨌 Risk MEDIUM
+
+Q-15 · YouTube list feedback (from P3's rerun)
+- Outcome: the sheet and the player say what is happening with a link.
+- Evidence: P3 D-01 Korean titles shown as replacement characters (FIXED on branch: yt-dlp ignores `PYTHONUTF8` here; `--encoding utf-8` added to the three commands whose text is read back, live check shows 강남스타일; a guard test lists them); D-02 adding a link already listed says only "0개를 목록에 추가했습니다."; D-03 `hello` shows no message and an older status stays; D-04 pressing 재생 shows a black screen, a pause icon and `watch?v=…` for 5 to 31 s with no "불러오는 중"; D-06 a mixed export says "2개 저장, 1개 실패" without which video or where, and has no button to open the folder.
+- Acceptance: duplicates say "이미 목록에 있습니다"; text with no link says so and clears an older status; the main window shows a loading state for a YouTube open; the export summary names the failed titles and the folder and offers 폴더 열기. Tests on the message builders; harness for the loading state.
+- Size M · Risk LOW
+
+Q-16 · Resume notice, speed shown, sidebar rows (from P1's rerun)
+- Outcome: the viewer is told when playback resumes, sees the current speed, and the sidebar separates headings from files.
+- Evidence: P1 D-5 (no "이어서 재생" notice after reopening a file at 21.7 s), D-7 (no current speed on screen; menu says `배속 2.0x` but its items `2.0`), D-4 (the heading row `최근 / 시리즈` and a folder row look like episodes).
+- Acceptance: a short notice names the resumed position; the speed shows next to the time when not 1.0; heading rows are styled apart from files. Harness shots.
+- Size S · Risk LOW
+
+Q-17 · Intermittent ignored seek keys after an episode change (investigate)
+- Evidence: P1 D-3 (Right pressed after a title change moved 1 s or nothing). May be the harness (posted keys) or a real focus or position-sync problem.
+- Acceptance: reproduce in the harness with a delay and without; fix only if it reproduces with real key handling; otherwise record as a harness artifact.
+- Size S · Risk MEDIUM
+
 ### Superseded or dropped
 
 - R-5 (focus policy) → Q-7a, Q-7b. R-6 (UI polish) → Q-8a to Q-13, now that a defect list exists. R-7 (scenario scoring) → Q-14, done by persona runs instead of self-assessment.
@@ -160,10 +194,10 @@ Q-14 · Round 2 evaluation
 Write sets (two items never write one file at once):
 - Core playback and engine adapter: Q-1. Clip code and sheet text: Q-3a, Q-3b, Q-4. YouTube sheet files: Q-5.
 - Main XAML, `App.xaml`, `UiCopy.cs`, the `*Menu.cs` files, README and the label tests: Q-2, Q-6, Q-7a, Q-7b, Q-8a, Q-8b, Q-9, Q-11, Q-12, Q-13. These are done by the Manager one after another.
-- Run order: Q-1 → Q-5 → Q-3a → Q-4 → Q-8a → Q-8b → Q-9 → Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
+- Done in order: Q-0, Q-1, Q-5, Q-3a, Q-11, the title encoding fix. Remaining run order: Q-15 → Q-4 → Q-8a → Q-8b → Q-9 → Q-6 → Q-7a → Q-2 + Q-7b → Q-12 → Q-13 → Q-11 → Q-3b → Q-10 (if P3 says so) → Q-14.
 
 ## NOT VERIFIED (running)
 
 - Real mouse, hover, wheel and drag-and-drop behaviour; the capture and clip banners as pictures (not in the window capture).
-- P1 and P3 baselines (rerun in progress); P4's own report file was not preserved.
+- P4's own report file was not preserved (its sandbox refused the write; findings are quoted in this file).
 - Speech-to-text, long videos, GPU differences.
