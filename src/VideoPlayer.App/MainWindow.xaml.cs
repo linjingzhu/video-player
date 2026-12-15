@@ -266,7 +266,7 @@ public partial class MainWindow : Window
             SetMenuEnabled(menu, "prev", shell.Transport.HasPrevious);
             SetMenuEnabled(menu, "next", shell.Transport.HasNext);
             SetMenuEnabled(menu, "series", shell.Series.Enabled);
-            SetMenuEnabled(menu, "autoNext", !_session.IsUrlSource);
+            SetMenuEnabled(menu, "autoNext", !_session.IsUrlSource || _session.IsYouTube);
             SetMenuChecked(menu, "autoNext", _session.AutoNext);
             SetMenuChecked(menu, "skipAuto", _session.SkipAutoEnabled);
             SetMenuChecked(menu, "hdrAuto", _session.HdrMode == HdrMode.Auto);

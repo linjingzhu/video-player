@@ -8,6 +8,8 @@ public sealed record YouTubeListItem(string Id, string Title);
 
 public sealed record YouTubeListSaveResult(bool Success, string Status);
 
+public sealed record YouTubeLinkAddResult(bool Success, string Status, int Added);
+
 public interface IYouTubeTextProcess
 {
     (int ExitCode, string Output) Run(string executable, IReadOnlyList<string> arguments);
@@ -108,6 +110,7 @@ public static class YouTubeListSave
     public const string SavedHeader = "저장된 유튜브";
     public const string EmptyLabel = "저장된 영상이 없습니다.";
     public const string EmptyList = "저장할 영상이 없습니다.";
+    public const string NoLinks = "유튜브 링크가 없습니다.";
 
     public static bool CanSave(string? pageUrl)
         => YouTubeUrl.IsYouTube(pageUrl) || YouTubeUrl.TryGetPlaylistId(pageUrl) is not null;
@@ -193,9 +196,80 @@ public static class YouTubeListSave
         string? ytdlpPath,
         IYouTubeTextProcess process)
     {
+        var expanded = ExpandPlaylist(pageUrl, ytdlpPath, process);
+        if (expanded.Failure is { } failure)
+        {
+            return failure;
+        }
+
+        store.Replace(expanded.Title, expanded.Items);
+        return new YouTubeListSaveResult(true, "");
+    }
+
+    /// <summary>
+    /// Adds every video named in pasted text to the end of the saved list, without duplicates. A playlist-only link is
+    /// expanded with yt-dlp and its videos are added too. Existing items are kept.
+    /// </summary>
+    public static YouTubeLinkAddResult AddLinks(
+        YouTubeListStore store,
+        string? text,
+        string? ytdlpPath,
+        IYouTubeTextProcess process)
+    {
+        var scan = YouTubeLinks.Scan(text);
+        if (scan.IsEmpty)
+        {
+            return new YouTubeLinkAddResult(false, NoLinks, 0);
+        }
+
+        var before = store.Items.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+        var wanted = new List<YouTubeListItem>();
+        foreach (var id in scan.VideoIds)
+        {
+            wanted.Add(new YouTubeListItem(id, id));
+        }
+
+        string? failure = null;
+        foreach (var playlistUrl in scan.PlaylistUrls)
+        {
+            var expanded = ExpandPlaylist(playlistUrl, ytdlpPath, process);
+            if (expanded.Failure is { } failed)
+            {
+                failure ??= failed.Status;
+                continue;
+            }
+
+            wanted.AddRange(expanded.Items);
+        }
+
+        foreach (var item in wanted)
+        {
+            if (before.Contains(item.Id))
+            {
+                continue;
+            }
+
+            store.Add(item.Id, item.Title, front: false);
+        }
+
+        var added = wanted.Select(item => item.Id).Distinct(StringComparer.Ordinal)
+            .Count(id => !before.Contains(id) && store.Items.Any(item => item.Id == id));
+        if (added == 0 && failure is not null)
+        {
+            return new YouTubeLinkAddResult(false, failure, 0);
+        }
+
+        return new YouTubeLinkAddResult(true, failure ?? "", added);
+    }
+
+    private static (YouTubeListSaveResult? Failure, string? Title, IReadOnlyList<YouTubeListItem> Items) ExpandPlaylist(
+        string pageUrl,
+        string? ytdlpPath,
+        IYouTubeTextProcess process)
+    {
         if (string.IsNullOrWhiteSpace(ytdlpPath))
         {
-            return Fail(UiCopy.YtDlpRequired);
+            return (Fail(UiCopy.YtDlpRequired), null, []);
         }
 
         var arguments = PlaylistArguments(pageUrl);
@@ -204,21 +278,15 @@ public static class YouTubeListSave
             var (exitCode, output) = process.Run(ytdlpPath, arguments);
             if (exitCode != 0)
             {
-                return Fail(UiCopy.YouTubeLoadFailed);
+                return (Fail(UiCopy.YouTubeLoadFailed), null, []);
             }
 
             var (title, items) = Parse(output);
-            if (items.Count == 0)
-            {
-                return Fail(EmptyList);
-            }
-
-            store.Replace(title, items);
-            return new YouTubeListSaveResult(true, "");
+            return items.Count == 0 ? (Fail(EmptyList), null, []) : (null, title, items);
         }
         catch (Exception)
         {
-            return Fail(UiCopy.YouTubeLoadFailed);
+            return (Fail(UiCopy.YouTubeLoadFailed), null, []);
         }
     }
 
