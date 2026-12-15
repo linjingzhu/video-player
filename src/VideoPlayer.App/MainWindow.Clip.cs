@@ -51,6 +51,18 @@ public partial class MainWindow
         RefreshShell();
     }
 
+    private void RangeStart_Click(object sender, RoutedEventArgs e)
+    {
+        _session.SetInMark();
+        RefreshShell();
+    }
+
+    private void RangeEnd_Click(object sender, RoutedEventArgs e)
+    {
+        _session.SetOutMark();
+        RefreshShell();
+    }
+
     private void ClipSave_Click(object sender, RoutedEventArgs e)
     {
         _session.RunClipSave(_clipRunner);
@@ -143,6 +155,19 @@ public partial class MainWindow
         ClipFolderBorder.ToolTip = clip.FolderPath;
         ClipMarkStartButton.IsEnabled = clip.CanMarkCurrent;
         ClipMarkEndButton.IsEnabled = clip.CanMarkCurrent;
+        var mediaOpen = _session.Engine.IsOpen;
+        RangeStartButton.IsEnabled = mediaOpen;
+        RangeEndButton.IsEnabled = mediaOpen;
+        LoopPlaybackButton.IsEnabled = mediaOpen;
+        var accent = (Brush)FindResource("SeriesOnAccentBrush");
+        var text = (Brush)FindResource("SeriesOnTextBrush");
+        RangeStartLabel.Foreground = clip.InMark is not null ? accent : text;
+        RangeEndLabel.Foreground = clip.OutMark is not null ? accent : text;
+        LoopPlaybackLabel.Foreground = _session.PlaybackLoopOn ? accent : text;
+        LoopPlaybackButton.ToolTip = _session.LoopMenuEnabled ? "구간 반복 (L)" : "반복 재생 (L)";
+        System.Windows.Automation.AutomationProperties.SetName(
+            LoopPlaybackButton,
+            _session.LoopMenuEnabled ? "구간 반복" : "반복 재생");
         ClipFpsMinus.IsEnabled = clip.FpsEnabled;
         ClipFpsPlus.IsEnabled = clip.FpsEnabled;
         ClipFpsRow.Opacity = clip.FpsEnabled ? 1 : 0.45;

@@ -58,6 +58,7 @@
         <Grid>
           <TextBox x:Name="UrlBox" Height="36" Padding="8,8" FontSize="13"
                    Background="#FF000000" Foreground="#FFFFFFFF" CaretBrush="#FFFFFFFF"
+                   SelectionBrush="#FF4DBA6C" SelectionTextBrush="#FFFFFFFF"
                    BorderBrush="#FF3A3A3C" BorderThickness="1"
                    VerticalContentAlignment="Center"
                    TextChanged="UrlBox_TextChanged">
@@ -68,7 +69,7 @@
             </TextBox.Resources>
           </TextBox>
           <TextBlock x:Name="Placeholder" Text="파일 주소 또는 유튜브 링크" IsHitTestVisible="False"
-                     Foreground="#FF8E8E93" FontSize="13" Margin="8,0,0,0"
+                     Foreground="#FFFFFFFF" FontSize="13" Margin="8,0,0,0"
                      VerticalAlignment="Center"/>
         </Grid>
         <TextBlock Text="예: https://youtu.be/… 또는 .mp4 주소" Style="{StaticResource SkinAMetaText}" Margin="0,8,0,0"/>

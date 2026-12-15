@@ -99,6 +99,21 @@ public class PlaybackSessionTests
     }
 
     [Fact]
+    public void Webm_container_with_vp8_and_vorbis_opens()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("clip.webm", [1]);
+        var engine = new FakeMediaEngine { VideoCodec = "vp8", AudioCodec = "vorbis" };
+        var session = new PlaybackSession(engine, workspace.Data);
+
+        var opened = session.Open(video);
+
+        Assert.True(opened.Success);
+        Assert.True(opened.AddedToRecent);
+        Assert.False(session.Shell.Status.Visible);
+    }
+
+    [Fact]
     public void Unsupported_codec_is_named_and_not_added_to_recent()
     {
         using var workspace = new TempWorkspace();

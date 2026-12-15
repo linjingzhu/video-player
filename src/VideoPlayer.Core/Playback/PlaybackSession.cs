@@ -408,6 +408,7 @@ public sealed partial class PlaybackSession
         AutoNextOffer.ResetForNewTitle();
         ResetSkipForNewTitle();
         Shell.Clip.ClearMarks();
+        LoopEnabled = false;
         Shell.Clip.Open = false;
         Shell.ClipBanner.Clear();
 
