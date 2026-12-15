@@ -215,6 +215,20 @@ Conditions: `s` = dev build, first run; `b` = baseline build (`app\`, before thi
 - s1 findings handled: after a double-click on a sidebar episode focus now goes back to the player, and Space in the list plays and pauses (`b9f44b6`; a real defect for mouse users, the evaluator saw it through Enter). The "Space presses the focused button" case is by design for keyboard users; a real mouse click already returns focus to the player (`MainWindow.Focus.cs`), UIA Invoke does not, so that part is probably the tool. Not handled yet: sidebar heading is the folder name and an extra "이어보기 · file" row repeats a file; the speed badge is small and shifts the start/end/loop buttons; no end-of-video notice; quick-menu tile names differ from menu names (left as decided: tile width).
 - Validity note: scores are from AI agents, not people; one run per cell is a sample of one. A pass needs the major-defect count shown beside the score.
 
+### Round 4: new skin (after #67, #68, #69 reached `stable`)
+
+PR #69 (`seahare`, `force-show-near-end`) merged at 2026-12-16 02:19 KST, so the watcher fired and the tests resumed. This branch now contains `stable` `aeb6281` (merge `7353944`; 528 tests pass). The product looks different now: silver accent, a floating controller (rewind, play, fast-forward, volume, time, 보기) and a floating caption pill, both hidden after 3 s of playing; with media open there is no stop, 시작/끝/반복, file opener or playlist button on screen, and the playlist is hidden. The old P4 and P1 numbers above describe the old green skin only.
+
+Conditions on the new skin (builds in `%TEMP%\ieseo-qa`): `app-base2` = `origin/stable` `aeb6281` exactly; `app-dev3` = that plus this branch (menu scroll, copy-format notice, sidebar focus, and everything before). The evaluators' brief has a new section describing the floating controller and how to capture it (`Shot-Popups`). Scenario files are unchanged; where a scenario names a button that is gone the evaluator records "not on this screen" and looks for the key or menu path.
+
+| Persona | s (new dev) | b (new baseline) | d (new dev repeat) |
+|---|---|---|---|
+| P2 | running (02:34) | not run | not run |
+| P3, P5, P1, P4 | not run | not run | not run |
+
+- Queue: s2, b2, d2, then P3, P5, then P1 and P4 again on the new skin. One evaluator at a time. `app-dev3` stays frozen until the queue is done; fixes found meanwhile go into source only.
+- Evaluators must not kill other Ieseo processes: the user's installed app (`%LOCALAPPDATA%\Programs\Ieseo`) was started at 02:19 and runs on the same desktop.
+
 ## NOT VERIFIED (running)
 
 - Real mouse, hover, wheel and drag-and-drop behaviour; the capture and clip banners as pictures (not in the window capture).
