@@ -200,11 +200,13 @@ Conditions: `s` = dev build, first run; `b` = baseline build (`app\`, before thi
 
 | Persona | s (dev) | b (baseline) | d (dev repeat) |
 |---|---|---|---|
-| P4 | 69 | 48 (2 blockers: webp and gif saves freeze the window) | running (restarted 22:36) |
+| P4 | 69 | 48 (2 blockers: webp and gif saves freeze the window) | 65 (A20 B10 C9 D10 E10 F6; 1 major: Tab-focused buttons take Space/Enter, probably the tool's posted Tab key; 10 minor) |
 | P1, P2, P3, P5 | not run | not run | not run |
 
 - Stopped by the user on 2026-12-15 21:13; RESUMED at 22:36 on the user's request ("테스트 계속"). The d4 folder was emptied first. One evaluator at a time. Queue order: d4 (stopped, redo) → s1, b1, d1 → s2, b2, d2 → s3, b3, d3 → s5, b5, d5. Sessions use folders `%TEMP%\ieseo-qa\sessions\<name>` (`s3/b3/d3\out` and `s4/b4/d4\clips` already exist).
 - Findings from s4 not yet handled (collected for after the runs): the copy format gives 15 s for a 10 s range and the sheet shows no expected length; the view menu is cut off at the bottom of the screen; quick-menu tile names differ from menu names; no progress bar for webp/gif (11 to 14 s); the speed list lacks 0.1 steps; a volume drop to 0 % seen once (cause unknown, possibly the automation).
+- Handled while the runs went on (source only, not in the `app-dev` build the evaluators use): the view menu cut-off (s4 and d4 both saw it; cause: the popup is capped at 1252 px at 166 % scale and the template had no ScrollViewer; `658c312`); the copy-format notice now says the length can differ and points to the exact format (`f88fd34`). d4 also named: loop on/off shows only a colour change; capture default folder is Pictures while clips go to Videos\구간; folder name shows only its last part after a change; no capture-done text found (not confirmed). Not reproduced: the "원본복사에서는 꺼짐" hint staying visible in exact mode (read 0.4 s after the click; the hint is collapsed in code).
+- Calibration so far: P4 dev 69 and 65, baseline 48. The two dev runs differ by 4 points, with 2 and 1 major defects.
 - Validity note: scores are from AI agents, not people; one run per cell is a sample of one. A pass needs the major-defect count shown beside the score.
 
 ## NOT VERIFIED (running)
