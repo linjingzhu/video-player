@@ -215,6 +215,8 @@ public partial class MainWindow
             ? (Brush)FindResource("ClipAccentBrush")
             : new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1E));
         ClipPingPongToggle.Content = clip.PingPong && clip.PingPongEnabled ? "켬" : "끔";
+        // On, the toggle is filled with the silver accent, so its label has to be dark.
+        ClipPingPongToggle.Foreground = (Brush)FindResource(clip.PingPong && clip.PingPongEnabled ? "ClipOnAccentBrush" : "ClipTextBrush");
         ClipPaletteRow.Visibility = clip.PaletteNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
         ClipEncodingHint.Visibility = clip.EncodingLockHintVisible ? Visibility.Visible : Visibility.Collapsed;
         ClipKeyframeNotice.Visibility = clip.KeyframeNoticeVisible ? Visibility.Visible : Visibility.Collapsed;

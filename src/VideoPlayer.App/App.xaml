@@ -26,7 +26,14 @@
       <Border x:Name="fill" Background="{TemplateBinding Background}" CornerRadius="6"
               BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
               Padding="{TemplateBinding Padding}">
-        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+          <ContentPresenter.Resources>
+            <!-- The app-wide white TextBlock style would paint a text label white even on a silver fill; follow the button's own Foreground. -->
+            <Style TargetType="TextBlock">
+              <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+            </Style>
+          </ContentPresenter.Resources>
+        </ContentPresenter>
       </Border>
       <ControlTemplate.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
@@ -161,9 +168,9 @@
                   <local:MaterialIcon x:Name="Check" Grid.Column="0" Visibility="Collapsed"
                         Data="{StaticResource Material.Check}" Foreground="{TemplateBinding Foreground}" Width="16" Height="16"
                         Margin="4,0,8,0" VerticalAlignment="Center"/>
-                  <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
+                  <ContentPresenter x:Name="Label" Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
                                     VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}"
+                  <TextBlock x:Name="Hint" Grid.Column="2" Text="{TemplateBinding InputGestureText}"
                              Foreground="{TemplateBinding Foreground}" Opacity="0.75" Margin="16,0,4,0" VerticalAlignment="Center" FontSize="11"/>
                   <local:MaterialIcon x:Name="Arrow" Grid.Column="3" Visibility="Collapsed"
                         Data="{StaticResource Material.ChevronRight}" Foreground="{TemplateBinding Foreground}" Width="16" Height="16"
@@ -182,9 +189,10 @@
               <Trigger Property="Role" Value="SubmenuHeader">
                 <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
               </Trigger>
+              <!-- A checked row shows only the check mark. A filled bar is kept for the row under the pointer or the arrow keys,
+                   otherwise four always-grey rows look like four highlighted ones and the live row cannot be told apart. -->
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="Bd" Property="Background" Value="#30D1D1D6"/>
               </Trigger>
               <MultiTrigger>
                 <MultiTrigger.Conditions>
@@ -193,8 +201,13 @@
                 </MultiTrigger.Conditions>
                 <Setter TargetName="Bd" Property="Background" Value="#FF48484A"/>
               </MultiTrigger>
+              <!-- A disabled row dims its name only. What would turn it on (the hint column) stays fully readable. -->
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.55"/>
+                <Setter TargetName="Label" Property="Opacity" Value="0.55"/>
+                <Setter TargetName="Check" Property="Opacity" Value="0.55"/>
+                <Setter TargetName="Arrow" Property="Opacity" Value="0.55"/>
+                <Setter TargetName="Hint" Property="Opacity" Value="1"/>
+                <Setter TargetName="Hint" Property="Foreground" Value="#FFAEAEB2"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -763,7 +776,14 @@
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="6" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ContentPresenter.Resources>
+                  <!-- The app-wide white TextBlock style would paint a text label white even on a silver fill; follow the button's own Foreground. -->
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                  </Style>
+                </ContentPresenter.Resources>
+              </ContentPresenter>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -801,7 +821,14 @@
             <Border x:Name="bd" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="6" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ContentPresenter.Resources>
+                  <!-- The app-wide white TextBlock style would paint a text label white even on a silver fill; follow the button's own Foreground. -->
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                  </Style>
+                </ContentPresenter.Resources>
+              </ContentPresenter>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -840,7 +867,14 @@
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="1" CornerRadius="6"
                     Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ContentPresenter.Resources>
+                  <!-- The app-wide white TextBlock style would paint a text label white even on a silver fill; follow the button's own Foreground. -->
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                  </Style>
+                </ContentPresenter.Resources>
+              </ContentPresenter>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">

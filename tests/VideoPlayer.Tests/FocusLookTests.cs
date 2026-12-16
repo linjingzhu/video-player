@@ -25,9 +25,11 @@ public class FocusLookTests
     public void A_focused_menu_row_and_a_checked_one_do_not_share_a_fill()
     {
         var app = Read(Path.Combine("src", "VideoPlayer.App", "App.xaml"));
-        var checkedFill = Regex.Match(app, "<Trigger Property=\"IsChecked\" Value=\"True\">.*?Property=\"Background\" Value=\"(#[0-9A-Fa-f]+)\"", RegexOptions.Singleline).Groups[1].Value;
+        // Only the checked trigger's own block counts; a checked row now has no fill at all (empty), which differs from any hover fill.
+        var checkedBlock = Regex.Match(app, "<Trigger Property=\"IsChecked\" Value=\"True\">.*?</Trigger>", RegexOptions.Singleline).Value;
+        var checkedFill = Regex.Match(checkedBlock, "Property=\"Background\" Value=\"(#[0-9A-Fa-f]+)\"").Groups[1].Value;
         var highlightFill = Regex.Match(app, "<Condition Property=\"IsHighlighted\" Value=\"True\"/>.*?Property=\"Background\" Value=\"(#[0-9A-Fa-f]+)\"", RegexOptions.Singleline).Groups[1].Value;
-        Assert.False(string.IsNullOrEmpty(checkedFill));
+        Assert.False(string.IsNullOrEmpty(checkedBlock));
         Assert.False(string.IsNullOrEmpty(highlightFill));
         Assert.NotEqual(checkedFill, highlightFill);
     }
