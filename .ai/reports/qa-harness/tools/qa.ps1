@@ -48,6 +48,14 @@ function Shot-Hwnd([IntPtr]$h,[string]$name) {
 function Shot([string]$name) { Shot-Hwnd $P.MainWindowHandle $name }
 # every other visible window of the app: context menus, quick-menu panel, sheets, dialogs
 function Shot-Popups([string]$prefix){ $i=0; foreach($w in Get-TopWindows){ $h=[IntPtr]$w.Current.NativeWindowHandle; if($h -ne $P.MainWindowHandle -and $h -ne [IntPtr]::Zero){ $i++; Shot-Hwnd $h "$prefix-win$i" } } }
+# What the user really sees: a screen capture of the window's rectangle. PrintWindow (Shot) misses WPF overlays that sit behind the native video window,
+# so a sheet or banner can exist in the UIA tree and still be invisible. Valid only while the Windows session is unlocked and the app window is on top
+# (if the picture shows a lock screen, black, or another program, say so and do not use it). Do not describe or keep anything that is not this app.
+function Real-Shot([string]$name) { Add-Type -AssemblyName System.Drawing -ErrorAction SilentlyContinue
+  $r = (Get-Win).Current.BoundingRectangle; if($r.Width -le 0){ return }
+  $bmp = New-Object Drawing.Bitmap ([int]$r.Width),([int]$r.Height); $g = [Drawing.Graphics]::FromImage($bmp)
+  $g.CopyFromScreen([int]$r.X,[int]$r.Y,0,0,$bmp.Size); $g.Dispose()
+  $path = "$SHOTS\$name.png"; $bmp.Save($path,[Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose(); $path }
 
 # ---- reading the UI ----
 function Dump-Tree($el=$null,[int]$depth=0,[int]$max=6) { if(-not $el){ $el = Get-Win }; $c=$el.Current
