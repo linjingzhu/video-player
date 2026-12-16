@@ -22,9 +22,12 @@
   <Window.Resources>
     <ContextMenu x:Key="MainContextMenu" x:Shared="False" Background="#FF2C2C2E" Foreground="#FFFFFFFF"
                  PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick">
+      <MenuItem Tag="stop" Header="정지" Click="Stop_Click" IsEnabled="False" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <Separator Tag="sep:stop" Background="#FF3A3A3C"/>
       <MenuItem Header="파일 열기…" Click="OpenFile_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Header="주소로 열기" Click="OpenUrl_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Header="폴더 열기" Click="OpenFolder_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="youtubeList" Header="유튜브 목록 열기…" Click="YouTubeListSheet_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="recent" Header="최근 파일" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="saveAs" Header="다른 이름으로 저장" Click="SaveAs_Click" IsEnabled="False"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
@@ -248,8 +251,8 @@
           <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="8" VerticalAlignment="Top">
             <Rectangle x:Name="LoopBand" Height="8" Opacity="0.25" Fill="{StaticResource SeriesOnAccentBrush}"
                        Visibility="Collapsed" IsHitTestVisible="False"/>
-            <Rectangle x:Name="InTick" Width="2" Height="2" Fill="{StaticResource SeriesOnAccentBrush}" Visibility="Collapsed"/>
-            <Rectangle x:Name="OutTick" Width="2" Height="2" Fill="{StaticResource SeriesOnAccentBrush}" Visibility="Collapsed"/>
+            <Rectangle x:Name="InTick" Width="2" Height="12" Fill="#FFFFFFFF" Visibility="Collapsed"/>
+            <Rectangle x:Name="OutTick" Width="2" Height="12" Fill="#FFFFFFFF" Visibility="Collapsed"/>
           </Canvas>
         </Grid>
         <Grid Grid.Row="1">

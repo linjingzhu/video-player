@@ -12,9 +12,9 @@ public partial class MainWindow
 
     private static readonly (string Tag, string Gesture)[] ReasonItems =
     [
-        ("saveAs", ""), ("youtubeDownload", ""), ("youtubeSection", ""), ("youtubeListSave", ""),
+        ("stop", ""), ("saveAs", ""), ("youtubeDownload", ""), ("youtubeSection", ""), ("youtubeListSave", ""),
         ("prev", ""), ("next", ""), ("autoNext", ""),
-        ("subtitles", ""), ("skipToHere", ""), ("sidebar", "P"),
+        ("subtitles", ""), ("captions", "V"), ("skipToHere", ""), ("sidebar", "P"),
         ("rangeStart", "I"), ("rangeEnd", "O"), ("loopRange", "L"), ("clearRange", "Delete"), ("clip", ""), ("capture", "Ctrl+Shift+C")
     ];
 
@@ -53,6 +53,7 @@ public partial class MainWindow
         var none = _session.Current is null;
         return tag switch
         {
+            "stop" => OpenVideoFirst,
             "saveAs" => none ? OpenVideoFirst : _session.IsYouTube ? "유튜브는 저장 불가" : "주소로 연 영상만",
             "youtubeDownload" or "youtubeListSave" => "유튜브 영상을 열면 사용",
             "youtubeSection" => _session.IsYouTube ? "시작·끝을 먼저 표시" : "유튜브 영상을 열면 사용",
@@ -60,7 +61,8 @@ public partial class MainWindow
             "next" => none ? OpenVideoFirst : "마지막 영상",
             "autoNext" => "파일·목록 재생에서만",
             "subtitles" or "skipToHere" => none ? OpenVideoFirst : FileVideoOnly,
-            "sidebar" => "영상 없을 때만",
+            "captions" => "유튜브는 자막 불가",
+            "sidebar" => "전체화면에서는 불가",
             "loopRange" => "시작·끝을 먼저 표시",
             "clearRange" => "지울 구간 없음",
             "clip" or "capture" => none ? OpenVideoFirst : FileVideoOnly,

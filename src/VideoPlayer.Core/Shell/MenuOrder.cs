@@ -2,7 +2,7 @@ namespace VideoPlayer.Core.Shell;
 
 /// <summary>
 /// Shared quick-menu / view / hamburger / right-click order.
-/// Groups, top to bottom: open and YouTube, playback, view, subtitles and skipping, range and capture, HDR, quit.
+/// Groups, top to bottom: stop, open and YouTube, playback, view, subtitles and skipping, range and capture, HDR, quit.
 /// An item the table does not know sits just above the quit command, in its original order.
 /// </summary>
 public static class MenuOrder
@@ -21,9 +21,12 @@ public static class MenuOrder
     {
         var group = key switch
         {
+            "stop" => 5,
+            "sep:stop" => 6,
             "파일 열기…" => 10,
             "주소로 열기" => 20,
             "폴더 열기" => 30,
+            "youtubeList" => 35,
             "recent" => 40,
             "saveAs" => 50,
             "youtube" => 60,

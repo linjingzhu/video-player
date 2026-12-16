@@ -230,7 +230,8 @@ public class SeriesOnTokenTests
         Assert.Contains("x:Shared=\"False\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Padding\" Value=\"8,4\"", appXaml, StringComparison.Ordinal);
         Assert.Contains("SeriesOnPlaylistItem", appXaml, StringComparison.Ordinal);
-        Assert.Contains("Width=\"2\" Height=\"2\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"InTick\" Width=\"2\" Height=\"12\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"OutTick\" Width=\"2\" Height=\"12\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"InTick\" Width=\"6\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("<Ellipse x:Name=\"InTick\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"CaptionsButton\"", mainXaml, StringComparison.Ordinal);

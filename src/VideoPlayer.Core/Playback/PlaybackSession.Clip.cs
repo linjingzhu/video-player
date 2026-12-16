@@ -114,6 +114,8 @@ public sealed partial class PlaybackSession
             FileLoopEnabled = false;
         }
 
+        Shell.ClipBanner.Show(ClipBannerKind.Info, LoopEnabled ? UiCopy.LoopRangeOn : UiCopy.LoopOff);
+
         return true;
     }
 
@@ -123,6 +125,7 @@ public sealed partial class PlaybackSession
         {
             LoopEnabled = false;
             FileLoopEnabled = false;
+            Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.LoopOff);
             return;
         }
 
@@ -130,10 +133,12 @@ public sealed partial class PlaybackSession
         {
             LoopEnabled = true;
             FileLoopEnabled = false;
+            Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.LoopRangeOn);
             return;
         }
 
         FileLoopEnabled = true;
+        Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.LoopFileOn);
     }
 
     public void ClearPlaybackLoop()

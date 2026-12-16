@@ -279,8 +279,7 @@ public partial class MainWindow : Window
 
     private void ApplySidebar()
     {
-        
-        if (_session.Shell.IsImmersive)
+        if (!_session.Shell.SidebarAvailable)
         {
             SidebarContentColumn.Width = new GridLength(0);
             SidebarPanel.Visibility = Visibility.Collapsed;
@@ -303,11 +302,12 @@ public partial class MainWindow : Window
             SetMenuHeader(menu, "skipBack", shell.Transport.SkipBackLabel);
             SetMenuHeader(menu, "skipForward", shell.Transport.SkipForwardLabel);
             SetMenuHeader(menu, "speed", PlaybackSpeed.MenuHeader(shell.Transport.Speed));
+            SetMenuEnabled(menu, "stop", _session.Current is not null);
             SetMenuEnabled(menu, "prev", shell.Transport.HasPrevious);
             SetMenuEnabled(menu, "next", shell.Transport.HasNext);
             SetMenuEnabled(menu, "series", shell.Series.Enabled);
-            // The playlist panel is hidden while media is open (#67), so the row and the P key would do nothing then.
-            SetMenuEnabled(menu, "sidebar", !shell.IsImmersive);
+            // The playlist panel opens beside the picture in a window, and is not available in fullscreen.
+            SetMenuEnabled(menu, "sidebar", shell.SidebarAvailable);
             SetMenuEnabled(menu, "autoNext", !_session.IsUrlSource || _session.IsYouTube);
             SetMenuChecked(menu, "autoNext", _session.AutoNext);
             SetMenuChecked(menu, "skipAuto", _session.SkipAutoEnabled);
@@ -326,7 +326,9 @@ public partial class MainWindow : Window
                     _session.Shell.Clip.InMark,
                     _session.Shell.Clip.OutMark));
             SetMenuEnabled(menu, "youtubeListSave", YouTubeListSave.CanSave(_session.Current?.Path));
-            SetMenuChecked(menu, "captions", _session.Shell.Transport.CaptionsOn);
+            // A YouTube picture never shows subtitles in the player, so the row is not offered as a switch that is on.
+            SetMenuEnabled(menu, "captions", !_session.IsYouTube);
+            SetMenuChecked(menu, "captions", _session.Shell.Transport.CaptionsOn && !_session.IsYouTube);
             var localFileOpen = _session.CanAutoloadSidecars && _session.Engine.IsOpen;
             SetMenuEnabled(menu, "subtitles", localFileOpen);
             SetMenuEnabled(menu, "skipToHere", localFileOpen);
@@ -1205,9 +1207,9 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 break;
             case Key.P when Keyboard.Modifiers == ModifierKeys.None:
-                if (_session.Shell.IsImmersive)
+                if (!_session.Shell.SidebarAvailable)
                 {
-                    _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.SidebarHiddenWhilePlaying);
+                    _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.SidebarHiddenInFullscreen);
                     e.Handled = true;
                     break;
                 }
@@ -1265,7 +1267,14 @@ public partial class MainWindow : Window
                 break;
             case Key.V when Keyboard.Modifiers == ModifierKeys.None
                          && SpeedKeys.Resolve("V", false, false, false) == SpeedKeys.Binding.Captions:
-                TogglePrimaryCaptions();
+                if (_session.IsYouTube)
+                {
+                    _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.CaptionsNotOnYouTube);
+                }
+                else
+                {
+                    TogglePrimaryCaptions();
+                }
                 e.Handled = true;
                 break;
             case Key.X when SpeedKeys.Resolve("X", false, false, false) == SpeedKeys.Binding.Slower

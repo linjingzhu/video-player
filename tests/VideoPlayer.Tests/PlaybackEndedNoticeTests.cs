@@ -54,6 +54,8 @@ public class PlaybackEndedNoticeTests
         var session = new PlaybackSession(engine, workspace.Data);
         session.Open(workspace.File("show.mkv", [1]));
         session.TogglePlaybackLoop();
+        Assert.Equal(UiCopy.LoopFileOn, session.Shell.ClipBanner.Text);
+        session.Shell.ClipBanner.Clear();
 
         engine.Seek(79.9);
         session.Tick(DateTimeOffset.UtcNow);

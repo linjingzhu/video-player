@@ -20,7 +20,7 @@ public static class UiCopy
     public const string Loading = "불러오는 중";
 
     public const string SidebarTitle = "최근 / 시리즈";
-    public const string SidebarHiddenWhilePlaying = "재생 중에는 재생목록을 쓸 수 없습니다.";
+    public const string SidebarHiddenInFullscreen = "전체화면에서는 재생목록을 쓸 수 없습니다.";
     public const string ContinueWatching = "이어보기";
     public const string ResumedAt = "이어서 재생 · {0}부터";
     public const string RecentSeries = "최근 시리즈";
@@ -119,6 +119,10 @@ public static class UiCopy
     public const string RangeStartSet = "구간 시작을 {0}에 표시했습니다.";
     public const string RangeEndSet = "구간 끝을 {0}에 표시했습니다.";
     public const string RangeCleared = "구간을 지웠습니다.";
+    public const string LoopRangeOn = "구간 반복을 켰습니다.";
+    public const string LoopFileOn = "파일 반복을 켰습니다.";
+    public const string LoopOff = "반복을 껐습니다.";
+    public const string CaptionsNotOnYouTube = "유튜브 영상에서는 자막을 쓸 수 없습니다.";
     public const string PlaybackEnded = "영상이 끝났습니다.";
     public const string RangeClearHint = " (지우기: Delete 키)";
     public const string RangeClearHeader = "구간 지우기";
