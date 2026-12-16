@@ -72,10 +72,17 @@ public partial class YouTubeListSheet : Window
 
     private void RefreshList()
     {
+        var focused = FocusedRowButton();
         var items = _session.YouTubeList.Items
             .Select((item, index) => new Row(item.Id, $"{index + 1}. {FileNameSanitizer.ForDisplay(item.Title)}"))
             .ToList();
         ItemList.ItemsSource = items;
+        // Later than the input queue: when the focused button is removed WPF re-checks focus there and would move it to the window again.
+        if (focused is not null)
+        {
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() => RestoreRowFocus(focused)));
+        }
+
         EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         SummaryText.Text = $"저장된 영상 {items.Count}개";
         ClearButton.IsEnabled = items.Count > 0 && !_busy;
@@ -84,6 +91,56 @@ public partial class YouTubeListSheet : Window
         {
             _clearArmed = false;
         }
+    }
+
+    // The list is rebuilt whenever a title arrives or a row is removed, which throws away the buttons. Keyboard focus on one of them
+    // went with it, so Tab fell back to the window and started over (a real-app evaluator never got past the first row).
+    // Put focus back on the same button of the same video, or on the same place in the list when that video is gone.
+    private (string Id, string Tip, int Place)? FocusedRowButton()
+    {
+        // The logical focus of this window, which holds even while the window is not the foreground one.
+        if (FocusManager.GetFocusedElement(this) is not Button { Tag: string id, ToolTip: string tip } button || !ItemList.IsAncestorOf(button))
+        {
+            return null;
+        }
+
+        var place = RowButtons().Where(other => tip.Equals(other.ToolTip as string, StringComparison.Ordinal)).ToList().IndexOf(button);
+        return (id, tip, Math.Max(0, place));
+    }
+
+    private void RestoreRowFocus((string Id, string Tip, int Place)? focused)
+    {
+        if (focused is not { } wanted || _closed)
+        {
+            return;
+        }
+
+        ItemList.UpdateLayout();
+        var sameKind = RowButtons().Where(button => wanted.Tip.Equals(button.ToolTip as string, StringComparison.Ordinal)).ToList();
+        var target = sameKind.FirstOrDefault(button => wanted.Id.Equals(button.Tag as string, StringComparison.Ordinal))
+                     ?? (sameKind.Count > 0 ? sameKind[Math.Min(wanted.Place, sameKind.Count - 1)] : null);
+        target?.Focus();
+    }
+
+    private IEnumerable<Button> RowButtons()
+    {
+        var found = new List<Button>();
+        void Walk(DependencyObject parent)
+        {
+            for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+                if (child is Button { Tag: string } button)
+                {
+                    found.Add(button);
+                }
+
+                Walk(child);
+            }
+        }
+
+        Walk(ItemList);
+        return found;
     }
 
     private void LinkBox_TextChanged(object sender, TextChangedEventArgs e)

@@ -76,8 +76,10 @@
             <TextBlock Text="목록 비우기" VerticalAlignment="Center"/>
           </StackPanel>
         </Button>
-        <TextBlock x:Name="SummaryText" Style="{StaticResource YtMutedText}" VerticalAlignment="Center" Text="저장된 영상 0개"/>
       </DockPanel>
+
+      <!-- Above the buttons, not beside them: beside four buttons it was cut to "저장된 영상 2". -->
+      <TextBlock x:Name="SummaryText" DockPanel.Dock="Bottom" Style="{StaticResource YtMutedText}" Margin="0,8,0,0" Text="저장된 영상 0개"/>
 
       <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Style="{StaticResource YtMutedText}" Margin="0,8,0,0"
                  TextWrapping="Wrap" MaxHeight="96" TextTrimming="CharacterEllipsis"/>
