@@ -14,6 +14,8 @@ public class FloatingChromeKeyboardTests
         var start = code[handler..Math.Min(code.Length, handler + 2600)];
         Assert.Contains("TabThroughFloatingChrome(Keyboard.Modifiers == ModifierKeys.Shift)", start, StringComparison.Ordinal);
         Assert.Contains("e.Key == Key.Escape && FloatingChromeHasKeyboardFocus()", start, StringComparison.Ordinal);
+        // A sheet opened from the menu leaves focus on the controller button that opened it; Esc must still close the sheet.
+        Assert.Contains("FloatingChromeHasKeyboardFocus() && !AnySheetOpen()", start, StringComparison.Ordinal);
         // A sheet in its own popup is entered first, as before.
         Assert.True(start.IndexOf("EnterOverlayWithTab", StringComparison.Ordinal) < start.IndexOf("TabThroughFloatingChrome", StringComparison.Ordinal));
     }

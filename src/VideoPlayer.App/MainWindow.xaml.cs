@@ -1088,7 +1088,8 @@ public partial class MainWindow : Window
             return;
         }
         // Esc inside the floating controller or caption pill hands focus back to the window (the first Esc only; in fullscreen a second one leaves it).
-        if (e.Key == Key.Escape && FloatingChromeHasKeyboardFocus())
+        // Not while a sheet is open: a sheet opened from the menu leaves focus on the button that opened it, and Esc must close the sheet.
+        if (e.Key == Key.Escape && FloatingChromeHasKeyboardFocus() && !AnySheetOpen())
         {
             FocusStage();
             e.Handled = true;

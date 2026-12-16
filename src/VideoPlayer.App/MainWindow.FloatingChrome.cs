@@ -412,7 +412,13 @@ public partial class MainWindow
             return true;
         }
 
-        var at = stops.FindIndex(stop => stop.IsKeyboardFocusWithin);
+        // The control that holds focus itself; failing that the innermost one that contains it (a stop may sit inside another stop).
+        var at = stops.FindIndex(stop => stop.IsKeyboardFocused);
+        if (at < 0)
+        {
+            at = stops.FindLastIndex(stop => stop.IsKeyboardFocusWithin);
+        }
+
         if (at < 0 && Keyboard.FocusedElement is not null && !ReferenceEquals(Keyboard.FocusedElement, this))
         {
             return false; // focus is in some other control of the window; its own order applies
