@@ -316,8 +316,8 @@ public partial class MainWindow
     private void InitChromeRefreshHooks()
     {
         // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
-        Activated += (_, _) => ApplyChromeVisibility();
-        Deactivated += (_, _) => ApplyChromeVisibility();
+        Activated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
+        Deactivated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
         StateChanged += (_, _) => ApplyStageEdgeInset();
     }
 }

@@ -219,6 +219,135 @@
               <TextBlock x:Name="OverlaySubtitle" Text="" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                          Margin="16,0,16,40" FontSize="20" TextAlignment="Center"
                          Effect="{StaticResource OverlayShadow}" IsHitTestVisible="False"/>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <local:SeriesPage x:Name="SeriesPage" Visibility="Collapsed"
+                          BackRequested="SeriesBack_Click"
+                          OpenFolderRequested="OpenFolder_Click"
+                          EpisodeActivated="SeriesPage_EpisodeActivated"/>
+      </Grid>
+    </Grid>
+  </DockPanel>
+    <Border x:Name="TransportBar" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Background="{StaticResource SeriesOnChromeBrush}"
+            BorderBrush="{StaticResource SeriesOnDividerBrush}" BorderThickness="0,1,0,0" CornerRadius="0" Height="56" Margin="0" Padding="8,0"
+            ClipToBounds="True"
+            PreviewKeyDown="OnPreviewKeyDown" PreviewMouseMove="OnPreviewMouseMove"
+            PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="8"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid x:Name="SeekHost" Grid.Row="0" Height="24" VerticalAlignment="Top" Margin="0"
+              SizeChanged="SeekHost_SizeChanged">
+          <local:GaugeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0" Height="24" AutomationProperties.Name="재생 위치"
+                  VerticalAlignment="Top" Style="{StaticResource SeriesOnSeekSlider}"
+                  ValueCommitted="SeekSlider_Committed"/>
+          <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="8" VerticalAlignment="Top">
+            <Rectangle x:Name="LoopBand" Height="8" Opacity="0.25" Fill="{StaticResource SeriesOnAccentBrush}"
+                       Visibility="Collapsed" IsHitTestVisible="False"/>
+            <Rectangle x:Name="InTick" Width="2" Height="2" Fill="{StaticResource SeriesOnAccentBrush}" Visibility="Collapsed"/>
+            <Rectangle x:Name="OutTick" Width="2" Height="2" Fill="{StaticResource SeriesOnAccentBrush}" Visibility="Collapsed"/>
+          </Canvas>
+        </Grid>
+        <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Click="SkipBack_Click" ToolTip="되감기 (←)" AutomationProperties.Name="되감기" Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.FastRewind}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Button x:Name="PlayButton" Click="PlayPause_Click" Style="{StaticResource SeriesOnIconButton}" ToolTip="재생">
+            <Grid Width="24" Height="24">
+              <local:MaterialIcon x:Name="PlayIcon" Data="{StaticResource Material.PlayArrow}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+              <local:MaterialIcon x:Name="PauseIcon" Visibility="Collapsed" Data="{StaticResource Material.Pause}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+            </Grid>
+          </Button>
+          <Button Tag="FullOnly" Click="Stop_Click" ToolTip="정지" AutomationProperties.Name="정지" Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.Stop}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Button Click="SkipForward_Click" ToolTip="빨리감기 (→)" AutomationProperties.Name="빨리감기" Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.FastForward}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Rectangle Style="{StaticResource SeriesOnDivider}"/>
+          <Grid x:Name="VolumeHost" VerticalAlignment="Center" PreviewMouseWheel="Volume_MouseWheel">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="VolumeButton" Click="VolumeButton_Click" AutomationProperties.Name="음소거"
+                    PreviewMouseWheel="Volume_MouseWheel"
+                    PreviewMouseRightButtonDown="VolumeButton_RightClick"
+                    PreviewMouseRightButtonUp="VolumeButton_RightClick"
+                    ContextMenu="{x:Null}"
+                    ToolTip="음소거 (M) · 음량 (↑ ↓)" Style="{StaticResource SeriesOnIconButton}">
+              <local:MaterialIcon x:Name="VolumeIcon" Data="{StaticResource Material.VolumeUp}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+            </Button>
+            <local:GaugeSlider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="1" Value="1" AutomationProperties.Name="음량"
+                    VerticalAlignment="Center" Margin="4,0"
+                    Style="{StaticResource SeriesOnVolumeSlider}"
+                    PreviewMouseWheel="Volume_MouseWheel"
+                    ValueChanged="Volume_Changed"/>
+            <TextBlock Tag="FullOnly" x:Name="VolumePercent" Grid.Column="2" Text="100%" Width="40" TextAlignment="Right"
+                       VerticalAlignment="Center" Margin="4,0,8,0"
+                       Foreground="#FFFFFFFF"
+                       FontFamily="Segoe UI"
+                       FontSize="13" FontWeight="Regular"/>
+          </Grid>
+          <Rectangle Style="{StaticResource SeriesOnDivider}"/>
+          <TextBlock x:Name="OverlayTime" Text="00:00:00 / 00:00:00"
+                     VerticalAlignment="Center" Margin="8,0"
+                     Foreground="{StaticResource SeriesOnAccentBrush}"
+                     FontFamily="Segoe UI"
+                     FontSize="13" FontWeight="Regular"
+                     IsHitTestVisible="False"/>
+          <TextBlock x:Name="SpeedBadge" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,8,0"
+                     Foreground="{StaticResource SeriesOnAccentBrush}" FontFamily="Segoe UI" FontSize="13"
+                     AutomationProperties.Name="재생 속도" IsHitTestVisible="False"/>
+          <Rectangle Tag="FullOnly" Style="{StaticResource SeriesOnDivider}"/>
+          <Button Tag="FullOnly" x:Name="RangeStartButton" Width="Auto" MinWidth="44" Click="RangeStart_Click" ToolTip="구간 시작 (I)"
+                  AutomationProperties.Name="구간 시작" Style="{StaticResource SeriesOnIconButton}">
+            <TextBlock x:Name="RangeStartLabel" Text="시작" FontSize="13" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Button Tag="FullOnly" x:Name="RangeEndButton" Width="Auto" MinWidth="44" Click="RangeEnd_Click" ToolTip="구간 끝 (O)"
+                  AutomationProperties.Name="구간 끝" Style="{StaticResource SeriesOnIconButton}">
+            <TextBlock x:Name="RangeEndLabel" Text="끝" FontSize="13" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Button Tag="FullOnly" x:Name="LoopPlaybackButton" Width="Auto" MinWidth="44" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)"
+                  AutomationProperties.Name="반복 재생" Style="{StaticResource SeriesOnIconButton}">
+            <TextBlock x:Name="LoopPlaybackLabel" Text="반복" FontSize="13" Foreground="#FFFFFFFF"/>
+          </Button>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Tag="FullOnly" Click="OpenFile_Click" ToolTip="파일 열기" AutomationProperties.Name="파일 열기"
+                  Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Button Tag="FullOnly" x:Name="SidebarToggle" Click="ToggleSidebar_Click" ToolTip="재생목록 열기 / 닫기 (P)"
+                  AutomationProperties.Name="재생목록 열기 / 닫기" Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.PlaylistPlay}" Width="24" Height="24" Foreground="{StaticResource SeriesOnAccentBrush}"/>
+          </Button>
+          <Button x:Name="HamburgerButton" Click="Hamburger_Click" ToolTip="보기" Style="{StaticResource SeriesOnIconButton}"
+                  ContextMenu="{StaticResource MainContextMenu}">
+            <local:MaterialIcon Data="{StaticResource Material.Menu}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+          </Button>
+        </StackPanel>
+        </Grid>
+      </Grid>
+    </Border>
+    <!-- The native video panel always paints above the WPF content of its own window (airspace), so a sheet or notice laid
+         over the picture in the same window is hidden behind it even though it exists. Everything that has to be seen over
+         the picture lives in this popup window instead, like the floating controller and the caption. mpv draws the
+         subtitles itself, so the two subtitle text blocks stay where they are. -->
+    <Popup x:Name="OverlayPopup" Placement="Relative" PlacementTarget="{Binding ElementName=VideoHostBorder}"
+           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+      <Grid x:Name="OverlayLayer">
               <TextBlock x:Name="OverlaySkip" Text="" HorizontalAlignment="Center" VerticalAlignment="Center"
                          FontSize="28" FontWeight="SemiBold" Foreground="#FFFFFFFF"
                          Effect="{StaticResource OverlayShadow}" IsHitTestVisible="False"
@@ -431,14 +560,6 @@
                   </ScrollViewer>
                 </DockPanel>
               </Border>
-            </Grid>
-          </Border>
-        </Grid>
-
-        <local:SeriesPage x:Name="SeriesPage" Visibility="Collapsed"
-                          BackRequested="SeriesBack_Click"
-                          OpenFolderRequested="OpenFolder_Click"
-                          EpisodeActivated="SeriesPage_EpisodeActivated"/>
         <Border x:Name="ClipBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
                 Margin="0,16,0,0" Padding="16,8" CornerRadius="10"
                 Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
@@ -552,7 +673,7 @@
                   <TextBlock Text="핑퐁" VerticalAlignment="Center"
                              Foreground="{StaticResource ClipTextBrush}" FontFamily="{StaticResource ClipFont}"/>
                   <Button x:Name="ClipPingPongToggle" Click="ClipPingPong_Click"
-                          HorizontalAlignment="Left" Style="{StaticResource ClipSheetButton}"
+                          Grid.Column="1" HorizontalAlignment="Left" Style="{StaticResource ClipSheetButton}"
                           Padding="18,5" MinWidth="52" AutomationProperties.Name="핑퐁"/>
                 </Grid>
                 <Grid x:Name="ClipPaletteRow" Margin="0,0,0,10" Visibility="Collapsed">
@@ -597,119 +718,7 @@
           </Border>
         </Grid>
       </Grid>
-    </Grid>
-  </DockPanel>
-    <Border x:Name="TransportBar" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Background="{StaticResource SeriesOnChromeBrush}"
-            BorderBrush="{StaticResource SeriesOnDividerBrush}" BorderThickness="0,1,0,0" CornerRadius="0" Height="56" Margin="0" Padding="8,0"
-            ClipToBounds="True"
-            PreviewKeyDown="OnPreviewKeyDown" PreviewMouseMove="OnPreviewMouseMove"
-            PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick">
-      <Grid>
-        <Grid.RowDefinitions>
-          <RowDefinition Height="8"/>
-          <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-        <Grid x:Name="SeekHost" Grid.Row="0" Height="24" VerticalAlignment="Top" Margin="0"
-              SizeChanged="SeekHost_SizeChanged">
-          <local:GaugeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0" Height="24" AutomationProperties.Name="재생 위치"
-                  VerticalAlignment="Top" Style="{StaticResource SeriesOnSeekSlider}"
-                  ValueCommitted="SeekSlider_Committed"/>
-          <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="8" VerticalAlignment="Top">
-            <Rectangle x:Name="LoopBand" Height="8" Opacity="0.25" Fill="{StaticResource SeriesOnAccentBrush}"
-                       Visibility="Collapsed" IsHitTestVisible="False"/>
-            <Rectangle x:Name="InTick" Width="2" Height="2" Fill="{StaticResource SeriesOnAccentBrush}" Visibility="Collapsed"/>
-            <Rectangle x:Name="OutTick" Width="2" Height="2" Fill="{StaticResource SeriesOnAccentBrush}" Visibility="Collapsed"/>
-          </Canvas>
-        </Grid>
-        <Grid Grid.Row="1">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Click="SkipBack_Click" ToolTip="되감기 (←)" AutomationProperties.Name="되감기" Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.FastRewind}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-          </Button>
-          <Button x:Name="PlayButton" Click="PlayPause_Click" Style="{StaticResource SeriesOnIconButton}" ToolTip="재생">
-            <Grid Width="24" Height="24">
-              <local:MaterialIcon x:Name="PlayIcon" Data="{StaticResource Material.PlayArrow}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-              <local:MaterialIcon x:Name="PauseIcon" Visibility="Collapsed" Data="{StaticResource Material.Pause}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-            </Grid>
-          </Button>
-          <Button Tag="FullOnly" Click="Stop_Click" ToolTip="정지" AutomationProperties.Name="정지" Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.Stop}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-          </Button>
-          <Button Click="SkipForward_Click" ToolTip="빨리감기 (→)" AutomationProperties.Name="빨리감기" Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.FastForward}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-          </Button>
-          <Rectangle Style="{StaticResource SeriesOnDivider}"/>
-          <Grid x:Name="VolumeHost" VerticalAlignment="Center" PreviewMouseWheel="Volume_MouseWheel">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <Button x:Name="VolumeButton" Click="VolumeButton_Click" AutomationProperties.Name="음소거"
-                    PreviewMouseWheel="Volume_MouseWheel"
-                    PreviewMouseRightButtonDown="VolumeButton_RightClick"
-                    PreviewMouseRightButtonUp="VolumeButton_RightClick"
-                    ContextMenu="{x:Null}"
-                    ToolTip="음소거 (M) · 음량 (↑ ↓)" Style="{StaticResource SeriesOnIconButton}">
-              <local:MaterialIcon x:Name="VolumeIcon" Data="{StaticResource Material.VolumeUp}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-            </Button>
-            <local:GaugeSlider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="1" Value="1" AutomationProperties.Name="음량"
-                    VerticalAlignment="Center" Margin="4,0"
-                    Style="{StaticResource SeriesOnVolumeSlider}"
-                    PreviewMouseWheel="Volume_MouseWheel"
-                    ValueChanged="Volume_Changed"/>
-            <TextBlock Tag="FullOnly" x:Name="VolumePercent" Grid.Column="2" Text="100%" Width="40" TextAlignment="Right"
-                       VerticalAlignment="Center" Margin="4,0,8,0"
-                       Foreground="#FFFFFFFF"
-                       FontFamily="Segoe UI"
-                       FontSize="13" FontWeight="Regular"/>
-          </Grid>
-          <Rectangle Style="{StaticResource SeriesOnDivider}"/>
-          <TextBlock x:Name="OverlayTime" Text="00:00:00 / 00:00:00"
-                     VerticalAlignment="Center" Margin="8,0"
-                     Foreground="{StaticResource SeriesOnAccentBrush}"
-                     FontFamily="Segoe UI"
-                     FontSize="13" FontWeight="Regular"
-                     IsHitTestVisible="False"/>
-          <TextBlock x:Name="SpeedBadge" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,8,0"
-                     Foreground="{StaticResource SeriesOnAccentBrush}" FontFamily="Segoe UI" FontSize="13"
-                     AutomationProperties.Name="재생 속도" IsHitTestVisible="False"/>
-          <Rectangle Tag="FullOnly" Style="{StaticResource SeriesOnDivider}"/>
-          <Button Tag="FullOnly" x:Name="RangeStartButton" Width="Auto" MinWidth="44" Click="RangeStart_Click" ToolTip="구간 시작 (I)"
-                  AutomationProperties.Name="구간 시작" Style="{StaticResource SeriesOnIconButton}">
-            <TextBlock x:Name="RangeStartLabel" Text="시작" FontSize="13" Foreground="#FFFFFFFF"/>
-          </Button>
-          <Button Tag="FullOnly" x:Name="RangeEndButton" Width="Auto" MinWidth="44" Click="RangeEnd_Click" ToolTip="구간 끝 (O)"
-                  AutomationProperties.Name="구간 끝" Style="{StaticResource SeriesOnIconButton}">
-            <TextBlock x:Name="RangeEndLabel" Text="끝" FontSize="13" Foreground="#FFFFFFFF"/>
-          </Button>
-          <Button Tag="FullOnly" x:Name="LoopPlaybackButton" Width="Auto" MinWidth="44" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)"
-                  AutomationProperties.Name="반복 재생" Style="{StaticResource SeriesOnIconButton}">
-            <TextBlock x:Name="LoopPlaybackLabel" Text="반복" FontSize="13" Foreground="#FFFFFFFF"/>
-          </Button>
-        </StackPanel>
-        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Tag="FullOnly" Click="OpenFile_Click" ToolTip="파일 열기" AutomationProperties.Name="파일 열기"
-                  Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-          </Button>
-          <Button Tag="FullOnly" x:Name="SidebarToggle" Click="ToggleSidebar_Click" ToolTip="재생목록 열기 / 닫기 (P)"
-                  AutomationProperties.Name="재생목록 열기 / 닫기" Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.PlaylistPlay}" Width="24" Height="24" Foreground="{StaticResource SeriesOnAccentBrush}"/>
-          </Button>
-          <Button x:Name="HamburgerButton" Click="Hamburger_Click" ToolTip="보기" Style="{StaticResource SeriesOnIconButton}"
-                  ContextMenu="{StaticResource MainContextMenu}">
-            <local:MaterialIcon Data="{StaticResource Material.Menu}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-          </Button>
-        </StackPanel>
-        </Grid>
-      </Grid>
-    </Border>
+    </Popup>
     <Popup x:Name="QuickMenuPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
            AllowsTransparency="True" StaysOpen="False" Focusable="False">
       <local:QuickMenuPanel x:Name="QuickMenuPanelControl"

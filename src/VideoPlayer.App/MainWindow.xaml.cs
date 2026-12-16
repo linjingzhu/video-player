@@ -156,6 +156,7 @@ public partial class MainWindow : Window
         ApplyChromeVisibility();
         ApplyCaptureChrome();
         RefreshClipChrome();
+        UpdateOverlayPopup();
         SyncVolumeUi();
         RefreshQuickMenuState();
     }
