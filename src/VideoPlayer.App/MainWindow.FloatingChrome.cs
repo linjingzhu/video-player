@@ -80,7 +80,8 @@ public partial class MainWindow
     {
         var shell = _session.Shell;
         var floating = shell.IsImmersive;
-        var show = !floating || shell.ChromeVisible;
+        // Keyboard focus inside the controller keeps it on screen: hiding it would drop the focus.
+        var show = !floating || shell.ChromeVisible || FloatingChromeHasKeyboardFocus();
         var inset = SeriesOn.FullscreenTransportInsetPx;
         var statusLift = StatusBar.Visibility == Visibility.Visible ? StatusBar.Height : 0;
 
@@ -343,5 +344,83 @@ public partial class MainWindow
         {
             // The button was released before the move started; nothing to drag.
         }
+    }
+}
+
+// Keyboard access to the floating controller and caption pill. They are popup windows, and Tab never crosses from the window into
+// a popup window, so with a video open the controller's buttons could not be reached with Tab at all (the same gap the sheets had).
+public partial class MainWindow
+{
+    private bool FloatingChromeHasKeyboardFocus()
+        => (_transportInPopup && TransportBar.IsKeyboardFocusWithin) || (_captionInPopup && CaptionBar.IsKeyboardFocusWithin);
+
+    /// <summary>The controls Tab visits in the floating chrome, top to bottom: the caption pill (while it shows), then the controller.</summary>
+    private List<System.Windows.Controls.Control> FloatingChromeStops()
+    {
+        var stops = new List<System.Windows.Controls.Control>();
+        if (_captionInPopup && CaptionPopup.IsOpen)
+        {
+            CollectTabStops(CaptionBar, stops);
+        }
+
+        if (_transportInPopup && FullscreenTransportPopup.IsOpen)
+        {
+            CollectTabStops(TransportBar, stops);
+        }
+
+        return stops;
+    }
+
+    private static void CollectTabStops(DependencyObject parent, List<System.Windows.Controls.Control> into)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is System.Windows.Controls.Control { Focusable: true, IsTabStop: true, IsEnabled: true, IsVisible: true } control)
+            {
+                into.Add(control);
+            }
+
+            CollectTabStops(child, into);
+        }
+    }
+
+    /// <summary>
+    /// Tab (Shift+Tab: backwards) from the window itself enters the floating chrome, and inside it moves from control to control and
+    /// round again; Esc (see <see cref="OnPreviewKeyDown"/>) gives focus back to the window. Returns false when there is nothing to do,
+    /// so the ordinary order applies.
+    /// </summary>
+    private bool TabThroughFloatingChrome(bool backwards, bool retry = true)
+    {
+        if (!_transportInPopup && !_captionInPopup)
+        {
+            return false;
+        }
+
+        var stops = FloatingChromeStops();
+        if (stops.Count == 0)
+        {
+            if (!retry || !_session.Shell.IsImmersive)
+            {
+                return false;
+            }
+
+            // The controller is hidden after idle seconds; a key press wakes it, but the popup opens on the next refresh.
+            _session.UpdateChromeVisibility(DateTimeOffset.UtcNow);
+            ApplyChromeVisibility();
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() => TabThroughFloatingChrome(backwards, retry: false)));
+            return true;
+        }
+
+        var at = stops.FindIndex(stop => stop.IsKeyboardFocusWithin);
+        if (at < 0 && Keyboard.FocusedElement is not null && !ReferenceEquals(Keyboard.FocusedElement, this))
+        {
+            return false; // focus is in some other control of the window; its own order applies
+        }
+
+        var next = at < 0
+            ? (backwards ? stops.Count - 1 : 0)
+            : (at + (backwards ? -1 : 1) + stops.Count) % stops.Count;
+        return stops[next].Focus();
     }
 }

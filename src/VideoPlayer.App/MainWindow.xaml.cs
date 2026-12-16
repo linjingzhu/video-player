@@ -1081,6 +1081,19 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.Tab && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift
+            && TabThroughFloatingChrome(Keyboard.Modifiers == ModifierKeys.Shift))
+        {
+            e.Handled = true;
+            return;
+        }
+        // Esc inside the floating controller or caption pill hands focus back to the window (the first Esc only; in fullscreen a second one leaves it).
+        if (e.Key == Key.Escape && FloatingChromeHasKeyboardFocus())
+        {
+            FocusStage();
+            e.Handled = true;
+            return;
+        }
         if (Keyboard.FocusedElement is GaugeSlider && e.Key is Key.Left or Key.Right or Key.Up or Key.Down
                 or Key.Home or Key.End or Key.PageUp or Key.PageDown)
         {
