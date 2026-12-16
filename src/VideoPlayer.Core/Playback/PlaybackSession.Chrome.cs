@@ -80,17 +80,26 @@ public sealed partial class PlaybackSession
                 }
 
                 Checkpoint("ended");
+                var offeredNext = false;
                 if (CanAutoNext && Current is { } current && current.Kind == MediaSourceKind.LocalFile)
                 {
                     var next = SeriesScanner.NextEpisode(_flatEpisodes, current.Path);
                     if (next is { } identity)
                     {
                         AutoNextOffer.Begin(identity.Path, now);
+                        offeredNext = true;
                     }
                 }
                 else if (AutoNext && YouTubeNeighborUrl(+1) is { } nextUrl)
                 {
                     AutoNextOffer.Begin(nextUrl, now);
+                    offeredNext = true;
+                }
+
+                // With nothing queued next the picture just stops on its last frame; say that it ended.
+                if (!offeredNext)
+                {
+                    Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.PlaybackEnded);
                 }
             }
 
