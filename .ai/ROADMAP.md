@@ -272,6 +272,27 @@ Conditions on the new skin (builds in `%TEMP%\ieseo-qa`): `app-base2` = `origin/
   6. **유튜브 목록 열기…** is a top-level 보기 row after 폴더 열기; the second copy inside 저장된 유튜브 was removed. Checked: the row opens the 유튜브 목록 sheet.
   7. The subtitle lift (`sub-margin-y` 70) stays.
   Tests 567 -> 573. During these checks the foreground belonged to another program (a chat app of the user's) for several minutes, so real-screen captures were not possible; I did not take the foreground from it. The checks above used window-only captures (`PrintWindow`) and UI Automation, which do not need the foreground.
+- **Round 5 evaluation (f1 to f5; AI agents, one run per cell, `app-dev4` = commit `b1f0ed7`):**
+
+  | Session | Persona | Score | A / B / C / D / E / F | Majors |
+  |---|---|---|---|---|
+  | f1 | P1 | 72 | 23 / 11 / 9 / 12 / 11 / 6 | 3 |
+  | f2 | P2 | 70 | 25 / 10 / 8 / 11 / 10 / 6 | 3 |
+  | f3 | P3 | 68 | 20 / 10 / 10 / 11 / 11 / 6 | 2 |
+  | f4 | P4 | 75 | 26 / 11 / 11 / 10 / 11 / 6 | 0 confirmed (11 minor) |
+  | f5 | P5 | 67 | 24 / 9 / 9 / 10 / 10 / 5 | 3 |
+
+  Mean 70.4 (round 4: 67.2). The 3-point gain is inside the roughly 6-point same-build noise, and the method differs (see below), so it is not evidence of improvement. None reaches 90; the target is **not met**.
+  - **Method change:** the five ran at the same time, each on its own copy of the media (`media-f1` to `media-f5`), with no real mouse, no real keyboard and no screen capture (`Real-Shot`/`Real-Click` banned): the user's own program held the foreground, so only window messages, UI Automation and window-only captures (`Shot`, `Shot-Popups`) were used. Rounds 2 to 4 ran one at a time with real-screen captures.
+  - **Majors, by what they are:**
+    - f2 D-2 (the controller has no labelled stop, playlist, file or range buttons; they sit in the unlabelled ≡ menu of 35 rows), D-3 (jargon in the 보기 menu: HDR 자동/끄기, 챕터, 연결 장치로 재생, 배속, 구간), D-13 (after a range mark the only clearing hint was the Delete key). Design and wording decisions, except D-13 (fixed below).
+    - f1 D-2 and f5 D-1/D-2 (slider focus ring, arrow keys inside a slider, focus after Esc) are the recorded rules from round 4. f1 D-3 (Space reopens the menu) is the UI Automation artefact again.
+    - f3 D-1 (Tab skips the YouTube list rows right after a link is added) is the case fixed in round 4 (focus restore); UI Automation still does not report that focus, so the evaluator could not see it. f3 D-2 (UI Automation calls that hung for 60 to 120 s while the process stayed responsive) was not diagnosed.
+    - **f1 D-1 and f5 D-3 (provisional): at the end of the last episode with the playlist open, the controller and title bar are gone and Space, the arrows and P do nothing; closing the playlist brings the controller back.** I could not reproduce it: three runs of mine (sidebar open with focus in the list, a list row selected through UI Automation, natural end, 8 more seconds idle) kept the controller, caption pill and the end banner, and Space replayed. The popups are shown only while the main window is the active window (`IsActive`), and with five apps launching in turn the windows lose activation, which also kills posted keys; that is the likeliest cause, but it is not shown. Left open and unproven.
+  - f4 found no major: loop 5 to 15 s verified by the timecode, clip saves keep `(2)`, lengths 15.12 s (copy, keyframes), 10.00 s (exact), 10.00 s (gif), a capture PNG saved; minor: quick menu and 보기 menu names differ, save banners with and without a folder, the exact-cut note stays, no key hint for Space, the arrows or M.
+  - **Fixed after f2:** the range-mark banner now reads "구간 시작을 00:00:03에 표시했습니다. (지우기: Delete 키 · 보기 메뉴 > 구간 지우기)"; it still fits on one line (765 px popup, checked on a render of the banner window). Tests unchanged at 573.
+  - **Incident (f2, disclosed):** in the native open dialog f2 clicked a file in the list instead of the open button, which opened one video from the user's own Videos folder in the QA app (its data folder was isolated). It was not captured and its name was not recorded; the app was closed at once and the step repeated. The earlier note about the dialog's "last location" still applies. After the round no stray files from the evaluators were left in `media-f*`, Pictures (top level) or Videos.
+  - Tool note: right after launch `Process.MainWindowHandle` can point at a floating popup, so `Shot`, `Post-Key` and `Stop-Ieseo` go to the wrong window; the evaluators and I found the `Window`-class handle by hand.
 - Method change: `Real-Shot` (screen capture of the window rectangle) was added to the harness and the brief; used from d2 on, only while the Windows session is unlocked.
 - Process note: b2's first three launches ended at once with exit code 0. Most likely they ran without the harness data folder, which puts them under the installed app's single-instance name (`SingleInstance.Scoped`), so they would have handed their arguments to it; the installed app (PID 30328) was gone afterwards and b2 says it did not close it. This is inferred from the code and the report, not observed; whether a file reached the installed app is not known. d2 was told to start the app only through `Start-Ieseo`.
 - Evaluators must not kill other Ieseo processes: the user's installed app (`%LOCALAPPDATA%\Programs\Ieseo`) was started at 02:19 and runs on the same desktop.

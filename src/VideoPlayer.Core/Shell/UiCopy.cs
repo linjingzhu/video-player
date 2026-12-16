@@ -124,7 +124,7 @@ public static class UiCopy
     public const string LoopOff = "반복을 껐습니다.";
     public const string CaptionsNotOnYouTube = "유튜브 영상에서는 자막을 쓸 수 없습니다.";
     public const string PlaybackEnded = "영상이 끝났습니다.";
-    public const string RangeClearHint = " (지우기: Delete 키)";
+    public const string RangeClearHint = " (지우기: Delete 키 · 보기 메뉴 > 구간 지우기)";
     public const string RangeClearHeader = "구간 지우기";
     public const string RangeLabelStart = "시작";
     public const string RangeLabelEnd = "끝";
