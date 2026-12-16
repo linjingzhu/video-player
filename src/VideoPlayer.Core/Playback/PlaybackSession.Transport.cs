@@ -107,6 +107,7 @@ public sealed partial class PlaybackSession
 
         Engine.Seek(SeekCommands.ApplyRelative(Engine.Position, Engine.Duration, seconds));
         _endedHandled = false;
+        AutoNextOffer.Withdraw();
         SyncTransport();
         var now = DateTimeOffset.UtcNow;
         UpdateNextEpisodeChrome(now);
@@ -197,6 +198,7 @@ public sealed partial class PlaybackSession
 
         Engine.Seek(Math.Max(0, seconds));
         _endedHandled = false;
+        AutoNextOffer.Withdraw();
         SyncTransport();
         var now = DateTimeOffset.UtcNow;
         UpdateNextEpisodeChrome(now);

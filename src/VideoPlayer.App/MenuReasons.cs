@@ -14,7 +14,7 @@ public partial class MainWindow
     [
         ("saveAs", ""), ("youtubeDownload", ""), ("youtubeSection", ""), ("youtubeListSave", ""),
         ("prev", ""), ("next", ""), ("autoNext", ""),
-        ("subtitles", ""), ("skipToHere", ""),
+        ("subtitles", ""), ("skipToHere", ""), ("sidebar", "P"),
         ("rangeStart", "I"), ("rangeEnd", "O"), ("loopRange", "L"), ("clearRange", "Delete"), ("clip", ""), ("capture", "Ctrl+Shift+C")
     ];
 
@@ -60,6 +60,7 @@ public partial class MainWindow
             "next" => none ? OpenVideoFirst : "마지막 영상",
             "autoNext" => "파일·목록 재생에서만",
             "subtitles" or "skipToHere" => none ? OpenVideoFirst : FileVideoOnly,
+            "sidebar" => "영상 없을 때만",
             "loopRange" => "시작·끝을 먼저 표시",
             "clearRange" => "지울 구간 없음",
             "clip" or "capture" => none ? OpenVideoFirst : FileVideoOnly,

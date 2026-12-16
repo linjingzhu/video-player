@@ -306,6 +306,8 @@ public partial class MainWindow : Window
             SetMenuEnabled(menu, "prev", shell.Transport.HasPrevious);
             SetMenuEnabled(menu, "next", shell.Transport.HasNext);
             SetMenuEnabled(menu, "series", shell.Series.Enabled);
+            // The playlist panel is hidden while media is open (#67), so the row and the P key would do nothing then.
+            SetMenuEnabled(menu, "sidebar", !shell.IsImmersive);
             SetMenuEnabled(menu, "autoNext", !_session.IsUrlSource || _session.IsYouTube);
             SetMenuChecked(menu, "autoNext", _session.AutoNext);
             SetMenuChecked(menu, "skipAuto", _session.SkipAutoEnabled);
@@ -1189,6 +1191,13 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 break;
             case Key.P when Keyboard.Modifiers == ModifierKeys.None:
+                if (_session.Shell.IsImmersive)
+                {
+                    _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.SidebarHiddenWhilePlaying);
+                    e.Handled = true;
+                    break;
+                }
+
                 if (_session.Shell.Sidebar.Open && SidebarPanel.IsKeyboardFocusWithin)
                 {
                     CloseSidebarToStage();

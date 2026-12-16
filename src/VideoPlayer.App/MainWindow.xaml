@@ -67,7 +67,7 @@
       </MenuItem>
       <MenuItem Header="90도 회전" InputGestureText="R" Click="Rotate_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Header="사이드바" InputGestureText="P" Click="ToggleSidebar_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="sidebar" Header="사이드바" InputGestureText="P" Click="ToggleSidebar_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="chapters" Header="챕터" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="playTo" Header="연결 장치로 재생" Click="PlayTo_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>

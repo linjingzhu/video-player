@@ -40,7 +40,7 @@ public static class MenuOrder
             "전체화면" => 200,
             "fit" => 210,
             "90도 회전" => 220,
-            "사이드바" => 230,
+            "sidebar" => 230,
             "chapters" => 240,
             "playTo" => 250,
             "sep:view" => 260,

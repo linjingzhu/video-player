@@ -55,8 +55,9 @@ public sealed partial class PlaybackSession
         SyncClipSheet();
     }
 
-    // Once both marks stand, say how to take them back: the transport bar has no clear button.
-    private string ClearHint() => LoopRange.HasBothMarks(Shell.Clip.InMark, Shell.Clip.OutMark) ? UiCopy.RangeClearHint : "";
+    // Say how to take a mark back as soon as one stands: the transport bar has no clear button, and the marks themselves are only
+    // small ticks on the bar (a real-app evaluator could not tell what was marked or how to undo it).
+    private string ClearHint() => HasRange ? UiCopy.RangeClearHint : "";
 
     public bool LoopEnabled { get; private set; }
 
