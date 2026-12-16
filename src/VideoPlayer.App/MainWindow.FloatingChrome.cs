@@ -240,7 +240,13 @@ public partial class MainWindow
     {
         // The native mpv panel raises WinForms events, not WPF ones, so it gets its own handlers.
         _engine.Host.MouseDown += (_, e) =>
+        {
             _hostPressOrigin = e.Button == System.Windows.Forms.MouseButtons.Left ? e.Location : null;
+            if (e.Button == System.Windows.Forms.MouseButtons.Left)
+            {
+                Dispatcher.BeginInvoke(new Action(() => CloseSheetFromPictureClick()));
+            }
+        };
         _engine.Host.MouseUp += (_, _) => _hostPressOrigin = null;
         _engine.Host.MouseMove += (_, e) =>
         {
@@ -315,10 +321,13 @@ public partial class MainWindow
 
     private void InitChromeRefreshHooks()
     {
+        InitOverlayPopups();
         // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
         Activated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
         Deactivated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
-        StateChanged += (_, _) => ApplyStageEdgeInset();
+        StateChanged += (_, _) => { ApplyStageEdgeInset(); UpdateOverlayPopup(); };
+        // Fullscreen, maximize and resize change the picture area; the overlay window follows at once, not on the next tick.
+        VideoHostBorder.SizeChanged += (_, _) => UpdateOverlayPopup();
     }
 }
 

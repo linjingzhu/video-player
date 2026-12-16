@@ -153,13 +153,6 @@ public partial class MainWindow
     private bool ClipSheetButtonFocused()
         => Keyboard.FocusedElement is Button button && button.IsDescendantOf(ClipSheet);
 
-    private void ClipOverlay_Click(object sender, MouseButtonEventArgs e)
-    {
-        _session.CloseClipSheet();
-        RefreshShell();
-        e.Handled = true;
-    }
-
     private void ClipSheet_EatClick(object sender, MouseButtonEventArgs e)
         => e.Handled = true;
 

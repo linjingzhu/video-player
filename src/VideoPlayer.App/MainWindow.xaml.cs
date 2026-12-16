@@ -905,6 +905,29 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// The sheets over the picture are not dimmed any more (a dim layer as big as the picture cannot be a popup), so a click on
+    /// the picture outside them closes the clip and skip-seconds sheets, as a click on the dim used to.
+    /// </summary>
+    private bool CloseSheetFromPictureClick()
+    {
+        if (_session.Shell.Clip.Open)
+        {
+            _session.CloseClipSheet();
+        }
+        else if (_session.Shell.Jump.Open)
+        {
+            _session.CloseJumpSecondsSheet();
+        }
+        else
+        {
+            return false;
+        }
+
+        RefreshShell();
+        return true;
+    }
+
     private void Video_Click(object sender, MouseButtonEventArgs e)
     {
         var onTransportOrMenu = OriginatesOnTransportOrMenu(e.OriginalSource as DependencyObject);
@@ -923,6 +946,11 @@ public partial class MainWindow : Window
 
         if (!onTransportOrMenu)
         {
+            if (CloseSheetFromPictureClick())
+            {
+                return;
+            }
+
             _session.PlayPause();
         }
     }
@@ -1043,6 +1071,12 @@ public partial class MainWindow : Window
                 CloseQuickMenu();
                 e.Handled = true;
             }
+            return;
+        }
+        if (e.Key == Key.Tab && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift
+            && EnterOverlayWithTab(Keyboard.Modifiers == ModifierKeys.Shift))
+        {
+            e.Handled = true;
             return;
         }
         if (Keyboard.FocusedElement is GaugeSlider && e.Key is Key.Left or Key.Right or Key.Up or Key.Down

@@ -343,15 +343,40 @@
     </Border>
     <!-- The native video panel always paints above the WPF content of its own window (airspace), so a sheet or notice laid
          over the picture in the same window is hidden behind it even though it exists. Everything that has to be seen over
-         the picture lives in this popup window instead, like the floating controller and the caption. mpv draws the
-         subtitles itself, so the two subtitle text blocks stay where they are. -->
-    <Popup x:Name="OverlayPopup" Placement="Relative" PlacementTarget="{Binding ElementName=VideoHostBorder}"
+         the picture lives in a popup window of its own instead, like the floating controller and the caption. mpv draws the
+         subtitles itself, so the two subtitle text blocks stay where they are.
+         One small popup per screen position, each only as big as its content and placed by MainWindow.Overlay.cs: a layered
+         window as big as a maximized 4K stage is cut down by WPF (about 6.2 million pixels) and lands on the wrong monitor. -->
+    <Popup x:Name="OverlayTopPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
            AllowsTransparency="True" StaysOpen="True" Focusable="False">
-      <Grid x:Name="OverlayLayer">
-              <TextBlock x:Name="OverlaySkip" Text="" HorizontalAlignment="Center" VerticalAlignment="Center"
-                         FontSize="28" FontWeight="SemiBold" Foreground="#FFFFFFFF"
-                         Effect="{StaticResource OverlayShadow}" IsHitTestVisible="False"
-                         Visibility="Collapsed"/>
+      <Grid x:Name="OverlayTopLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
+              <Border x:Name="CaptureBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
+                      Margin="0,16,0,0" Padding="16,8" CornerRadius="10"
+                      Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock x:Name="CaptureBannerText" FontSize="13" Foreground="#FFFFFFFF"
+                             VerticalAlignment="Center" FontFamily="{StaticResource CaptureFont}"/>
+                  <Button x:Name="CaptureBannerFolderButton" Content="폴더 열기" Click="CaptureBannerFolder_Click"
+                          Style="{StaticResource CaptureSheetButton}" Padding="10,3" Margin="12,0,0,0"
+                          FontSize="12" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
+                </StackPanel>
+              </Border>
+        <Border x:Name="ClipBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
+                Margin="0,16,0,0" Padding="16,8" CornerRadius="10"
+                Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="ClipBannerText" FontSize="13" Foreground="#FFFFFFFF"
+                       VerticalAlignment="Center" FontFamily="{StaticResource ClipFont}"/>
+            <Button x:Name="ClipBannerFolderButton" Content="폴더 열기" Click="ClipBannerFolder_Click"
+                    Style="{StaticResource ClipSheetButton}" Padding="10,3" Margin="12,0,0,0"
+                    FontSize="12" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Popup>
+    <Popup x:Name="OverlayBottomRightPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
+           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+      <Grid x:Name="OverlayBottomRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <StackPanel x:Name="VideoOverlayStack" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16">
                 <Border x:Name="SkipCapsule" HorizontalAlignment="Right" Margin="0,0,0,10"
                         Padding="16,8" CornerRadius="10"
@@ -368,25 +393,21 @@
                             Margin="0,2,0,0" Visibility="Collapsed"/>
                   </StackPanel>
                 </Border>
-                <StackPanel x:Name="NextCtaPanel" HorizontalAlignment="Right" Visibility="Collapsed">
+                <!-- Background #01000000: a layered (transparent) popup lets the mouse through every pixel whose alpha is 0,
+                     so a button with a Transparent fill would pass the click on to the video. Alpha 1 is invisible and catches it. -->
+                <StackPanel x:Name="NextCtaPanel" HorizontalAlignment="Right" Visibility="Collapsed" Background="#01000000">
                   <Button x:Name="NextCtaButton" Content="다음 화 >" Click="Next_Click" Style="{StaticResource NextCtaButton}"/>
                   <Button x:Name="CancelAutoNextButton" Content="취소" Click="CancelAutoNext_Click" Margin="0,6,0,0"
                           Style="{StaticResource SkinATextButton}" Visibility="Collapsed"/>
                 </StackPanel>
               </StackPanel>
-              <Border x:Name="CaptureBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
-                      Margin="0,16,0,0" Padding="16,8" CornerRadius="10"
-                      Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock x:Name="CaptureBannerText" FontSize="13" Foreground="#FFFFFFFF"
-                             VerticalAlignment="Center" FontFamily="{StaticResource CaptureFont}"/>
-                  <Button x:Name="CaptureBannerFolderButton" Content="폴더 열기" Click="CaptureBannerFolder_Click"
-                          Style="{StaticResource CaptureSheetButton}" Padding="10,3" Margin="12,0,0,0"
-                          FontSize="12" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
-                </StackPanel>
-              </Border>
+      </Grid>
+    </Popup>
+    <Popup x:Name="OverlayTopRightPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
+           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+      <Grid x:Name="OverlayTopRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <Border x:Name="CaptureSheet" Width="340" HorizontalAlignment="Right" VerticalAlignment="Top"
-                      Margin="0,16,16,0" Padding="16,16" CornerRadius="10"
+                      Margin="0,24,24,0" Padding="16,16" CornerRadius="10"
                       Background="{StaticResource CaptureSheetBrush}"
                       Effect="{StaticResource CaptureSheetShadow}"
                       Visibility="Collapsed">
@@ -472,8 +493,46 @@
                   </StackPanel>
                 </DockPanel>
               </Border>
-              <Border x:Name="JumpSecondsOverlay" Visibility="Collapsed" Background="#66000000"
-                      MouseLeftButtonDown="JumpSecondsOverlay_Click">
+      </Grid>
+    </Popup>
+    <Popup x:Name="OverlayRightPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
+           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+      <Grid x:Name="OverlayRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
+              <Border x:Name="SubtitleSheet" Width="320" HorizontalAlignment="Right" VerticalAlignment="Center"
+                      Margin="0,24,24,24" Padding="16,16" CornerRadius="10"
+                      Background="{StaticResource PackPanelBrush}"
+                      Effect="{StaticResource PackSheetShadow}"
+                      PreviewMouseLeftButtonDown="OverlayChrome_MouseDown"
+                      Visibility="Collapsed">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Top" Text="자막"
+                             FontFamily="{StaticResource PackFont}" FontSize="15" FontWeight="SemiBold"
+                             Foreground="{StaticResource PackTextBrush}" Margin="0,0,0,12"/>
+                  <TextBlock DockPanel.Dock="Bottom" Text="주 · 상단에 보조"
+                             FontFamily="{StaticResource PackFont}" FontSize="11"
+                             Foreground="{StaticResource PackMutedBrush}" Margin="0,10,0,0"/>
+                  <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                      <TextBlock Text="보조 자막 (상단)" FontSize="11" Foreground="{StaticResource PackMutedBrush}"
+                                 FontFamily="{StaticResource PackFont}" Margin="0,0,0,6"/>
+                      <StackPanel x:Name="SecondarySubtitleRows"/>
+                      <TextBlock Text="주 자막 (하단)" FontSize="11" Foreground="{StaticResource PackMutedBrush}"
+                                 FontFamily="{StaticResource PackFont}" Margin="0,8,0,6"/>
+                      <StackPanel x:Name="PrimarySubtitleRows"/>
+                    </StackPanel>
+                  </ScrollViewer>
+                </DockPanel>
+              </Border>
+      </Grid>
+    </Popup>
+    <Popup x:Name="OverlayCenterPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
+           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+      <Grid x:Name="OverlayCenterLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
+              <TextBlock x:Name="OverlaySkip" Text="" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         FontSize="28" FontWeight="SemiBold" Foreground="#FFFFFFFF"
+                         Effect="{StaticResource OverlayShadow}" IsHitTestVisible="False"
+                         Visibility="Collapsed"/>
+              <Border x:Name="JumpSecondsOverlay" Visibility="Collapsed" Margin="24">
                 <Border x:Name="JumpSecondsSheet" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Padding="24,16" CornerRadius="10"
                         Background="{StaticResource JumpSheetBrush}"
@@ -535,44 +594,7 @@
                   </DockPanel>
                 </Border>
               </Border>
-              <Border x:Name="SubtitleSheet" Width="320" HorizontalAlignment="Right" VerticalAlignment="Center"
-                      Margin="0,16,16,16" Padding="16,16" CornerRadius="10"
-                      Background="{StaticResource PackPanelBrush}"
-                      Effect="{StaticResource PackSheetShadow}"
-                      PreviewMouseLeftButtonDown="OverlayChrome_MouseDown"
-                      Visibility="Collapsed">
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Top" Text="자막"
-                             FontFamily="{StaticResource PackFont}" FontSize="15" FontWeight="SemiBold"
-                             Foreground="{StaticResource PackTextBrush}" Margin="0,0,0,12"/>
-                  <TextBlock DockPanel.Dock="Bottom" Text="주 · 상단에 보조"
-                             FontFamily="{StaticResource PackFont}" FontSize="11"
-                             Foreground="{StaticResource PackMutedBrush}" Margin="0,10,0,0"/>
-                  <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                      <TextBlock Text="보조 자막 (상단)" FontSize="11" Foreground="{StaticResource PackMutedBrush}"
-                                 FontFamily="{StaticResource PackFont}" Margin="0,0,0,6"/>
-                      <StackPanel x:Name="SecondarySubtitleRows"/>
-                      <TextBlock Text="주 자막 (하단)" FontSize="11" Foreground="{StaticResource PackMutedBrush}"
-                                 FontFamily="{StaticResource PackFont}" Margin="0,8,0,6"/>
-                      <StackPanel x:Name="PrimarySubtitleRows"/>
-                    </StackPanel>
-                  </ScrollViewer>
-                </DockPanel>
-              </Border>
-        <Border x:Name="ClipBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
-                Margin="0,16,0,0" Padding="16,8" CornerRadius="10"
-                Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
-          <StackPanel Orientation="Horizontal">
-            <TextBlock x:Name="ClipBannerText" FontSize="13" Foreground="#FFFFFFFF"
-                       VerticalAlignment="Center" FontFamily="{StaticResource ClipFont}"/>
-            <Button x:Name="ClipBannerFolderButton" Content="폴더 열기" Click="ClipBannerFolder_Click"
-                    Style="{StaticResource ClipSheetButton}" Padding="10,3" Margin="12,0,0,0"
-                    FontSize="12" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
-          </StackPanel>
-        </Border>
-        <Grid x:Name="ClipOverlay" Visibility="Collapsed" Background="#66000000"
-              MouseLeftButtonDown="ClipOverlay_Click">
+        <Grid x:Name="ClipOverlay" Visibility="Collapsed" Margin="24">
           <Border x:Name="ClipSheet" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center"
                   Padding="24,16" CornerRadius="10"
                   Background="{StaticResource ClipSheetBrush}"
