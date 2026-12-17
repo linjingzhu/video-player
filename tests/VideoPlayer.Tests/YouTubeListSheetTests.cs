@@ -26,7 +26,7 @@ public class YouTubeListSheetTests
     }
 
     [Fact]
-    public void Sheet_uses_its_own_theme_with_line_icons_and_no_lime_or_app_brushes()
+    public void Sheet_uses_its_own_theme_with_the_bundled_rounded_icons_and_no_lime_or_app_brushes()
     {
         var theme = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeSheetTheme.xaml"));
         var sheet = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeListSheet.xaml"));
@@ -47,15 +47,19 @@ public class YouTubeListSheetTests
     }
 
     [Fact]
-    public void Every_static_resource_the_sheet_uses_is_defined_in_its_theme()
+    public void Every_static_resource_the_sheet_uses_is_defined_in_its_theme_or_is_a_bundled_icon()
     {
         var theme = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeSheetTheme.xaml"));
         var sheet = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeListSheet.xaml"));
+        var icons = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Assets", "MaterialIcons.xaml"));
         var defined = Regex.Matches(theme, "x:Key=\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToHashSet();
+        var bundledIcons = Regex.Matches(icons, "x:Key=\"(Material\\.[^\"]+)\"").Select(match => match.Groups[1].Value).ToHashSet();
         var used = Regex.Matches(sheet, "\\{StaticResource ([^}]+)\\}").Select(match => match.Groups[1].Value).Distinct().ToList();
 
         Assert.NotEmpty(used);
-        Assert.All(used, key => Assert.Contains(key, defined));
+        // Colours and styles stay the sheet's own; only icon geometry comes from the app-wide bundled set.
+        Assert.All(used, key => Assert.True(defined.Contains(key) || bundledIcons.Contains(key), $"{key} is not defined"));
+        Assert.Contains(used, key => key.StartsWith("Material.", StringComparison.Ordinal));
     }
 
     [Fact]

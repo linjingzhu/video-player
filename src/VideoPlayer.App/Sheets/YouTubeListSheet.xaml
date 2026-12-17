@@ -1,6 +1,7 @@
 <Window x:Class="VideoPlayer.App.YouTubeListSheet"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:VideoPlayer.App"
         Title="유튜브 목록"
         Width="560" Height="640"
         WindowStartupLocation="CenterOwner"
@@ -26,7 +27,7 @@
         <TextBlock Text="유튜브 목록" FontSize="16" FontWeight="SemiBold" Style="{StaticResource YtText}"/>
         <Button x:Name="CloseButton" Style="{StaticResource YtIconButton}" HorizontalAlignment="Right"
                 IsCancel="True" Click="Close_Click" ToolTip="닫기" AutomationProperties.Name="닫기">
-          <Path Data="{StaticResource YtLine.X}" Style="{StaticResource YtLineIcon}"/>
+          <local:MaterialIcon Data="{StaticResource Material.Close}" Width="18" Height="18" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>
         </Button>
       </Grid>
 
@@ -50,7 +51,7 @@
         <Button x:Name="AddButton" DockPanel.Dock="Right" Style="{StaticResource YtAccentButton}" IsEnabled="False"
                 Click="Add_Click" AutomationProperties.Name="목록에 추가">
           <StackPanel Orientation="Horizontal">
-            <Path Data="{StaticResource YtLine.Plus}" Style="{StaticResource YtLineIcon}" Margin="0,0,6,0"/>
+            <local:MaterialIcon Data="{StaticResource Material.Add}" Width="18" Height="18" Margin="0,0,6,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>
             <TextBlock Text="목록에 추가" VerticalAlignment="Center"/>
           </StackPanel>
         </Button>
@@ -65,14 +66,14 @@
         <Button x:Name="ExportButton" DockPanel.Dock="Right" Style="{StaticResource YtButton}" Click="Export_Click"
                 Margin="0,0,8,0" KeyboardNavigation.TabIndex="1" ToolTip="자막이 있는 영상을 텍스트 파일로 저장" AutomationProperties.Name="텍스트로 저장">
           <StackPanel Orientation="Horizontal">
-            <Path Data="{StaticResource YtLine.Doc}" Style="{StaticResource YtLineIcon}" Margin="0,0,6,0"/>
+            <local:MaterialIcon Data="{StaticResource Material.Description}" Width="18" Height="18" Margin="0,0,6,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>
             <TextBlock Text="텍스트로 저장" VerticalAlignment="Center"/>
           </StackPanel>
         </Button>
         <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{StaticResource YtButton}" Click="Clear_Click"
                 Margin="0,0,8,0" KeyboardNavigation.TabIndex="0" AutomationProperties.Name="목록 비우기">
           <StackPanel Orientation="Horizontal">
-            <Path Data="{StaticResource YtLine.Trash}" Style="{StaticResource YtLineIcon}" Margin="0,0,6,0"/>
+            <local:MaterialIcon Data="{StaticResource Material.Delete}" Width="18" Height="18" Margin="0,0,6,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>
             <TextBlock Text="목록 비우기" VerticalAlignment="Center"/>
           </StackPanel>
         </Button>
@@ -105,13 +106,12 @@
                                  ToolTip="{Binding Title}"/>
                       <Button Grid.Column="1" Style="{StaticResource YtIconButton}" Tag="{Binding Id}" Click="Play_Click"
                               ToolTip="재생" AutomationProperties.Name="{Binding Title, StringFormat=재생 · {0}}" Foreground="{StaticResource YtAccentBrush}">
-                        <Path Data="{StaticResource YtLine.Play}" Style="{StaticResource YtLineIcon}"
-                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>
+                        <local:MaterialIcon Data="{StaticResource Material.PlayArrow}" Width="18" Height="18" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>
                       </Button>
                       <Button Grid.Column="2" Style="{StaticResource YtIconButton}" Tag="{Binding Id}" Click="Remove_Click"
                               ToolTip="목록에서 빼기" AutomationProperties.Name="{Binding Title, StringFormat=목록에서 빼기 · {0}}"
                               Foreground="{StaticResource YtMutedBrush}">
-                        <Path Data="{StaticResource YtLine.X}" Style="{StaticResource YtLineIcon}"/>
+                        <local:MaterialIcon Data="{StaticResource Material.Close}" Width="18" Height="18" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>
                       </Button>
                     </Grid>
                   </Border>

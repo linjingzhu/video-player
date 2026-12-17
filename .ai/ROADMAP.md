@@ -297,6 +297,13 @@ Conditions on the new skin (builds in `%TEMP%\ieseo-qa`): `app-base2` = `origin/
 - Process note: b2's first three launches ended at once with exit code 0. Most likely they ran without the harness data folder, which puts them under the installed app's single-instance name (`SingleInstance.Scoped`), so they would have handed their arguments to it; the installed app (PID 30328) was gone afterwards and b2 says it did not close it. This is inferred from the code and the report, not observed; whether a file reached the installed app is not known. d2 was told to start the app only through `Start-Ieseo`.
 - Evaluators must not kill other Ieseo processes: the user's installed app (`%LOCALAPPDATA%\Programs\Ieseo`) was started at 02:19 and runs on the same desktop.
 
+### Icons: the user's directive of 2026-12-17 ("use a popular open-source SVG icon set; a rounded feel")
+
+- The app already bundled Google's Material Icons (the default, square-cornered variant) and the YouTube sheet had five hand-drawn line icons. The change keeps the set and its Apache-2.0 licence and switches to the official **Rounded** variant (`materialiconsround`, the same pinned revision `10ecc14…`), so there is one family everywhere.
+- Done: 30 geometries replaced in place under the same keys; `Material.Delete` and `Material.Description` added; `Restore` (it is `filter_none`) now has a NOTICE entry (it had none); NOTICE regenerated with the new URLs and the SHA-256 of the downloaded files; the sheet's `YtLine.*` icons replaced by `Material.Close/Add/Description/Delete/PlayArrow` through `local:MaterialIcon`; README updated. The camera icon now has its lens centre (the old copy had dropped the SVG `<circle>`).
+- Checks run: Release build 0 warnings, 0 errors; 575 tests pass (two new contract tests: every key is the Rounded variant with a NOTICE entry, sheets draw no hand-drawn paths; one test now lets the sheet take icon geometry, and only that, from the bundled set); an offscreen before/after render of all 32 icons; the real app with window-only captures: title bar, floating controller, quick menu, 보기 menu (check mark and chevrons), YouTube sheet with and without rows.
+- Not done: no evaluator round has scored the new icons; sizes and stroke weights were not tuned (the Rounded glyphs are used as published).
+
 ## NOT VERIFIED (running)
 
 - Real mouse, hover, wheel and drag-and-drop behaviour; the capture and clip banners as pictures (not in the window capture).
