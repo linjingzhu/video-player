@@ -332,6 +332,55 @@ public class ClipSaveTests
     }
 
     [Fact]
+    public void The_banner_reports_the_job_that_ran_not_the_sheet_as_it_is_when_ffmpeg_ends()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("show.mkv", [1]);
+        var engine = new FakeMediaEngine { Duration = 100 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        session.Open(video);
+        session.SeekAbsolute(5);
+        session.SetClipFolder(Path.Combine(workspace.Root, "clips"));
+        session.OpenClipSheet();
+        session.SeekAbsolute(15);
+        session.SetOutMark();
+        var job = session.PrepareClipSave(out _)!;
+        var result = ClipSave.Run(job, new FakeClipProcessRunner { Stderr = "  Duration: 00:00:15.00, start: 0.000000, bitrate: 7528 kb/s" });
+
+        // The sheet stays open while ffmpeg runs: the person switches it to 정확히 and moves the end mark.
+        session.SetClipFormat(ClipFormat.Exact);
+        session.SeekAbsolute(60);
+        session.SetOutMark();
+        session.FinishClipSave(job, result);
+
+        Assert.Contains("키프레임 단위라 00:00:15", session.Shell.ClipBanner.Text, StringComparison.Ordinal);
+        Assert.Contains("선택한 구간 00:00:10", session.Shell.ClipBanner.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_save_that_ends_after_another_file_was_opened_reports_itself_and_leaves_the_new_sheet_open()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("show.mkv", [1]);
+        var other = workspace.File("other.mkv", [2]);
+        var engine = new FakeMediaEngine { Duration = 100 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        session.Open(video);
+        session.SetClipFolder(Path.Combine(workspace.Root, "clips"));
+        session.OpenClipSheet();
+        var job = session.PrepareClipSave(out _)!;
+        var result = ClipSave.Run(job, new FakeClipProcessRunner());
+
+        session.Open(other);
+        session.OpenClipSheet();
+        session.FinishClipSave(job, result);
+
+        Assert.True(result.Saved);
+        Assert.True(session.Shell.Clip.Open);
+        Assert.Contains("저장됨", session.Shell.ClipBanner.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_duration_line_of_the_written_file_is_read_and_missing_text_gives_nothing()
     {
         Assert.Equal(10.04, ClipSave.ParseOutputSeconds("Input #0, mov\n  Duration: 00:00:10.04, start: 0.000000, bitrate: 1")!.Value, 2);
@@ -558,8 +607,11 @@ public class ClipSaveTests
         Assert.Contains("libx264", args);
         Assert.Contains("aac", args);
         Assert.DoesNotContain("copy", args);
-        Assert.DoesNotContain("-vf", args);
         Assert.DoesNotContain("-an", args);
+        // yuv420p cannot hold an odd side (ffmpeg: "width not divisible by 2 (1919x1080)"), so the picture is rounded down to even before the encoder.
+        var list = args.ToList();
+        Assert.Equal(ClipSave.EvenSizeFilter, list[list.IndexOf("-vf") + 1]);
+        Assert.True(list.IndexOf("-vf") < list.IndexOf("libx264"));
         Assert.Equal("/tmp/out/show_000012-000020.mp4", args[^1]);
         Assert.Equal("mp4", ClipFormats.Extension(ClipFormat.Exact, "show.mkv"));
         Assert.Equal("정확히", ClipFormats.Label(ClipFormat.Exact));
@@ -875,6 +927,55 @@ public class ClipSaveSafetyTests
 
         File.WriteAllBytes(second, [2]);
         Assert.Equal(Path.Combine(workspace.Root, "show_000005-000015 (3).mp4"), ClipSave.UniquePath(first));
+    }
+
+    [Fact]
+    public void When_every_numbered_name_is_taken_the_save_still_gets_a_name_nobody_has()
+    {
+        using var workspace = new TempWorkspace();
+        var first = Path.Combine(workspace.Root, "clip.mp4");
+        File.WriteAllBytes(first, [1]);
+        for (var n = 2; n < 1000; n++)
+        {
+            File.WriteAllBytes(Path.Combine(workspace.Root, $"clip ({n}).mp4"), [1]);
+        }
+
+        var unique = ClipSave.UniquePath(first);
+
+        Assert.NotEqual(first, unique);
+        Assert.False(File.Exists(unique));
+        Assert.Equal(Path.GetDirectoryName(first), Path.GetDirectoryName(unique));
+        Assert.EndsWith(".mp4", unique, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_failed_or_timed_out_save_removes_the_file_ffmpeg_left_half_written()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("show.mkv", [1]);
+        var job = new ClipJob(video, "show", Path.Combine(workspace.Root, "clips"), 5, 15, ClipFormat.Exact, null, false);
+        var runner = new HalfWritingRunner();
+
+        var result = ClipSave.Run(job, runner);
+
+        Assert.False(result.Saved);
+        Assert.NotNull(runner.Written);
+        Assert.False(File.Exists(runner.Written), "the truncated file must not stay in the clip folder");
+    }
+
+    private sealed class HalfWritingRunner : IClipProcessRunner
+    {
+        public string? Executable => "ffmpeg";
+
+        public string? Written { get; private set; }
+
+        public ClipProcessResult Run(string executable, IReadOnlyList<string> arguments)
+        {
+            _ = executable;
+            Written = arguments[^1];
+            File.WriteAllBytes(Written, [1, 2, 3]);
+            return new ClipProcessResult(false, -1, "ffmpeg timed out");
+        }
     }
 
     [Fact]

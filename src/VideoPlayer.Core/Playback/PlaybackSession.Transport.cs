@@ -25,7 +25,8 @@ public sealed partial class PlaybackSession
             {
                 Engine.Seek(0);
                 _endedHandled = false;
-                AutoNextOffer.Cancel();
+                // Replaying drops the running countdown like a seek does, but it is not a cancel: the next ending offers the next title again.
+                AutoNextOffer.Withdraw();
             }
 
             Engine.Play();

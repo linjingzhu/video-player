@@ -256,11 +256,11 @@ public sealed partial class PlaybackSession
         }
 
         var result = ClipSave.Run(job, runner);
-        ApplyClipResult(result);
+        ApplyClipResult(result, job);
         return result;
     }
 
-    /// <summary>The window runs ffmpeg on a worker thread: it takes the job here, runs <see cref="ClipSave.Run"/>, then hands the result to <see cref="FinishClipSave"/> on the UI thread.</summary>
+    /// <summary>The window runs ffmpeg on a worker thread: it takes the job here, runs <see cref="ClipSave.Run"/>, then hands the job and its result to <see cref="FinishClipSave"/> on the UI thread.</summary>
     public ClipJob? PrepareClipSave(out ClipRunResult? missing)
     {
         SyncClipSheet();
@@ -283,15 +283,27 @@ public sealed partial class PlaybackSession
             ClipSave.EffectivePingPong(Shell.Clip.Format, Shell.Clip.PingPong));
     }
 
-    public void FinishClipSave(ClipRunResult result) => ApplyClipResult(result);
+    public void FinishClipSave(ClipJob job, ClipRunResult result) => ApplyClipResult(result, job);
 
-    private void ApplyClipResult(ClipRunResult result)
+    /// <summary>
+    /// The sheet stays editable while ffmpeg runs, so what was saved is read from the job taken at the start, never from the sheet as it is now.
+    /// When another file has been opened meanwhile the banner still reports the saved file, but the sheet now belongs to the new file and is left alone.
+    /// </summary>
+    private void ApplyClipResult(ClipRunResult result, ClipJob? job = null)
     {
+        var sameMedia = job is null
+            || (Current is { } now && string.Equals(now.Path, job.SourcePath, PathValidator.PathComparison));
         if (result.Saved)
         {
-            var requested = Math.Max(0, Shell.Clip.EndSeconds - Shell.Clip.StartSeconds);
-            var copied = Shell.Clip.Format == ClipFormat.StreamCopy;
-            Shell.Clip.Open = false;
+            var requested = job is null
+                ? Math.Max(0, Shell.Clip.EndSeconds - Shell.Clip.StartSeconds)
+                : Math.Max(0, job.EndSeconds - job.StartSeconds);
+            var copied = (job?.Format ?? Shell.Clip.Format) == ClipFormat.StreamCopy;
+            if (sameMedia)
+            {
+                Shell.Clip.Open = false;
+            }
+
             Shell.ClipBanner.Clear();
             if (!string.IsNullOrWhiteSpace(result.Path))
             {
@@ -309,7 +321,7 @@ public sealed partial class PlaybackSession
         }
 
         Shell.ClipBanner.Show(result.BannerKind, result.Banner);
-        if (!result.SheetStaysOpen)
+        if (!result.SheetStaysOpen && sameMedia)
         {
             Shell.Clip.Open = false;
         }

@@ -22,9 +22,11 @@ public static class PathDisplay
         // Keep the drive or first folder and the last two folders, which are what a person recognises.
         var parts = text.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
         var separator = text.Contains('\\') ? '\\' : '/';
+        // A network path starts with two separators; splitting drops them, and without them the server name reads as a relative folder.
+        var root = text.Length > 1 && text[0] == separator && text[1] == separator ? new string(separator, 2) : "";
         if (parts.Length >= 4)
         {
-            var head = parts[0] + separator;
+            var head = root + parts[0] + separator;
             var tail = string.Join(separator, parts[^2..]);
             var joined = head + Ellipsis + separator + tail;
             if (joined.Length <= maxChars)

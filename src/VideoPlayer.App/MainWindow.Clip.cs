@@ -88,7 +88,7 @@ public partial class MainWindow
         {
             var runner = _clipRunner;
             var result = await Task.Run(() => ClipSave.Run(job, runner));
-            _session.FinishClipSave(result);
+            _session.FinishClipSave(job, result);
         }
         finally
         {

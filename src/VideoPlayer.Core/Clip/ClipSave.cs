@@ -142,6 +142,9 @@ public static partial class ClipSave
     public const int NudgeFromSourceFps = 15;
     public const int GifPaletteColors = 256;
     public const int WebpQuality = 80;
+
+    /// <summary>Rounds each side of the picture down to an even number; yuv420p cannot hold an odd width or height.</summary>
+    public const string EvenSizeFilter = "scale=trunc(iw/2)*2:trunc(ih/2)*2";
     public const string DefaultFolderLabel = @"Videos\구간";
     public const string DefaultFolderLeaf = "구간";
     public const ClipFormat DefaultFormat = ClipFormat.StreamCopy;
@@ -460,7 +463,8 @@ public static partial class ClipSave
         if (job.Format == ClipFormat.Exact)
         {
             // Decoding from the keyframe before the start and cutting on the frame makes the file begin and end where it was asked to; audio is kept.
-            args.AddRange(["-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", outputPath]);
+            // libx264 with yuv420p refuses an odd width or height (a 1919x1080 source), so each side is rounded down to an even number.
+            args.AddRange(["-map", "0:v:0", "-map", "0:a:0?", "-vf", EvenSizeFilter, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", outputPath]);
             return args;
         }
 
@@ -526,6 +530,8 @@ public static partial class ClipSave
         var result = runner.Run(runner.Executable, args);
         if (!result.Success)
         {
+            // The name was free before ffmpeg started, so whatever sits there now is this run's unfinished file (a failed or timed-out run leaves one).
+            DeleteUnfinished(output);
             return Fail(UiCopy.ClipSaveFailed, args);
         }
 
@@ -558,7 +564,27 @@ public static partial class ClipSave
             }
         }
 
-        return path;
+        // 998 copies already sit there: a random suffix still keeps the promise never to write over a file (ffmpeg runs with -y).
+        string unique;
+        do
+        {
+            unique = Path.Combine(folder, $"{stem} ({Guid.NewGuid():N}){extension}");
+        }
+        while (File.Exists(unique));
+
+        return unique;
+    }
+
+    private static void DeleteUnfinished(string output)
+    {
+        try
+        {
+            File.Delete(output);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Nothing more to do: the failure banner is already what the person sees.
+        }
     }
 
     /// <summary>The `Duration: HH:MM:SS.xx` line ffmpeg prints when it opens the written file is its real length (the closing `time=` statistics leave out the lead-in before the keyframe).</summary>

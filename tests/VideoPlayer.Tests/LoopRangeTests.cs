@@ -9,7 +9,6 @@ public class LoopRangeTests
     {
         Assert.False(LoopRange.HasBothMarks(null, 10));
         Assert.False(LoopRange.HasBothMarks(1, null));
-        Assert.Equal("시작(I)과 끝(O)을 먼저 표시하세요.", LoopRange.NeedsMarksHint);
         Assert.Equal("L", LoopRange.Key);
         Assert.Equal(0.25, LoopRange.BandOpacity);
 

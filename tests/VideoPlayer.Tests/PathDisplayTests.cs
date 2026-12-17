@@ -24,6 +24,22 @@ public class PathDisplayTests
     }
 
     [Fact]
+    public void A_network_path_keeps_its_two_leading_separators()
+    {
+        var path = @"\\nas-server\media-library\shows\season-one-long-name\clips\2026-12\구간모음";
+        Assert.True(path.Length > PathDisplay.BannerMaxChars);
+        var shown = PathDisplay.Shorten(path);
+        Assert.StartsWith(@"\\nas-server\", shown);
+        Assert.EndsWith(@"2026-12\구간모음", shown);
+        Assert.Contains("…", shown);
+        Assert.True(shown.Length <= PathDisplay.BannerMaxChars, shown);
+
+        var slashes = PathDisplay.Shorten("//nas-server/media-library/shows/season-one-long-name/clips/2026-12/구간모음");
+        Assert.StartsWith("//nas-server/", slashes);
+        Assert.Contains("…", slashes);
+    }
+
+    [Fact]
     public void A_path_without_enough_parts_is_cut_in_the_middle()
     {
         var shown = PathDisplay.Shorten(new string('a', 30) + "/" + new string('b', 40), 20);

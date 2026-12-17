@@ -125,7 +125,6 @@ public static class YouTubeListSave
 {
     public const string MenuHeader = "영상 목록 저장";
     public const string SavedHeader = "저장된 유튜브";
-    public const string OpenSheetLabel = "유튜브 목록 열기…";
     public const string OpenAtStartLabel = "시작할 때 목록 열기";
     public const string EmptyLabel = "저장된 영상이 없습니다.";
     public const string EmptyList = "저장할 영상이 없습니다.";

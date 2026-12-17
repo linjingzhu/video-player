@@ -85,6 +85,31 @@ public class AutoNextCountdownTests
     }
 
     [Fact]
+    public void Replaying_an_ended_title_is_not_a_cancel_and_the_next_ending_offers_the_next_title_again()
+    {
+        var (session, engine, first, workspace) = Episodes();
+        using (workspace)
+        {
+            var t0 = DateTimeOffset.UtcNow;
+            engine.Seek(40);
+            session.Tick(t0);
+            Assert.True(session.AutoNextOffer.Pending);
+
+            session.PlayPause();
+
+            Assert.False(session.AutoNextOffer.Pending);
+            Assert.False(session.AutoNextOffer.Cancelled);
+
+            engine.Seek(40);
+            session.Tick(t0.AddSeconds(10));
+            Assert.True(session.AutoNextOffer.Pending);
+            Assert.Equal(first, session.Current?.Path);
+            session.Tick(t0.AddSeconds(14));
+            Assert.NotEqual(first, session.Current?.Path);
+        }
+    }
+
+    [Fact]
     public void A_cancel_the_person_made_survives_a_seek()
     {
         var (session, engine, first, workspace) = Episodes();
