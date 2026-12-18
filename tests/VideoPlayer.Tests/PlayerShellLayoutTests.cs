@@ -160,7 +160,6 @@ public class PlayerShellLayoutTests
         Assert.False(shell.Fullscreen.NextEpisodeTextOnBar);
         Assert.True(shell.Fullscreen.EndCtaIsOverlay);
         Assert.True(shell.Fullscreen.TransportIsFloatingOverlay);
-        Assert.True(shell.Fullscreen.WindowedTransportIsDocked);
         Assert.Equal(0.80, shell.Fullscreen.TransportOverlayOpacity);
         Assert.Equal(16, shell.Fullscreen.TransportInsetPx);
         Assert.Equal(12, shell.Fullscreen.TransportRadiusPx);

@@ -74,7 +74,6 @@ public static class SeriesOn
     public const bool EnterTogglesFullscreen = true;
     public const bool F11TogglesFullscreen = true;
     public const bool FullscreenTransportIsOverlay = true;
-    public const bool WindowedTransportIsDocked = true;
     public const double FullscreenTransportOpacity = 0.80;
     public const int FullscreenTransportInsetPx = 16;
     public const int FullscreenTransportRadiusPx = 12;

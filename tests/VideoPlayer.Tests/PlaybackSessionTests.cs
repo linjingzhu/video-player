@@ -240,7 +240,6 @@ public class PlaybackSessionTests
 
         session.ToggleFullscreen();
         Assert.Equal(ShellScreen.Main, session.Shell.Screen);
-        Assert.True(session.Shell.Fullscreen.WindowedTransportIsDocked);
     }
 
     [Fact]
