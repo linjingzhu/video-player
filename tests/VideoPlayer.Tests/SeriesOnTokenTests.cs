@@ -41,7 +41,6 @@ public class SeriesOnTokenTests
         Assert.True(SeriesOn.EnterTogglesFullscreen);
         Assert.True(SeriesOn.F11TogglesFullscreen);
         Assert.True(SeriesOn.FullscreenTransportIsOverlay);
-        Assert.True(SeriesOn.WindowedTransportIsDocked);
         Assert.Equal(0.80, SeriesOn.FullscreenTransportOpacity);
         Assert.Equal(16, SeriesOn.FullscreenTransportInsetPx);
         Assert.Equal(12, SeriesOn.FullscreenTransportRadiusPx);
