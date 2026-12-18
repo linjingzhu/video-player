@@ -3,7 +3,7 @@ using VideoPlayer.Core.Shell;
 namespace VideoPlayer.Core.Playback;
 
 /// <summary>
-/// File &gt; URL 열기 dialog state. 열기 stays disabled until the field is a parseable http(s) URL.
+/// File &gt; 주소로 열기 dialog state. 열기 stays disabled until the field is a parseable http(s) URL.
 /// </summary>
 public sealed class OpenUrlDialogState
 {

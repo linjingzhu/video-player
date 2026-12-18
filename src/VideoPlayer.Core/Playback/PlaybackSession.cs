@@ -15,6 +15,9 @@ public sealed partial class PlaybackSession
     private readonly HardwareDecodePolicy _hw = new();
     private readonly SeriesDrillDown _drill = new();
     private IReadOnlyList<SeriesEpisode> _flatEpisodes = [];
+
+    /// <summary>The videos beside the current file, in episode order. Empty until a file has been opened.</summary>
+    public IReadOnlyList<SeriesEpisode> FolderEpisodes => _flatEpisodes;
     private IReadOnlyList<SkipSegment> _skipSegments = [];
     private readonly HashSet<SkipKind> _dismissedSkips = [];
     private readonly SkipAutoOffer _skipAuto = new();
@@ -129,6 +132,9 @@ public sealed partial class PlaybackSession
     public bool IsUrlSource => SourceKind == MediaSourceKind.HttpUrl;
     public bool IsYouTube => YouTubeUrl.IsYouTube(Current?.Path);
 
+    /// <summary>True while a YouTube link is opened but nothing has played yet (yt-dlp and the stream are still being fetched).</summary>
+    public bool IsLoadingStream => IsYouTube && Engine.IsOpen && !Engine.IsPaused && Engine.Position <= 0.05;
+
     public string TitleCaption
         => Current is { } current && YouTubeUrl.IsYouTube(current.Path)
             ? YouTubeTitle.Display(Engine.MediaTitle, current.Path)
@@ -164,6 +170,12 @@ public sealed partial class PlaybackSession
         var identity = File.Exists(check.FullPath)
             ? MediaIdentity.FromFile(check.FullPath)
             : new MediaIdentity(check.FullPath, 0, MediaSourceKind.LocalFile);
+        // A file opened on its own still gets 이전 화 / 다음 화 from the videos beside it, unless a series it belongs to is already loaded.
+        if (!_flatEpisodes.Any(episode => string.Equals(episode.Path, check.FullPath, PathValidator.PathComparison)))
+        {
+            _flatEpisodes = SeriesScanner.Siblings(check.FullPath);
+        }
+
         return PlayOpened(check.FullPath, identity, addToRecent: true, loadSidecars: true);
     }
 
@@ -425,6 +437,7 @@ public sealed partial class PlaybackSession
         if (resumeAt > 0)
         {
             Engine.Seek(resumeAt);
+            ShowSkipOsd(string.Format(UiCopy.ResumedAt, TransportState.Format(resumeAt)), 4);
         }
 
         Engine.Speed = Speed;

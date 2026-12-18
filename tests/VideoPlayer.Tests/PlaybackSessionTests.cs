@@ -35,6 +35,100 @@ public class PlaybackSessionTests
     }
 
     [Fact]
+    public void A_video_that_ends_with_nothing_next_reads_as_paused_and_play_restarts_it()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("Movie.mkv", [1, 2, 3, 4]);
+        var engine = new FakeMediaEngine { Duration = 40 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        var t0 = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
+        Assert.True(session.Open(video).Success);
+        Assert.False(engine.IsPaused);
+
+        engine.Seek(40);
+        session.Tick(t0);
+
+        Assert.True(engine.IsPaused);
+        Assert.True(session.Shell.IsPaused);
+
+        session.PlayPause();
+
+        Assert.False(engine.IsPaused);
+        Assert.False(session.Shell.IsPaused);
+        Assert.Equal(0, engine.Position);
+    }
+
+    [Fact]
+    public void A_file_opened_on_its_own_still_gets_previous_and_next_from_its_folder()
+    {
+        using var workspace = new TempWorkspace();
+        var folder = Path.Combine(workspace.Root, "Show");
+        Directory.CreateDirectory(folder);
+        var e1 = Path.Combine(folder, "Show.S01E01.mkv");
+        var e2 = Path.Combine(folder, "Show.S01E02.mkv");
+        var e3 = Path.Combine(folder, "Show.S01E03.mkv");
+        foreach (var episode in new[] { e3, e1, e2 })
+        {
+            File.WriteAllBytes(episode, [1]);
+        }
+
+        var engine = new FakeMediaEngine { Duration = 40 };
+        var session = new PlaybackSession(engine, workspace.Data);
+
+        Assert.True(session.Open(e2).Success);
+        Assert.True(session.Shell.Transport.HasNext);
+        // The sidebar draws its list from this: all three videos, in episode order.
+        Assert.Equal([e1, e2, e3], session.FolderEpisodes.Select(episode => episode.Path).ToArray());
+
+        session.PlayNextEpisode();
+        Assert.Equal(e3, session.Current!.Value.Path);
+        Assert.False(session.Shell.Transport.HasNext);
+
+        session.PlayPreviousEpisode();
+        session.PlayPreviousEpisode();
+        Assert.Equal(e1, session.Current!.Value.Path);
+    }
+
+    [Fact]
+    public void A_lone_video_in_its_folder_has_no_next()
+    {
+        using var workspace = new TempWorkspace();
+        var movie = workspace.File("Movie.mkv", [1]);
+        var session = new PlaybackSession(new FakeMediaEngine { Duration = 40 }, workspace.Data);
+
+        Assert.True(session.Open(movie).Success);
+
+        Assert.False(session.Shell.Transport.HasNext);
+    }
+
+    [Fact]
+    public void Play_at_the_end_cancels_a_pending_automatic_next()
+    {
+        using var workspace = new TempWorkspace();
+        var season = Path.Combine(workspace.Root, "S01");
+        Directory.CreateDirectory(season);
+        var first = Path.Combine(season, "S01E01.mkv");
+        File.WriteAllBytes(first, [1]);
+        File.WriteAllBytes(Path.Combine(season, "S01E02.mkv"), [2]);
+        var engine = new FakeMediaEngine { Duration = 40 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        var t0 = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
+        session.OpenSeriesFolder(workspace.Root);
+        Assert.True(session.Open(first).Success);
+
+        engine.Seek(40);
+        session.Tick(t0);
+        Assert.True(session.AutoNextOffer.Pending);
+        Assert.True(session.Shell.IsPaused);
+
+        session.PlayPause();
+
+        Assert.False(session.AutoNextOffer.Pending);
+        session.Tick(t0.AddSeconds(5));
+        Assert.Equal(first, session.Current!.Value.Path);
+    }
+
+    [Fact]
     public void Open_play_seek_speed_and_resume_round_trip()
     {
         using var workspace = new TempWorkspace();

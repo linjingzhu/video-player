@@ -3,7 +3,7 @@ using VideoPlayer.Core.Library;
 namespace VideoPlayer.Core.Shell;
 
 /// <summary>
-/// 보기 / 퀵메뉴 점프 초 sheet. One global integer, same value for forward and back.
+/// 보기 / 퀵메뉴 이동 간격(초) sheet. One global integer, same value for forward and back.
 /// No transport-bar control.
 /// </summary>
 public sealed class JumpSecondsSheetState

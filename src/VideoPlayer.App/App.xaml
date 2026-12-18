@@ -9,6 +9,7 @@
     </ResourceDictionary.MergedDictionaries>
     <SolidColorBrush x:Key="SeriesOnAccentBrush" Color="#FFD1D1D6"/>
     <SolidColorBrush x:Key="SeriesOnOnAccentBrush" Color="#FF1C1C1E"/>
+    <SolidColorBrush x:Key="SeriesOnFocusFillBrush" Color="#FFFFFFFF"/>
     <Style x:Key="PlayerKeyboardFocus" TargetType="Control">
       <Setter Property="Template">
         <Setter.Value>
@@ -25,7 +26,14 @@
       <Border x:Name="fill" Background="{TemplateBinding Background}" CornerRadius="6"
               BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
               Padding="{TemplateBinding Padding}">
-        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+          <ContentPresenter.Resources>
+            <!-- The app-wide white TextBlock style would paint a text label white even on a silver fill; follow the button's own Foreground. -->
+            <Style TargetType="TextBlock">
+              <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+            </Style>
+          </ContentPresenter.Resources>
+        </ContentPresenter>
       </Border>
       <ControlTemplate.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
@@ -35,7 +43,7 @@
           <Setter TargetName="fill" Property="Opacity" Value="0.85"/>
         </Trigger>
         <Trigger Property="IsEnabled" Value="False">
-          <Setter Property="Opacity" Value="0.45"/>
+          <Setter Property="Opacity" Value="0.6"/>
         </Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate>
@@ -127,8 +135,11 @@
                     BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="10" Padding="{TemplateBinding Padding}"
                     SnapsToDevicePixels="True">
-              <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"
-                          Grid.IsSharedSizeScope="True"/>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                            CanContentScroll="False" Focusable="False">
+                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"
+                            Grid.IsSharedSizeScope="True"/>
+              </ScrollViewer>
             </Border>
           </ControlTemplate>
         </Setter.Value>
@@ -137,7 +148,7 @@
     <Style TargetType="MenuItem">
       <Setter Property="Foreground" Value="#FFFFFFFF"/>
       <Setter Property="Background" Value="#FF2C2C2E"/>
-      <Setter Property="Padding" Value="8,3"/>
+      <Setter Property="Padding" Value="8,2.5"/>
       <Setter Property="FontFamily" Value="Segoe UI"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="OverridesDefaultStyle" Value="True"/>
@@ -157,9 +168,9 @@
                   <local:MaterialIcon x:Name="Check" Grid.Column="0" Visibility="Collapsed"
                         Data="{StaticResource Material.Check}" Foreground="{TemplateBinding Foreground}" Width="16" Height="16"
                         Margin="4,0,8,0" VerticalAlignment="Center"/>
-                  <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
+                  <ContentPresenter x:Name="Label" Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
                                     VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}"
+                  <TextBlock x:Name="Hint" Grid.Column="2" Text="{TemplateBinding InputGestureText}"
                              Foreground="{TemplateBinding Foreground}" Opacity="0.75" Margin="16,0,4,0" VerticalAlignment="Center" FontSize="11"/>
                   <local:MaterialIcon x:Name="Arrow" Grid.Column="3" Visibility="Collapsed"
                         Data="{StaticResource Material.ChevronRight}" Foreground="{TemplateBinding Foreground}" Width="16" Height="16"
@@ -178,19 +189,25 @@
               <Trigger Property="Role" Value="SubmenuHeader">
                 <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
               </Trigger>
+              <!-- A checked row shows only the check mark. A filled bar is kept for the row under the pointer or the arrow keys,
+                   otherwise four always-grey rows look like four highlighted ones and the live row cannot be told apart. -->
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="Bd" Property="Background" Value="#30D1D1D6"/>
               </Trigger>
               <MultiTrigger>
                 <MultiTrigger.Conditions>
                   <Condition Property="IsHighlighted" Value="True"/>
                   <Condition Property="IsEnabled" Value="True"/>
                 </MultiTrigger.Conditions>
-                <Setter TargetName="Bd" Property="Background" Value="#30D1D1D6"/>
+                <Setter TargetName="Bd" Property="Background" Value="#FF48484A"/>
               </MultiTrigger>
+              <!-- A disabled row dims its name only. What would turn it on (the hint column) stays fully readable. -->
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.4"/>
+                <Setter TargetName="Label" Property="Opacity" Value="0.55"/>
+                <Setter TargetName="Check" Property="Opacity" Value="0.55"/>
+                <Setter TargetName="Arrow" Property="Opacity" Value="0.55"/>
+                <Setter TargetName="Hint" Property="Opacity" Value="1"/>
+                <Setter TargetName="Hint" Property="Foreground" Value="#FFAEAEB2"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -331,7 +348,7 @@
                 <Setter TargetName="bd" Property="BorderThickness" Value="1"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.35"/>
+                <Setter Property="Opacity" Value="0.55"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -365,7 +382,7 @@
                 <Setter TargetName="bd" Property="BorderThickness" Value="1"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.35"/>
+                <Setter Property="Opacity" Value="0.55"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -380,21 +397,24 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Slider">
-            <Grid VerticalAlignment="Center" Background="Transparent" MinHeight="8">
-              <Border Height="4" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
+            <!-- The hit area is the whole 24 px; the visible track stays 4 px thin and square at the top. -->
+            <Grid VerticalAlignment="Stretch" Background="Transparent" MinHeight="24">
+              <Border Height="4" Margin="0,2,0,0" VerticalAlignment="Top" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
               <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
-                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False">
+                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 줄이기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" Background="{StaticResource SeriesOnAccentBrush}" CornerRadius="0"/>
+                        <Border Height="6" VerticalAlignment="Top" Background="Transparent">
+                          <Border Height="4" VerticalAlignment="Bottom" Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}" CornerRadius="0"/>
+                        </Border>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
                 </Track.DecreaseRepeatButton>
                 <Track.Thumb>
                   <!-- Track requires a Thumb for value layout; this one renders nothing. -->
-                  <Thumb Width="0" Height="8"
+                  <Thumb Width="0" Height="24"
                          Focusable="False" IsHitTestVisible="False">
                     <Thumb.Template>
                       <ControlTemplate TargetType="Thumb">
@@ -404,10 +424,10 @@
                   </Thumb>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
-                  <RepeatButton Command="Slider.IncreaseLarge">
+                  <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 늘리기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Background="Transparent" Height="16"/>
+                        <Border Background="Transparent" Height="24"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
@@ -417,6 +437,18 @@
           </ControlTemplate>
         </Setter.Value>
       </Setter>
+      <Style.Triggers>
+        <!-- Keyboard focus on a slider: the filled part of the track brightens. No border, no handle, square corners kept. -->
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource SeriesOnFocusFillBrush}"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="SeriesOnEmptyLinkButton" TargetType="Button" BasedOn="{StaticResource SeriesOnClearButton}">
+      <Setter Property="Background" Value="#14FFFFFF"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Padding" Value="16,4"/>
+      <Setter Property="Margin" Value="4,0"/>
     </Style>
     <Style x:Key="SeriesOnEmptyOpenButton" TargetType="Button" BasedOn="{StaticResource SeriesOnClearButton}">
       <Setter Property="Background" Value="{StaticResource SeriesOnAccentBrush}"/>
@@ -429,7 +461,9 @@
           <ControlTemplate TargetType="Button">
             <Border x:Name="fill" Background="{TemplateBinding Background}" CornerRadius="4"
                     BorderBrush="#FFFFFFFF" BorderThickness="0" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <!-- A TextBlock of its own: the global TextBlock style would otherwise paint the label white on the silver fill. -->
+              <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -545,10 +579,10 @@
               <Border Height="4" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
               <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
-                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False">
+                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 줄이기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" Background="{StaticResource SeriesOnAccentBrush}" CornerRadius="0"/>
+                        <Border Height="4" Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}" CornerRadius="0"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
@@ -565,7 +599,7 @@
                   </Thumb>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
-                  <RepeatButton Command="Slider.IncreaseLarge">
+                  <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 늘리기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Background="Transparent" Height="16"/>
@@ -578,6 +612,12 @@
           </ControlTemplate>
         </Setter.Value>
       </Setter>
+      <Style.Triggers>
+        <!-- Keyboard focus on a slider: the filled part of the track brightens. No border, no handle, square corners kept. -->
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource SeriesOnFocusFillBrush}"/>
+        </Trigger>
+      </Style.Triggers>
     </Style>
     <Style x:Key="SkinATitleText" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
@@ -618,7 +658,7 @@
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.35"/>
+                <Setter Property="Opacity" Value="0.55"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -736,7 +776,14 @@
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="6" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ContentPresenter.Resources>
+                  <!-- The app-wide white TextBlock style would paint a text label white even on a silver fill; follow the button's own Foreground. -->
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                  </Style>
+                </ContentPresenter.Resources>
+              </ContentPresenter>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -774,7 +821,14 @@
             <Border x:Name="bd" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="6" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ContentPresenter.Resources>
+                  <!-- The app-wide white TextBlock style would paint a text label white even on a silver fill; follow the button's own Foreground. -->
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                  </Style>
+                </ContentPresenter.Resources>
+              </ContentPresenter>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -813,7 +867,14 @@
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="1" CornerRadius="6"
                     Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ContentPresenter.Resources>
+                  <!-- The app-wide white TextBlock style would paint a text label white even on a silver fill; follow the button's own Foreground. -->
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                  </Style>
+                </ContentPresenter.Resources>
+              </ContentPresenter>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -824,7 +885,7 @@
                 <Setter TargetName="bd" Property="BorderThickness" Value="2"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.45"/>
+                <Setter Property="Opacity" Value="0.6"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -862,7 +923,7 @@
               <Border Width="4" Background="{StaticResource SkinATrackRestBrush}" CornerRadius="0"/>
               <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
-                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False">
+                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 줄이기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Width="4" Background="{StaticResource SkinAAccentBrush}" CornerRadius="0"
@@ -883,7 +944,7 @@
                   </Thumb>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
-                  <RepeatButton Command="Slider.IncreaseLarge">
+                  <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 늘리기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Background="Transparent" Width="16"/>
@@ -909,7 +970,7 @@
               <Border Height="4" Background="{StaticResource SkinATrackRestBrush}" CornerRadius="0"/>
               <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
-                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False">
+                  <RepeatButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 줄이기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Height="4" Background="{StaticResource SkinAAccentBrush}" CornerRadius="0"/>
@@ -929,7 +990,7 @@
                   </Thumb>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
-                  <RepeatButton Command="Slider.IncreaseLarge">
+                  <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" IsTabStop="False" AutomationProperties.Name="값 늘리기">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Background="Transparent" Height="16"/>

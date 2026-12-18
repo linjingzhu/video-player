@@ -23,7 +23,7 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
     public const string NotVideo = "유튜브 영상 주소가 아닙니다.";
 
     public static IReadOnlyList<string> InfoArguments(string id)
-        => ["--ignore-config", "-J", "--no-playlist", "--no-warnings", YouTubeUrl.WatchUrl(id)];
+        => ["--ignore-config", "-J", "--no-playlist", "--no-warnings", "--encoding", "utf-8", YouTubeUrl.WatchUrl(id)];
 
     public static IReadOnlyList<string> SubtitleArguments(string id, SubtitleChoice choice, string folder)
         =>

@@ -12,6 +12,8 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     private const ulong HwdecReply = 1;
     private const ulong TitleReply = 2;
     private const string SoftwareFallbackError = "하드웨어 가속에 실패하여 소프트웨어로 재생합니다.";
+    // mpv sub-margin-y: how far text subtitles sit above the bottom edge (default 22); raised so the floating controller does not cover them.
+    private const string SubtitleMarginY = "70";
 
     private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
     private readonly MpvNative.WakeupCallback _wakeup;
@@ -700,6 +702,9 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
             // Seeking must not draw mpv's own on-screen progress gauge; the shell has its own chrome.
             MpvNative.Option(_mpv, "osd-level", "0");
             MpvNative.Option(_mpv, "osd-bar", "no");
+            // Subtitles sit above the floating controller (about 66 DIP tall, 16 DIP from the bottom) instead of behind it; 22 is mpv's default
+            // and the unit is scaled to a 720 px high picture, so the same lift clears the controller at any window size.
+            MpvNative.Option(_mpv, "sub-margin-y", SubtitleMarginY);
             if (MpvNative.mpv_initialize(_mpv) < 0)
             {
                 LastError = "libmpv 초기화에 실패했습니다.";

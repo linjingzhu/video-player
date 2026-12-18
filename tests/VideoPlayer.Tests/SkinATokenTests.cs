@@ -195,7 +195,7 @@ public class SkinATokenTests
         Assert.Equal("+10초", shell.Transport.SkipForwardLabel);
         Assert.False(shell.Transport.SkipLabelsOnBar);
         Assert.Equal("1.0x", UiCopy.SpeedDefault);
-        Assert.Equal("CC", UiCopy.Captions);
+        Assert.Equal("자막 표시", UiCopy.Captions);
         Assert.False(shell.Volume.VerticalPopover);
         Assert.True(shell.Volume.HorizontalSliderOnTransport);
         Assert.True(shell.Status.FailureOnly);

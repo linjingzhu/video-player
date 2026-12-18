@@ -38,14 +38,14 @@ public partial class MainWindow : Window
     private WindowState _windowedState = WindowState.Normal;
     private WindowStyle _windowedStyle = WindowStyle.None;
 
-    public MainWindow() : this(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VideoPlayer"))
+    public MainWindow() : this(CrashLog.DefaultDirectory())
     {
     }
 
     internal MainWindow(string dataDirectory)
     {
         InitializeComponent();
+        InitializeFocusRules();
         StateChanged += (_, _) => SyncCaptionButtons();
         InitRoundedCorners();
 
@@ -94,9 +94,15 @@ public partial class MainWindow : Window
         Title = _session.Current is { } cur
             ? $"{UiCopy.AppTitle} — {(_session.IsYouTube ? _session.TitleCaption : _session.IsUrlSource ? OpenUrlRules.DisplayName(cur.Path) : Path.GetFileName(cur.Path))}"
             : UiCopy.AppTitle;
-        StatusText.Text = shell.Status.Text;
-        StatusBar.Visibility = shell.Status.Visible ? Visibility.Visible : Visibility.Collapsed;
+        // A failure message wins; otherwise a YouTube video that has not started shows the loading notice, also after an automatic next.
+        var loading = !shell.Status.Visible && _session.IsLoadingStream;
+        StatusText.Text = loading ? UiCopy.YouTubeOpening : shell.Status.Text;
+        StatusBar.Visibility = shell.Status.Visible || loading ? Visibility.Visible : Visibility.Collapsed;
         OverlayTime.Text = shell.OverlayTime;
+        // A screen reader gets the readable value, not the raw 0..duration number of the slider.
+        System.Windows.Automation.AutomationProperties.SetItemStatus(SeekSlider, shell.OverlayTime);
+        SpeedBadge.Visibility = Math.Abs(_session.Speed - 1.0) > 0.001 ? Visibility.Visible : Visibility.Collapsed;
+        SpeedBadge.Text = PlaybackSpeed.Format(_session.Speed);
         OverlaySubtitle.Text = shell.OverlaySubtitle;
         OverlaySecondarySubtitle.Text = shell.OverlaySecondarySubtitle;
         OverlaySkip.Text = shell.OverlaySkip;
@@ -108,11 +114,12 @@ public partial class MainWindow : Window
         PlayerHost.Visibility = shell.StageEmpty ? Visibility.Hidden : Visibility.Visible;
         PlayIcon.Visibility = shell.IsPaused ? Visibility.Visible : Visibility.Collapsed;
         PauseIcon.Visibility = shell.IsPaused ? Visibility.Collapsed : Visibility.Visible;
-        PlayButton.ToolTip = shell.IsPaused ? "재생" : "일시정지";
-        System.Windows.Automation.AutomationProperties.SetName(PlayButton, (string)PlayButton.ToolTip);
+        PlayButton.ToolTip = (shell.IsPaused ? "재생" : "일시정지") + " (Space)";
+        System.Windows.Automation.AutomationProperties.SetName(PlayButton, shell.IsPaused ? "재생" : "일시정지");
         ApplyChromeMenus(shell);
         SkipCapsule.Visibility = shell.Skip.Visible ? Visibility.Visible : Visibility.Collapsed;
         SkipCapsuleButton.Content = shell.Skip.Label;
+        System.Windows.Automation.AutomationProperties.SetName(SkipCapsuleButton, string.IsNullOrWhiteSpace(shell.Skip.Label) ? "건너뛰기" : shell.Skip.Label);
         SkipCancelButton.Content = shell.Skip.CancelLabel;
         SkipCancelButton.Visibility = shell.Skip.TwoLine ? Visibility.Visible : Visibility.Collapsed;
         SubtitleSheet.Visibility = shell.Subtitles.Open ? Visibility.Visible : Visibility.Collapsed;
@@ -149,6 +156,7 @@ public partial class MainWindow : Window
         ApplyChromeVisibility();
         ApplyCaptureChrome();
         RefreshClipChrome();
+        UpdateOverlayPopup();
         SyncVolumeUi();
         RefreshQuickMenuState();
     }
@@ -175,10 +183,19 @@ public partial class MainWindow : Window
             season = null;
         }
 
+        // A file opened on its own has no scanned season; its folder mates still make up the list.
+        IReadOnlyList<SeriesEpisode> folderEpisodes = season?.Episodes ?? [];
+        if (season is null && currentPath is not null && !_session.IsUrlSource
+            && _session.FolderEpisodes.Count > 1
+            && _session.FolderEpisodes.Any(episode => string.Equals(episode.Path, currentPath, PathValidator.PathComparison)))
+        {
+            folderEpisodes = _session.FolderEpisodes;
+        }
+
         var resume = _session.Shell.Sidebar.Resume;
         var recent = _session.Shell.Sidebar.RecentSeries;
         var key = string.Join('\n', new[] { _session.Current?.Path, season?.FolderPath, resume?.Path }
-            .Concat(season?.Episodes.Select(episode => episode.Path) ?? [])
+            .Concat(folderEpisodes.Select(episode => episode.Path))
             .Concat(recent.Select(series => series.FolderPath)));
         if (key == _sidebarKey)
         {
@@ -187,17 +204,18 @@ public partial class MainWindow : Window
 
         _sidebarKey = key;
         SidebarList.Items.Clear();
-        PlaylistHeading.Text = season?.Name ?? UiCopy.SidebarTitle;
-        var hasEpisodes = season is not null && season.Episodes.Count > 0;
+        PlaylistHeading.Text = season?.Name
+            ?? (folderEpisodes.Count > 0 ? Path.GetFileName(Path.GetDirectoryName(currentPath)) : null)
+            ?? UiCopy.SidebarTitle;
+        var hasEpisodes = folderEpisodes.Count > 0;
         if (hasEpisodes)
         {
-            foreach (var episode in season!.Episodes)
+            foreach (var episode in folderEpisodes)
             {
                 var row = SidebarRow(episode.FileName, episode);
                 row.IsSelected = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
                 SidebarList.Items.Add(row);
             }
-            SidebarList.Items.Add(new ListBoxItem { Content = UiCopy.SidebarTitle, IsEnabled = false });
         }
         else if (_session.Current is { } source)
         {
@@ -222,11 +240,26 @@ public partial class MainWindow : Window
             });
         }
 
+        if (recent.Count > 0)
+        {
+            SidebarList.Items.Add(SidebarHeading(UiCopy.SidebarTitle));
+        }
+
         foreach (var series in recent)
         {
             SidebarList.Items.Add(SidebarRow(series.Title, series));
         }
     }
+
+    // A section title in the list: smaller, muted, not selectable, so it cannot be mistaken for a file.
+    private ListBoxItem SidebarHeading(string text) => new()
+    {
+        Content = new TextBlock { Text = text, FontSize = 11, Foreground = (Brush)FindResource("SeriesOnSecondaryBrush") },
+        Padding = new Thickness(14, 14, 14, 4),
+        IsEnabled = false,
+        Focusable = false,
+        IsHitTestVisible = false
+    };
 
     private static ListBoxItem SidebarRow(string label, object tag) => new()
     {
@@ -246,8 +279,7 @@ public partial class MainWindow : Window
 
     private void ApplySidebar()
     {
-        
-        if (_session.Shell.IsImmersive)
+        if (!_session.Shell.SidebarAvailable)
         {
             SidebarContentColumn.Width = new GridLength(0);
             SidebarPanel.Visibility = Visibility.Collapsed;
@@ -259,7 +291,8 @@ public partial class MainWindow : Window
             ? new GridLength(ShellLayout.SidebarOpenPanelWidthPx)
             : new GridLength(0);
         SidebarPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        SidebarToggle.ToolTip = open ? "재생목록 닫기" : "재생목록 열기";
+        SidebarToggle.ToolTip = (open ? "재생목록 닫기" : "재생목록 열기") + " (P)";
+        System.Windows.Automation.AutomationProperties.SetItemStatus(SidebarToggle, open ? "열림" : "닫힘");
     }
 
     private void ApplyChromeMenus(PlayerShell shell)
@@ -269,9 +302,12 @@ public partial class MainWindow : Window
             SetMenuHeader(menu, "skipBack", shell.Transport.SkipBackLabel);
             SetMenuHeader(menu, "skipForward", shell.Transport.SkipForwardLabel);
             SetMenuHeader(menu, "speed", PlaybackSpeed.MenuHeader(shell.Transport.Speed));
+            SetMenuEnabled(menu, "stop", _session.Current is not null);
             SetMenuEnabled(menu, "prev", shell.Transport.HasPrevious);
             SetMenuEnabled(menu, "next", shell.Transport.HasNext);
             SetMenuEnabled(menu, "series", shell.Series.Enabled);
+            // The playlist panel opens beside the picture in a window, and is not available in fullscreen.
+            SetMenuEnabled(menu, "sidebar", shell.SidebarAvailable);
             SetMenuEnabled(menu, "autoNext", !_session.IsUrlSource || _session.IsYouTube);
             SetMenuChecked(menu, "autoNext", _session.AutoNext);
             SetMenuChecked(menu, "skipAuto", _session.SkipAutoEnabled);
@@ -290,7 +326,9 @@ public partial class MainWindow : Window
                     _session.Shell.Clip.InMark,
                     _session.Shell.Clip.OutMark));
             SetMenuEnabled(menu, "youtubeListSave", YouTubeListSave.CanSave(_session.Current?.Path));
-            SetMenuChecked(menu, "captions", _session.Shell.Transport.CaptionsOn);
+            // A YouTube picture never shows subtitles in the player, so the row is not offered as a switch that is on.
+            SetMenuEnabled(menu, "captions", !_session.IsYouTube);
+            SetMenuChecked(menu, "captions", _session.Shell.Transport.CaptionsOn && !_session.IsYouTube);
             var localFileOpen = _session.CanAutoloadSidecars && _session.Engine.IsOpen;
             SetMenuEnabled(menu, "subtitles", localFileOpen);
             SetMenuEnabled(menu, "skipToHere", localFileOpen);
@@ -300,8 +338,24 @@ public partial class MainWindow : Window
     }
 
 
-    private static MenuItem? FindMenuByTag(ContextMenu? menu, string tag)
-        => menu?.Items.OfType<MenuItem>().FirstOrDefault(item => tag.Equals(item.Tag as string, StringComparison.Ordinal));
+    // Finds an item at the top of the menu or inside a submenu such as 유튜브.
+    private static MenuItem? FindMenuByTag(ItemsControl? parent, string tag)
+    {
+        foreach (var item in parent?.Items.OfType<MenuItem>() ?? Enumerable.Empty<MenuItem>())
+        {
+            if (tag.Equals(item.Tag as string, StringComparison.Ordinal))
+            {
+                return item;
+            }
+
+            if (item.HasItems && FindMenuByTag(item, tag) is { } nested)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
 
     private static void SetMenuEnabled(ContextMenu? menu, string tag, bool enabled)
     {
@@ -443,12 +497,36 @@ public partial class MainWindow : Window
 
     private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();
 
+    // Opening a YouTube link waits for yt-dlp on this thread, so the window cannot repaint meanwhile.
+    // Show the notice and a wait cursor first and let one render pass run, then open.
+    private void OpenUrlWithNotice(string? url)
+    {
+        if (!YouTubeUrl.IsYouTube(url))
+        {
+            _session.OpenUrl(url);
+            return;
+        }
+
+        StatusText.Text = UiCopy.YouTubeOpening;
+        StatusBar.Visibility = Visibility.Visible;
+        Mouse.OverrideCursor = Cursors.Wait;
+        try
+        {
+            Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+            _session.OpenUrl(url);
+        }
+        finally
+        {
+            Mouse.OverrideCursor = null;
+        }
+    }
+
     private void OpenUrl_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenUrlDialog { Owner = this };
         if (dialog.ShowDialog() == true && dialog.State.CanOpen)
         {
-            _session.OpenUrl(dialog.Url);
+            OpenUrlWithNotice(dialog.Url);
             ShowMainPage();
             RefreshShell();
         }
@@ -602,7 +680,7 @@ public partial class MainWindow : Window
         var sheet = new YouTubeListSheet(_session, YtDlpLocator.ResolveFromEnvironment()) { Owner = this };
         if (sheet.ShowDialog() == true && sheet.PlayId is { } id)
         {
-            _session.OpenUrl(YouTubeUrl.WatchUrl(id));
+            OpenUrlWithNotice(YouTubeUrl.WatchUrl(id));
             ShowMainPage();
         }
 
@@ -616,7 +694,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        _session.OpenUrl(YouTubeUrl.WatchUrl(id));
+        OpenUrlWithNotice(YouTubeUrl.WatchUrl(id));
         ShowMainPage();
         RefreshShell();
     }
@@ -771,8 +849,13 @@ public partial class MainWindow : Window
         RefreshShell();
     }
 
+    // A double-click leaves focus on the list row; the player takes it back so Space and the arrow keys act on playback again.
+    // Enter in the list keeps focus there, so a keyboard user can go on down the list.
     private void Sidebar_Activate(object sender, MouseButtonEventArgs e)
-        => ActivateSidebarItem();
+    {
+        ActivateSidebarItem();
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(FocusStage));
+    }
 
     private void Sidebar_KeyDown(object sender, KeyEventArgs e)
     {
@@ -798,7 +881,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                _session.OpenUrl(source.Path);
+                OpenUrlWithNotice(source.Path);
             }
             ShowMainPage();
         }
@@ -826,6 +909,29 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// The sheets over the picture are not dimmed any more (a dim layer as big as the picture cannot be a popup), so a click on
+    /// the picture outside them closes the clip and skip-seconds sheets, as a click on the dim used to.
+    /// </summary>
+    private bool CloseSheetFromPictureClick()
+    {
+        if (_session.Shell.Clip.Open)
+        {
+            _session.CloseClipSheet();
+        }
+        else if (_session.Shell.Jump.Open)
+        {
+            _session.CloseJumpSecondsSheet();
+        }
+        else
+        {
+            return false;
+        }
+
+        RefreshShell();
+        return true;
+    }
+
     private void Video_Click(object sender, MouseButtonEventArgs e)
     {
         var onTransportOrMenu = OriginatesOnTransportOrMenu(e.OriginalSource as DependencyObject);
@@ -844,6 +950,11 @@ public partial class MainWindow : Window
 
         if (!onTransportOrMenu)
         {
+            if (CloseSheetFromPictureClick())
+            {
+                return;
+            }
+
             _session.PlayPause();
         }
     }
@@ -858,11 +969,13 @@ public partial class MainWindow : Window
         {
             var volume = _session.Shell.Volume;
             VolumeSlider.Value = volume.Level;
-            VolumePercent.Text = volume.PercentText;
+            VolumePercent.Text = volume.PercentText + "%";
             VolumeIcon.Data = (Geometry)FindResource(volume.Muted ? "Material.VolumeOff"
                 : volume.Level <= 0.5 ? "Material.VolumeDown" : "Material.VolumeUp");
-            VolumeButton.ToolTip = volume.Muted ? "음소거 해제" : "음소거";
-            System.Windows.Automation.AutomationProperties.SetName(VolumeButton, (string)VolumeButton.ToolTip);
+            VolumeButton.ToolTip = volume.Muted ? "음소거 해제 (M) · 음량 (↑ ↓)" : "음소거 (M) · 음량 (↑ ↓)";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(VolumeButton, volume.Muted ? "음소거됨" : "소리 켜짐");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(VolumeSlider, volume.PercentText + "%");
+            System.Windows.Automation.AutomationProperties.SetName(VolumeButton, volume.Muted ? "음소거 해제" : "음소거");
         }
         finally
         {
@@ -878,7 +991,7 @@ public partial class MainWindow : Window
         }
 
         _session.SetVolume(e.NewValue);
-        VolumePercent.Text = _session.Shell.Volume.PercentText;
+        VolumePercent.Text = _session.Shell.Volume.PercentText + "%";
     }
 
     private void VolumeButton_Click(object sender, RoutedEventArgs e)
@@ -964,6 +1077,26 @@ public partial class MainWindow : Window
             }
             return;
         }
+        if (e.Key == Key.Tab && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift
+            && EnterOverlayWithTab(Keyboard.Modifiers == ModifierKeys.Shift))
+        {
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Tab && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift
+            && TabThroughFloatingChrome(Keyboard.Modifiers == ModifierKeys.Shift))
+        {
+            e.Handled = true;
+            return;
+        }
+        // Esc inside the floating controller or caption pill hands focus back to the window (the first Esc only; in fullscreen a second one leaves it).
+        // Not while a sheet is open: a sheet opened from the menu leaves focus on the button that opened it, and Esc must close the sheet.
+        if (e.Key == Key.Escape && FloatingChromeHasKeyboardFocus() && !AnySheetOpen())
+        {
+            FocusStage();
+            e.Handled = true;
+            return;
+        }
         if (Keyboard.FocusedElement is GaugeSlider && e.Key is Key.Left or Key.Right or Key.Up or Key.Down
                 or Key.Home or Key.End or Key.PageUp or Key.PageDown)
         {
@@ -973,7 +1106,7 @@ public partial class MainWindow : Window
         {
             return;
         }
-        if (SidebarList.IsKeyboardFocusWithin && e.Key is Key.Enter or Key.Up or Key.Down or Key.Space)
+        if (SidebarList.IsKeyboardFocusWithin && e.Key is Key.Enter or Key.Up or Key.Down)
         {
             return;
         }
@@ -1059,9 +1192,37 @@ public partial class MainWindow : Window
                 _session.RotateQuarterTurn();
                 e.Handled = true;
                 break;
+            case Key.Delete when Keyboard.Modifiers == ModifierKeys.None && _session.HasRange:
+                _session.ClearRange();
+                RefreshShell();
+                e.Handled = true;
+                break;
             case Key.L when Keyboard.Modifiers == ModifierKeys.None:
                 _session.TogglePlaybackLoop();
                 RefreshShell();
+                e.Handled = true;
+                break;
+            case Key.Escape when _session.Shell.Sidebar.Open && (SidebarPanel.IsKeyboardFocusWithin || SidebarToggle.IsKeyboardFocused):
+                CloseSidebarToStage();
+                e.Handled = true;
+                break;
+            case Key.P when Keyboard.Modifiers == ModifierKeys.None:
+                if (!_session.Shell.SidebarAvailable)
+                {
+                    _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.SidebarHiddenInFullscreen);
+                    e.Handled = true;
+                    break;
+                }
+
+                if (_session.Shell.Sidebar.Open && SidebarPanel.IsKeyboardFocusWithin)
+                {
+                    CloseSidebarToStage();
+                }
+                else
+                {
+                    OpenSidebarWithFocus();
+                }
+
                 e.Handled = true;
                 break;
             case Key.Escape when _session.Shell.Clip.Open:
@@ -1106,7 +1267,14 @@ public partial class MainWindow : Window
                 break;
             case Key.V when Keyboard.Modifiers == ModifierKeys.None
                          && SpeedKeys.Resolve("V", false, false, false) == SpeedKeys.Binding.Captions:
-                TogglePrimaryCaptions();
+                if (_session.IsYouTube)
+                {
+                    _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.CaptionsNotOnYouTube);
+                }
+                else
+                {
+                    TogglePrimaryCaptions();
+                }
                 e.Handled = true;
                 break;
             case Key.X when SpeedKeys.Resolve("X", false, false, false) == SpeedKeys.Binding.Slower

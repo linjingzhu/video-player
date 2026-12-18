@@ -103,6 +103,29 @@ public static class SeriesScanner
         return new SeriesShow(root, rootName, seasons);
     }
 
+    /// <summary>
+    /// The videos beside one opened file, in episode order, so a file opened on its own still has a 다음 화.
+    /// A folder with a single video gives a list of one (no next).
+    /// </summary>
+    public static IReadOnlyList<SeriesEpisode> Siblings(string filePath, Func<string, long>? sizeProvider = null)
+    {
+        try
+        {
+            var folder = Path.GetDirectoryName(Path.GetFullPath(filePath));
+            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
+            {
+                return [];
+            }
+
+            var season = EpisodeParser.ParseSeasonFolder(Path.GetFileName(folder));
+            return SortEpisodes(EnumerateVideos(folder, sizeProvider, season));
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or ArgumentException or NotSupportedException)
+        {
+            return [];
+        }
+    }
+
     public static MediaIdentity? NextEpisode(IReadOnlyList<SeriesEpisode> ordered, string currentPath)
         => AdjacentEpisode(ordered, currentPath, +1);
 

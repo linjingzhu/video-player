@@ -63,9 +63,38 @@ public partial class MainWindow
         RefreshShell();
     }
 
-    private void ClipSave_Click(object sender, RoutedEventArgs e)
+    private bool _clipSaving;
+
+    // ffmpeg runs on a worker thread so the window keeps repainting (a re-encode can take minutes).
+    // The session is only touched on this thread: the job is taken before, the result handed back after.
+    private async void ClipSave_Click(object sender, RoutedEventArgs e)
     {
-        _session.RunClipSave(_clipRunner);
+        if (_clipSaving)
+        {
+            return;
+        }
+
+        var job = _session.PrepareClipSave(out _);
+        if (job is null)
+        {
+            RefreshShell();
+            return;
+        }
+
+        _clipSaving = true;
+        _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.ClipSaving);
+        RefreshShell();
+        try
+        {
+            var runner = _clipRunner;
+            var result = await Task.Run(() => ClipSave.Run(job, runner));
+            _session.FinishClipSave(job, result);
+        }
+        finally
+        {
+            _clipSaving = false;
+        }
+
         RefreshShell();
     }
 
@@ -124,13 +153,6 @@ public partial class MainWindow
     private bool ClipSheetButtonFocused()
         => Keyboard.FocusedElement is Button button && button.IsDescendantOf(ClipSheet);
 
-    private void ClipOverlay_Click(object sender, MouseButtonEventArgs e)
-    {
-        _session.CloseClipSheet();
-        RefreshShell();
-        e.Handled = true;
-    }
-
     private void ClipSheet_EatClick(object sender, MouseButtonEventArgs e)
         => e.Handled = true;
 
@@ -163,7 +185,16 @@ public partial class MainWindow
         var text = (Brush)FindResource("SeriesOnTextBrush");
         RangeStartLabel.Foreground = clip.InMark is not null ? accent : text;
         RangeEndLabel.Foreground = clip.OutMark is not null ? accent : text;
+        RangeStartLabel.Text = clip.InMark is { } inMark ? $"{UiCopy.RangeLabelStart} {TransportState.Format(inMark)}" : UiCopy.RangeLabelStart;
+        RangeEndLabel.Text = clip.OutMark is { } outMark ? $"{UiCopy.RangeLabelEnd} {TransportState.Format(outMark)}" : UiCopy.RangeLabelEnd;
         LoopPlaybackLabel.Foreground = _session.PlaybackLoopOn ? accent : text;
+        System.Windows.Automation.AutomationProperties.SetItemStatus(LoopPlaybackButton, _session.PlaybackLoopOn ? "켜짐" : "꺼짐");
+        System.Windows.Automation.AutomationProperties.SetItemStatus(
+            RangeStartButton,
+            clip.InMark is { } markedStart ? $"표시됨 {TransportState.Format(markedStart)}" : "표시 안 됨");
+        System.Windows.Automation.AutomationProperties.SetItemStatus(
+            RangeEndButton,
+            clip.OutMark is { } markedEnd ? $"표시됨 {TransportState.Format(markedEnd)}" : "표시 안 됨");
         LoopPlaybackButton.ToolTip = _session.LoopMenuEnabled ? "구간 반복 (L)" : "반복 재생 (L)";
         System.Windows.Automation.AutomationProperties.SetName(
             LoopPlaybackButton,
@@ -177,10 +208,14 @@ public partial class MainWindow
             ? (Brush)FindResource("ClipAccentBrush")
             : new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1E));
         ClipPingPongToggle.Content = clip.PingPong && clip.PingPongEnabled ? "켬" : "끔";
+        // On, the toggle is filled with the silver accent, so its label has to be dark.
+        ClipPingPongToggle.Foreground = (Brush)FindResource(clip.PingPong && clip.PingPongEnabled ? "ClipOnAccentBrush" : "ClipTextBrush");
         ClipPaletteRow.Visibility = clip.PaletteNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
         ClipEncodingHint.Visibility = clip.EncodingLockHintVisible ? Visibility.Visible : Visibility.Collapsed;
         ClipKeyframeNotice.Visibility = clip.KeyframeNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
+        ClipExactNotice.Visibility = clip.ExactNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
         ApplyFormatButton(ClipFormatCopy, clip.Format == ClipFormat.StreamCopy);
+        ApplyFormatButton(ClipFormatExact, clip.Format == ClipFormat.Exact);
         ApplyFormatButton(ClipFormatWebp, clip.Format == ClipFormat.Webp);
         ApplyFormatButton(ClipFormatGif, clip.Format == ClipFormat.Gif);
         var banner = _session.Shell.ClipBanner;

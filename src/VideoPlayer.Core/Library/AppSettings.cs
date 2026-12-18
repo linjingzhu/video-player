@@ -7,7 +7,7 @@ namespace VideoPlayer.Core.Library;
 /// <summary>
 /// Global player settings (AppData). Not per-title.
 /// <see cref="JumpSeconds"/> is one integer 1–60 (default 10). Forward and back
-/// share the value. 보기 / 퀵메뉴 &gt; 점프 초. No transport-bar control.
+/// share the value. 보기 / 퀵메뉴 &gt; 이동 간격(초). No transport-bar control.
 /// Capture and clip-save keep last-used folders on separate keys.
 /// HDR is a global HDR 자동 / HDR 끄기 key (default 자동).
 /// Last volume (muted + level) is restored on launch. Speed is not stored.

@@ -199,6 +199,14 @@ function Assert-FfmpegEncoders {
         throw "Pinned ffmpeg.exe does not list the libwebp encoder required for webp clip export."
     }
 
+    if ($encoders -notmatch '(?m)\blibx264\b') {
+        throw "Pinned ffmpeg.exe does not list the libx264 encoder required for the exact-cut clip format."
+    }
+
+    if ($encoders -notmatch '(?m)\baac\b') {
+        throw "Pinned ffmpeg.exe does not list the aac encoder required for the exact-cut clip format."
+    }
+
     $formats = & $FfmpegPath -hide_banner -formats 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {
         throw "ffmpeg.exe -formats exited $LASTEXITCODE."
@@ -208,7 +216,7 @@ function Assert-FfmpegEncoders {
         throw "Pinned ffmpeg.exe does not list a gif muxer."
     }
 
-    Write-Host "ffmpeg.exe provides libwebp and gif."
+    Write-Host "ffmpeg.exe provides libwebp, libx264, aac and gif."
 }
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
@@ -302,7 +310,7 @@ libmpv-2.dll
 ffmpeg.exe
   $FfmpegUrl
   sha256 $FfmpegSha256
-  shinchiro ffmpeg x86_64 build (GPL). Provides the libwebp encoder and a gif muxer.
+  shinchiro ffmpeg x86_64 build (GPL). Provides the libwebp, libx264 and aac encoders and a gif muxer.
 
 vulkan-1.dll
   $VulkanUrl

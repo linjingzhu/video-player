@@ -115,6 +115,7 @@ public partial class MainWindow
 
         var clipLife = clip.HasFolderLink ? 10 : clip.Kind == ClipBannerKind.Failure ? 8 : 4;
         if (clip.Visible
+            && !_clipSaving
             && !ClipBanner.IsMouseOver
             && DateTimeOffset.UtcNow - _clipBannerSince > TimeSpan.FromSeconds(clipLife))
         {

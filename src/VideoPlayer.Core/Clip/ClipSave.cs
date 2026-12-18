@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Shell;
 
@@ -8,7 +9,8 @@ public enum ClipFormat
 {
     StreamCopy,
     Webp,
-    Gif
+    Gif,
+    Exact
 }
 
 public enum ClipBannerKind
@@ -32,13 +34,14 @@ public enum ClipHandle
 public static class ClipFormats
 {
     public static IReadOnlyList<ClipFormat> All { get; } =
-        [ClipFormat.StreamCopy, ClipFormat.Webp, ClipFormat.Gif];
+        [ClipFormat.StreamCopy, ClipFormat.Exact, ClipFormat.Webp, ClipFormat.Gif];
 
     public static string Label(ClipFormat format)
         => format switch
         {
             ClipFormat.Webp => UiCopy.ClipFormatWebp,
             ClipFormat.Gif => UiCopy.ClipFormatGif,
+            ClipFormat.Exact => UiCopy.ClipFormatExact,
             _ => UiCopy.ClipFormatStreamCopy
         };
 
@@ -47,6 +50,7 @@ public static class ClipFormats
         {
             ClipFormat.Webp => "webp",
             ClipFormat.Gif => "gif",
+            ClipFormat.Exact => "mp4",
             _ => SourceExtension(sourcePath)
         };
 
@@ -73,6 +77,11 @@ public static class ClipFormats
             return ClipFormat.Gif;
         }
 
+        if (string.Equals(value, "exact", StringComparison.OrdinalIgnoreCase))
+        {
+            return ClipFormat.Exact;
+        }
+
         return ClipFormat.StreamCopy;
     }
 
@@ -85,6 +94,9 @@ public static class ClipFormats
 
     public static bool KeyframeNoticeVisible(ClipFormat format)
         => format == ClipFormat.StreamCopy;
+
+    public static bool ExactNoticeVisible(ClipFormat format)
+        => format == ClipFormat.Exact;
 }
 
 public sealed record ClipJob(
@@ -103,7 +115,8 @@ public sealed record ClipRunResult(
     ClipBannerKind BannerKind,
     string Banner,
     bool SheetStaysOpen,
-    IReadOnlyList<string> Arguments);
+    IReadOnlyList<string> Arguments,
+    double? ActualSeconds = null);
 
 public readonly record struct ClipProcessResult(bool Success, int ExitCode, string Error);
 
@@ -121,7 +134,7 @@ public interface IClipProcessRunner
 /// Default range is playhead at sheet-open → media end. Export that range only.
 /// Handle drag is allowed; dragging empty seek to create a range is not.
 /// </summary>
-public static class ClipSave
+public static partial class ClipSave
 {
     public const double MinDurationSeconds = 1;
     public const int MinFps = 1;
@@ -129,6 +142,9 @@ public static class ClipSave
     public const int NudgeFromSourceFps = 15;
     public const int GifPaletteColors = 256;
     public const int WebpQuality = 80;
+
+    /// <summary>Rounds each side of the picture down to an even number; yuv420p cannot hold an odd width or height.</summary>
+    public const string EvenSizeFilter = "scale=trunc(iw/2)*2:trunc(ih/2)*2";
     public const string DefaultFolderLabel = @"Videos\구간";
     public const string DefaultFolderLeaf = "구간";
     public const ClipFormat DefaultFormat = ClipFormat.StreamCopy;
@@ -444,6 +460,14 @@ public static class ClipSave
             return args;
         }
 
+        if (job.Format == ClipFormat.Exact)
+        {
+            // Decoding from the keyframe before the start and cutting on the frame makes the file begin and end where it was asked to; audio is kept.
+            // libx264 with yuv420p refuses an odd width or height (a 1919x1080 source), so each side is rounded down to an even number.
+            args.AddRange(["-map", "0:v:0", "-map", "0:a:0?", "-vf", EvenSizeFilter, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", outputPath]);
+            return args;
+        }
+
         args.Add("-an");
         var filter = VideoFilter(job);
         if (filter is not null)
@@ -490,6 +514,8 @@ public static class ClipSave
         var output = Path.Combine(
             folderCheck.FullPath,
             FileName(job.Stem, job.StartSeconds, job.EndSeconds, job.Format, job.SourcePath));
+        // Never replace a file that is already there (a copy and an exact cut of one range share a name).
+        output = UniquePath(output);
         if (!PathValidator.IsInsideDirectory(output, folderCheck.FullPath))
         {
             return Fail(UiCopy.ClipSaveFailed, Array.Empty<string>());
@@ -504,11 +530,84 @@ public static class ClipSave
         var result = runner.Run(runner.Executable, args);
         if (!result.Success)
         {
+            // The name was free before ffmpeg started, so whatever sits there now is this run's unfinished file (a failed or timed-out run leaves one).
+            DeleteUnfinished(output);
             return Fail(UiCopy.ClipSaveFailed, args);
         }
 
-        return new ClipRunResult(true, output, ClipBannerKind.None, "", false, args);
+        double? actual = null;
+        if (job.Format == ClipFormat.StreamCopy)
+        {
+            // Opening the file with no output makes ffmpeg exit non-zero but still print its length.
+            actual = ParseOutputSeconds(runner.Run(runner.Executable, ["-hide_banner", "-i", output]).Error);
+        }
+
+        return new ClipRunResult(true, output, ClipBannerKind.None, "", false, args, actual);
     }
+
+    public static string UniquePath(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return path;
+        }
+
+        var folder = Path.GetDirectoryName(path) ?? "";
+        var stem = Path.GetFileNameWithoutExtension(path);
+        var extension = Path.GetExtension(path);
+        for (var n = 2; n < 1000; n++)
+        {
+            var candidate = Path.Combine(folder, $"{stem} ({n}){extension}");
+            if (!File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        // 998 copies already sit there: a random suffix still keeps the promise never to write over a file (ffmpeg runs with -y).
+        string unique;
+        do
+        {
+            unique = Path.Combine(folder, $"{stem} ({Guid.NewGuid():N}){extension}");
+        }
+        while (File.Exists(unique));
+
+        return unique;
+    }
+
+    private static void DeleteUnfinished(string output)
+    {
+        try
+        {
+            File.Delete(output);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Nothing more to do: the failure banner is already what the person sees.
+        }
+    }
+
+    /// <summary>The `Duration: HH:MM:SS.xx` line ffmpeg prints when it opens the written file is its real length (the closing `time=` statistics leave out the lead-in before the keyframe).</summary>
+    public static double? ParseOutputSeconds(string? stderr)
+    {
+        if (string.IsNullOrEmpty(stderr))
+        {
+            return null;
+        }
+
+        var match = OutputTimeRegex().Match(stderr);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        return int.Parse(match.Groups["h"].Value, CultureInfo.InvariantCulture) * 3600
+            + int.Parse(match.Groups["m"].Value, CultureInfo.InvariantCulture) * 60
+            + double.Parse(match.Groups["s"].Value, CultureInfo.InvariantCulture);
+    }
+
+    [GeneratedRegex(@"Duration: (?<h>[0-9]{2,}):(?<m>[0-9]{2}):(?<s>[0-9]{2}(?:\.[0-9]+)?)")]
+    private static partial Regex OutputTimeRegex();
 
     private static ClipRunResult Fail(string banner, IReadOnlyList<string> arguments)
         => new(false, null, ClipBannerKind.Failure, banner, true, arguments);
@@ -547,6 +646,7 @@ public sealed class ClipSheetState
     public bool PingPongEnabled => ClipSave.EncodingEnabled(Format);
     public bool PaletteNoticeVisible => ClipFormats.PaletteNoticeVisible(Format);
     public bool KeyframeNoticeVisible => ClipFormats.KeyframeNoticeVisible(Format);
+    public bool ExactNoticeVisible => ClipFormats.ExactNoticeVisible(Format);
     public bool EncodingLockHintVisible => !ClipSave.EncodingEnabled(Format);
     public bool HasPaletteControl { get; } = ClipSave.HasPaletteControl;
     public bool HasRecordButton { get; } = ClipSave.HasRecordButton;

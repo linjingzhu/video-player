@@ -16,7 +16,7 @@ public class JumpIntervalTests
         Assert.Equal("jumpSeconds", AppSettings.JumpSecondsKey);
         Assert.Equal("-10초", UiCopy.SkipBack);
         Assert.Equal("+10초", UiCopy.SkipForward);
-        Assert.Equal("점프 초", UiCopy.JumpSeconds);
+        Assert.Equal("이동 간격(초)", UiCopy.JumpSeconds);
         Assert.Equal("앞뒤 같은 값", UiCopy.JumpSecondsSameValue);
         Assert.Equal("1–60 정수", UiCopy.JumpSecondsHint);
         Assert.Equal("기본 10 · 전역 · AppData", UiCopy.JumpSecondsFooter);
@@ -31,7 +31,7 @@ public class JumpIntervalTests
         Assert.False(sheet.Open);
         Assert.Equal(10, sheet.Draft);
         Assert.Equal("10", sheet.ValueText);
-        Assert.Equal("점프 초", sheet.Title);
+        Assert.Equal("이동 간격(초)", sheet.Title);
         Assert.Equal("앞뒤 같은 값", sheet.SameValueLabel);
         Assert.Equal("1–60 정수", sheet.Hint);
         Assert.Equal("기본 10 · 전역 · AppData", sheet.Footer);
@@ -48,11 +48,11 @@ public class JumpIntervalTests
         Assert.Equal(SkinA.Accent, sheet.AccentColor);
         Assert.Equal("#D1D1D6", sheet.AccentColor);
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
-        Assert.Contains("점프 초", UiCopy.ViewMenuItems);
+        Assert.Contains("이동 간격(초)", UiCopy.ViewMenuItems);
         Assert.Equal(UiCopy.ViewMenuItems, UiCopy.ViewMenuItemsFor(10));
         Assert.Equal("-25초", UiCopy.ViewMenuItemsFor(25)[0]);
         Assert.Equal("+25초", UiCopy.ViewMenuItemsFor(25)[1]);
-        Assert.Equal("점프 초", UiCopy.ViewMenuItemsFor(25)[2]);
+        Assert.Equal("이동 간격(초)", UiCopy.ViewMenuItemsFor(25)[2]);
         Assert.DoesNotContain("JumpSeconds", Enum.GetNames<TransportControl>());
     }
 

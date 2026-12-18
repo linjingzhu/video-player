@@ -37,8 +37,26 @@ public sealed class FfmpegClipRunner : IClipProcessRunner
                 return new ClipProcessResult(false, -1, "ffmpeg");
             }
 
-            process.WaitForExit(5 * 60 * 1000);
-            var error = process.StandardError.ReadToEnd();
+            // Both pipes are drained while ffmpeg runs. Reading them only after exit lets a re-encode or an animated
+            // image fill the pipe, stop ffmpeg on its next write and hold the caller until the timeout.
+            var errorTask = process.StandardError.ReadToEndAsync();
+            var outputTask = process.StandardOutput.ReadToEndAsync();
+            if (!process.WaitForExit(10 * 60 * 1000))
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+                {
+                }
+
+                return new ClipProcessResult(false, -1, "ffmpeg timed out");
+            }
+
+            process.WaitForExit();
+            outputTask.GetAwaiter().GetResult();
+            var error = errorTask.GetAwaiter().GetResult();
             return new ClipProcessResult(process.ExitCode == 0, process.ExitCode, error);
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)

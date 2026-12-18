@@ -1,0 +1,213 @@
+using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace VideoPlayer.App;
+
+/// <summary>
+/// The native video panel (WindowsFormsHost) always paints above the WPF content of its own window, so a sheet or a
+/// notice laid over it in that window is hidden behind the picture even though it is in the UI tree and the screen
+/// reader sees it. Everything that has to be seen over the picture therefore lives in popup windows of its own, the way
+/// the floating controller and the caption do. Subtitles are not part of it: mpv draws them itself.
+///
+/// There is one small popup per screen position (top centre, bottom right, top right, right, centre), each only as big
+/// as what it holds and placed over the picture by <see cref="PlaceOverlays"/>. One popup as big as the picture does not
+/// work: WPF cuts a transparent popup down to about 6.2 million pixels (a maximized 4K stage is 8 million) and then puts
+/// it on the wrong monitor, and an area that large would also swallow the clicks meant for the video.
+/// </summary>
+public partial class MainWindow
+{
+    private const double NoticeGap = 16;
+
+    private (Popup Popup, FrameworkElement Layer, Func<Size, Size, Point> At)[] _overlayParts = [];
+
+    private void InitOverlayPopups()
+    {
+        _overlayParts =
+        [
+            (OverlayTopPopup, OverlayTopLayer, (size, area) => new Point((area.Width - size.Width) / 2, 0)),
+            (OverlayBottomRightPopup, OverlayBottomRightLayer, (size, area) => new Point(area.Width - size.Width, area.Height - size.Height)),
+            (OverlayTopRightPopup, OverlayTopRightLayer, (size, area) => new Point(area.Width - size.Width, 0)),
+            (OverlayRightPopup, OverlayRightLayer, (size, area) => new Point(area.Width - size.Width, (area.Height - size.Height) / 2)),
+            (OverlayCenterPopup, OverlayCenterLayer, (size, area) => new Point((area.Width - size.Width) / 2, (area.Height - size.Height) / 2)),
+        ];
+
+        // A popup is placed by its own size, so it is placed again whenever what it holds changes size (a longer notice, a sheet that grows).
+        foreach (var part in _overlayParts)
+        {
+            var layer = part.Layer;
+            layer.SizeChanged += (_, _) => PlaceOverlays();
+            part.Popup.Opened += (_, _) =>
+            {
+                MatchPopupScale(layer);
+                PlaceOverlays();
+            };
+        }
+    }
+
+    /// <summary>
+    /// WPF draws a popup's content at the scale of the monitor the popup window was first created on. Over a window that begins
+    /// on another monitor (maximized, or dragged half across) that is a different scale from the window's own, and the sheet
+    /// comes out two thirds of its size on a 150% screen. The content is scaled by the difference so it is the size the window uses.
+    /// </summary>
+    private void MatchPopupScale(FrameworkElement layer)
+    {
+        var window = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var shown = VisualTreeHelper.GetDpi(layer).DpiScaleX;
+        var factor = shown > 0 && Math.Abs(window - shown) > 0.01 ? window / shown : 1;
+        var current = layer.LayoutTransform is ScaleTransform scale ? scale.ScaleX : 1;
+        if (Math.Abs(current - factor) > 0.001)
+        {
+            layer.LayoutTransform = factor == 1 ? Transform.Identity : new ScaleTransform(factor, factor);
+        }
+    }
+
+    private static Size ContentSize(FrameworkElement layer)
+    {
+        if (layer.IsLoaded && layer.ActualWidth > 0)
+        {
+            return new Size(layer.ActualWidth, layer.ActualHeight);
+        }
+
+        layer.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var scale = layer.LayoutTransform is ScaleTransform transform ? transform.ScaleX : 1;
+        return new Size(layer.DesiredSize.Width / scale, layer.DesiredSize.Height / scale);
+    }
+
+    /// <summary>
+    /// Puts every popup at its position inside the picture area: the stage minus the thin strip at the window edge that
+    /// WindowChrome keeps for resizing (a popup over that strip would take the clicks meant for the border). The offset
+    /// is set before the popup opens, like the floating controller's, so the window is created where it will stay.
+    /// </summary>
+    private void PlaceOverlays()
+    {
+        if (_overlayParts.Length == 0)
+        {
+            return;
+        }
+
+        // Placed relative to the window root, like the floating controller: a popup placed relative to the picture area was opened
+        // at 100% scale (too small) whenever the picture area began on another monitor, as a maximized window does.
+        var stage = VideoHostBorder.TranslatePoint(new Point(0, 0), PlayerRoot);
+        var pad = VideoHostBorder.Padding;
+        var area = new Size(
+            Math.Max(0, VideoHostBorder.ActualWidth - pad.Left - pad.Right),
+            Math.Max(0, VideoHostBorder.ActualHeight - pad.Top - pad.Bottom));
+        foreach (var (popup, layer, at) in _overlayParts)
+        {
+            var spot = at(ContentSize(layer), area);
+            popup.HorizontalOffset = stage.X + pad.Left + spot.X;
+            popup.VerticalOffset = stage.Y + pad.Top + spot.Y;
+        }
+    }
+
+    private bool AnyOverlayVisible()
+        => OverlaySkip.Visibility == Visibility.Visible
+           || SkipCapsule.Visibility == Visibility.Visible
+           || NextCtaPanel.Visibility == Visibility.Visible
+           || CaptureBanner.Visibility == Visibility.Visible
+           || CaptureSheet.Visibility == Visibility.Visible
+           || JumpSecondsOverlay.Visibility == Visibility.Visible
+           || SubtitleSheet.Visibility == Visibility.Visible
+           || ClipBanner.Visibility == Visibility.Visible
+           || ClipOverlay.Visibility == Visibility.Visible;
+
+    private static bool Shown(params UIElement[] items) => items.Any(item => item.Visibility == Visibility.Visible);
+
+    /// <summary>Opens each overlay popup while something in it is showing and closes it otherwise.</summary>
+    private void UpdateOverlayPopup()
+    {
+        // A floating caption pill sits over the top of the picture while paused; the notices start below it.
+        var top = _captionInPopup ? FloatingGap + CaptionHeight + 8 : NoticeGap;
+        ClipBanner.Margin = new Thickness(0, top, 0, 0);
+        CaptureBanner.Margin = new Thickness(0, top, 0, 0);
+        // The capture sheet hangs from the top right, where the caption bar keeps 퀵메뉴 and the window buttons: start below them.
+        CaptureSheet.Margin = new Thickness(0, Math.Max(24, top), 24, 0);
+
+        if (_overlayParts.Length == 0)
+        {
+            return;
+        }
+
+        var hadKeyboardFocus = _overlayParts.Any(part => part.Layer.IsKeyboardFocusWithin);
+        var host = IsActive && WindowState != WindowState.Minimized && VideoHostBorder.IsVisible;
+
+        foreach (var part in _overlayParts)
+        {
+            if (part.Popup.IsOpen)
+            {
+                MatchPopupScale(part.Layer);
+            }
+        }
+
+        PlaceOverlays();
+        SetOverlayOpen(OverlayTopPopup, host && Shown(CaptureBanner, ClipBanner));
+        SetOverlayOpen(OverlayBottomRightPopup, host && Shown(SkipCapsule, NextCtaPanel));
+        SetOverlayOpen(OverlayTopRightPopup, host && Shown(CaptureSheet));
+        SetOverlayOpen(OverlayRightPopup, host && Shown(SubtitleSheet));
+        SetOverlayOpen(OverlayCenterPopup, host && Shown(OverlaySkip, JumpSecondsOverlay, ClipOverlay));
+
+        // A sheet that closes while the keyboard is inside it must hand the keys back to the player.
+        if (hadKeyboardFocus && !AnySheetOpen())
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+            {
+                if (!_overlayParts.Any(part => part.Layer.IsKeyboardFocusWithin))
+                {
+                    FocusStage();
+                }
+            }));
+        }
+    }
+
+    private static void SetOverlayOpen(Popup popup, bool open)
+    {
+        if (popup.IsOpen != open)
+        {
+            popup.IsOpen = open;
+        }
+    }
+
+    private bool AnySheetOpen()
+    {
+        var shell = _session.Shell;
+        return shell.Clip.Open || shell.Capture.Open || shell.Jump.Open || shell.Subtitles.Open;
+    }
+
+    private FrameworkElement? OpenSheet()
+    {
+        var shell = _session.Shell;
+        if (shell.Clip.Open)
+        {
+            return ClipSheet;
+        }
+
+        if (shell.Capture.Open)
+        {
+            return CaptureSheet;
+        }
+
+        if (shell.Jump.Open)
+        {
+            return JumpSecondsSheet;
+        }
+
+        return shell.Subtitles.Open ? SubtitleSheet : null;
+    }
+
+    /// <summary>
+    /// Tab never crosses from the window into a popup window, so with a sheet open the first Tab (Shift+Tab: the last
+    /// control) is taken into the sheet by hand; from there Tab cycles inside its popup and Esc closes it.
+    /// </summary>
+    private bool EnterOverlayWithTab(bool backwards)
+    {
+        if (OpenSheet() is not { IsVisible: true } sheet || _overlayParts.Any(part => part.Layer.IsKeyboardFocusWithin))
+        {
+            return false;
+        }
+
+        return sheet.MoveFocus(new TraversalRequest(backwards ? FocusNavigationDirection.Last : FocusNavigationDirection.First));
+    }
+}

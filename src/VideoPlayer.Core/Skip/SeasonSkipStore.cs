@@ -4,7 +4,7 @@ using VideoPlayer.Core.Safety;
 namespace VideoPlayer.Core.Skip;
 
 /// <summary>
-/// User "여기까지 스킵" markers keyed by season folder and shared across episodes.
+/// User "여기까지 건너뛰기" markers keyed by season folder and shared across episodes.
 /// No IntroDB or accounts.
 /// </summary>
 public sealed class SeasonSkipStore

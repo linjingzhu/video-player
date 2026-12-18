@@ -21,6 +21,14 @@ public sealed partial class PlaybackSession
 
         if (Engine.IsPaused)
         {
+            if (_endedHandled)
+            {
+                Engine.Seek(0);
+                _endedHandled = false;
+                // Replaying drops the running countdown like a seek does, but it is not a cancel: the next ending offers the next title again.
+                AutoNextOffer.Withdraw();
+            }
+
             Engine.Play();
             Shell.IsPaused = false;
         }
@@ -100,6 +108,7 @@ public sealed partial class PlaybackSession
 
         Engine.Seek(SeekCommands.ApplyRelative(Engine.Position, Engine.Duration, seconds));
         _endedHandled = false;
+        AutoNextOffer.Withdraw();
         SyncTransport();
         var now = DateTimeOffset.UtcNow;
         UpdateNextEpisodeChrome(now);
@@ -190,6 +199,7 @@ public sealed partial class PlaybackSession
 
         Engine.Seek(Math.Max(0, seconds));
         _endedHandled = false;
+        AutoNextOffer.Withdraw();
         SyncTransport();
         var now = DateTimeOffset.UtcNow;
         UpdateNextEpisodeChrome(now);

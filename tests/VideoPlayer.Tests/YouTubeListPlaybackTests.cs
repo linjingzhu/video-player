@@ -131,6 +131,29 @@ public class YouTubeListPlaybackTests
     }
 
     [Fact]
+    public void Links_already_listed_are_reported_and_are_not_a_failed_paste()
+    {
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => null);
+
+        var first = session.AddYouTubeLinks($"https://youtu.be/{A}", null, new ListProcess(""));
+        Assert.Equal(1, first.Added);
+        Assert.Equal("", first.Status);
+
+        var again = session.AddYouTubeLinks($"https://youtu.be/{A}", null, new ListProcess(""));
+        Assert.True(again.Success);
+        Assert.Equal(0, again.Added);
+        Assert.Equal(YouTubeListSave.AlreadyListed, again.Status);
+        Assert.True(YouTubeListSave.IsDuplicateNote(again.Status));
+
+        var mixed = session.AddYouTubeLinks($"https://youtu.be/{A} https://youtu.be/{B}", null, new ListProcess(""));
+        Assert.Equal(1, mixed.Added);
+        Assert.Equal("이미 있는 1개는 건너뛰었습니다.", mixed.Status);
+        Assert.True(YouTubeListSave.IsDuplicateNote(mixed.Status));
+        Assert.False(YouTubeListSave.IsDuplicateNote(YouTubeListSave.ListFull));
+    }
+
+    [Fact]
     public void A_listed_video_that_ends_opens_the_next_one_and_the_run_stops_after_the_last()
     {
         using var workspace = new TempWorkspace();
@@ -161,6 +184,24 @@ public class YouTubeListPlaybackTests
         session.Tick(t2.AddSeconds(4));
         Assert.False(session.AutoNextOffer.Pending);
         Assert.Equal(YouTubeUrl.WatchUrl(C), session.Current!.Value.Path);
+    }
+
+    [Fact]
+    public void A_youtube_video_reads_as_loading_until_it_has_played_and_never_while_paused()
+    {
+        using var workspace = new TempWorkspace();
+        var engine = new FakeMediaEngine { Duration = 50 };
+        var session = ListedSession(workspace, engine, A, B);
+
+        Assert.True(session.OpenUrl(YouTubeUrl.WatchUrl(A)).Success);
+        Assert.True(session.IsLoadingStream);
+
+        engine.Seek(3);
+        Assert.False(session.IsLoadingStream);
+
+        engine.Seek(0);
+        session.PlayPause();
+        Assert.False(session.IsLoadingStream);
     }
 
     [Fact]

@@ -29,10 +29,6 @@ public partial class MainWindow
 
             parent.Header = YouTubeListSave.SavedHeader;
             parent.Items.Clear();
-            var openSheet = new MenuItem { Header = YouTubeListSave.OpenSheetLabel, Tag = "youtube-open-sheet" };
-            ShellMenuHooks.Style(openSheet, muted: false);
-            openSheet.Click += YouTubeListSheet_Click;
-            parent.Items.Add(openSheet);
             var atStart = new MenuItem
             {
                 Header = YouTubeListSave.OpenAtStartLabel,

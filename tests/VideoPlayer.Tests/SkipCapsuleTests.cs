@@ -29,7 +29,7 @@ public class SkipCapsuleTests
         Assert.Equal("인트로 건너뛰기", UiCopy.SkipIntro);
         Assert.Equal("리캡 건너뛰기", UiCopy.SkipRecap);
         Assert.Equal("크레딧 건너뛰기", UiCopy.SkipCredits);
-        Assert.Equal("여기까지 스킵", UiCopy.SkipToHere);
+        Assert.Equal("여기까지 건너뛰기", UiCopy.SkipToHere);
         Assert.Equal("취소 ({0})", UiCopy.SkipCancelCountdown);
         Assert.Equal(
             new[] { "intro", "opening", "recap", "credits", "outro", "오프닝", "도입", "리캡", "예고", "엔딩", "크레딧" },

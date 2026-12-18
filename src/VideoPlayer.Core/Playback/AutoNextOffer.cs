@@ -28,6 +28,13 @@ public sealed class AutoNextOffer
         Pending = false;
     }
 
+    /// <summary>A seek away from the end drops the running offer, but keeps a cancel the person already made for this title.</summary>
+    public void Withdraw()
+    {
+        Pending = false;
+        NextPath = null;
+    }
+
     public void ResetForNewTitle()
     {
         Pending = false;
