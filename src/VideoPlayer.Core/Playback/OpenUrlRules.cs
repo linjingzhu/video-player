@@ -5,7 +5,7 @@ using VideoPlayer.Core.Shell;
 namespace VideoPlayer.Core.Playback;
 
 /// <summary>
-/// File &gt; URL 열기 accept list. http and https only. No cookies, headers, login, or other schemes.
+/// File &gt; 주소로 열기 accept list. http and https only. No cookies, headers, login, or other schemes.
 /// </summary>
 public static class OpenUrlRules
 {

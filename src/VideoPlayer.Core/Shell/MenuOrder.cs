@@ -2,7 +2,8 @@ namespace VideoPlayer.Core.Shell;
 
 /// <summary>
 /// Shared quick-menu / view / hamburger / right-click order.
-/// Unknown items stay between the quick block and the view block, in their original order.
+/// Groups, top to bottom: stop, open and YouTube, playback, view, subtitles and skipping, range and capture, HDR, quit.
+/// An item the table does not know sits just above the quit command, in its original order.
 /// </summary>
 public static class MenuOrder
 {
@@ -20,21 +21,49 @@ public static class MenuOrder
     {
         var group = key switch
         {
-            "열기..." => 10,
-            "URL 열기" => 20,
-            "recent" => 30,
-            "speed" => 40,
-            "skipBack" or "skipForward" => 50,
-            "playTo" => 60,
-            "loopRange" => 200,
-            "chapters" => 210,
-            "fit" => 220,
-            "viewSeparator" => 230,
-            "clip" => 240,
-            "점프 초" => 250,
-            "capture" => 260,
-            "hdrAuto" or "hdrOff" => 270,
-            _ => 100
+            "stop" => 5,
+            "sep:stop" => 6,
+            "파일 열기…" => 10,
+            "주소로 열기" => 20,
+            "폴더 열기" => 30,
+            "youtubeList" => 35,
+            "recent" => 40,
+            "saveAs" => 50,
+            "youtube" => 60,
+            "sep:file" => 70,
+            "시리즈" => 90,
+            "prev" => 100,
+            "next" => 110,
+            "skipBack" => 120,
+            "skipForward" => 130,
+            "이동 간격(초)" => 140,
+            "speed" => 150,
+            "autoNext" => 160,
+            "sep:play" => 170,
+            "전체화면" => 200,
+            "fit" => 210,
+            "90도 회전" => 220,
+            "sidebar" => 230,
+            "chapters" => 240,
+            "playTo" => 250,
+            "sep:view" => 260,
+            "subtitles" => 300,
+            "captions" => 310,
+            "skipToHere" => 320,
+            "skipAuto" => 330,
+            "sep:text" => 340,
+            "rangeStart" => 390,
+            "rangeEnd" => 395,
+            "loopRange" => 400,
+            "clearRange" => 410,
+            "clip" => 420,
+            "capture" => 430,
+            "sep:range" => 440,
+            "hdrAuto" => 500,
+            "hdrOff" => 510,
+            "sep:hdr" => 520,
+            "프로그램 종료" => 900,
+            _ => 700
         };
         return (group * 1000) + index;
     }

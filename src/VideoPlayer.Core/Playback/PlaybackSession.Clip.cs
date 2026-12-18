@@ -39,6 +39,7 @@ public sealed partial class PlaybackSession
         }
 
         Shell.Clip.InMark = ClipSave.ClampMark(Engine.Position, Engine.Duration);
+        Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RangeStartSet, TransportState.Format(Shell.Clip.InMark ?? 0)) + ClearHint());
         SyncClipSheet();
     }
 
@@ -50,8 +51,13 @@ public sealed partial class PlaybackSession
         }
 
         Shell.Clip.OutMark = ClipSave.ClampMark(Engine.Position, Engine.Duration);
+        Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RangeEndSet, TransportState.Format(Shell.Clip.OutMark ?? 0)) + ClearHint());
         SyncClipSheet();
     }
+
+    // Say how to take a mark back as soon as one stands: the transport bar has no clear button, and the marks themselves are only
+    // small ticks on the bar (a real-app evaluator could not tell what was marked or how to undo it).
+    private string ClearHint() => HasRange ? UiCopy.RangeClearHint : "";
 
     public bool LoopEnabled { get; private set; }
 
@@ -59,9 +65,25 @@ public sealed partial class PlaybackSession
 
     public bool PlaybackLoopOn => LoopEnabled || FileLoopEnabled;
 
+    public bool HasRange => Shell.Clip.InMark is not null || Shell.Clip.OutMark is not null;
+
+    // Forgets both marks and the range repeat that depended on them. A whole-file repeat is left alone.
+    public void ClearRange()
+    {
+        if (!HasRange)
+        {
+            return;
+        }
+
+        Shell.Clip.ClearMarks();
+        LoopEnabled = false;
+        Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.RangeCleared);
+        SyncClipSheet();
+    }
+
     public bool LoopMenuEnabled => LoopRange.HasBothMarks(Shell.Clip.InMark, Shell.Clip.OutMark);
 
-    public string LoopMenuHeader => LoopMenuEnabled ? LoopRange.ItemHeader : LoopRange.NeedsMarksHeader;
+    public string LoopMenuHeader => LoopRange.ItemHeader;
 
     public void SyncLoopAvailability()
     {
@@ -92,6 +114,8 @@ public sealed partial class PlaybackSession
             FileLoopEnabled = false;
         }
 
+        Shell.ClipBanner.Show(ClipBannerKind.Info, LoopEnabled ? UiCopy.LoopRangeOn : UiCopy.LoopOff);
+
         return true;
     }
 
@@ -101,6 +125,7 @@ public sealed partial class PlaybackSession
         {
             LoopEnabled = false;
             FileLoopEnabled = false;
+            Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.LoopOff);
             return;
         }
 
@@ -108,10 +133,12 @@ public sealed partial class PlaybackSession
         {
             LoopEnabled = true;
             FileLoopEnabled = false;
+            Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.LoopRangeOn);
             return;
         }
 
         FileLoopEnabled = true;
+        Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.LoopFileOn);
     }
 
     public void ClearPlaybackLoop()
@@ -222,15 +249,30 @@ public sealed partial class PlaybackSession
 
     public ClipRunResult RunClipSave(IClipProcessRunner runner)
     {
-        SyncClipSheet();
-        if (IsUrlSource || !CanClipSave || !Engine.IsOpen || Current is null)
+        var job = PrepareClipSave(out var missing);
+        if (job is null)
         {
-            var missing = new ClipRunResult(false, null, ClipBannerKind.Failure, UiCopy.ClipNoMedia, true, []);
-            ApplyClipResult(missing);
-            return missing;
+            return missing!;
         }
 
-        var job = new ClipJob(
+        var result = ClipSave.Run(job, runner);
+        ApplyClipResult(result, job);
+        return result;
+    }
+
+    /// <summary>The window runs ffmpeg on a worker thread: it takes the job here, runs <see cref="ClipSave.Run"/>, then hands the job and its result to <see cref="FinishClipSave"/> on the UI thread.</summary>
+    public ClipJob? PrepareClipSave(out ClipRunResult? missing)
+    {
+        SyncClipSheet();
+        missing = null;
+        if (IsUrlSource || !CanClipSave || !Engine.IsOpen || Current is null)
+        {
+            missing = new ClipRunResult(false, null, ClipBannerKind.Failure, UiCopy.ClipNoMedia, true, []);
+            ApplyClipResult(missing);
+            return null;
+        }
+
+        return new ClipJob(
             Current.Value.Path,
             Shell.Clip.Stem,
             Shell.Clip.FolderPath,
@@ -239,22 +281,39 @@ public sealed partial class PlaybackSession
             Shell.Clip.Format,
             ClipSave.EffectiveFps(Shell.Clip.Format, Shell.Clip.Fps),
             ClipSave.EffectivePingPong(Shell.Clip.Format, Shell.Clip.PingPong));
-        var result = ClipSave.Run(job, runner);
-        ApplyClipResult(result);
-        return result;
     }
 
-    private void ApplyClipResult(ClipRunResult result)
+    public void FinishClipSave(ClipJob job, ClipRunResult result) => ApplyClipResult(result, job);
+
+    /// <summary>
+    /// The sheet stays editable while ffmpeg runs, so what was saved is read from the job taken at the start, never from the sheet as it is now.
+    /// When another file has been opened meanwhile the banner still reports the saved file, but the sheet now belongs to the new file and is left alone.
+    /// </summary>
+    private void ApplyClipResult(ClipRunResult result, ClipJob? job = null)
     {
+        var sameMedia = job is null
+            || (Current is { } now && string.Equals(now.Path, job.SourcePath, PathValidator.PathComparison));
         if (result.Saved)
         {
-            Shell.Clip.Open = false;
+            var requested = job is null
+                ? Math.Max(0, Shell.Clip.EndSeconds - Shell.Clip.StartSeconds)
+                : Math.Max(0, job.EndSeconds - job.StartSeconds);
+            var copied = (job?.Format ?? Shell.Clip.Format) == ClipFormat.StreamCopy;
+            if (sameMedia)
+            {
+                Shell.Clip.Open = false;
+            }
+
             Shell.ClipBanner.Clear();
             if (!string.IsNullOrWhiteSpace(result.Path))
             {
-                Shell.ClipBanner.Show(
-                    ClipBannerKind.Info,
-                    string.Format(UiCopy.ClipSavedBanner, Path.GetFileName(result.Path)));
+                var name = Path.GetFileName(result.Path);
+                var folder = PathDisplay.Shorten(Path.GetDirectoryName(result.Path));
+                // A copy can only cut at a keyframe, so the file may be longer than the range the sheet showed; say what was written.
+                var banner = copied && result.ActualSeconds is { } actual && Math.Abs(actual - requested) > 0.5
+                    ? string.Format(UiCopy.ClipSavedKeyframeBanner, name, TransportState.Format(actual), TransportState.Format(requested)) + "\n" + folder
+                    : string.Format(UiCopy.ClipSavedBanner, name, folder);
+                Shell.ClipBanner.Show(ClipBannerKind.Info, banner);
                 Shell.ClipBanner.FolderPath = Path.GetDirectoryName(result.Path);
             }
 
@@ -262,7 +321,7 @@ public sealed partial class PlaybackSession
         }
 
         Shell.ClipBanner.Show(result.BannerKind, result.Banner);
-        if (!result.SheetStaysOpen)
+        if (!result.SheetStaysOpen && sameMedia)
         {
             Shell.Clip.Open = false;
         }

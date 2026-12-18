@@ -53,17 +53,6 @@ public partial class MainWindow
         RefreshShell();
     }
 
-    private void JumpSecondsOverlay_Click(object sender, MouseButtonEventArgs e)
-    {
-        if (!ReferenceEquals(e.OriginalSource, JumpSecondsOverlay))
-        {
-            return;
-        }
-
-        _session.CloseJumpSecondsSheet();
-        RefreshShell();
-    }
-
     private void JumpSecondsSheet_EatClick(object sender, MouseButtonEventArgs e)
         => e.Handled = true;
 

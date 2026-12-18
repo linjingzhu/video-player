@@ -72,18 +72,34 @@ public sealed partial class PlaybackSession
             if (!_endedHandled)
             {
                 _endedHandled = true;
+                // keep-open leaves the engine on its last frame still marked as playing; mark it ended so the button reads 재생.
+                if (!Engine.IsPaused)
+                {
+                    Engine.Pause();
+                    Shell.IsPaused = true;
+                }
+
                 Checkpoint("ended");
+                var offeredNext = false;
                 if (CanAutoNext && Current is { } current && current.Kind == MediaSourceKind.LocalFile)
                 {
                     var next = SeriesScanner.NextEpisode(_flatEpisodes, current.Path);
                     if (next is { } identity)
                     {
                         AutoNextOffer.Begin(identity.Path, now);
+                        offeredNext = true;
                     }
                 }
                 else if (AutoNext && YouTubeNeighborUrl(+1) is { } nextUrl)
                 {
                     AutoNextOffer.Begin(nextUrl, now);
+                    offeredNext = true;
+                }
+
+                // With nothing queued next the picture just stops on its last frame; say that it ended.
+                if (!offeredNext)
+                {
+                    Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.PlaybackEnded);
                 }
             }
 
@@ -274,10 +290,10 @@ public sealed partial class PlaybackSession
         Shell.Jump.Bind(seconds);
     }
 
-    private void ShowSkipOsd(string label)
+    private void ShowSkipOsd(string label, double seconds = 1.2)
     {
         Shell.OverlaySkip = label;
-        _skipOsdUntil = DateTimeOffset.UtcNow.AddSeconds(1.2);
+        _skipOsdUntil = DateTimeOffset.UtcNow.AddSeconds(seconds);
     }
 
     private void ExpireSkipOsd(DateTimeOffset now)

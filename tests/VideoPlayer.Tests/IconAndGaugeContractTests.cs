@@ -88,18 +88,62 @@ public class IconAndGaugeContractTests
             .ToHashSet(StringComparer.Ordinal);
         Assert.NotEmpty(keys);
 
-        var references = Directory.GetFiles(RepoSources.AppDirectory(), "*.xaml")
+        var references = IconXamlFiles()
             .SelectMany(path => Regex.Matches(File.ReadAllText(path), @"\{StaticResource (Material\.[^}]+)\}")
                 .Select(match => match.Groups[1].Value))
             .ToArray();
         Assert.NotEmpty(references);
         Assert.All(references, reference => Assert.Contains(reference, keys));
 
-        foreach (var path in Directory.GetFiles(RepoSources.AppDirectory(), "*.xaml"))
+        foreach (var path in IconXamlFiles())
         {
             var document = XDocument.Load(path);
             Assert.All(document.Descendants(Wpf + "Path"), icon =>
                 Assert.StartsWith("{", (string?)icon.Attribute("Data") ?? string.Empty));
         }
+    }
+
+    [Fact]
+    public void Sheets_draw_their_icons_from_the_bundled_set_not_hand_drawn_lines()
+    {
+        var sheets = Directory.GetFiles(Path.Combine(RepoSources.AppDirectory(), "Sheets"), "*.xaml");
+        Assert.NotEmpty(sheets);
+        foreach (var path in sheets)
+        {
+            var text = File.ReadAllText(path);
+            Assert.DoesNotContain("YtLine", text);
+            Assert.DoesNotContain("<Path ", text);
+        }
+    }
+
+    [Fact]
+    public void Bundled_icons_are_the_rounded_variant_and_each_has_a_notice_entry()
+    {
+        var dictionary = XDocument.Parse(RepoSources.Read("src/VideoPlayer.App/Assets/MaterialIcons.xaml"));
+        var names = dictionary.Descendants(Wpf + "Geometry")
+            .Select(geometry => ((string)geometry.Attribute(Xaml + "Key")!)["Material.".Length..])
+            .ToArray();
+        Assert.NotEmpty(names);
+
+        var notice = RepoSources.Read("src/VideoPlayer.App/Assets/MaterialIcons.NOTICE.txt")
+            .Replace("\r\n", "\n").Split('\n');
+        Assert.DoesNotContain(notice, line => line.Contains("/materialicons/24px.svg", StringComparison.Ordinal));
+        Assert.DoesNotContain(notice, line => line.Contains("/materialiconssharp/", StringComparison.Ordinal));
+
+        foreach (var name in names)
+        {
+            var at = Array.IndexOf(notice, name);
+            Assert.True(at >= 0, $"{name} has no NOTICE entry");
+            Assert.Contains("/materialiconsround/24px.svg", notice[at + 1]);
+            Assert.Matches("^SHA-256: [0-9a-f]{64}$", notice[at + 2]);
+        }
+    }
+
+    private static string[] IconXamlFiles()
+    {
+        var app = RepoSources.AppDirectory();
+        return Directory.GetFiles(app, "*.xaml")
+            .Concat(Directory.GetFiles(Path.Combine(app, "Sheets"), "*.xaml"))
+            .ToArray();
     }
 }

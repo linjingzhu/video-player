@@ -32,7 +32,7 @@ public class DualSubtitleSheetTests
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
         Assert.Equal(10, sheet.PanelRadius);
         Assert.True(SkinA.NoMockCaptionSentences);
-        Assert.Equal("CC", UiCopy.Captions);
+        Assert.Equal("자막 표시", UiCopy.Captions);
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public class DualSubtitleSheetTests
         Assert.DoesNotContain(TransportControl.Captions, order);
         Assert.DoesNotContain(TransportControl.Fullscreen, order);
         Assert.Equal(TransportControl.Hamburger, order[^1]);
-        Assert.Contains("CC", UiCopy.ViewMenuItems);
+        Assert.Contains("자막 표시", UiCopy.ViewMenuItems);
         Assert.False(PlayerShell.Boot().Transport.CaptionsOnBar);
         Assert.DoesNotContain("SubtitleSheet", Enum.GetNames<TransportControl>());
         Assert.DoesNotContain("Delay", Enum.GetNames<TransportControl>());

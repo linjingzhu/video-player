@@ -316,6 +316,23 @@ public class SubtitleExportTests
     }
 
     [Fact]
+    public void Every_yt_dlp_command_whose_text_is_read_back_asks_for_utf8()
+    {
+        // yt-dlp.exe writes in the console code page when its output is redirected (Korean Windows: cp949) and ignores
+        // PYTHONUTF8 here, so Korean titles arrived as replacement characters. Only --encoding fixes it.
+        foreach (var arguments in new[]
+                 {
+                     SubtitleExporter.InfoArguments(Id),
+                     YouTubeListSave.TitleArguments(Id),
+                     YouTubeListSave.PlaylistArguments("https://www.youtube.com/playlist?list=PL1234567890")
+                 })
+        {
+            var at = arguments.ToList().IndexOf("--encoding");
+            Assert.True(at >= 0 && arguments[at + 1] == "utf-8", string.Join(' ', arguments));
+        }
+    }
+
+    [Fact]
     public void The_temp_folder_is_passed_with_dash_P_so_a_percent_sign_in_the_path_is_not_a_template()
     {
         var arguments = SubtitleExporter.SubtitleArguments(Id, new SubtitleChoice("manual", "ko"), @"C:\Users\50%\Temp\x");

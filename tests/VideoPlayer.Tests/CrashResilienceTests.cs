@@ -23,6 +23,47 @@ public class CrashResilienceTests
     }
 
     [Fact]
+    public void Data_directory_variable_redirects_the_saved_state_folder()
+    {
+        var before = Environment.GetEnvironmentVariable(CrashLog.DataDirectoryVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(CrashLog.DataDirectoryVariable, null);
+            var normal = CrashLog.DefaultDirectory();
+            Assert.EndsWith(CrashLog.FolderName, normal, StringComparison.Ordinal);
+
+            var scratch = Path.Combine(Path.GetTempPath(), "ieseo-data-override");
+            Environment.SetEnvironmentVariable(CrashLog.DataDirectoryVariable, scratch);
+            Assert.Equal(scratch, CrashLog.DefaultDirectory());
+
+            Environment.SetEnvironmentVariable(CrashLog.DataDirectoryVariable, "");
+            Assert.Equal(normal, CrashLog.DefaultDirectory());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(CrashLog.DataDirectoryVariable, before);
+        }
+    }
+
+    [Fact]
+    public void Second_launch_does_not_release_a_mutex_it_never_owned()
+    {
+        // A second launch exits through OnExit; ReleaseMutex on a mutex it does not own throws and wrote a crash entry each time.
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "VideoPlayer.sln")))
+        {
+            dir = Path.GetDirectoryName(dir);
+        }
+
+        Assert.NotNull(dir);
+        var app = File.ReadAllText(Path.Combine(dir, "src", "VideoPlayer.App", "App.xaml.cs"));
+        var release = app.IndexOf("ReleaseMutex()", StringComparison.Ordinal);
+        Assert.True(release > 0);
+        Assert.Contains("if (_ownsMutex)", app[..release], StringComparison.Ordinal);
+        Assert.Contains("_ownsMutex = createdNew;", app, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Crash_log_appends_under_the_given_directory_and_survives_a_blocked_path()
     {
         using var workspace = new TempWorkspace();

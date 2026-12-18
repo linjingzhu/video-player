@@ -34,12 +34,12 @@ public class PlayerShellLayoutTests
         Assert.False(shell.Header.HasFileViewMenuBar);
         Assert.False(shell.Header.QuickMenuIsView);
         Assert.True(shell.Header.FileCommandsInHamburger);
-        Assert.Equal(new[] { "열기...", "URL 열기", "폴더 열기", "다른 이름으로 저장", "종료" }, UiCopy.FileMenuItems);
-        Assert.Contains("URL 열기", UiCopy.FileMenuItems);
+        Assert.Equal(new[] { "파일 열기…", "주소로 열기", "폴더 열기", "다른 이름으로 저장", "프로그램 종료" }, UiCopy.FileMenuItems);
+        Assert.Contains("주소로 열기", UiCopy.FileMenuItems);
         Assert.Contains("다른 이름으로 저장", UiCopy.FileMenuItems);
         Assert.Contains("-10초", UiCopy.ViewMenuItems);
         Assert.Contains("+10초", UiCopy.ViewMenuItems);
-        Assert.Contains("점프 초", UiCopy.ViewMenuItems);
+        Assert.Contains("이동 간격(초)", UiCopy.ViewMenuItems);
         Assert.Contains("연결 장치로 재생", UiCopy.ViewMenuItems);
         Assert.Contains("연결 끄기", UiCopy.CastLabels);
     }
@@ -63,7 +63,7 @@ public class PlayerShellLayoutTests
             },
             order);
         Assert.Equal("1.0x", UiCopy.SpeedDefault);
-        Assert.Equal("CC", UiCopy.Captions);
+        Assert.Equal("자막 표시", UiCopy.Captions);
         Assert.Equal("지우기", UiCopy.Clear);
         Assert.False(PlayerShell.Boot().Transport.HasClear);
         Assert.False(PlayerShell.Boot().Transport.ClearImmediatelyRightOfStop);
@@ -71,7 +71,7 @@ public class PlayerShellLayoutTests
         Assert.False(PlayerShell.Boot().Transport.HasEjectIcon);
         Assert.False(PlayerShell.Boot().Transport.CaptionsOnBar);
         Assert.False(PlayerShell.Boot().Transport.FullscreenOnBar);
-        Assert.Contains("CC", UiCopy.ViewMenuItems);
+        Assert.Contains("자막 표시", UiCopy.ViewMenuItems);
         Assert.False(PlayerShell.Boot().Transport.HasRecordButton);
         Assert.DoesNotContain("Record", Enum.GetNames<TransportControl>());
         Assert.False(PlayerShell.Boot().Transport.NextEpisodeTextOnBar);

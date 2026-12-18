@@ -125,18 +125,25 @@ public static class YouTubeListSave
 {
     public const string MenuHeader = "영상 목록 저장";
     public const string SavedHeader = "저장된 유튜브";
-    public const string OpenSheetLabel = "유튜브 목록 열기…";
     public const string OpenAtStartLabel = "시작할 때 목록 열기";
     public const string EmptyLabel = "저장된 영상이 없습니다.";
     public const string EmptyList = "저장할 영상이 없습니다.";
     public const string NoLinks = "유튜브 링크가 없습니다.";
+
+    public const string AlreadyListed = "이미 목록에 있는 영상입니다.";
+
+    public const string NoLinkHint = "youtube.com 또는 youtu.be 주소를 붙여 넣어 주세요.";
+
+    /// <summary>True for the notes about links that were already listed; those are not a failed paste.</summary>
+    public static bool IsDuplicateNote(string status)
+        => status == AlreadyListed || status.StartsWith("이미 있는 ", StringComparison.Ordinal);
     public const string ListFull = "목록은 최대 200개까지 저장됩니다.";
 
     public static bool CanSave(string? pageUrl)
         => YouTubeUrl.IsYouTube(pageUrl) || YouTubeUrl.TryGetPlaylistId(pageUrl) is not null;
 
     public static IReadOnlyList<string> PlaylistArguments(string pageUrl)
-        => ["--flat-playlist", "--no-warnings", "--print", "%(playlist_title)s\t%(id)s\t%(title)s", pageUrl];
+        => ["--flat-playlist", "--no-warnings", "--encoding", "utf-8", "--print", "%(playlist_title)s\t%(id)s\t%(title)s", pageUrl];
 
     public static YouTubeListSaveResult Save(
         YouTubeListStore store,
@@ -281,7 +288,9 @@ public static class YouTubeListSave
             return new YouTubeLinkAddResult(false, failure ?? ListFull, 0);
         }
 
-        return new YouTubeLinkAddResult(true, failure ?? (cut ? ListFull : ""), added);
+        var duplicates = wanted.Select(item => item.Id).Distinct(StringComparer.Ordinal).Count(id => before.Contains(id));
+        var note = failure ?? (cut ? ListFull : duplicates == 0 ? "" : added == 0 ? AlreadyListed : $"이미 있는 {duplicates}개는 건너뛰었습니다.");
+        return new YouTubeLinkAddResult(true, note, added);
     }
 
     private static (YouTubeListSaveResult? Failure, string? Title, IReadOnlyList<YouTubeListItem> Items) ExpandPlaylist(
@@ -317,7 +326,7 @@ public static class YouTubeListSave
     private const int ProcessTimeoutMilliseconds = 60_000;
 
     public static IReadOnlyList<string> TitleArguments(string id)
-        => ["--ignore-config", "--no-warnings", "--no-playlist", "--skip-download", "--print", "%(title)s", YouTubeUrl.WatchUrl(id)];
+        => ["--ignore-config", "--no-warnings", "--encoding", "utf-8", "--no-playlist", "--skip-download", "--print", "%(title)s", YouTubeUrl.WatchUrl(id)];
 
     /// <summary>The video's real title, or null when yt-dlp is missing, fails, or has nothing better than the id.</summary>
     public static string? ResolveTitle(string id, string? ytdlpPath, IYouTubeTextProcess process)

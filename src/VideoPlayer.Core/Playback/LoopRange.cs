@@ -7,7 +7,6 @@ namespace VideoPlayer.Core.Playback;
 public static class LoopRange
 {
     public const string ItemHeader = "구간 반복";
-    public const string NeedsMarksHeader = "I/O 먼저";
     public const string Key = "L";
     public const double BandOpacity = 0.25;
 

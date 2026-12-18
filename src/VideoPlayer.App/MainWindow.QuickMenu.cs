@@ -14,10 +14,6 @@ namespace VideoPlayer.App;
 public partial class MainWindow
 {
     private ContextMenu? _quickActionMenu;
-    private Window? _quickCaptureWindow;
-    private Panel? _quickCaptureParent;
-    private int _quickCaptureIndex;
-    private Thickness _quickCaptureMargin;
     private string _quickAspectRatio = "-1";
 
     private void ToggleQuickMenu()
@@ -43,15 +39,11 @@ public partial class MainWindow
             _quickActionMenu.IsOpen = false;
             _quickActionMenu = null;
         }
-        _quickCaptureWindow?.Close();
+        FocusStage();
     }
 
     private void RefreshQuickMenuState()
     {
-        if (_quickCaptureWindow is not null && !_session.Shell.Capture.Open)
-        {
-            _quickCaptureWindow.Close();
-        }
         if (!QuickMenuPopup.IsOpen) return;
 
         var hasMedia = _session.Current is not null && _engine.IsOpen;
@@ -88,7 +80,7 @@ public partial class MainWindow
                 ShowQuickAdjustmentMenu();
                 break;
             case QuickMenuAction.Screenshot:
-                ShowQuickCaptureWindow();
+                ShowQuickCaptureSheet();
                 break;
             case QuickMenuAction.Settings:
                 ShowQuickSettingsMenu();
@@ -317,45 +309,11 @@ public partial class MainWindow
         menu.IsOpen = true;
     }
 
-    private void ShowQuickCaptureWindow()
+    private void ShowQuickCaptureSheet()
     {
+        // Same dark top-right sheet as View > Capture. It used to be re-hosted in a
+        // separate light window to dodge the video panel; the sheets are popups now.
         if (!_session.CanCapture) return;
         OpenCaptureSheet();
-        if (!_session.Shell.Capture.Open || CaptureSheet.Parent is not Panel parent) return;
-        _quickCaptureParent = parent;
-        _quickCaptureIndex = parent.Children.IndexOf(CaptureSheet);
-        _quickCaptureMargin = CaptureSheet.Margin;
-        parent.Children.Remove(CaptureSheet);
-        CaptureSheet.Margin = new Thickness(12);
-        var window = new Window
-        {
-            Title = "화면캡처",
-            Owner = this,
-            WindowStyle = WindowStyle.ToolWindow,
-            ResizeMode = ResizeMode.NoResize,
-            ShowInTaskbar = false,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1E)),
-            Content = CaptureSheet
-        };
-        _quickCaptureWindow = window;
-        window.PreviewKeyDown += (_, e) =>
-        {
-            if (e.Key != Key.Escape) return;
-            window.Close();
-            e.Handled = true;
-        };
-        window.Closed += (_, _) =>
-        {
-            window.Content = null;
-            CaptureSheet.Margin = _quickCaptureMargin;
-            _quickCaptureParent?.Children.Insert(Math.Min(_quickCaptureIndex, _quickCaptureParent.Children.Count), CaptureSheet);
-            _quickCaptureParent = null;
-            _quickCaptureWindow = null;
-            _session.CloseCaptureSheet();
-            CaptureSheet.Visibility = Visibility.Collapsed;
-        };
-        window.Show();
     }
 }

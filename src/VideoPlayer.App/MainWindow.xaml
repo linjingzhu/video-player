@@ -22,72 +22,85 @@
   <Window.Resources>
     <ContextMenu x:Key="MainContextMenu" x:Shared="False" Background="#FF2C2C2E" Foreground="#FFFFFFFF"
                  PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick">
-      <MenuItem Header="열기..." Click="OpenFile_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Header="URL 열기" Click="OpenUrl_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="recent" Header="최근 파일" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="stop" Header="정지" Click="Stop_Click" IsEnabled="False" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <Separator Tag="sep:stop" Background="#FF3A3A3C"/>
+      <MenuItem Header="파일 열기…" Click="OpenFile_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Header="주소로 열기" Click="OpenUrl_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Header="폴더 열기" Click="OpenFolder_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="youtubeList" Header="유튜브 목록 열기…" Click="YouTubeListSheet_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="recent" Header="최근 파일" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="saveAs" Header="다른 이름으로 저장" Click="SaveAs_Click" IsEnabled="False"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="youtubeDownload" Header="유튜브 다운로드" Click="YouTubeDownload_Click"
-                Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="youtubeSection" Header="구간 다운로드" Click="YouTubeSectionDownload_Click"
-                Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="youtubeListSave" Header="영상 목록 저장" Click="YouTubeListSave_Click"
-                Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="youtubeSaved" Header="저장된 유튜브" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Header="종료" Click="Exit_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <Separator/>
-      <MenuItem Tag="skipBack" Header="-10초" Click="SkipBack_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="skipForward" Header="+10초" Click="SkipForward_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Header="점프 초" Click="JumpSecondsMenu_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="youtube" Header="유튜브" Background="#FF2C2C2E" Foreground="#FFFFFFFF">
+        <MenuItem Tag="youtubeSaved" Header="저장된 유튜브" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+        <MenuItem Tag="youtubeDownload" Header="유튜브 다운로드" Click="YouTubeDownload_Click"
+                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+        <MenuItem Tag="youtubeSection" Header="구간 다운로드" Click="YouTubeSectionDownload_Click"
+                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+        <MenuItem Tag="youtubeListSave" Header="영상 목록 저장" Click="YouTubeListSave_Click"
+                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      </MenuItem>
+      <Separator Tag="sep:file" Background="#FF3A3A3C"/>
       <MenuItem Tag="prev" Header="이전 화" Click="Prev_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="next" Header="다음 화" Click="Next_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <Separator/>
-      <MenuItem Tag="chapters" Header="챕터" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Header="사이드바" Click="ToggleSidebar_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="subtitles" Header="자막" Click="SubtitlesMenu_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="captions" Header="CC" InputGestureText="V" IsCheckable="True" IsChecked="True"
-                Click="Captions_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="skipToHere" Header="여기까지 스킵" Click="SkipToHere_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="skipAuto" Header="건너뛰기 자동" IsCheckable="True" IsChecked="False"
-                Click="SkipAuto_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Header="전체화면" Click="Fullscreen_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="skipBack" Header="-10초" InputGestureText="←" Click="SkipBack_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="skipForward" Header="+10초" InputGestureText="→" Click="SkipForward_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Header="이동 간격(초)" Click="JumpSecondsMenu_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="speed" Header="배속 1.0x" InputGestureText="X · C · Z" ToolTip="X 느리게 · C 빠르게 · Z 원래 속도" Background="#FF2C2C2E" Foreground="#FFFFFFFF">
+        <MenuItem Tag="speed:0.5" Header="0.5x" IsCheckable="True" Click="SpeedPreset_Click"
+                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+        <MenuItem Tag="speed:1" Header="1.0x" IsCheckable="True" Click="SpeedPreset_Click"
+                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+        <MenuItem Tag="speed:1.25" Header="1.25x" IsCheckable="True" Click="SpeedPreset_Click"
+                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+        <MenuItem Tag="speed:1.5" Header="1.5x" IsCheckable="True" Click="SpeedPreset_Click"
+                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+        <MenuItem Tag="speed:2" Header="2.0x" IsCheckable="True" Click="SpeedPreset_Click"
+                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      </MenuItem>
       <MenuItem Tag="autoNext" Header="다음 화 자동 재생" IsCheckable="True" IsChecked="True"
                 Click="AutoNext_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="hdrAuto" Header="HDR 자동" IsCheckable="True" IsChecked="True"
-                Click="HdrAuto_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="hdrOff" Header="HDR 끄기" IsCheckable="True" IsChecked="False"
-                Click="HdrOff_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <Separator Tag="sep:play" Background="#FF3A3A3C"/>
+      <MenuItem Header="전체화면" InputGestureText="Enter / F11" Click="Fullscreen_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="fit" Header="화면 맞춤" Background="#FF2C2C2E" Foreground="#FFFFFFFF">
-        <MenuItem Tag="fit:contain" Header="맞춤" IsCheckable="True" IsChecked="True"
+        <MenuItem Tag="fit:contain" Header="전체 보이게" IsCheckable="True" IsChecked="True"
                   Click="FitMode_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
         <MenuItem Tag="fit:cover" Header="채우기" IsCheckable="True" IsChecked="False"
                   Click="FitMode_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       </MenuItem>
       <MenuItem Header="90도 회전" InputGestureText="R" Click="Rotate_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="sidebar" Header="사이드바" InputGestureText="P" Click="ToggleSidebar_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="chapters" Header="챕터" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="playTo" Header="연결 장치로 재생" Click="PlayTo_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <MenuItem Tag="speed" Header="배속 1.0x" Background="#FF2C2C2E" Foreground="#FFFFFFFF">
-        <MenuItem Tag="speed:0.5" Header="0.5" IsCheckable="True" Click="SpeedPreset_Click"
-                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-        <MenuItem Tag="speed:1" Header="1.0" IsCheckable="True" Click="SpeedPreset_Click"
-                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-        <MenuItem Tag="speed:1.25" Header="1.25" IsCheckable="True" Click="SpeedPreset_Click"
-                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-        <MenuItem Tag="speed:1.5" Header="1.5" IsCheckable="True" Click="SpeedPreset_Click"
-                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-        <MenuItem Tag="speed:2" Header="2.0" IsCheckable="True" Click="SpeedPreset_Click"
-                  Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      </MenuItem>
-      <Separator/>
-      <MenuItem Tag="capture" Header="캡처" InputGestureText="Ctrl+Shift+C" Click="CaptureMenu_Click"
+      <Separator Tag="sep:view" Background="#FF3A3A3C"/>
+      <MenuItem Tag="subtitles" Header="자막" Click="SubtitlesMenu_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="captions" Header="자막 표시" InputGestureText="V" IsCheckable="True" IsChecked="True"
+                Click="Captions_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="skipToHere" Header="여기까지 건너뛰기" Click="SkipToHere_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="skipAuto" Header="건너뛰기 자동" IsCheckable="True" IsChecked="False"
+                Click="SkipAuto_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <Separator Tag="sep:text" Background="#FF3A3A3C"/>
+      <MenuItem Tag="rangeStart" Header="구간 시작 표시" InputGestureText="I" Click="RangeStart_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
-      <Separator Tag="viewSeparator" Background="#FF3A3A3C"/>
+      <MenuItem Tag="rangeEnd" Header="구간 끝 표시" InputGestureText="O" Click="RangeEnd_Click"
+                Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="loopRange" Header="구간 반복" InputGestureText="L" IsCheckable="True"
                 Click="LoopRange_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="clearRange" Header="구간 지우기" InputGestureText="Delete" Click="ClearRange_Click"
+                Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="clip" Header="구간 저장" Click="ClipSaveMenu_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="capture" Header="캡처" InputGestureText="Ctrl+Shift+C" Click="CaptureMenu_Click"
+                Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <Separator Tag="sep:range" Background="#FF3A3A3C"/>
+      <MenuItem Tag="hdrAuto" Header="HDR 자동" IsCheckable="True" IsChecked="True"
+                Click="HdrAuto_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="hdrOff" Header="HDR 끄기" IsCheckable="True" IsChecked="False"
+                Click="HdrOff_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <Separator Tag="sep:hdr" Background="#FF3A3A3C"/>
+      <MenuItem Header="프로그램 종료" Click="Exit_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
     </ContextMenu>
   </Window.Resources>
   <shell:WindowChrome.WindowChrome>
@@ -105,7 +118,7 @@
                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="220,0"
                    IsHitTestVisible="False"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">
-          <Button x:Name="QuickMenuButton" Click="QuickMenuButton_Click"
+          <Button x:Name="QuickMenuButton" Click="QuickMenuButton_Click" AutomationProperties.Name="퀵메뉴"
                   PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick"
                   Style="{StaticResource QuickMenuButton}" ToolTip="퀵메뉴"
                   ContextMenu="{StaticResource MainContextMenu}"
@@ -173,7 +186,7 @@
           </Border>
           <TextBlock x:Name="PlaylistHeading" DockPanel.Dock="Top" Text="최근 / 시리즈" Margin="14,14,14,8"
                      Foreground="{StaticResource SeriesOnSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
-          <ListBox x:Name="SidebarList" MouseDoubleClick="Sidebar_Activate" KeyDown="Sidebar_KeyDown"
+          <ListBox x:Name="SidebarList" AutomationProperties.Name="재생목록" MouseDoubleClick="Sidebar_Activate" KeyDown="Sidebar_KeyDown"
                    Background="Transparent" Foreground="{StaticResource SeriesOnTextBrush}" BorderThickness="0"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource SeriesOnPlaylistItem}"
                    FontFamily="Segoe UI" FontSize="13" FontWeight="Regular"/>
@@ -193,6 +206,12 @@
                              FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,20"/>
                   <Button Click="OpenFile_Click" Content="파일 열기" Style="{StaticResource SeriesOnEmptyOpenButton}"
                           ToolTip="재생할 영상 파일 열기" HorizontalAlignment="Center"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                    <Button x:Name="EmptyOpenUrlButton" Click="OpenUrl_Click" Content="주소로 열기"
+                            Style="{StaticResource SeriesOnEmptyLinkButton}" ToolTip="영상 주소 또는 유튜브 링크로 열기"/>
+                    <Button x:Name="EmptyYouTubeListButton" Click="YouTubeListSheet_Click" Content="유튜브 목록"
+                            Style="{StaticResource SeriesOnEmptyLinkButton}" ToolTip="유튜브 영상 목록 열기"/>
+                  </StackPanel>
                   <TextBlock Text="동영상 파일을 여기에 놓으세요" Foreground="{StaticResource SeriesOnSecondaryBrush}"
                              HorizontalAlignment="Center" Margin="0,14,0,0"/>
                 </StackPanel>
@@ -203,32 +222,137 @@
               <TextBlock x:Name="OverlaySubtitle" Text="" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                          Margin="16,0,16,40" FontSize="20" TextAlignment="Center"
                          Effect="{StaticResource OverlayShadow}" IsHitTestVisible="False"/>
-              <TextBlock x:Name="OverlaySkip" Text="" HorizontalAlignment="Center" VerticalAlignment="Center"
-                         FontSize="28" FontWeight="SemiBold" Foreground="#FFFFFFFF"
-                         Effect="{StaticResource OverlayShadow}" IsHitTestVisible="False"
-                         Visibility="Collapsed"/>
-              <StackPanel x:Name="VideoOverlayStack" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16">
-                <Border x:Name="SkipCapsule" HorizontalAlignment="Right" Margin="0,0,0,10"
-                        Padding="16,8" CornerRadius="10"
-                        Background="{StaticResource PackPanelBrush}"
-                        BorderBrush="{StaticResource PackHairlineBrush}" BorderThickness="1"
-                        PreviewMouseLeftButtonDown="OverlayChrome_MouseDown"
-                        Visibility="Collapsed">
-                  <StackPanel>
-                    <Button x:Name="SkipCapsuleButton" Content="인트로 건너뛰기"
-                            Click="SkipCapsule_Click" Style="{StaticResource SkipCapsuleButton}"/>
-                    <Button x:Name="SkipCancelButton" Content="취소 (3)"
-                            Click="SkipCancel_Click" Style="{StaticResource SkipCapsuleButton}"
-                            FontSize="11" Foreground="{StaticResource PackMutedBrush}"
-                            Margin="0,2,0,0" Visibility="Collapsed"/>
-                  </StackPanel>
-                </Border>
-                <StackPanel x:Name="NextCtaPanel" HorizontalAlignment="Right" Visibility="Collapsed">
-                  <Button x:Name="NextCtaButton" Content="다음 화 >" Click="Next_Click" Style="{StaticResource NextCtaButton}"/>
-                  <Button x:Name="CancelAutoNextButton" Content="취소" Click="CancelAutoNext_Click" Margin="0,6,0,0"
-                          Style="{StaticResource SkinATextButton}" Visibility="Collapsed"/>
-                </StackPanel>
-              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <local:SeriesPage x:Name="SeriesPage" Visibility="Collapsed"
+                          BackRequested="SeriesBack_Click"
+                          OpenFolderRequested="OpenFolder_Click"
+                          EpisodeActivated="SeriesPage_EpisodeActivated"/>
+      </Grid>
+    </Grid>
+  </DockPanel>
+    <Border x:Name="TransportBar" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Background="{StaticResource SeriesOnChromeBrush}"
+            BorderBrush="{StaticResource SeriesOnDividerBrush}" BorderThickness="0,1,0,0" CornerRadius="0" Height="56" Margin="0" Padding="8,0"
+            ClipToBounds="True"
+            PreviewKeyDown="OnPreviewKeyDown" PreviewMouseMove="OnPreviewMouseMove"
+            PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="8"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid x:Name="SeekHost" Grid.Row="0" Height="24" VerticalAlignment="Top" Margin="0"
+              SizeChanged="SeekHost_SizeChanged">
+          <local:GaugeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0" Height="24" AutomationProperties.Name="재생 위치"
+                  VerticalAlignment="Top" Style="{StaticResource SeriesOnSeekSlider}"
+                  ValueCommitted="SeekSlider_Committed"/>
+          <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="8" VerticalAlignment="Top">
+            <Rectangle x:Name="LoopBand" Height="8" Opacity="0.25" Fill="{StaticResource SeriesOnAccentBrush}"
+                       Visibility="Collapsed" IsHitTestVisible="False"/>
+            <Rectangle x:Name="InTick" Width="2" Height="12" Fill="#FFFFFFFF" Visibility="Collapsed"/>
+            <Rectangle x:Name="OutTick" Width="2" Height="12" Fill="#FFFFFFFF" Visibility="Collapsed"/>
+          </Canvas>
+        </Grid>
+        <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Click="SkipBack_Click" ToolTip="되감기 (←)" AutomationProperties.Name="되감기" Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.FastRewind}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Button x:Name="PlayButton" Click="PlayPause_Click" Style="{StaticResource SeriesOnIconButton}" ToolTip="재생">
+            <Grid Width="24" Height="24">
+              <local:MaterialIcon x:Name="PlayIcon" Data="{StaticResource Material.PlayArrow}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+              <local:MaterialIcon x:Name="PauseIcon" Visibility="Collapsed" Data="{StaticResource Material.Pause}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+            </Grid>
+          </Button>
+          <Button Tag="FullOnly" Click="Stop_Click" ToolTip="정지" AutomationProperties.Name="정지" Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.Stop}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Button Click="SkipForward_Click" ToolTip="빨리감기 (→)" AutomationProperties.Name="빨리감기" Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.FastForward}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Rectangle Style="{StaticResource SeriesOnDivider}"/>
+          <Grid x:Name="VolumeHost" VerticalAlignment="Center" PreviewMouseWheel="Volume_MouseWheel">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="VolumeButton" Click="VolumeButton_Click" AutomationProperties.Name="음소거"
+                    PreviewMouseWheel="Volume_MouseWheel"
+                    PreviewMouseRightButtonDown="VolumeButton_RightClick"
+                    PreviewMouseRightButtonUp="VolumeButton_RightClick"
+                    ContextMenu="{x:Null}"
+                    ToolTip="음소거 (M) · 음량 (↑ ↓)" Style="{StaticResource SeriesOnIconButton}">
+              <local:MaterialIcon x:Name="VolumeIcon" Data="{StaticResource Material.VolumeUp}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+            </Button>
+            <local:GaugeSlider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="1" Value="1" AutomationProperties.Name="음량"
+                    VerticalAlignment="Center" Margin="4,0"
+                    Style="{StaticResource SeriesOnVolumeSlider}"
+                    PreviewMouseWheel="Volume_MouseWheel"
+                    ValueChanged="Volume_Changed"/>
+            <TextBlock Tag="FullOnly" x:Name="VolumePercent" Grid.Column="2" Text="100%" Width="40" TextAlignment="Right"
+                       VerticalAlignment="Center" Margin="4,0,8,0"
+                       Foreground="#FFFFFFFF"
+                       FontFamily="Segoe UI"
+                       FontSize="13" FontWeight="Regular"/>
+          </Grid>
+          <Rectangle Style="{StaticResource SeriesOnDivider}"/>
+          <TextBlock x:Name="OverlayTime" Text="00:00:00 / 00:00:00"
+                     VerticalAlignment="Center" Margin="8,0"
+                     Foreground="{StaticResource SeriesOnAccentBrush}"
+                     FontFamily="Segoe UI"
+                     FontSize="13" FontWeight="Regular"
+                     IsHitTestVisible="False"/>
+          <TextBlock x:Name="SpeedBadge" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,8,0"
+                     Foreground="{StaticResource SeriesOnAccentBrush}" FontFamily="Segoe UI" FontSize="13"
+                     AutomationProperties.Name="재생 속도" IsHitTestVisible="False"/>
+          <Rectangle Tag="FullOnly" Style="{StaticResource SeriesOnDivider}"/>
+          <Button Tag="FullOnly" x:Name="RangeStartButton" Width="Auto" MinWidth="44" Click="RangeStart_Click" ToolTip="구간 시작 (I)"
+                  AutomationProperties.Name="구간 시작" Style="{StaticResource SeriesOnIconButton}">
+            <TextBlock x:Name="RangeStartLabel" Text="시작" FontSize="13" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Button Tag="FullOnly" x:Name="RangeEndButton" Width="Auto" MinWidth="44" Click="RangeEnd_Click" ToolTip="구간 끝 (O)"
+                  AutomationProperties.Name="구간 끝" Style="{StaticResource SeriesOnIconButton}">
+            <TextBlock x:Name="RangeEndLabel" Text="끝" FontSize="13" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Button Tag="FullOnly" x:Name="LoopPlaybackButton" Width="Auto" MinWidth="44" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)"
+                  AutomationProperties.Name="반복 재생" Style="{StaticResource SeriesOnIconButton}">
+            <TextBlock x:Name="LoopPlaybackLabel" Text="반복" FontSize="13" Foreground="#FFFFFFFF"/>
+          </Button>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Tag="FullOnly" Click="OpenFile_Click" ToolTip="파일 열기" AutomationProperties.Name="파일 열기"
+                  Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+          </Button>
+          <Button Tag="FullOnly" x:Name="SidebarToggle" Click="ToggleSidebar_Click" ToolTip="재생목록 열기 / 닫기 (P)"
+                  AutomationProperties.Name="재생목록 열기 / 닫기" Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.PlaylistPlay}" Width="24" Height="24" Foreground="{StaticResource SeriesOnAccentBrush}"/>
+          </Button>
+          <Button x:Name="HamburgerButton" Click="Hamburger_Click" ToolTip="보기" Style="{StaticResource SeriesOnIconButton}"
+                  ContextMenu="{StaticResource MainContextMenu}">
+            <local:MaterialIcon Data="{StaticResource Material.Menu}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
+          </Button>
+        </StackPanel>
+        </Grid>
+      </Grid>
+    </Border>
+    <!-- The native video panel always paints above the WPF content of its own window (airspace), so a sheet or notice laid
+         over the picture in the same window is hidden behind it even though it exists. Everything that has to be seen over
+         the picture lives in a popup window of its own instead, like the floating controller and the caption. mpv draws the
+         subtitles itself, so the two subtitle text blocks stay where they are.
+         One small popup per screen position, each only as big as its content and placed by MainWindow.Overlay.cs: a layered
+         window as big as a maximized 4K stage is cut down by WPF (about 6.2 million pixels) and lands on the wrong monitor. -->
+    <Popup x:Name="OverlayTopPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
+           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+      <Grid x:Name="OverlayTopLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <Border x:Name="CaptureBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
                       Margin="0,16,0,0" Padding="16,8" CornerRadius="10"
                       Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
@@ -240,8 +364,53 @@
                           FontSize="12" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
                 </StackPanel>
               </Border>
+        <Border x:Name="ClipBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
+                Margin="0,16,0,0" Padding="16,8" CornerRadius="10"
+                Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="ClipBannerText" FontSize="13" Foreground="#FFFFFFFF"
+                       VerticalAlignment="Center" FontFamily="{StaticResource ClipFont}"/>
+            <Button x:Name="ClipBannerFolderButton" Content="폴더 열기" Click="ClipBannerFolder_Click"
+                    Style="{StaticResource ClipSheetButton}" Padding="10,3" Margin="12,0,0,0"
+                    FontSize="12" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Popup>
+    <Popup x:Name="OverlayBottomRightPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
+           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+      <Grid x:Name="OverlayBottomRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
+              <StackPanel x:Name="VideoOverlayStack" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16">
+                <Border x:Name="SkipCapsule" HorizontalAlignment="Right" Margin="0,0,0,10"
+                        Padding="16,8" CornerRadius="10"
+                        Background="{StaticResource PackPanelBrush}"
+                        BorderBrush="{StaticResource PackHairlineBrush}" BorderThickness="1"
+                        PreviewMouseLeftButtonDown="OverlayChrome_MouseDown"
+                        Visibility="Collapsed">
+                  <StackPanel>
+                    <Button x:Name="SkipCapsuleButton" Content="인트로 건너뛰기" AutomationProperties.Name="인트로 건너뛰기"
+                            Click="SkipCapsule_Click" Style="{StaticResource SkipCapsuleButton}"/>
+                    <Button x:Name="SkipCancelButton" Content="취소 (3)"
+                            Click="SkipCancel_Click" Style="{StaticResource SkipCapsuleButton}"
+                            FontSize="11" Foreground="{StaticResource PackMutedBrush}"
+                            Margin="0,2,0,0" Visibility="Collapsed"/>
+                  </StackPanel>
+                </Border>
+                <!-- Background #01000000: a layered (transparent) popup lets the mouse through every pixel whose alpha is 0,
+                     so a button with a Transparent fill would pass the click on to the video. Alpha 1 is invisible and catches it. -->
+                <StackPanel x:Name="NextCtaPanel" HorizontalAlignment="Right" Visibility="Collapsed" Background="#01000000">
+                  <Button x:Name="NextCtaButton" Content="다음 화 >" Click="Next_Click" Style="{StaticResource NextCtaButton}"/>
+                  <Button x:Name="CancelAutoNextButton" Content="취소" Click="CancelAutoNext_Click" Margin="0,6,0,0"
+                          Style="{StaticResource SkinATextButton}" Visibility="Collapsed"/>
+                </StackPanel>
+              </StackPanel>
+      </Grid>
+    </Popup>
+    <Popup x:Name="OverlayTopRightPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
+           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+      <Grid x:Name="OverlayTopRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <Border x:Name="CaptureSheet" Width="340" HorizontalAlignment="Right" VerticalAlignment="Top"
-                      Margin="0,16,16,0" Padding="16,16" CornerRadius="10"
+                      Margin="0,24,24,0" Padding="16,16" CornerRadius="10"
                       Background="{StaticResource CaptureSheetBrush}"
                       Effect="{StaticResource CaptureSheetShadow}"
                       Visibility="Collapsed">
@@ -327,8 +496,46 @@
                   </StackPanel>
                 </DockPanel>
               </Border>
-              <Border x:Name="JumpSecondsOverlay" Visibility="Collapsed" Background="#66000000"
-                      MouseLeftButtonDown="JumpSecondsOverlay_Click">
+      </Grid>
+    </Popup>
+    <Popup x:Name="OverlayRightPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
+           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+      <Grid x:Name="OverlayRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
+              <Border x:Name="SubtitleSheet" Width="320" HorizontalAlignment="Right" VerticalAlignment="Center"
+                      Margin="0,24,24,24" Padding="16,16" CornerRadius="10"
+                      Background="{StaticResource PackPanelBrush}"
+                      Effect="{StaticResource PackSheetShadow}"
+                      PreviewMouseLeftButtonDown="OverlayChrome_MouseDown"
+                      Visibility="Collapsed">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Top" Text="자막"
+                             FontFamily="{StaticResource PackFont}" FontSize="15" FontWeight="SemiBold"
+                             Foreground="{StaticResource PackTextBrush}" Margin="0,0,0,12"/>
+                  <TextBlock DockPanel.Dock="Bottom" Text="주 · 상단에 보조"
+                             FontFamily="{StaticResource PackFont}" FontSize="11"
+                             Foreground="{StaticResource PackMutedBrush}" Margin="0,10,0,0"/>
+                  <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                      <TextBlock Text="보조 자막 (상단)" FontSize="11" Foreground="{StaticResource PackMutedBrush}"
+                                 FontFamily="{StaticResource PackFont}" Margin="0,0,0,6"/>
+                      <StackPanel x:Name="SecondarySubtitleRows"/>
+                      <TextBlock Text="주 자막 (하단)" FontSize="11" Foreground="{StaticResource PackMutedBrush}"
+                                 FontFamily="{StaticResource PackFont}" Margin="0,8,0,6"/>
+                      <StackPanel x:Name="PrimarySubtitleRows"/>
+                    </StackPanel>
+                  </ScrollViewer>
+                </DockPanel>
+              </Border>
+      </Grid>
+    </Popup>
+    <Popup x:Name="OverlayCenterPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
+           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+      <Grid x:Name="OverlayCenterLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
+              <TextBlock x:Name="OverlaySkip" Text="" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         FontSize="28" FontWeight="SemiBold" Foreground="#FFFFFFFF"
+                         Effect="{StaticResource OverlayShadow}" IsHitTestVisible="False"
+                         Visibility="Collapsed"/>
+              <Border x:Name="JumpSecondsOverlay" Visibility="Collapsed" Margin="24">
                 <Border x:Name="JumpSecondsSheet" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Padding="24,16" CornerRadius="10"
                         Background="{StaticResource JumpSheetBrush}"
@@ -336,7 +543,7 @@
                         Effect="{StaticResource JumpSheetShadow}"
                         MouseLeftButtonDown="JumpSecondsSheet_EatClick">
                   <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="점프 초"
+                    <TextBlock DockPanel.Dock="Top" Text="이동 간격(초)"
                                FontFamily="{StaticResource JumpFont}" FontSize="15" FontWeight="SemiBold"
                                Foreground="{StaticResource JumpTextBrush}" Margin="0,0,0,14"/>
                     <Grid DockPanel.Dock="Bottom" Margin="0,16,0,0">
@@ -357,13 +564,13 @@
                                    FontFamily="{StaticResource JumpFont}" FontSize="13"/>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"
                                     VerticalAlignment="Center">
-                          <Button Click="JumpSecondsMinus_Click" Style="{StaticResource JumpStepperButton}" ToolTip="점프 초 줄이기" AutomationProperties.Name="점프 초 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
+                          <Button Click="JumpSecondsMinus_Click" Style="{StaticResource JumpStepperButton}" ToolTip="이동 간격(초) 줄이기" AutomationProperties.Name="이동 간격(초) 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
                           <Border Style="{StaticResource JumpValueBorder}">
                             <TextBlock x:Name="JumpSecondsValue" Text="10" Width="40" TextAlignment="Center"
                                        VerticalAlignment="Center" FontFamily="{StaticResource JumpFont}" FontSize="13"
                                        Foreground="{StaticResource JumpTextBrush}"/>
                           </Border>
-                          <Button Click="JumpSecondsPlus_Click" Style="{StaticResource JumpStepperButton}" ToolTip="점프 초 늘리기" AutomationProperties.Name="점프 초 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
+                          <Button Click="JumpSecondsPlus_Click" Style="{StaticResource JumpStepperButton}" ToolTip="이동 간격(초) 늘리기" AutomationProperties.Name="이동 간격(초) 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
                         </StackPanel>
                         <TextBlock Grid.Column="2" Text="1–60 정수" VerticalAlignment="Center"
                                    Foreground="{StaticResource JumpMutedBrush}" FontSize="11"
@@ -390,52 +597,7 @@
                   </DockPanel>
                 </Border>
               </Border>
-              <Border x:Name="SubtitleSheet" Width="320" HorizontalAlignment="Right" VerticalAlignment="Center"
-                      Margin="0,16,16,16" Padding="16,16" CornerRadius="10"
-                      Background="{StaticResource PackPanelBrush}"
-                      Effect="{StaticResource PackSheetShadow}"
-                      PreviewMouseLeftButtonDown="OverlayChrome_MouseDown"
-                      Visibility="Collapsed">
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Top" Text="자막"
-                             FontFamily="{StaticResource PackFont}" FontSize="15" FontWeight="SemiBold"
-                             Foreground="{StaticResource PackTextBrush}" Margin="0,0,0,12"/>
-                  <TextBlock DockPanel.Dock="Bottom" Text="주 · 상단에 보조"
-                             FontFamily="{StaticResource PackFont}" FontSize="11"
-                             Foreground="{StaticResource PackMutedBrush}" Margin="0,10,0,0"/>
-                  <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                      <TextBlock Text="보조 자막 (상단)" FontSize="11" Foreground="{StaticResource PackMutedBrush}"
-                                 FontFamily="{StaticResource PackFont}" Margin="0,0,0,6"/>
-                      <StackPanel x:Name="SecondarySubtitleRows"/>
-                      <TextBlock Text="주 자막 (하단)" FontSize="11" Foreground="{StaticResource PackMutedBrush}"
-                                 FontFamily="{StaticResource PackFont}" Margin="0,8,0,6"/>
-                      <StackPanel x:Name="PrimarySubtitleRows"/>
-                    </StackPanel>
-                  </ScrollViewer>
-                </DockPanel>
-              </Border>
-            </Grid>
-          </Border>
-        </Grid>
-
-        <local:SeriesPage x:Name="SeriesPage" Visibility="Collapsed"
-                          BackRequested="SeriesBack_Click"
-                          OpenFolderRequested="OpenFolder_Click"
-                          EpisodeActivated="SeriesPage_EpisodeActivated"/>
-        <Border x:Name="ClipBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
-                Margin="0,16,0,0" Padding="16,8" CornerRadius="10"
-                Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
-          <StackPanel Orientation="Horizontal">
-            <TextBlock x:Name="ClipBannerText" FontSize="13" Foreground="#FFFFFFFF"
-                       VerticalAlignment="Center" FontFamily="{StaticResource ClipFont}"/>
-            <Button x:Name="ClipBannerFolderButton" Content="폴더 열기" Click="ClipBannerFolder_Click"
-                    Style="{StaticResource ClipSheetButton}" Padding="10,3" Margin="12,0,0,0"
-                    FontSize="12" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
-          </StackPanel>
-        </Border>
-        <Grid x:Name="ClipOverlay" Visibility="Collapsed" Background="#66000000"
-              MouseLeftButtonDown="ClipOverlay_Click">
+        <Grid x:Name="ClipOverlay" Visibility="Collapsed" Margin="24">
           <Border x:Name="ClipSheet" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center"
                   Padding="24,16" CornerRadius="10"
                   Background="{StaticResource ClipSheetBrush}"
@@ -503,6 +665,8 @@
                   <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button x:Name="ClipFormatCopy" Content="원본복사" Tag="copy" AutomationProperties.Name="원본복사 형식" Click="ClipFormat_Click"
                             Style="{StaticResource ClipFormatButton}"/>
+                    <Button x:Name="ClipFormatExact" Content="정확히" Tag="exact" ToolTip="고른 구간 그대로 자르기 (다시 인코딩)" AutomationProperties.Name="정확히 자르기 형식" Click="ClipFormat_Click"
+                            Style="{StaticResource ClipFormatButton}"/>
                     <Button x:Name="ClipFormatWebp" Content="webp" Tag="webp" AutomationProperties.Name="webp 형식" Click="ClipFormat_Click"
                             Style="{StaticResource ClipFormatButton}"/>
                     <Button x:Name="ClipFormatGif" Content="gif" Tag="gif" AutomationProperties.Name="gif 형식" Click="ClipFormat_Click"
@@ -534,7 +698,7 @@
                   <TextBlock Text="핑퐁" VerticalAlignment="Center"
                              Foreground="{StaticResource ClipTextBrush}" FontFamily="{StaticResource ClipFont}"/>
                   <Button x:Name="ClipPingPongToggle" Click="ClipPingPong_Click"
-                          HorizontalAlignment="Left" Style="{StaticResource ClipSheetButton}"
+                          Grid.Column="1" HorizontalAlignment="Left" Style="{StaticResource ClipSheetButton}"
                           Padding="18,5" MinWidth="52" AutomationProperties.Name="핑퐁"/>
                 </Grid>
                 <Grid x:Name="ClipPaletteRow" Margin="0,0,0,10" Visibility="Collapsed">
@@ -550,8 +714,11 @@
                 <TextBlock x:Name="ClipEncodingHint" Text="원본복사에서는 꺼짐"
                            FontSize="11" Foreground="{StaticResource ClipMutedBrush}"
                            FontFamily="{StaticResource ClipFont}" Margin="0,0,0,2"/>
-                <TextBlock x:Name="ClipKeyframeNotice" Text="키프레임 단위로 저장됩니다."
+                <TextBlock x:Name="ClipKeyframeNotice" Text="키프레임 단위로 저장되어 고른 구간보다 길어질 수 있습니다. 길이를 맞추려면 정확히를 고르세요." TextWrapping="Wrap"
                            FontSize="11" Foreground="{StaticResource ClipMutedBrush}"
+                           FontFamily="{StaticResource ClipFont}" Margin="0,0,0,10"/>
+                <TextBlock x:Name="ClipExactNotice" Text="다시 인코딩하므로 시간이 더 걸리지만, 고른 구간 그대로 mp4로 저장됩니다." TextWrapping="Wrap"
+                           FontSize="11" Foreground="{StaticResource ClipMutedBrush}" Visibility="Collapsed"
                            FontFamily="{StaticResource ClipFont}" Margin="0,0,0,10"/>
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -576,116 +743,7 @@
           </Border>
         </Grid>
       </Grid>
-    </Grid>
-  </DockPanel>
-    <Border x:Name="TransportBar" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Background="{StaticResource SeriesOnChromeBrush}"
-            BorderBrush="{StaticResource SeriesOnDividerBrush}" BorderThickness="0,1,0,0" CornerRadius="0" Height="56" Margin="0" Padding="8,0"
-            ClipToBounds="True"
-            PreviewKeyDown="OnPreviewKeyDown" PreviewMouseMove="OnPreviewMouseMove"
-            PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick">
-      <Grid>
-        <Grid.RowDefinitions>
-          <RowDefinition Height="8"/>
-          <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-        <Grid Grid.Row="1">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Click="SkipBack_Click" ToolTip="되감기" Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.FastRewind}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-          </Button>
-          <Button x:Name="PlayButton" Click="PlayPause_Click" Style="{StaticResource SeriesOnIconButton}" ToolTip="재생">
-            <Grid Width="24" Height="24">
-              <local:MaterialIcon x:Name="PlayIcon" Data="{StaticResource Material.PlayArrow}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-              <local:MaterialIcon x:Name="PauseIcon" Visibility="Collapsed" Data="{StaticResource Material.Pause}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-            </Grid>
-          </Button>
-          <Button Tag="FullOnly" Click="Stop_Click" ToolTip="정지" Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.Stop}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-          </Button>
-          <Button Click="SkipForward_Click" ToolTip="빨리감기" Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.FastForward}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-          </Button>
-          <Rectangle Style="{StaticResource SeriesOnDivider}"/>
-          <Grid x:Name="VolumeHost" VerticalAlignment="Center" PreviewMouseWheel="Volume_MouseWheel">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <Button x:Name="VolumeButton" Click="VolumeButton_Click"
-                    PreviewMouseWheel="Volume_MouseWheel"
-                    PreviewMouseRightButtonDown="VolumeButton_RightClick"
-                    PreviewMouseRightButtonUp="VolumeButton_RightClick"
-                    ContextMenu="{x:Null}"
-                    ToolTip="음량" Style="{StaticResource SeriesOnIconButton}">
-              <local:MaterialIcon x:Name="VolumeIcon" Data="{StaticResource Material.VolumeUp}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-            </Button>
-            <local:GaugeSlider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="1" Value="1"
-                    VerticalAlignment="Center" Margin="4,0"
-                    Style="{StaticResource SeriesOnVolumeSlider}"
-                    PreviewMouseWheel="Volume_MouseWheel"
-                    ValueChanged="Volume_Changed"/>
-            <TextBlock Tag="FullOnly" x:Name="VolumePercent" Grid.Column="2" Text="100" Width="28" TextAlignment="Right"
-                       VerticalAlignment="Center" Margin="4,0,8,0"
-                       Foreground="#FFFFFFFF"
-                       FontFamily="Segoe UI"
-                       FontSize="13" FontWeight="Regular"/>
-          </Grid>
-          <Rectangle Style="{StaticResource SeriesOnDivider}"/>
-          <TextBlock x:Name="OverlayTime" Text="00:00:00 / 00:00:00"
-                     VerticalAlignment="Center" Margin="8,0"
-                     Foreground="{StaticResource SeriesOnAccentBrush}"
-                     FontFamily="Segoe UI"
-                     FontSize="13" FontWeight="Regular"
-                     IsHitTestVisible="False"/>
-          <Rectangle Tag="FullOnly" Style="{StaticResource SeriesOnDivider}"/>
-          <Button Tag="FullOnly" x:Name="RangeStartButton" Click="RangeStart_Click" ToolTip="구간 시작 (I)"
-                  AutomationProperties.Name="구간 시작" Style="{StaticResource SeriesOnIconButton}">
-            <TextBlock x:Name="RangeStartLabel" Text="시작" FontSize="13" Foreground="#FFFFFFFF"/>
-          </Button>
-          <Button Tag="FullOnly" x:Name="RangeEndButton" Click="RangeEnd_Click" ToolTip="구간 종료 (O)"
-                  AutomationProperties.Name="구간 종료" Style="{StaticResource SeriesOnIconButton}">
-            <TextBlock x:Name="RangeEndLabel" Text="종료" FontSize="13" Foreground="#FFFFFFFF"/>
-          </Button>
-          <Button Tag="FullOnly" x:Name="LoopPlaybackButton" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)"
-                  AutomationProperties.Name="반복 재생" Style="{StaticResource SeriesOnIconButton}">
-            <TextBlock x:Name="LoopPlaybackLabel" Text="반복" FontSize="13" Foreground="#FFFFFFFF"/>
-          </Button>
-        </StackPanel>
-        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Tag="FullOnly" Click="OpenFile_Click" ToolTip="파일 열기" AutomationProperties.Name="파일 열기"
-                  Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-          </Button>
-          <Button Tag="FullOnly" x:Name="SidebarToggle" Click="ToggleSidebar_Click" ToolTip="재생목록 열기 / 닫기"
-                  AutomationProperties.Name="재생목록 열기 / 닫기" Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.PlaylistPlay}" Width="24" Height="24" Foreground="{StaticResource SeriesOnAccentBrush}"/>
-          </Button>
-          <Button x:Name="HamburgerButton" Click="Hamburger_Click" ToolTip="보기" Style="{StaticResource SeriesOnIconButton}"
-                  ContextMenu="{StaticResource MainContextMenu}">
-            <local:MaterialIcon Data="{StaticResource Material.Menu}" Width="24" Height="24" Foreground="#FFFFFFFF"/>
-          </Button>
-        </StackPanel>
-        </Grid>
-        <Grid x:Name="SeekHost" Grid.Row="0" Height="8" VerticalAlignment="Top" Margin="0"
-              SizeChanged="SeekHost_SizeChanged">
-          <local:GaugeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0"
-                  VerticalAlignment="Center" Style="{StaticResource SeriesOnSeekSlider}"
-                  ValueCommitted="SeekSlider_Committed"/>
-          <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="8" VerticalAlignment="Center">
-            <Rectangle x:Name="LoopBand" Height="8" Opacity="0.25" Fill="{StaticResource SeriesOnAccentBrush}"
-                       Visibility="Collapsed" IsHitTestVisible="False"/>
-            <Rectangle x:Name="InTick" Width="2" Height="2" Fill="{StaticResource SeriesOnAccentBrush}" Visibility="Collapsed"/>
-            <Rectangle x:Name="OutTick" Width="2" Height="2" Fill="{StaticResource SeriesOnAccentBrush}" Visibility="Collapsed"/>
-          </Canvas>
-        </Grid>
-      </Grid>
-    </Border>
+    </Popup>
     <Popup x:Name="QuickMenuPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
            AllowsTransparency="True" StaysOpen="False" Focusable="False">
       <local:QuickMenuPanel x:Name="QuickMenuPanelControl"
