@@ -279,18 +279,14 @@ public partial class MainWindow : Window
 
     private void ApplySidebar()
     {
+        var open = _session.Shell.SidebarAvailable && _session.Shell.Sidebar.Open;
+        SidebarPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        PlaceSidebarPopup(open);
         if (!_session.Shell.SidebarAvailable)
         {
-            SidebarContentColumn.Width = new GridLength(0);
-            SidebarPanel.Visibility = Visibility.Collapsed;
             return;
         }
 
-        var open = _session.Shell.Sidebar.Open;
-        SidebarContentColumn.Width = open
-            ? new GridLength(ShellLayout.SidebarOpenPanelWidthPx)
-            : new GridLength(0);
-        SidebarPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         SidebarToggle.ToolTip = (open ? "재생목록 닫기" : "재생목록 열기") + " (P)";
         System.Windows.Automation.AutomationProperties.SetItemStatus(SidebarToggle, open ? "열림" : "닫힘");
     }

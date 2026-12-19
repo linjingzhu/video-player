@@ -42,8 +42,8 @@ public class SeriesOnTokenTests
         Assert.True(SeriesOn.F11TogglesFullscreen);
         Assert.True(SeriesOn.FullscreenTransportIsOverlay);
         Assert.Equal(0.80, SeriesOn.FullscreenTransportOpacity);
-        Assert.Equal(16, SeriesOn.FullscreenTransportInsetPx);
-        Assert.Equal(12, SeriesOn.FullscreenTransportRadiusPx);
+        Assert.Equal(12, SeriesOn.FullscreenTransportInsetPx);
+        Assert.Equal(8, SeriesOn.FullscreenTransportRadiusPx);
         Assert.Equal(3, SeriesOn.FullscreenIdleHideSeconds);
         Assert.True(SeriesOn.StageDoubleClickTogglesFullscreen);
         Assert.False(SeriesOn.TransportDoubleClickTogglesFullscreen);
@@ -67,7 +67,7 @@ public class SeriesOnTokenTests
         Assert.Equal("#19191A", SeriesOn.Divider);
         Assert.Equal(1.0, SeriesOn.DividerOpacity);
         Assert.Equal(1, SeriesOn.TransportSeparatorPx);
-        Assert.Equal(56, SeriesOn.TransportHeightPx);
+        Assert.Equal(52, SeriesOn.TransportHeightPx);
         Assert.Equal(1, SeriesOn.TransportSeparatorPx);
         Assert.Equal(88, SeriesOn.VolumeSliderWidthPx);
         Assert.Equal(15, SeriesOn.HeaderTitleSize);
@@ -196,7 +196,6 @@ public class SeriesOnTokenTests
         Assert.DoesNotContain("x:Name=\"ClearButton\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Tag=\"series\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("EmptyStageCover", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("SeriesOnClearButton", mainXaml, StringComparison.Ordinal);
         Assert.Contains("SeriesOnVolumeSlider", mainXaml, StringComparison.Ordinal);
         Assert.Contains("SeriesOnIconButton", mainXaml, StringComparison.Ordinal);
         Assert.Contains("SeriesOnSeekSlider", mainXaml, StringComparison.Ordinal);
@@ -229,8 +228,8 @@ public class SeriesOnTokenTests
         Assert.Contains("x:Shared=\"False\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Padding\" Value=\"8,4\"", appXaml, StringComparison.Ordinal);
         Assert.Contains("SeriesOnPlaylistItem", appXaml, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"InTick\" Width=\"2\" Height=\"12\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"OutTick\" Width=\"2\" Height=\"12\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"InTick\" Width=\"2\" Height=\"8\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"OutTick\" Width=\"2\" Height=\"8\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"InTick\" Width=\"6\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("<Ellipse x:Name=\"InTick\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"CaptionsButton\"", mainXaml, StringComparison.Ordinal);
