@@ -18,7 +18,7 @@ public class PlayerShellLayoutTests
         Assert.True(shell.VideoFullBleed);
         Assert.True(shell.NoLetterboxChrome);
         Assert.False(shell.CenterPlayIcon);
-        Assert.Equal(56, ShellLayout.TransportHeightPx);
+        Assert.Equal(52, ShellLayout.TransportHeightPx);
         Assert.Equal(SeriesOn.TransportHeightPx, ShellLayout.TransportHeightPx);
 
         shell.Sidebar.Open = true;
@@ -161,8 +161,8 @@ public class PlayerShellLayoutTests
         Assert.True(shell.Fullscreen.EndCtaIsOverlay);
         Assert.True(shell.Fullscreen.TransportIsFloatingOverlay);
         Assert.Equal(0.80, shell.Fullscreen.TransportOverlayOpacity);
-        Assert.Equal(16, shell.Fullscreen.TransportInsetPx);
-        Assert.Equal(12, shell.Fullscreen.TransportRadiusPx);
+        Assert.Equal(12, shell.Fullscreen.TransportInsetPx);
+        Assert.Equal(8, shell.Fullscreen.TransportRadiusPx);
         Assert.Equal(new[] { "Enter", "F11" }, shell.Fullscreen.ToggleKeys);
         Assert.Equal(3, shell.Fullscreen.IdleHideSeconds);
         Assert.True(shell.Fullscreen.StageDoubleClickToggles);
