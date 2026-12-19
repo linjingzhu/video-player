@@ -75,3 +75,5 @@ Policy structural checks and whitespace checks validate the policy update only. 
 ## Release packaging
 
 `scripts/package-release.ps1` publishes a self-contained win-x64 Release build and downloads `libmpv-2.dll`, `ffmpeg.exe`, `vulkan-1.dll`, and official `yt-dlp.exe` 2026.11.23 from pinned SHA-256 URLs. The zip places `yt-dlp.exe` beside `Ieseo.exe`. The zip is `artifacts/Ieseo-win-x64.zip`, or `artifacts/Ieseo-<tag>-win-x64.zip` when `-Version` is set. `.github/workflows/release.yml` runs that script and uploads the zip. Native binaries are not committed.
+
+The zip also holds `uninstall.exe` (single-file build of `src/VideoPlayer.Uninstall`) and `uninstall-files.txt`, which the script writes as every staged file except the uninstaller. `uninstall.exe` deletes only the listed files, so it never removes other files in the folder the zip was unzipped into, and it keeps `%APPDATA%\VideoPlayer` unless the user answers yes. Confirmed on 2026-12-19: no installer (`setup.exe`) is built.

@@ -296,7 +296,7 @@ Copy-Item -LiteralPath $ytdlpFile -Destination (Join-Path $StageDir "yt-dlp.exe"
 $zipLeaf = if ([string]::IsNullOrWhiteSpace($Version)) { "Ieseo-win-x64.zip" } else { "Ieseo-$Version-win-x64.zip" }
 $notice = @"
 이어서 ($zipLeaf)
-Unzip this folder and run Ieseo.exe.
+Unzip this folder and run Ieseo.exe. To remove the app, run uninstall.exe in the same folder.
 The build is self-contained for 64-bit Windows 10 or later. No separate .NET install is required.
 ffmpeg.exe is included for webp and gif clip export.
 
@@ -325,7 +325,28 @@ yt-dlp.exe
 "@
 Set-Content -LiteralPath (Join-Path $StageDir "THIRD-PARTY.txt") -Value $notice -Encoding utf8
 
-foreach ($required in @("Ieseo.exe", "libmpv-2.dll", "ffmpeg.exe", "vulkan-1.dll", "yt-dlp.exe", "THIRD-PARTY.txt")) {
+$UninstallDir = Join-Path $Artifacts "uninstall"
+if (Test-Path -LiteralPath $UninstallDir) {
+    Remove-Item -LiteralPath $UninstallDir -Recurse -Force
+}
+
+$uninstallProject = Join-Path $Root "src/VideoPlayer.Uninstall/VideoPlayer.Uninstall.csproj"
+& dotnet publish $uninstallProject -c $Configuration -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o $UninstallDir
+if ($LASTEXITCODE -ne 0) {
+    throw "dotnet publish failed for uninstall.exe with exit code $LASTEXITCODE"
+}
+
+Copy-Item -LiteralPath (Join-Path $UninstallDir "uninstall.exe") -Destination (Join-Path $StageDir "uninstall.exe") -Force
+
+# uninstall.exe deletes only the files listed here, so it never touches anything else in the folder the zip was unzipped into.
+$stageFull = (Resolve-Path -LiteralPath $StageDir).Path.TrimEnd('\', '/')
+$listed = Get-ChildItem -LiteralPath $StageDir -Recurse -File |
+    ForEach-Object { $_.FullName.Substring($stageFull.Length).TrimStart('\', '/').Replace('\', '/') } |
+    Where-Object { $_ -ne "uninstall.exe" } |
+    Sort-Object
+Set-Content -LiteralPath (Join-Path $StageDir "uninstall-files.txt") -Value $listed -Encoding utf8
+
+foreach ($required in @("Ieseo.exe", "libmpv-2.dll", "ffmpeg.exe", "vulkan-1.dll", "yt-dlp.exe", "THIRD-PARTY.txt", "uninstall.exe", "uninstall-files.txt")) {
     $path = Join-Path $StageDir $required
     if (-not (Test-Path -LiteralPath $path)) {
         throw "Package is missing $required"
