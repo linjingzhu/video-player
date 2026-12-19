@@ -102,7 +102,7 @@ public class SkinATokenTests
         Assert.Equal(40, SkinA.TransportHeightPx);
         Assert.Equal(0, SkinA.SidebarRailWidthPx);
         Assert.Equal(ShellLayout.SidebarRailWidthPx, SkinA.SidebarRailWidthPx);
-        Assert.Equal(56, ShellLayout.TransportHeightPx);
+        Assert.Equal(52, ShellLayout.TransportHeightPx);
         Assert.True(SkinA.VideoIsFullBleed);
         Assert.True(SkinA.NoLetterboxChrome);
     }

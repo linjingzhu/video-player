@@ -7,7 +7,7 @@ namespace VideoPlayer.Tests;
 public class FirstScreenTests
 {
     [Fact]
-    public void Empty_stage_offers_file_address_and_youtube_list_without_the_menu()
+    public void The_first_screen_shows_nothing_on_the_stage()
     {
         var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
         var start = xaml.IndexOf("x:Name=\"EmptyStageCover\"", StringComparison.Ordinal);
@@ -15,11 +15,10 @@ public class FirstScreenTests
         Assert.True(start > 0 && end > start);
         var cover = xaml[start..end];
 
-        Assert.Contains("Click=\"OpenFile_Click\" Content=\"파일 열기\"", cover, StringComparison.Ordinal);
-        Assert.Matches(new Regex("Click=\"OpenUrl_Click\" Content=\"주소로 열기\""), cover);
-        Assert.Matches(new Regex("Click=\"YouTubeListSheet_Click\" Content=\"유튜브 목록\""), cover);
+        Assert.DoesNotContain("<Button", cover, StringComparison.Ordinal);
+        Assert.DoesNotContain("<TextBlock", cover, StringComparison.Ordinal);
 
-        // The address button keeps the menu's name; the list button keeps the sheet's title.
+        // The menu entry and the YouTube sheet keep their names; the ways to open media live in the menu and the playlist panel.
         Assert.Contains("Header=\"주소로 열기\"", xaml, StringComparison.Ordinal);
         var sheet = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeListSheet.xaml"));
         Assert.Contains("Title=\"유튜브 목록\"", sheet, StringComparison.Ordinal);

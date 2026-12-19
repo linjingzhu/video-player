@@ -40,7 +40,7 @@ public static class SeriesOn
     public const int RadiusPanel = SkinA.RadiusPanel;
     public const int RadiusWindow = 10;
     public const int HeaderHeightPx = 36;
-    public const int TransportHeightPx = 56;
+    public const int TransportHeightPx = 52;
     public const int TransportSeparatorPx = 1;
     public const int VolumeSliderWidthPx = 88;
     public const int SidebarRailWidthPx = SkinA.SidebarRailWidthPx;
@@ -75,9 +75,10 @@ public static class SeriesOn
     public const bool F11TogglesFullscreen = true;
     public const bool FullscreenTransportIsOverlay = true;
     public const double FullscreenTransportOpacity = 0.80;
-    public const int FullscreenTransportInsetPx = 16;
-    public const int FullscreenTransportRadiusPx = 12;
-    public const int FloatingTransportWidthPx = 560;
+    public const int FullscreenTransportInsetPx = 12;
+    public const int FullscreenTransportRadiusPx = 8;
+    public const int FloatingTransportWidthPx = 392;
+    public const int FloatingPlaylistWidthPx = 314;
     public const int FullscreenIdleHideSeconds = 3;
     public const bool StageDoubleClickTogglesFullscreen = true;
     public const bool TransportDoubleClickTogglesFullscreen = false;

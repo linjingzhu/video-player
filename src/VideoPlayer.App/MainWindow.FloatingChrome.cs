@@ -25,8 +25,8 @@ public partial class MainWindow
         public int X, Y;
     }
 
-    private const double FloatingGap = 12;
-    private const double CaptionHeight = 36;
+    private const double FloatingGap = 8;
+    private const double CaptionHeight = 24;
 
     private bool _captionInPopup;
     private NativePoint _lastCursor;
@@ -122,7 +122,6 @@ public partial class MainWindow
         }
 
         SidebarToggle.Visibility = floating ? Visibility.Collapsed : Visibility.Visible;
-        SeekHost.Margin = new Thickness(floating ? SeriesOn.FullscreenTransportRadiusPx : 0, 0, floating ? SeriesOn.FullscreenTransportRadiusPx : 0, 0);
         TransportBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         TransportBar.Background = (Brush)FindResource(floating ? "SeriesOnFullscreenTransportBrush" : "SeriesOnTransportBrush");
         TransportBar.CornerRadius = new CornerRadius(floating ? SeriesOn.FullscreenTransportRadiusPx : 0);
@@ -145,9 +144,12 @@ public partial class MainWindow
             CaptionBar.CornerRadius = new CornerRadius(SeriesOn.FullscreenTransportRadiusPx);
             CaptionBar.BorderThickness = new Thickness(1);
             CaptionBar.BorderBrush = (Brush)FindResource("FloatingEdgeBrush");
-            CaptionPopup.Width = Math.Max(0, ActualWidth - FloatingGap * 2);
-            CaptionPopup.HorizontalOffset = FloatingGap;
+            var captionWidth = Math.Max(0, Math.Min(SeriesOn.FloatingTransportWidthPx, ActualWidth - FloatingGap * 2));
+            CaptionPopup.Width = captionWidth;
+            CaptionPopup.HorizontalOffset = (ActualWidth - captionWidth) / 2;
             CaptionPopup.VerticalOffset = FloatingGap;
+            CaptionTitle.HorizontalAlignment = HorizontalAlignment.Left;
+            CaptionTitle.Margin = new Thickness(12, 0, 196, 0);
             // The header stays out of the way while playing; it only appears once playback is paused.
             CaptionPopup.IsOpen = show && IsActive && shell.IsPaused;
         }
@@ -158,6 +160,8 @@ public partial class MainWindow
             CaptionBar.BorderThickness = new Thickness(0, 0, 0, 1);
             CaptionBar.BorderBrush = (Brush)FindResource("SeriesOnDividerBrush");
             CaptionBar.Visibility = _fullscreen ? Visibility.Collapsed : Visibility.Visible;
+            CaptionTitle.HorizontalAlignment = HorizontalAlignment.Center;
+            CaptionTitle.Margin = new Thickness(156, 0, 156, 0);
         }
 
         // A hidden caption must not leave an invisible drag strip over the video.
@@ -323,12 +327,17 @@ public partial class MainWindow
     private void InitChromeRefreshHooks()
     {
         InitOverlayPopups();
+        InitGlassPopups();
         // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
         Activated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
         Deactivated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
         StateChanged += (_, _) => { ApplyStageEdgeInset(); UpdateOverlayPopup(); };
         // Fullscreen, maximize and resize change the picture area; the overlay window follows at once, not on the next tick.
         VideoHostBorder.SizeChanged += (_, _) => UpdateOverlayPopup();
+        // The floating panels are placed from the window size and position: lay them out again the moment either changes.
+        SizeChanged += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); ApplySidebar(); };
+        LocationChanged += (_, _) => FollowWindowMove();
+        CaptionBar.SizeChanged += (_, _) => RoundCaptionClip();
     }
 }
 
@@ -428,5 +437,89 @@ public partial class MainWindow
             ? (backwards ? stops.Count - 1 : 0)
             : (at + (backwards ? -1 : 1) + stops.Count) % stops.Count;
         return stops[next].Focus();
+    }
+}
+
+public partial class MainWindow
+{
+    /// <summary>
+    /// A popup is its own top-level window. While the main window is dragged, WPF moves popups only when the drag ends, so the panels
+    /// stay behind. Changing an offset forces the popup to be placed again, which keeps it on the window at every step.
+    /// </summary>
+    private void FollowWindowMove()
+    {
+        PlaceSidebarPopup(_session.Shell.SidebarAvailable && _session.Shell.Sidebar.Open);
+        foreach (var popup in new[] { SidebarPopup, FullscreenTransportPopup, CaptionPopup, OverlayTopPopup, OverlayBottomRightPopup, OverlayTopRightPopup, OverlayRightPopup, OverlayCenterPopup })
+        {
+            if (!popup.IsOpen)
+            {
+                continue;
+            }
+
+            var offset = popup.HorizontalOffset;
+            popup.HorizontalOffset = offset + 1;
+            popup.HorizontalOffset = offset;
+        }
+    }
+
+    /// <summary>A button's hover fill is square; the floating header is rounded, so the corners are cut to match.</summary>
+    private void RoundCaptionClip()
+    {
+        if (!_captionInPopup || CaptionBar.ActualWidth <= 0)
+        {
+            CaptionBar.Clip = null;
+            return;
+        }
+
+        var radius = SeriesOn.FullscreenTransportRadiusPx;
+        CaptionBar.Clip = new RectangleGeometry(new Rect(0, 0, CaptionBar.ActualWidth, CaptionBar.ActualHeight), radius, radius);
+    }
+}
+
+public partial class MainWindow
+{
+    private const double SidebarFloatWidth = SeriesOn.FloatingPlaylistWidthPx;
+    private const double SidebarFloatGap = 8;
+
+    /// <summary>
+    /// The playlist is a floating panel with the player's own corner radius. It sits beside the window on the right with a small gap and
+    /// the window's height; when the screen has no room there it floats over the picture's right edge instead, so it is never off screen.
+    /// </summary>
+    private void PlaceSidebarPopup(bool open)
+    {
+        if (PresentationSource.FromVisual(this) is null)
+        {
+            return;
+        }
+
+        var show = open && IsActive && WindowState != WindowState.Minimized;
+        if (show)
+        {
+            var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            var work = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).WorkingArea;
+            var rightPx = (Left + ActualWidth) * dpi;
+            var needsPx = (SidebarFloatGap + SidebarFloatWidth) * dpi;
+            var beside = WindowState == WindowState.Normal && rightPx + needsPx <= work.Right;
+            if (beside)
+            {
+                SidebarPopup.Width = SidebarFloatWidth;
+                SidebarPopup.Height = Math.Max(0, ActualHeight);
+                SidebarPopup.HorizontalOffset = ActualWidth + SidebarFloatGap;
+                SidebarPopup.VerticalOffset = 0;
+            }
+            else
+            {
+                const double inset = 8;
+                SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, ActualWidth - inset * 2));
+                SidebarPopup.Height = Math.Max(0, ActualHeight - inset * 2 - SeriesOn.TransportHeightPx);
+                SidebarPopup.HorizontalOffset = ActualWidth - SidebarPopup.Width - inset;
+                SidebarPopup.VerticalOffset = inset;
+            }
+        }
+
+        if (SidebarPopup.IsOpen != show)
+        {
+            SidebarPopup.IsOpen = show;
+        }
     }
 }
