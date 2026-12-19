@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>uninstall</AssemblyName>
+    <RootNamespace>VideoPlayer.Uninstall</RootNamespace>
+    <AssemblyTitle>이어서 제거</AssemblyTitle>
+    <Description>Removes the 이어서 files that sit beside it.</Description>
+    <ApplicationIcon>..\VideoPlayer.App\Assets\Ieseo.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- One file, small: the copy that runs from the temp folder while the
+         installed one is deleted must not need any sibling file. -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\VideoPlayer.Core\VideoPlayer.Core.csproj" />
+  </ItemGroup>
+</Project>
