@@ -79,6 +79,12 @@ pwsh -File scripts/package-release.ps1
 
 That writes `artifacts/Ieseo-win-x64.zip`. Pass `-Version v0.1.0` to name a release zip `artifacts/Ieseo-v0.1.0-win-x64.zip`. Publishing still happens only from the Release workflow, when a `v*` tag is pushed or the workflow is run manually with that tag.
 
+## Uninstall
+
+Run `uninstall.exe` in the same folder as `Ieseo.exe`. It asks for confirmation, closes a running 이어서, and deletes the files the zip put there (listed in `uninstall-files.txt`), then removes itself and the folder if nothing else is left in it. Files you added to that folder are kept. A second question asks whether to delete the resume records and settings in `%APPDATA%\VideoPlayer`; the default is to keep them. The app creates no registry entries, shortcuts or file associations, so there is nothing else to clean up.
+
+For scripts: `uninstall.exe --quiet` (or `/S`) shows no dialog and keeps the resume records and settings; add `--purge-data` to delete them too.
+
 ## License
 
 MIT

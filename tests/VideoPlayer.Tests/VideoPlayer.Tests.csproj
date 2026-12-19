@@ -11,5 +11,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\VideoPlayer.Core\VideoPlayer.Core.csproj" />
+    <ProjectReference Include="..\..\src\VideoPlayer.Uninstall\VideoPlayer.Uninstall.csproj" />
   </ItemGroup>
 </Project>
