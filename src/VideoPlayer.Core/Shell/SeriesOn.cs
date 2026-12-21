@@ -77,7 +77,7 @@ public static class SeriesOn
     public const double FullscreenTransportOpacity = 0.80;
     public const int FullscreenTransportInsetPx = 12;
     public const int FullscreenTransportRadiusPx = 8;
-    public const int FloatingTransportWidthPx = 480;
+    public const int FloatingTransportWidthPx = 520;
     public const int FloatingPlaylistWidthPx = 314;
     /// <summary>One factor for the size of the player chrome (header, controller, quick menu, playlist, sheets). 1.0 means no enlargement: the chrome is drawn at the design sizes above.</summary>
     public const double UiScale = 1.0;

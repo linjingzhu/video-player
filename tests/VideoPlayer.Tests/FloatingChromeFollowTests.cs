@@ -51,7 +51,7 @@ public class FloatingChromeFollowTests
         Assert.Contains("CaptionPopup.HorizontalOffset = 0;", Chrome);
         Assert.Contains("CaptionPopup.VerticalOffset = 0;", Chrome);
         // Title on the left; the window buttons stay at the right end of the bar.
-        Assert.Contains("CaptionTitle.HorizontalAlignment = HorizontalAlignment.Left;", Chrome);
+        Assert.Contains("CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Left;", Chrome);
         Assert.DoesNotContain("captionWidth", Chrome);
     }
 
@@ -156,7 +156,7 @@ public class ChromeScaleTests
     // 70% of the earlier chrome, rounded to even DIP values so every edge lands on whole device pixels at 100%, 150% and 200%.
     [Theory]
     [InlineData(SeriesOn.TransportHeightPx, 52)]
-    [InlineData(SeriesOn.FloatingTransportWidthPx, 480)]
+    [InlineData(SeriesOn.FloatingTransportWidthPx, 520)]
     [InlineData(SeriesOn.FloatingPlaylistWidthPx, 314)]
     [InlineData(SeriesOn.FullscreenTransportInsetPx, 12)]
     [InlineData(SeriesOn.FullscreenTransportRadiusPx, 8)]

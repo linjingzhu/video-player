@@ -1,0 +1,147 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Forms;
+using VideoPlayer.App.Clip;
+using VideoPlayer.Core.Capture;
+using VideoPlayer.Core.Clip;
+using VideoPlayer.Core.Playback;
+using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Summary;
+using Path = System.IO.Path;
+
+namespace VideoPlayer.App;
+
+// 유튜브 다운로드: the menu rows (whole video, marked section) and the download button on the controller.
+// yt-dlp runs off the UI thread with the clip banner for progress; Esc cancels and a cancelled or failed run leaves no loose pieces.
+public partial class MainWindow
+{
+    private const string DownloadRunningText = "유튜브 영상을 받는 중 · 취소는 Esc";
+    private const string DownloadBusyText = "다른 작업이 진행 중입니다.";
+
+    private CancellationTokenSource? _downloadCts;
+
+    private bool DownloadRunning => _downloadCts is not null;
+
+    private void CancelDownload() => _downloadCts?.Cancel();
+
+    private async void YouTubeDownload_Click(object sender, RoutedEventArgs e) => await StartYouTubeDownloadAsync(section: false);
+
+    private async void YouTubeSectionDownload_Click(object sender, RoutedEventArgs e) => await StartYouTubeDownloadAsync(section: true);
+
+    /// <summary>The controller's button: the marked section when there is one, else the whole video.</summary>
+    private async void YouTubeDownloadButton_Click(object sender, RoutedEventArgs e)
+        => await StartYouTubeDownloadAsync(section: MarkedSection() is not null);
+
+    private (double Start, double End)? MarkedSection()
+    {
+        var clip = _session.Shell.Clip;
+        return YouTubeDownload.IsSection(clip.InMark, clip.OutMark) ? (clip.InMark!.Value, clip.OutMark!.Value) : null;
+    }
+
+    private async Task StartYouTubeDownloadAsync(bool section)
+    {
+        var path = _session.Current?.Path;
+        if (!YouTubeDownload.CanDownload(path))
+        {
+            return;
+        }
+
+        if (DownloadRunning || SummaryRunning)
+        {
+            ShowSummaryBanner(ClipBannerKind.Info, DownloadRunning ? "이미 받는 중입니다." : DownloadBusyText);
+            return;
+        }
+
+        (double Start, double End)? range = null;
+        if (section)
+        {
+            range = MarkedSection();
+            if (range is null)
+            {
+                _session.Shell.Status.Fail(YouTubeDownload.NeedsRange);
+                RefreshShell();
+                return;
+            }
+        }
+
+        var ytdlp = YtDlpLocator.ResolveFromEnvironment();
+        if (string.IsNullOrWhiteSpace(ytdlp))
+        {
+            _session.Shell.Status.Fail(UiCopy.YtDlpRequired);
+            RefreshShell();
+            return;
+        }
+
+        var title = StillFrameCapture.SanitizeStem(_session.TitleCaption);
+        using var dialog = new SaveFileDialog
+        {
+            Title = section ? "구간 다운로드" : "유튜브 다운로드",
+            FileName = (title == "capture" ? "youtube" : title) + (range is null ? "" : "-구간"),
+            Filter = "MP4 (어디서나 재생)|*.mp4|MKV|*.mkv|WebM|*.webm",
+            DefaultExt = "mp4",
+            AddExtension = true,
+            OverwritePrompt = true
+        };
+        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+        {
+            return;
+        }
+
+        var request = new YouTubeDownloadRequest(
+            path!,
+            dialog.FileName,
+            ytdlp,
+            FfmpegClipRunner.Find(),
+            range?.Start,
+            range?.End);
+
+        using var cancel = new CancellationTokenSource();
+        _downloadCts = cancel;
+        ShowSummaryBanner(ClipBannerKind.Info, DownloadRunningText);
+        YouTubeDownloadResult result;
+        try
+        {
+            result = await YouTubeDownload.DownloadAsync(request, ToolProcess.Instance, cancel.Token);
+        }
+        finally
+        {
+            _downloadCts = null;
+        }
+
+        if (result.Success && result.Path is not null)
+        {
+            var name = Path.GetFileName(result.Path);
+            var text = result.Notice is null ? $"다운로드를 마쳤습니다: {name}" : $"다운로드를 마쳤습니다: {name} · {result.Notice}";
+            ShowSummaryBanner(result.Notice is null ? ClipBannerKind.Info : ClipBannerKind.Failure, text, Path.GetDirectoryName(result.Path));
+        }
+        else
+        {
+            ShowSummaryBanner(result.Cancelled ? ClipBannerKind.Info : ClipBannerKind.Failure, result.Status);
+        }
+    }
+
+    /// <summary>The YouTube mark in the title bar and the controller's download button show only for a YouTube video.</summary>
+    private void UpdateYouTubeChrome()
+    {
+        var youtube = _session.Current is not null && _session.IsYouTube;
+        YouTubeMark.Visibility = youtube ? Visibility.Visible : Visibility.Collapsed;
+        YouTubeDownloadButton.Visibility = youtube ? Visibility.Visible : Visibility.Collapsed;
+        if (!youtube)
+        {
+            return;
+        }
+
+        var tip = MarkedSection() is { } range
+            ? $"구간 다운로드 ({Clock(range.Start)}–{Clock(range.End)})"
+            : "유튜브 다운로드 (전체)";
+        YouTubeDownloadButton.ToolTip = tip;
+        AutomationProperties.SetName(YouTubeDownloadButton, tip);
+    }
+
+    private static string Clock(double seconds)
+    {
+        var span = TimeSpan.FromSeconds(Math.Max(0, seconds));
+        return span.TotalHours >= 1 ? $"{(int)span.TotalHours}:{span.Minutes:00}:{span.Seconds:00}" : $"{span.Minutes:00}:{span.Seconds:00}";
+    }
+}

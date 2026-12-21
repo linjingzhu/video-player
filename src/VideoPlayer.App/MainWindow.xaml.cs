@@ -95,6 +95,7 @@ public partial class MainWindow : Window
         Title = _session.Current is { } cur
             ? $"{UiCopy.AppTitle} — {(_session.IsYouTube ? _session.TitleCaption : _session.IsUrlSource ? OpenUrlRules.DisplayName(cur.Path) : Path.GetFileName(cur.Path))}"
             : UiCopy.AppTitle;
+        UpdateYouTubeChrome();
         // A failure message wins; otherwise a YouTube video that has not started shows the loading notice, also after an automatic next.
         var loading = !shell.Status.Visible && _session.IsLoadingStream;
         StatusText.Text = loading ? UiCopy.YouTubeOpening : shell.Status.Text;
@@ -579,70 +580,6 @@ public partial class MainWindow : Window
         RefreshShell();
     }
 
-    private void YouTubeDownload_Click(object sender, RoutedEventArgs e)
-    {
-        var path = _session.Current?.Path;
-        if (!YouTubeDownload.CanDownload(path))
-        {
-            return;
-        }
-
-        using var dialog = new SaveFileDialog
-        {
-            Filter = "Videos|*.mp4;*.mkv;*.webm|All files|*.*"
-        };
-        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
-        {
-            return;
-        }
-
-        var result = YouTubeDownload.Download(path!, dialog.FileName, YtDlpLocator.ResolveFromEnvironment());
-        if (!result.Success)
-        {
-            _session.Shell.Status.Fail(result.Status);
-            RefreshShell();
-        }
-    }
-
-    private void YouTubeSectionDownload_Click(object sender, RoutedEventArgs e)
-    {
-        var path = _session.Current?.Path;
-        var start = _session.Shell.Clip.InMark;
-        var end = _session.Shell.Clip.OutMark;
-        if (!YouTubeDownload.CanDownload(path))
-        {
-            return;
-        }
-
-        if (!YouTubeDownload.CanDownloadSection(path, start, end) || start is null || end is null)
-        {
-            _session.Shell.Status.Fail(YouTubeDownload.NeedsRange);
-            RefreshShell();
-            return;
-        }
-
-        using var dialog = new SaveFileDialog
-        {
-            Filter = "Videos|*.mp4;*.mkv;*.webm|All files|*.*"
-        };
-        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
-        {
-            return;
-        }
-
-        var saved = YouTubeDownload.DownloadSection(
-            path!,
-            dialog.FileName,
-            YtDlpLocator.ResolveFromEnvironment(),
-            start.Value,
-            end.Value);
-        if (!saved.Success)
-        {
-            _session.Shell.Status.Fail(saved.Status);
-            RefreshShell();
-        }
-    }
-
     private void YouTubeListSave_Click(object sender, RoutedEventArgs e)
     {
         var path = _session.Current?.Path;
@@ -1061,9 +998,10 @@ public partial class MainWindow : Window
             return;
         }
         // The summary banner promises "취소는 Esc": cancel first, wherever keyboard focus is (the floating controller would otherwise take the first Esc).
-        if (e.Key == Key.Escape && SummaryRunning)
+        if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning))
         {
             CancelSummary();
+            CancelDownload();
             e.Handled = true;
             return;
         }
@@ -1303,6 +1241,7 @@ public partial class MainWindow : Window
     {
         CloseQuickMenu();
         CancelSummary();
+        CancelDownload();
         FullscreenTransportPopup.IsOpen = false;
         CaptionPopup.IsOpen = false;
         _session.Checkpoint("exit");
