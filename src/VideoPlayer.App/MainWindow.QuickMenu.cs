@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using VideoPlayer.Core.Playback;
+using VideoPlayer.Core.Shell;
 using VideoPlayer.Core.Subtitles;
 using ContextMenu = System.Windows.Controls.ContextMenu;
 using Separator = System.Windows.Controls.Separator;
@@ -290,6 +291,7 @@ public partial class MainWindow
         var menu = CreateQuickActionMenu();
         AddQuickFitChoices(menu);
         menu.Items.Add(QuickChoice("전체화면", ToggleFullscreen, _fullscreen, "Enter / F11"));
+        menu.Items.Add(QuickChoice(UiCopy.AlwaysOnTopMenu, ToggleAlwaysOnTop, _session.AlwaysOnTop, "T"));
         menu.Items.Add(new Separator());
         AddQuickHdrChoices(menu);
         menu.IsOpen = true;

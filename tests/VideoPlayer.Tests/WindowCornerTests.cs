@@ -77,6 +77,15 @@ public class WindowCornerTests
             ReadRepoFile("src", "VideoPlayer.App", "MainWindow.xaml"), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Always_on_top_is_in_the_quick_menu_beside_fullscreen()
+    {
+        var quick = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.QuickMenu.cs");
+        var fullscreen = quick.IndexOf("QuickChoice(\"전체화면\"", StringComparison.Ordinal);
+        var onTop = quick.IndexOf("QuickChoice(UiCopy.AlwaysOnTopMenu, ToggleAlwaysOnTop, _session.AlwaysOnTop, \"T\")", StringComparison.Ordinal);
+        Assert.True(fullscreen > 0 && onTop > fullscreen);
+    }
+
     private static string ReadRepoFile(params string[] parts)
     {
         var relative = Path.Combine(parts);

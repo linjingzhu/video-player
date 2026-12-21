@@ -29,7 +29,7 @@ public partial class QuickMenuPanel : UserControl
         AspectRatioTile.IsEnabled = hasMedia;
         AspectRatioTile.ToolTip = hasMedia ? "원본, 16:9 또는 4:3 화면 비율" : "동영상을 먼저 열어 주세요.";
         VideoAdjustmentTile.IsEnabled = hasMedia;
-        VideoAdjustmentTile.ToolTip = hasMedia ? "화면 맞춤, 전체화면 및 HDR" : "동영상을 먼저 열어 주세요.";
+        VideoAdjustmentTile.ToolTip = hasMedia ? "화면 맞춤, 전체화면, 항상 위 및 HDR" : "동영상을 먼저 열어 주세요.";
         ScreenshotTile.IsEnabled = canCapture;
         ScreenshotTile.ToolTip = canCapture ? "현재 영상의 캡처 장수, 간격, 포맷 및 저장 폴더" : "재생 가능한 로컬 동영상이 필요합니다.";
     }
