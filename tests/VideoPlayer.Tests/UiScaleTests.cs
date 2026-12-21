@@ -88,8 +88,8 @@ public class GlassCornerTests
     {
         var chrome = Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs");
         Assert.Contains("TransportBar.CornerRadius = new CornerRadius(floating ? PanelRadius : 0);", chrome, StringComparison.Ordinal);
-        Assert.Contains("CaptionBar.CornerRadius = new CornerRadius(PanelRadius);", chrome, StringComparison.Ordinal);
-        Assert.Contains("var radius = PanelRadius;", chrome, StringComparison.Ordinal);
+        // The title bar spans the window, so it has square corners; only the controller is a rounded panel.
+        Assert.DoesNotContain("CaptionBar.CornerRadius = new CornerRadius(PanelRadius);", chrome, StringComparison.Ordinal);
     }
 }
 
