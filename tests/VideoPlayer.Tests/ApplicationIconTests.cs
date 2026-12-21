@@ -17,7 +17,7 @@ public class ApplicationIconTests
         Assert.Equal(0, BinaryPrimitives.ReadUInt16LittleEndian(ico.AsSpan(0, 2)));
         Assert.Equal(1, BinaryPrimitives.ReadUInt16LittleEndian(ico.AsSpan(2, 2)));
         var count = BinaryPrimitives.ReadUInt16LittleEndian(ico.AsSpan(4, 2));
-        Assert.Equal(4, count);
+        Assert.Equal(6, count);
 
         var sizes = new int[count];
         for (var i = 0; i < count; i++)
@@ -26,7 +26,7 @@ public class ApplicationIconTests
             sizes[i] = width == 0 ? 256 : width;
         }
 
-        Assert.Equal(new[] { 16, 32, 48, 256 }, sizes);
+        Assert.Equal(new[] { 16, 24, 32, 48, 64, 256 }, sizes);
     }
 
     [Fact]

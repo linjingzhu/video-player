@@ -15,7 +15,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Tile" Background="{TemplateBinding Background}" CornerRadius="2">
+            <Border x:Name="Tile" Background="{TemplateBinding Background}" CornerRadius="4">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -30,7 +30,7 @@
     </Style>
     <Style x:Key="QuickLabel" TargetType="TextBlock">
       <Setter Property="FontSize" Value="11"/>
-      <Setter Property="FontFamily" Value="Segoe UI"/>
+      <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
       <Setter Property="Margin" Value="0,8,0,0"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
     </Style>
@@ -41,26 +41,26 @@
         <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
         <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
       </Grid.ColumnDefinitions>
-      <Button x:Name="OpenFileTile" Style="{StaticResource QuickTile}" Tag="OpenFile" Click="Tile_Click" ToolTip="동영상 파일 열기" AutomationProperties.Name="파일열기">
-        <StackPanel><local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="파일열기" Style="{StaticResource QuickLabel}"/></StackPanel>
+      <Button x:Name="OpenFileTile" Style="{StaticResource QuickTile}" Tag="OpenFile" Click="Tile_Click" ToolTip="동영상 파일 열기" AutomationProperties.Name="파일 열기">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="32" Height="32" HorizontalAlignment="Center"/><TextBlock Text="파일 열기" Style="{StaticResource QuickLabel}"/></StackPanel>
       </Button>
-      <Button x:Name="SubtitleLanguageTile" Grid.Column="1" Style="{StaticResource QuickTile}" Tag="SubtitleLanguage" Click="Tile_Click" AutomationProperties.Name="자막언어">
-        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Language}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="자막언어" Style="{StaticResource QuickLabel}"/></StackPanel>
+      <Button x:Name="SubtitleLanguageTile" Grid.Column="1" Style="{StaticResource QuickTile}" Tag="SubtitleLanguage" Click="Tile_Click" AutomationProperties.Name="자막 언어">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Language}" Width="32" Height="32" HorizontalAlignment="Center"/><TextBlock Text="자막 언어" Style="{StaticResource QuickLabel}"/></StackPanel>
       </Button>
-      <Button x:Name="SubtitleEditTile" Grid.Column="2" Style="{StaticResource QuickTile}" Tag="SubtitleEdit" Click="Tile_Click" AutomationProperties.Name="자막편집">
-        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Edit}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="자막편집" Style="{StaticResource QuickLabel}"/></StackPanel>
+      <Button x:Name="SubtitleEditTile" Grid.Column="2" Style="{StaticResource QuickTile}" Tag="SubtitleEdit" Click="Tile_Click" AutomationProperties.Name="자막 편집">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Edit}" Width="32" Height="32" HorizontalAlignment="Center"/><TextBlock Text="자막 편집" Style="{StaticResource QuickLabel}"/></StackPanel>
       </Button>
-      <Button x:Name="AspectRatioTile" Grid.Column="3" Style="{StaticResource QuickTile}" Tag="AspectRatio" Click="Tile_Click" AutomationProperties.Name="화면비율">
-        <StackPanel><local:MaterialIcon Data="{StaticResource Material.AspectRatio}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="화면비율" Style="{StaticResource QuickLabel}"/></StackPanel>
+      <Button x:Name="AspectRatioTile" Grid.Column="3" Style="{StaticResource QuickTile}" Tag="AspectRatio" Click="Tile_Click" AutomationProperties.Name="화면 비율">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.AspectRatio}" Width="32" Height="32" HorizontalAlignment="Center"/><TextBlock Text="화면 비율" Style="{StaticResource QuickLabel}"/></StackPanel>
       </Button>
-      <Button x:Name="VideoAdjustmentTile" Grid.Column="4" Style="{StaticResource QuickTile}" Tag="VideoAdjustment" Click="Tile_Click" AutomationProperties.Name="화면조정">
-        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Tune}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="화면조정" Style="{StaticResource QuickLabel}"/></StackPanel>
+      <Button x:Name="VideoAdjustmentTile" Grid.Column="4" Style="{StaticResource QuickTile}" Tag="VideoAdjustment" Click="Tile_Click" AutomationProperties.Name="화면 조정">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Tune}" Width="32" Height="32" HorizontalAlignment="Center"/><TextBlock Text="화면 조정" Style="{StaticResource QuickLabel}"/></StackPanel>
       </Button>
-      <Button x:Name="ScreenshotTile" Grid.Column="5" Style="{StaticResource QuickTile}" Tag="Screenshot" Click="Tile_Click" AutomationProperties.Name="화면캡처">
-        <StackPanel><local:MaterialIcon Data="{StaticResource Material.PhotoCamera}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="화면캡처" Style="{StaticResource QuickLabel}"/></StackPanel>
+      <Button x:Name="ScreenshotTile" Grid.Column="5" Style="{StaticResource QuickTile}" Tag="Screenshot" Click="Tile_Click" AutomationProperties.Name="캡처">
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.PhotoCamera}" Width="32" Height="32" HorizontalAlignment="Center"/><TextBlock Text="캡처" Style="{StaticResource QuickLabel}"/></StackPanel>
       </Button>
       <Button x:Name="SettingsTile" Grid.Column="6" Style="{StaticResource QuickTile}" Tag="Settings" Click="Tile_Click" ToolTip="재생 및 화면 환경설정" AutomationProperties.Name="환경설정">
-        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Settings}" Width="30" Height="30" HorizontalAlignment="Center"/><TextBlock Text="환경설정" Style="{StaticResource QuickLabel}"/></StackPanel>
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Settings}" Width="32" Height="32" HorizontalAlignment="Center"/><TextBlock Text="환경설정" Style="{StaticResource QuickLabel}"/></StackPanel>
       </Button>
       <Border Grid.Column="0" HorizontalAlignment="Right" Width="1" Background="#FF17181D" Margin="0,17,0,17" IsHitTestVisible="False"/>
       <Border Grid.Column="2" HorizontalAlignment="Right" Width="1" Background="#FF17181D" Margin="0,17,0,17" IsHitTestVisible="False"/>

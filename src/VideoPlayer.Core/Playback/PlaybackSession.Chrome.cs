@@ -5,7 +5,6 @@ using VideoPlayer.Core.Media;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Series;
 using VideoPlayer.Core.Shell;
-using VideoPlayer.Core.Skip;
 using VideoPlayer.Core.Subtitles;
 
 namespace VideoPlayer.Core.Playback;
@@ -28,7 +27,6 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        RefreshSkipSegmentsIfNeeded();
         if (Shell.Transport.CaptionsOn && Cues.Count > 0)
         {
             var text = SubtitleParser.CueAt(Cues, TimeSpan.FromSeconds(Engine.Position));
@@ -51,8 +49,6 @@ public sealed partial class PlaybackSession
 
         UpdateChromeVisibility(now);
         UpdateNextEpisodeChrome(now);
-        UpdateSkipCapsule(now);
-        ResolveExclusiveCornerCapsule();
         SyncPlayTo();
         ExpireSkipOsd(now);
         if (Shell.Clip.Open)
@@ -164,15 +160,12 @@ public sealed partial class PlaybackSession
 
     private void UpdateNextEpisodeChrome(DateTimeOffset now)
     {
-        var inCredits = InCreditsRegion();
-        var creditsEnded = CreditsEnded();
         var inEndRegion = !PlaybackLoopOn
                           && Engine.IsOpen
                           && !IsUrlSource
                           && CompletionPolicy.IsInLastTenSeconds(Engine.Position, Engine.Duration)
-                          && NextEpisodePath() is not null
-                          && (!HasCreditsSegment() || creditsEnded);
-        Shell.NextEpisode.ShowCta = !inCredits && (inEndRegion || AutoNextOffer.Pending);
+                          && NextEpisodePath() is not null;
+        Shell.NextEpisode.ShowCta = inEndRegion || AutoNextOffer.Pending;
         Shell.NextEpisode.AutoNextPending = AutoNextOffer.Pending;
         Shell.NextEpisode.Label = AutoNextOffer.Pending
             ? $"{UiCopy.NextEpisode} ({Math.Ceiling(AutoNextOffer.Remaining(now).TotalSeconds):0})"

@@ -167,8 +167,8 @@ public class SkinATokenTests
         Assert.Contains("BorderBrush=\"#FF3A3A3C\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"NextCtaButton\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("E10600", appXaml, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("CornerRadius=\"10\"", urlXaml, StringComparison.Ordinal);
-        Assert.Contains("CornerRadius=\"6\"", urlXaml, StringComparison.Ordinal);
+        Assert.Contains("CornerRadius=\"8\"", urlXaml, StringComparison.Ordinal);
+        Assert.Contains("CornerRadius=\"4\"", urlXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("CornerRadius=\"2\"", urlXaml, StringComparison.Ordinal);
         Assert.Contains("Stop", Enum.GetNames<TransportControl>());
         Assert.Contains("Hamburger", Enum.GetNames<TransportControl>());
@@ -193,7 +193,6 @@ public class SkinATokenTests
         Assert.Equal("다음 화 >", shell.NextEpisode.Label);
         Assert.Equal("-10초", shell.Transport.SkipBackLabel);
         Assert.Equal("+10초", shell.Transport.SkipForwardLabel);
-        Assert.False(shell.Transport.SkipLabelsOnBar);
         Assert.Equal("1.0x", UiCopy.SpeedDefault);
         Assert.Equal("자막 표시", UiCopy.Captions);
         Assert.False(shell.Volume.VerticalPopover);

@@ -1,6 +1,6 @@
 namespace VideoPlayer.Tests;
 
-// Answers: does the quick menu's 화면캡처 tile open the same capture sheet as View > Capture? (P4, e4 D-1: it opened a separate
+// Answers: does the quick menu's 캡처 tile open the same capture sheet as View > Capture? (P4, e4 D-1: it opened a separate
 // light window with a red close button while the menu opened a dark sheet at the top right.) How it looks is checked on the
 // running app; this pins that the tile no longer builds its own window.
 public class QuickCaptureSheetTests

@@ -24,7 +24,7 @@ public class FloatingChromeKeyboardTests
     public void The_controller_stays_on_screen_while_keyboard_focus_is_inside_it()
     {
         var chrome = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.FloatingChrome.cs"));
-        Assert.Contains("var show = !floating || shell.ChromeVisible || FloatingChromeHasKeyboardFocus();", chrome, StringComparison.Ordinal);
+        Assert.Contains("var show = !floating || shell.ChromeVisible || FloatingChromeHasKeyboardFocus() || SharedMenusAreOpen;", chrome, StringComparison.Ordinal);
     }
 
     [Fact]

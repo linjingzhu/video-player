@@ -60,7 +60,7 @@ public static class UiCopy
     public const string SaveAsNeedsSecrets = "쿠키·키·헤더는 지원하지 않습니다.";
     public const string Exit = "프로그램 종료";
     public const string SeriesPanel = "시리즈";
-    public const string ToggleSidebar = "사이드바";
+    public const string ToggleSidebar = "재생목록";
     public const string AutoNext = "다음 화 자동 재생";
     public const string Fullscreen = "전체화면";
     public const string PreviousEpisode = "이전 화";
@@ -104,13 +104,6 @@ public static class UiCopy
     public const string SubtitleOff = "꺼짐";
     public const string SubtitleFooter = "주 · 상단에 보조";
 
-    public const string SkipIntro = "인트로 건너뛰기";
-    public const string SkipRecap = "리캡 건너뛰기";
-    public const string SkipCredits = "크레딧 건너뛰기";
-    public const string SkipCancel = "취소";
-    public const string SkipCancelCountdown = "취소 ({0})";
-    public const string SkipToHere = "여기까지 건너뛰기";
-    public const string SkipAuto = "건너뛰기 자동";
 
     public const string ClipSave = "구간 저장";
     public const string ClipStart = "시작";
@@ -182,8 +175,6 @@ public static class UiCopy
             NextEpisode,
             ToggleSidebar,
             Subtitles,
-            SkipToHere,
-            SkipAuto,
             Captions,
             Fullscreen,
             AutoNext,

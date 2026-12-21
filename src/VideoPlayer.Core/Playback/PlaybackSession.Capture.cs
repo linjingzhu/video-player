@@ -5,7 +5,6 @@ using VideoPlayer.Core.Media;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Series;
 using VideoPlayer.Core.Shell;
-using VideoPlayer.Core.Skip;
 using VideoPlayer.Core.Subtitles;
 
 namespace VideoPlayer.Core.Playback;

@@ -1,7 +1,6 @@
 using VideoPlayer.Core.Capture;
 using VideoPlayer.Core.Clip;
 using VideoPlayer.Core.Playback;
-using VideoPlayer.Core.Skip;
 using VideoPlayer.Core.Subtitles;
 
 namespace VideoPlayer.Core.Shell;
@@ -24,7 +23,6 @@ public sealed class PlayerShell
     public OverlayTimeState OverlayClock { get; } = new();
     public CaptureSheetState Capture { get; } = new();
     public CaptureBannerState CaptureBanner { get; } = new();
-    public SkipCapsuleState Skip { get; } = new();
     public SubtitleSheetState Subtitles { get; } = new();
     public ClipSheetState Clip { get; } = new();
     public ClipBannerState ClipBanner { get; } = new();
@@ -160,7 +158,6 @@ public sealed class TransportState
     public bool NextEpisodeIconOnly { get; } = true;
     public bool PreviousOnBar { get; } = false;
     public bool NextOnBar { get; } = false;
-    public bool SkipLabelsOnBar { get; } = false;
     public bool SpeedOnBar { get; } = false;
     public bool TimeOnBar { get; } = true;
     public bool CaptionsOnBar { get; } = false;
@@ -257,7 +254,6 @@ public sealed class NextEpisodeChrome
     public bool OverlayOnly { get; } = true;
     public bool EndRegionOnly { get; } = true;
     public bool OnTransport { get; } = false;
-    public bool SharesSkipCorner { get; } = true;
     public OverlayAnchor Anchor { get; } = OverlayAnchor.BottomRight;
     public string Label { get; set; } = UiCopy.NextEpisodeCta;
     public string CancelLabel { get; } = UiCopy.NextEpisodeCancel;

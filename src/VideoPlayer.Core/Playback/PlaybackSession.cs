@@ -5,7 +5,6 @@ using VideoPlayer.Core.Media;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Series;
 using VideoPlayer.Core.Shell;
-using VideoPlayer.Core.Skip;
 using VideoPlayer.Core.Subtitles;
 
 namespace VideoPlayer.Core.Playback;
@@ -18,11 +17,6 @@ public sealed partial class PlaybackSession
 
     /// <summary>The videos beside the current file, in episode order. Empty until a file has been opened.</summary>
     public IReadOnlyList<SeriesEpisode> FolderEpisodes => _flatEpisodes;
-    private IReadOnlyList<SkipSegment> _skipSegments = [];
-    private readonly HashSet<SkipKind> _dismissedSkips = [];
-    private readonly SkipAutoOffer _skipAuto = new();
-    private SeasonSkipStore _seasonSkips = new();
-    private double _skipBoundDuration;
     private DateTimeOffset _lastActivity = DateTimeOffset.UtcNow;
     private bool _endedHandled;
     private bool _playbackFaultsHooked;
@@ -37,7 +31,6 @@ public sealed partial class PlaybackSession
     private bool _canWriteRecentSeries = true;
     private bool _canWriteWindow = true;
     private bool _canWriteSettings = true;
-    private bool _canWriteSkips = true;
     private bool _canWriteYouTubeList = true;
     private readonly Func<string?> _resolveYtDlp;
 
@@ -94,13 +87,6 @@ public sealed partial class PlaybackSession
     public WindowMemory Window { get; private set; } = new();
     public AppSettings Settings { get; private set; } = new();
     public AutoNextOffer AutoNextOffer { get; } = new();
-    public SkipAutoOffer SkipAuto => _skipAuto;
-    public SeasonSkipStore SeasonSkips => _seasonSkips;
-    public bool SkipAutoEnabled
-    {
-        get => Shell.Skip.AutoEnabled;
-        set => Shell.Skip.AutoEnabled = value;
-    }
     public HdrMode HdrMode => Settings.Hdr;
     public bool OpenYouTubeListAtStart
     {
@@ -122,7 +108,6 @@ public sealed partial class PlaybackSession
     public MediaIdentity? Current { get; private set; }
     public IReadOnlyList<SubtitleCue> Cues { get; private set; } = [];
     public IReadOnlyList<SubtitleCue> SecondaryCues { get; private set; } = [];
-    public IReadOnlyList<SkipSegment> SkipSegments => _skipSegments;
     public double Speed { get; private set; }
     public bool AutoNext { get; set; } = true;
     public bool IsCapturing => _capturing;
@@ -418,7 +403,6 @@ public sealed partial class PlaybackSession
         RefreshStreamTracks();
         _endedHandled = false;
         AutoNextOffer.ResetForNewTitle();
-        ResetSkipForNewTitle();
         Shell.Clip.ClearMarks();
         LoopEnabled = false;
         Shell.Clip.Open = false;
@@ -451,16 +435,6 @@ public sealed partial class PlaybackSession
             SecondaryCues = [];
             Shell.OverlaySubtitle = "";
             Shell.OverlaySecondarySubtitle = "";
-        }
-
-        if (identity.Kind == MediaSourceKind.LocalFile)
-        {
-            LoadSkipSegments(identity.Path);
-        }
-        else
-        {
-            _skipSegments = SkipDetector.Detect(Engine.Chapters, [], Engine.Duration);
-            _skipBoundDuration = Engine.Duration;
         }
 
         var added = false;

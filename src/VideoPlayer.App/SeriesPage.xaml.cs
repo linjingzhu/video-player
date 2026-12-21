@@ -148,7 +148,7 @@ public partial class SeriesPage : UserControl
         row.Children.Add(new TextBlock
         {
             Text = label,
-            FontSize = 12,
+            FontSize = 13,
             FontWeight = FontWeights.Regular,
             Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)),
             VerticalAlignment = VerticalAlignment.Center

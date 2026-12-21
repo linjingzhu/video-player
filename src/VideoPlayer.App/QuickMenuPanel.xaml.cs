@@ -27,7 +27,7 @@ public partial class QuickMenuPanel : UserControl
         SubtitleEditTile.IsEnabled = hasMedia && canEditSubtitle;
         SubtitleEditTile.ToolTip = canEditSubtitle ? "선택한 로컬 자막 파일을 메모장에서 편집" : "선택된 로컬 자막 파일이 필요합니다. 내장 자막은 편집할 수 없습니다.";
         AspectRatioTile.IsEnabled = hasMedia;
-        AspectRatioTile.ToolTip = hasMedia ? "원본, 16:9 또는 4:3 화면비율" : "동영상을 먼저 열어 주세요.";
+        AspectRatioTile.ToolTip = hasMedia ? "원본, 16:9 또는 4:3 화면 비율" : "동영상을 먼저 열어 주세요.";
         VideoAdjustmentTile.IsEnabled = hasMedia;
         VideoAdjustmentTile.ToolTip = hasMedia ? "화면 맞춤, 전체화면 및 HDR" : "동영상을 먼저 열어 주세요.";
         ScreenshotTile.IsEnabled = canCapture;

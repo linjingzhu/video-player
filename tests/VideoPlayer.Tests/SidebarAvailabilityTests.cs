@@ -28,7 +28,7 @@ public class SidebarAvailabilityTests
     public void The_menu_row_follows_the_rule_and_keeps_its_reason_for_fullscreen()
     {
         var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
-        Assert.Contains("<MenuItem Tag=\"sidebar\" Header=\"사이드바\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<MenuItem Tag=\"sidebar\" Header=\"재생목록\"", xaml, StringComparison.Ordinal);
 
         var code = RepoSources.MainWindowCode();
         Assert.Contains("SetMenuEnabled(menu, \"sidebar\", shell.SidebarAvailable);", code, StringComparison.Ordinal);

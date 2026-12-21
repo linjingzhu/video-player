@@ -3,13 +3,14 @@ using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
+using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.App;
 
 /// <summary>
 /// Frosted-glass look for the floating header and controller. Each popup is its own HWND floating over the native video
-/// window, so the blur is asked of the window manager (acrylic blur-behind) and the window is clipped to the panel's rounded
-/// outline. The panel itself only paints a light tint, a soft top highlight and a hairline edge.
+/// window, so the blur is asked of the window manager (acrylic blur-behind) and the window is rounded to the panel's
+/// outline (see DwmCornerRadiusDip). The panel itself only paints a light tint, a soft top highlight and a hairline edge.
 /// </summary>
 public partial class MainWindow
 {
@@ -32,6 +33,21 @@ public partial class MainWindow
 
     [DllImport("user32.dll")]
     private static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
+
+    // Windows 11 rounds a window by 8 DIP when asked, and clips the acrylic backdrop to that outline. The window region does not clip
+    // the acrylic: its tint stays on the whole rectangle and shows as a dark square outside each rounded corner. Older Windows has no
+    // such attribute and keeps the region.
+    private const int DwmWindowCornerPreference = 33;
+    private const int DwmRoundCorners = 2;
+    private const double DwmCornerRadiusDip = SeriesOn.FullscreenTransportRadiusPx;
+
+    /// <summary>The floating panels are drawn with the radius Windows rounds their window by, so the two edges coincide after the scale.</summary>
+    private const double PanelRadius = DwmCornerRadiusDip / Ui;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    private bool _glassNeedsRegion;
 
     private const int WcaAccentPolicy = 19;
     private const int AccentEnableAcrylicBlurBehind = 4;
@@ -58,7 +74,13 @@ public partial class MainWindow
 
         var hwnd = source.Handle;
         EnableBlur(hwnd, AccentEnableAcrylicBlurBehind);
-        RoundGlassRegion(popup, hwnd, source);
+        var round = DwmRoundCorners;
+        _glassNeedsRegion = DwmSetWindowAttribute(hwnd, DwmWindowCornerPreference, ref round, sizeof(int)) != 0;
+        if (_glassNeedsRegion)
+        {
+            RoundGlassRegion(popup, hwnd, source);
+        }
+
         child.SizeChanged -= GlassChildSizeChanged;
         child.SizeChanged += GlassChildSizeChanged;
     }
@@ -66,7 +88,7 @@ public partial class MainWindow
     private void GlassChildSizeChanged(object sender, SizeChangedEventArgs e)
     {
         var popup = sender == TransportBar ? FullscreenTransportPopup : CaptionPopup;
-        if (popup.IsOpen && PresentationSource.FromVisual((Visual)sender) is HwndSource source)
+        if (_glassNeedsRegion && popup.IsOpen && PresentationSource.FromVisual((Visual)sender) is HwndSource source)
         {
             RoundGlassRegion(popup, source.Handle, source);
         }
@@ -101,7 +123,7 @@ public partial class MainWindow
         }
 
         var scale = source.CompositionTarget?.TransformToDevice.M11 ?? VisualTreeHelper.GetDpi(this).DpiScaleX;
-        var diameter = (int)Math.Round(VideoPlayer.Core.Shell.SeriesOn.FullscreenTransportRadiusPx * 2 * scale);
+        var diameter = (int)Math.Round(DwmCornerRadiusDip * 2 * scale);
         var region = CreateRoundRectRgn(0, 0, rect.Right - rect.Left + 1, rect.Bottom - rect.Top + 1, diameter, diameter);
         if (SetWindowRgn(hwnd, region, true) == 0)
         {

@@ -51,7 +51,7 @@ public class MenuLabelGuardTests
         var readme = ReadRepoFile("README.md");
         foreach (var label in new[]
         {
-            UiCopy.Exit, UiCopy.Captions, UiCopy.SkipToHere, UiCopy.OpenUrl, UiCopy.JumpSeconds,
+            UiCopy.Exit, UiCopy.Captions, UiCopy.OpenUrl, UiCopy.JumpSeconds,
             UiCopy.RangeClearHeader, FitModes.ContainLabel
         })
         {

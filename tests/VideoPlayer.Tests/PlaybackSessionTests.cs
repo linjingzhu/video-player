@@ -22,7 +22,6 @@ public class PlaybackSessionTests
         Assert.True(shell.Status.DashedSlot);
         Assert.Equal("-10초", shell.Transport.SkipBackLabel);
         Assert.Equal("+10초", shell.Transport.SkipForwardLabel);
-        Assert.False(shell.Transport.SkipLabelsOnBar);
         Assert.True(shell.Transport.NextEpisodeIconOnly);
         Assert.False(shell.Transport.NextEpisodeTextOnBar);
         Assert.True(shell.Transport.TimeOnBar);

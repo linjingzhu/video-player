@@ -22,6 +22,8 @@ public sealed class AppSettings
     public const string VolumeKey = "volume";
     public const string MutedKey = "muted";
     public const string OpenYouTubeListAtStartKey = "openYouTubeListAtStart";
+    public const string SummaryModelKey = "summaryModel";
+    public const string OllamaUrlKey = "ollamaUrl";
     public const double DefaultVolume = 1.0;
 
     public int JumpSeconds { get; private set; } = JumpInterval.DefaultSeconds;
@@ -30,6 +32,12 @@ public sealed class AppSettings
     public HdrMode Hdr { get; private set; } = HdrPassThrough.Default;
     public double Volume { get; private set; } = DefaultVolume;
     public bool Muted { get; private set; }
+
+    /// <summary>Ollama model for 요약 HTML 만들기. Empty means the default, or the first model installed.</summary>
+    public string? SummaryModel { get; private set; }
+
+    /// <summary>Ollama address. Only this computer is accepted; empty means http://127.0.0.1:11434.</summary>
+    public string? OllamaUrl { get; private set; }
 
     /// <summary>Open the YouTube list sheet (yt2txt) when the app starts. Off by default.</summary>
     public bool OpenYouTubeListAtStart { get; private set; }
@@ -84,7 +92,7 @@ public sealed class AppSettings
 
     public string ToJson()
         => JsonSerializer.Serialize(
-            new AppSettingsDto(JumpSeconds, CaptureFolder, ClipFolder, HdrPassThrough.ToSetting(Hdr), Volume, Muted, OpenYouTubeListAtStart),
+            new AppSettingsDto(JumpSeconds, CaptureFolder, ClipFolder, HdrPassThrough.ToSetting(Hdr), Volume, Muted, OpenYouTubeListAtStart, SummaryModel, OllamaUrl),
             JsonOptions);
 
     public static AppSettings FromJson(string? json)
@@ -153,6 +161,20 @@ public sealed class AppSettings
                 settings.OpenYouTubeListAtStart = atStart.GetBoolean();
             }
 
+            if (document.RootElement.TryGetProperty(SummaryModelKey, out var summaryModel)
+                && summaryModel.ValueKind == JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(summaryModel.GetString()))
+            {
+                settings.SummaryModel = summaryModel.GetString()!.Trim();
+            }
+
+            if (document.RootElement.TryGetProperty(OllamaUrlKey, out var ollamaUrl)
+                && ollamaUrl.ValueKind == JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(ollamaUrl.GetString()))
+            {
+                settings.OllamaUrl = ollamaUrl.GetString()!.Trim();
+            }
+
             if (settings.Volume <= 0)
             {
                 settings.Muted = true;
@@ -173,7 +195,9 @@ public sealed class AppSettings
         string Hdr,
         double Volume,
         bool Muted,
-        bool OpenYouTubeListAtStart);
+        bool OpenYouTubeListAtStart,
+        string? SummaryModel = null,
+        string? OllamaUrl = null);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

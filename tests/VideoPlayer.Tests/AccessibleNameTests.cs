@@ -28,16 +28,16 @@ public class AccessibleNameTests
     }
 
     [Fact]
-    public void Slider_repeat_buttons_are_never_tab_stops_and_have_names()
+    public void Slider_repeat_buttons_are_never_tab_stops_and_stay_out_of_the_accessibility_tree()
     {
         var app = Read(Path.Combine("src", "VideoPlayer.App", "App.xaml"));
-        var repeats = Regex.Matches(app, "<RepeatButton Command=\"Slider\\.(Decrease|Increase)Large\"[^>]*>").Select(match => match.Value).ToList();
+        var repeats = Regex.Matches(app, "<local:SliderHelperButton Command=\"Slider\\.(Decrease|Increase)Large\"[^>]*>").Select(match => match.Value).ToList();
         Assert.True(repeats.Count >= 8);
         foreach (var repeat in repeats)
         {
             Assert.Contains("Focusable=\"False\"", repeat, StringComparison.Ordinal);
             Assert.Contains("IsTabStop=\"False\"", repeat, StringComparison.Ordinal);
-            Assert.Contains("AutomationProperties.Name=", repeat, StringComparison.Ordinal);
+            Assert.DoesNotContain("AutomationProperties.Name=", repeat, StringComparison.Ordinal);
         }
     }
 
