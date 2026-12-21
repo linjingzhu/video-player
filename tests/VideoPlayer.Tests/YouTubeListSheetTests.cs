@@ -32,8 +32,8 @@ public class YouTubeListSheetTests
         var sheet = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeListSheet.xaml"));
         var app = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "App.xaml"));
 
-        Assert.Contains("007AFF", theme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("F5F5F7", theme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("D1D1D6", theme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("1C1C1E", theme, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("YouTubeSheetTheme.xaml", sheet, StringComparison.Ordinal);
         Assert.DoesNotContain("YtAccentBrush", app, StringComparison.Ordinal);
         foreach (var text in new[] { theme, sheet })

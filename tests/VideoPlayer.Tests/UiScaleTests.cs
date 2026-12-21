@@ -17,7 +17,7 @@ public class UiScaleTests
     public void Every_chrome_panel_and_overlay_layer_is_scaled_and_the_video_host_is_not()
     {
         var code = Read("src/VideoPlayer.App/MainWindow.UiScale.cs");
-        foreach (var panel in new[] { "CaptionBar", "TransportBar", "StatusBar", "QuickMenuPanelControl", "SidebarPanel", "OverlayTopLayer", "OverlayCenterLayer" })
+        foreach (var panel in new[] { "CaptionBar", "TransportBar", "OverlayTopLeftLayer", "QuickMenuPanelControl", "SidebarPanel", "OverlayTopLayer", "OverlayCenterLayer" })
         {
             Assert.Contains(panel, code, StringComparison.Ordinal);
         }

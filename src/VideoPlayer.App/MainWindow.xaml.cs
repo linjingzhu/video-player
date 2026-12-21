@@ -417,14 +417,14 @@ public partial class MainWindow : Window
         ApplyChromeMenus(_session.Shell);
         ScaleMenu(menu);
         // The native video host raises no WPF mouse events, so PlacementMode.MousePoint would use a stale position.
-        // Take the real cursor from Win32 and place the menu there in device-independent screen units.
-        var origin = GetCursorPos(out var cursor) && PresentationSource.FromVisual(this) is { } source
-            ? source.CompositionTarget.TransformFromDevice.Transform(new Point(cursor.X, cursor.Y))
-            : PointToScreen(Mouse.GetPosition(this));
-        menu.PlacementTarget = null;
-        menu.Placement = PlacementMode.AbsolutePoint;
-        menu.HorizontalOffset = origin.X;
-        menu.VerticalOffset = origin.Y;
+        // Read the real cursor from Win32 (screen pixels) and place the menu relative to the stage: Relative placement
+        // follows the stage's own monitor scale, which an absolute point does not on mixed-DPI setups.
+        var cursor = GetCursorPos(out var native) ? new Point(native.X, native.Y) : PointToScreen(Mouse.GetPosition(this));
+        var local = PresentationSource.FromVisual(VideoHostBorder) is null ? new Point() : VideoHostBorder.PointFromScreen(cursor);
+        menu.PlacementTarget = VideoHostBorder;
+        menu.Placement = PlacementMode.Relative;
+        menu.HorizontalOffset = local.X;
+        menu.VerticalOffset = local.Y;
         menu.IsOpen = true;
     }
 
@@ -527,6 +527,7 @@ public partial class MainWindow : Window
 
         StatusText.Text = UiCopy.YouTubeOpening;
         StatusBar.Visibility = Visibility.Visible;
+        UpdateOverlayPopup();
         Mouse.OverrideCursor = Cursors.Wait;
         try
         {
@@ -960,9 +961,10 @@ public partial class MainWindow : Window
         _windowedState = WindowState;
         _windowedStyle = WindowStyle;
         _windowedChrome = WindowChrome.GetWindowChrome(this);
-        WindowChrome.SetWindowChrome(this, null);
-        ResizeMode = ResizeMode.NoResize;
+        // Style first: with the custom chrome removed while the style is still SingleBorderWindow, the native (white) title bar shows for a moment.
         WindowStyle = WindowStyle.None;
+        ResizeMode = ResizeMode.NoResize;
+        WindowChrome.SetWindowChrome(this, null);
         WindowState = WindowState.Normal;
         WindowState = WindowState.Maximized;
         _fullscreen = true;
@@ -973,14 +975,13 @@ public partial class MainWindow : Window
 
     private void ExitFullscreen()
     {
-        WindowStyle = _windowedStyle;
-        WindowState = WindowState.Normal;
-        ResizeMode = ResizeMode.CanResize;
+        // Chrome first, while the style is still None: restoring the style without the custom chrome shows the native white title bar
+        // until the chrome is back, and every extra state change is another non-client repaint.
         WindowChrome.SetWindowChrome(this, _windowedChrome);
-        if (_windowedState != WindowState.Minimized)
-        {
-            WindowState = _windowedState == WindowState.Maximized ? WindowState.Normal : _windowedState;
-        }
+        ResizeMode = ResizeMode.CanResize;
+        var restored = _windowedState is WindowState.Minimized or WindowState.Maximized ? WindowState.Normal : _windowedState;
+        WindowState = restored;
+        WindowStyle = _windowedStyle;
 
         _fullscreen = false;
         _session.ExitFullscreen();

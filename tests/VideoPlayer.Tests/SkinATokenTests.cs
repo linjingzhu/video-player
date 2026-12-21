@@ -147,7 +147,7 @@ public class SkinATokenTests
 
         Assert.Contains("D1D1D6", appXaml, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("D1D1D6", seriesXaml, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("D1D1D6", urlXaml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("JumpAccentBrush", urlXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("C6FF00", appXaml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("C6FF00", mainXaml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("D1D1D6", converter, StringComparison.OrdinalIgnoreCase);
@@ -164,7 +164,7 @@ public class SkinATokenTests
         Assert.Contains("Padding\" Value=\"16,8\"", appXaml, StringComparison.Ordinal);
         Assert.Contains("Padding\" Value=\"8,4\"", seriesXaml, StringComparison.Ordinal);
         Assert.Contains("Padding\" Value=\"16,8\"", seriesXaml, StringComparison.Ordinal);
-        Assert.Contains("BorderBrush=\"#FF3A3A3C\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("BorderBrush=\"{StaticResource SkinABorderBrush}\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"NextCtaButton\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("E10600", appXaml, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("CornerRadius=\"8\"", urlXaml, StringComparison.Ordinal);

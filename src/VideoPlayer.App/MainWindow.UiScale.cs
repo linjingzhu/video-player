@@ -27,8 +27,8 @@ public partial class MainWindow
     {
         foreach (FrameworkElement panel in new FrameworkElement[]
                  {
-                     CaptionBar, TransportBar, StatusBar, QuickMenuPanelControl, SidebarPanel, EmptyStartPanel,
-                     OverlayTopLayer, OverlayBottomRightLayer, OverlayTopRightLayer, OverlayRightLayer, OverlayCenterLayer,
+                     CaptionBar, TransportBar, QuickMenuPanelControl, SidebarPanel, EmptyStartPanel,
+                     OverlayTopLayer, OverlayTopLeftLayer, OverlayBottomRightLayer, OverlayTopRightLayer, OverlayRightLayer, OverlayCenterLayer,
                  })
         {
             panel.LayoutTransform = UiScaleTransform;

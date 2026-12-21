@@ -65,7 +65,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -97,7 +97,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -156,7 +156,7 @@
             </StackPanel>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="#24D1D1D6"/>
@@ -210,7 +210,7 @@
       <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
 <Style.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="#14FFFFFF"/>
+          <Setter Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
         </Trigger>
         <Trigger Property="IsSelected" Value="True">
           <Setter Property="Background" Value="#24D1D1D6"/>

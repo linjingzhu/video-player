@@ -29,6 +29,7 @@ public partial class MainWindow
         [
             (OverlayTopPopup, OverlayTopLayer, (size, area) => new Point((area.Width - size.Width) / 2, 0)),
             (OverlayBottomRightPopup, OverlayBottomRightLayer, (size, area) => new Point(area.Width - size.Width, area.Height - size.Height)),
+            (OverlayTopLeftPopup, OverlayTopLeftLayer, (size, area) => new Point(0, 0)),
             (OverlayTopRightPopup, OverlayTopRightLayer, (size, area) => new Point(area.Width - size.Width, 0)),
             (OverlayRightPopup, OverlayRightLayer, (size, area) => new Point(area.Width - size.Width, (area.Height - size.Height) / 2)),
             (OverlayCenterPopup, OverlayCenterLayer, (size, area) => new Point((area.Width - size.Width) / 2, (area.Height - size.Height) / 2)),
@@ -122,6 +123,7 @@ public partial class MainWindow
         var top = _captionInPopup ? (CaptionHeight * Ui + 8) / Ui : NoticeGap;
         ClipBanner.Margin = new Thickness(0, top, 0, 0);
         CaptureBanner.Margin = new Thickness(0, top, 0, 0);
+        StatusBar.Margin = new Thickness(NoticeGap, top, 0, 0);
         // The capture sheet hangs from the top right, where the caption bar keeps 퀵메뉴 and the window buttons: start below them.
         CaptureSheet.Margin = new Thickness(0, Math.Max(24, top), 24, 0);
 
@@ -143,6 +145,7 @@ public partial class MainWindow
 
         PlaceOverlays();
         SetOverlayOpen(OverlayTopPopup, host && Shown(CaptureBanner, ClipBanner));
+        SetOverlayOpen(OverlayTopLeftPopup, host && Shown(StatusBar));
         SetOverlayOpen(OverlayBottomRightPopup, host && Shown(NextCtaPanel));
         SetOverlayOpen(OverlayTopRightPopup, host && Shown(CaptureSheet));
         SetOverlayOpen(OverlayRightPopup, host && Shown(SubtitleSheet));
