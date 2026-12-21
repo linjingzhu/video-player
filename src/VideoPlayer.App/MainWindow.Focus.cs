@@ -60,10 +60,11 @@ public partial class MainWindow
         return button is not null;
     }
 
-    // The window itself takes focus, so Space and the other stage keys act on the player again.
+    // The window itself takes focus, so Space and the other stage keys act on the player again. An open menu keeps it: this runs after the
+    // click that opened the menu, and a menu that stays open only while it has focus closes the moment focus moves away.
     private void FocusStage()
     {
-        if (!IsActive || QuickMenuPopup.IsOpen)
+        if (!IsActive || QuickMenuPopup.IsOpen || SharedMenusAreOpen)
         {
             return;
         }

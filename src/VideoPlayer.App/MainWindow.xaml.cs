@@ -45,6 +45,7 @@ public partial class MainWindow : Window
     internal MainWindow(string dataDirectory)
     {
         InitializeComponent();
+        ApplyUiScale();
         InitializeFocusRules();
         StateChanged += (_, _) => SyncCaptionButtons();
         InitRoundedCorners();
@@ -112,16 +113,19 @@ public partial class MainWindow : Window
         ApplyJumpSecondsChrome();
         EmptyStageCover.Visibility = shell.StageEmpty ? Visibility.Visible : Visibility.Collapsed;
         PlayerHost.Visibility = shell.StageEmpty ? Visibility.Hidden : Visibility.Visible;
+        // With nothing open the transport buttons have nothing to act on, so they are disabled rather than silently doing nothing.
+        var hasMedia = !shell.StageEmpty;
+        foreach (var button in new[] { PlayButton, StopButton, SkipBackButton, SkipForwardButton })
+        {
+            button.IsEnabled = hasMedia;
+        }
+
+        SeekSlider.IsEnabled = hasMedia;
         PlayIcon.Visibility = shell.IsPaused ? Visibility.Visible : Visibility.Collapsed;
         PauseIcon.Visibility = shell.IsPaused ? Visibility.Collapsed : Visibility.Visible;
         PlayButton.ToolTip = (shell.IsPaused ? "재생" : "일시정지") + " (Space)";
         System.Windows.Automation.AutomationProperties.SetName(PlayButton, shell.IsPaused ? "재생" : "일시정지");
         ApplyChromeMenus(shell);
-        SkipCapsule.Visibility = shell.Skip.Visible ? Visibility.Visible : Visibility.Collapsed;
-        SkipCapsuleButton.Content = shell.Skip.Label;
-        System.Windows.Automation.AutomationProperties.SetName(SkipCapsuleButton, string.IsNullOrWhiteSpace(shell.Skip.Label) ? "건너뛰기" : shell.Skip.Label);
-        SkipCancelButton.Content = shell.Skip.CancelLabel;
-        SkipCancelButton.Visibility = shell.Skip.TwoLine ? Visibility.Visible : Visibility.Collapsed;
         SubtitleSheet.Visibility = shell.Subtitles.Open ? Visibility.Visible : Visibility.Collapsed;
         if (shell.Subtitles.Open)
         {
@@ -306,12 +310,12 @@ public partial class MainWindow : Window
             SetMenuEnabled(menu, "sidebar", shell.SidebarAvailable);
             SetMenuEnabled(menu, "autoNext", !_session.IsUrlSource || _session.IsYouTube);
             SetMenuChecked(menu, "autoNext", _session.AutoNext);
-            SetMenuChecked(menu, "skipAuto", _session.SkipAutoEnabled);
             SetMenuChecked(menu, "hdrAuto", _session.HdrMode == HdrMode.Auto);
             SetMenuChecked(menu, "hdrOff", _session.HdrMode == HdrMode.Off);
             SetMenuHeader(menu, "playTo", shell.PlayTo.MenuLabel);
             SetMenuEnabled(menu, "capture", !_session.IsUrlSource);
             SetMenuEnabled(menu, "clip", !_session.IsUrlSource);
+            SetMenuEnabled(menu, "summary", SummarySupported);
             SetMenuEnabled(menu, "saveAs", _session.CanSaveAs);
             SetMenuEnabled(menu, "youtubeDownload", YouTubeDownload.CanDownload(_session.Current?.Path));
             SetMenuEnabled(
@@ -327,7 +331,6 @@ public partial class MainWindow : Window
             SetMenuChecked(menu, "captions", _session.Shell.Transport.CaptionsOn && !_session.IsYouTube);
             var localFileOpen = _session.CanAutoloadSidecars && _session.Engine.IsOpen;
             SetMenuEnabled(menu, "subtitles", localFileOpen);
-            SetMenuEnabled(menu, "skipToHere", localFileOpen);
         }
 
         ShellMenuHooks.Apply(this);
@@ -388,9 +391,19 @@ public partial class MainWindow : Window
         }
 
         ApplyChromeMenus(_session.Shell);
+        ScaleMenu(menu);
+        menu.Closed -= ChromeMenuClosed;
+        menu.Closed += ChromeMenuClosed;
         menu.PlacementTarget = button;
         menu.Placement = PlacementMode.Bottom;
         menu.IsOpen = true;
+    }
+
+    // The controller is a popup that closes when the window loses activation; a menu opened from it must keep it up, and release it again on close.
+    private void ChromeMenuClosed(object sender, RoutedEventArgs e)
+    {
+        ApplyChromeVisibility();
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(FocusStage));
     }
 
     private void OpenStageMenuAtCursor()
@@ -401,6 +414,7 @@ public partial class MainWindow : Window
         }
 
         ApplyChromeMenus(_session.Shell);
+        ScaleMenu(menu);
         menu.PlacementTarget = VideoHostBorder;
         menu.Placement = PlacementMode.MousePoint;
         menu.IsOpen = true;
@@ -748,33 +762,6 @@ public partial class MainWindow : Window
         RefreshShell();
     }
 
-    private void SkipCapsule_Click(object sender, RoutedEventArgs e)
-    {
-        _session.SkipActiveSegment();
-        RefreshShell();
-    }
-
-    private void SkipCancel_Click(object sender, RoutedEventArgs e)
-    {
-        _session.CancelSkipAuto();
-        RefreshShell();
-    }
-
-    private void SkipToHere_Click(object sender, RoutedEventArgs e)
-    {
-        _session.MarkSkipToHere();
-        RefreshShell();
-    }
-
-    private void SkipAuto_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is MenuItem item)
-        {
-            _session.SkipAutoEnabled = item.IsChecked;
-            RefreshShell();
-        }
-    }
-
     private void HdrAuto_Click(object sender, RoutedEventArgs e)
     {
         _session.SetHdrMode(HdrMode.Auto);
@@ -1073,6 +1060,13 @@ public partial class MainWindow : Window
             }
             return;
         }
+        // The summary banner promises "취소는 Esc": cancel first, wherever keyboard focus is (the floating controller would otherwise take the first Esc).
+        if (e.Key == Key.Escape && SummaryRunning)
+        {
+            CancelSummary();
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Tab && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift
             && EnterOverlayWithTab(Keyboard.Modifiers == ModifierKeys.Shift))
         {
@@ -1198,6 +1192,10 @@ public partial class MainWindow : Window
                 RefreshShell();
                 e.Handled = true;
                 break;
+            case Key.Escape when SummaryRunning:
+                CancelSummary();
+                e.Handled = true;
+                break;
             case Key.Escape when _session.Shell.Sidebar.Open && (SidebarPanel.IsKeyboardFocusWithin || SidebarToggle.IsKeyboardFocused):
                 CloseSidebarToStage();
                 e.Handled = true;
@@ -1304,6 +1302,7 @@ public partial class MainWindow : Window
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         CloseQuickMenu();
+        CancelSummary();
         FullscreenTransportPopup.IsOpen = false;
         CaptionPopup.IsOpen = false;
         _session.Checkpoint("exit");

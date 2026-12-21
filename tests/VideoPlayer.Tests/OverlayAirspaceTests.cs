@@ -9,7 +9,7 @@ public class OverlayAirspaceTests
 {
     private static readonly string[] SeenOverTheVideo =
     {
-        "OverlaySkip", "VideoOverlayStack", "SkipCapsule", "NextCtaPanel", "CaptureBanner", "CaptureSheet",
+        "OverlaySkip", "VideoOverlayStack", "NextCtaPanel", "CaptureBanner", "CaptureSheet",
         "JumpSecondsOverlay", "JumpSecondsSheet", "SubtitleSheet", "ClipBanner", "ClipOverlay", "ClipSheet",
     };
 
@@ -142,7 +142,7 @@ public class OverlayAirspaceTests
             Assert.Contains($"SetOverlayOpen({popup}, host &&", code, StringComparison.Ordinal);
         }
 
-        foreach (var name in new[] { "ClipOverlay", "CaptureSheet", "SubtitleSheet", "JumpSecondsOverlay", "ClipBanner", "CaptureBanner", "NextCtaPanel", "SkipCapsule", "OverlaySkip" })
+        foreach (var name in new[] { "ClipOverlay", "CaptureSheet", "SubtitleSheet", "JumpSecondsOverlay", "ClipBanner", "CaptureBanner", "NextCtaPanel", "OverlaySkip" })
         {
             Assert.Contains($"{name}.Visibility == Visibility.Visible", code, StringComparison.Ordinal);
             Assert.Matches($@"Shown\([^)]*\b{name}\b", code);
@@ -158,7 +158,7 @@ public class OverlayAirspaceTests
         // Seen on a real screen: the capture sheet hangs from the top right and sat over 퀵메뉴 and the window buttons.
         var code = Overlay();
         Assert.Contains("CaptureSheet.Margin = new Thickness(0, Math.Max(24, top), 24, 0);", code, StringComparison.Ordinal);
-        Assert.Contains("var top = _captionInPopup ? FloatingGap + CaptionHeight + 8 : NoticeGap;", code, StringComparison.Ordinal);
+        Assert.Contains("var top = _captionInPopup ? (CaptionHeight * Ui + 8) / Ui : NoticeGap;", code, StringComparison.Ordinal);
     }
 
     [Fact]

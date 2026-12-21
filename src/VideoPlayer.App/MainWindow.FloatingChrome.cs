@@ -28,6 +28,10 @@ public partial class MainWindow
     private const double FloatingGap = 8;
     private const double CaptionHeight = 24;
 
+    /// <summary>Height of the strip at the top of the window where the pointer brings the title bar up while a video plays: the bar itself and a little below it, so the bar does not flicker at its lower edge.</summary>
+    private const double TitleHoverZone = CaptionHeight * Ui + FloatingGap;
+
+    private bool _pointerInTopZone;
     private bool _captionInPopup;
     private NativePoint _lastCursor;
     private List<UIElement>? _fullOnlyItems;
@@ -62,6 +66,7 @@ public partial class MainWindow
 
         var moved = cursor.X != _lastCursor.X || cursor.Y != _lastCursor.Y;
         _lastCursor = cursor;
+        _pointerInTopZone = false;
         if (PresentationSource.FromVisual(this) is null || WindowState == WindowState.Minimized || !CursorOverThisApp(cursor))
         {
             return;
@@ -69,6 +74,7 @@ public partial class MainWindow
 
         var local = PointFromScreen(new Point(cursor.X, cursor.Y));
         var inside = local.X >= 0 && local.Y >= 0 && local.X <= ActualWidth && local.Y <= ActualHeight;
+        _pointerInTopZone = inside && local.Y <= TitleHoverZone;
         var overChrome = (_transportInPopup && TransportBar.IsMouseOver) || (_captionInPopup && CaptionBar.IsMouseOver);
         if ((moved && inside) || overChrome)
         {
@@ -81,9 +87,9 @@ public partial class MainWindow
         var shell = _session.Shell;
         var floating = shell.IsImmersive;
         // Keyboard focus inside the controller keeps it on screen: hiding it would drop the focus.
-        var show = !floating || shell.ChromeVisible || FloatingChromeHasKeyboardFocus();
+        var show = !floating || shell.ChromeVisible || FloatingChromeHasKeyboardFocus() || SharedMenusAreOpen;
         var inset = SeriesOn.FullscreenTransportInsetPx;
-        var statusLift = StatusBar.Visibility == Visibility.Visible ? StatusBar.Height : 0;
+        var statusLift = StatusBar.Visibility == Visibility.Visible ? StatusBar.Height * Ui : 0;
 
         // Transport: docked bar <-> floating popup.
         if (floating && !_transportInPopup)
@@ -121,37 +127,36 @@ public partial class MainWindow
             item.Visibility = floating ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        SidebarToggle.Visibility = floating ? Visibility.Collapsed : Visibility.Visible;
         TransportBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         TransportBar.Background = (Brush)FindResource(floating ? "SeriesOnFullscreenTransportBrush" : "SeriesOnTransportBrush");
-        TransportBar.CornerRadius = new CornerRadius(floating ? SeriesOn.FullscreenTransportRadiusPx : 0);
+        TransportBar.CornerRadius = new CornerRadius(floating ? PanelRadius : 0);
         TransportBar.BorderThickness = floating ? new Thickness(1) : new Thickness(0, 1, 0, 0);
         TransportBar.BorderBrush = (Brush)FindResource(floating ? "FloatingEdgeBrush" : "SeriesOnDividerBrush");
         TransportBar.Margin = new Thickness(0, 0, 0, floating ? 0 : statusLift);
 
         var width = floating
-            ? Math.Max(0, Math.Min(SeriesOn.FloatingTransportWidthPx, ActualWidth - inset * 2))
+            ? Math.Max(0, Math.Min(SeriesOn.FloatingTransportWidthPx * Ui, ActualWidth - inset * 2))
             : ActualWidth;
         FullscreenTransportPopup.Width = width;
         FullscreenTransportPopup.HorizontalOffset = (ActualWidth - width) / 2;
-        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - SeriesOn.TransportHeightPx - inset - statusLift);
-        FullscreenTransportPopup.IsOpen = floating && show && IsActive;
+        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - SeriesOn.TransportHeightPx * Ui - inset - statusLift);
+        FullscreenTransportPopup.IsOpen = floating && show && (IsActive || SharedMenusAreOpen);
 
         if (captionFloats)
         {
             CaptionBar.Visibility = Visibility.Visible; // fullscreen collapsed it; a floating caption must come back visible
             CaptionBar.Background = (Brush)FindResource("SeriesOnFullscreenTransportBrush");
-            CaptionBar.CornerRadius = new CornerRadius(SeriesOn.FullscreenTransportRadiusPx);
-            CaptionBar.BorderThickness = new Thickness(1);
+            CaptionBar.CornerRadius = new CornerRadius(PanelRadius);
+            CaptionBar.BorderThickness = new Thickness(0, 0, 0, 1);
             CaptionBar.BorderBrush = (Brush)FindResource("FloatingEdgeBrush");
-            var captionWidth = Math.Max(0, Math.Min(SeriesOn.FloatingTransportWidthPx, ActualWidth - FloatingGap * 2));
-            CaptionPopup.Width = captionWidth;
-            CaptionPopup.HorizontalOffset = (ActualWidth - captionWidth) / 2;
-            CaptionPopup.VerticalOffset = FloatingGap;
+            // Like a window title bar: the full width, flush with the top edge, title on the left, window buttons at the right end.
+            CaptionPopup.Width = ActualWidth;
+            CaptionPopup.HorizontalOffset = 0;
+            CaptionPopup.VerticalOffset = 0;
             CaptionTitle.HorizontalAlignment = HorizontalAlignment.Left;
             CaptionTitle.Margin = new Thickness(12, 0, 196, 0);
-            // The header stays out of the way while playing; it only appears once playback is paused.
-            CaptionPopup.IsOpen = show && IsActive && shell.IsPaused;
+            // The header stays out of the way while playing; it appears when playback is paused or the pointer is at the top of the window.
+            CaptionPopup.IsOpen = (IsActive || SharedMenusAreOpen) && ((show && shell.IsPaused) || _pointerInTopZone);
         }
         else
         {
@@ -167,7 +172,7 @@ public partial class MainWindow
         // A hidden caption must not leave an invisible drag strip over the video.
         if (WindowChrome.GetWindowChrome(this) is { } chrome)
         {
-            chrome.CaptionHeight = captionFloats ? 0 : CaptionHeight;
+            chrome.CaptionHeight = captionFloats ? 0 : CaptionHeight * Ui;
         }
 
         if (floating)
@@ -177,7 +182,7 @@ public partial class MainWindow
         }
         else
         {
-            TransportDockSlot.Height = SeriesOn.TransportHeightPx;
+            TransportDockSlot.Height = SeriesOn.TransportHeightPx * Ui;
             TransportDockSlot.Visibility = Visibility.Visible;
         }
 
@@ -471,14 +476,14 @@ public partial class MainWindow
             return;
         }
 
-        var radius = SeriesOn.FullscreenTransportRadiusPx;
+        var radius = PanelRadius;
         CaptionBar.Clip = new RectangleGeometry(new Rect(0, 0, CaptionBar.ActualWidth, CaptionBar.ActualHeight), radius, radius);
     }
 }
 
 public partial class MainWindow
 {
-    private const double SidebarFloatWidth = SeriesOn.FloatingPlaylistWidthPx;
+    private const double SidebarFloatWidth = SeriesOn.FloatingPlaylistWidthPx * Ui;
     private const double SidebarFloatGap = 8;
 
     /// <summary>
@@ -511,7 +516,7 @@ public partial class MainWindow
             {
                 const double inset = 8;
                 SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, ActualWidth - inset * 2));
-                SidebarPopup.Height = Math.Max(0, ActualHeight - inset * 2 - SeriesOn.TransportHeightPx);
+                SidebarPopup.Height = Math.Max(0, ActualHeight - inset * 2 - SeriesOn.TransportHeightPx * Ui);
                 SidebarPopup.HorizontalOffset = ActualWidth - SidebarPopup.Width - inset;
                 SidebarPopup.VerticalOffset = inset;
             }

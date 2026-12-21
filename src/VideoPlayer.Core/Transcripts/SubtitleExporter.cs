@@ -42,14 +42,27 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
 
     public TranscriptExportResult Export(string videoId, string outputFolder)
     {
+        var fetched = FetchTranscript(videoId);
+        if (!fetched.Success)
+        {
+            return TranscriptExportResult.Fail(fetched.Status);
+        }
+
+        var content = TranscriptDocument.Render(fetched.SourceLabel!, fetched.Lines, timestamps: false);
+        return Write(outputFolder, videoId, fetched.Title, content, fetched.Kind!);
+    }
+
+    /// <summary>The video's original-language subtitles as timed lines, manual before automatic. Nothing is written.</summary>
+    public TranscriptFetch FetchTranscript(string videoId)
+    {
         if (YouTubeUrl.TryGetVideoId(YouTubeUrl.WatchUrl(videoId)) != videoId)
         {
-            return TranscriptExportResult.Fail(NotVideo);
+            return TranscriptFetch.Fail(NotVideo);
         }
 
         if (string.IsNullOrWhiteSpace(ytdlpPath))
         {
-            return TranscriptExportResult.Fail(Shell.UiCopy.YtDlpRequired);
+            return TranscriptFetch.Fail(Shell.UiCopy.YtDlpRequired);
         }
 
         try
@@ -57,19 +70,19 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
             var info = runner.Run(ytdlpPath, InfoArguments(videoId));
             if (info.ExitCode != 0)
             {
-                return TranscriptExportResult.Fail(YtDlpErrors.Describe(info.StdErr));
+                return TranscriptFetch.Fail(YtDlpErrors.Describe(info.StdErr));
             }
 
             using var document = JsonDocument.Parse(info.StdOut);
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                return TranscriptExportResult.Fail(YtDlpErrors.Generic);
+                return TranscriptFetch.Fail(YtDlpErrors.Generic);
             }
 
             if (Reject(root) is { } rejected)
             {
-                return TranscriptExportResult.Fail(rejected);
+                return TranscriptFetch.Fail(rejected);
             }
 
             var title = root.TryGetProperty("title", out var titleValue) && titleValue.ValueKind == JsonValueKind.String
@@ -78,7 +91,7 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
             var choices = SubtitleTracks.Choices(root, null);
             if (choices.Count == 0)
             {
-                return TranscriptExportResult.Fail(NoSubtitles);
+                return TranscriptFetch.Fail(NoSubtitles, noSubtitles: true, title: title);
             }
 
             foreach (var choice in choices)
@@ -89,22 +102,25 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
                     continue;
                 }
 
-                var content = TranscriptDocument.Render(
-                    choice.IsAuto ? TranscriptDocument.SourceAuto : TranscriptDocument.SourceManual,
+                return new TranscriptFetch(
+                    true,
+                    "",
+                    title,
                     lines,
-                    timestamps: false);
-                return Write(outputFolder, videoId, title, content, choice.Kind);
+                    choice.IsAuto ? TranscriptDocument.SourceAuto : TranscriptDocument.SourceManual,
+                    choice.Kind,
+                    false);
             }
 
-            return TranscriptExportResult.Fail(SubtitleFailed);
+            return TranscriptFetch.Fail(SubtitleFailed, noSubtitles: true, title: title);
         }
         catch (JsonException)
         {
-            return TranscriptExportResult.Fail(YtDlpErrors.Generic);
+            return TranscriptFetch.Fail(YtDlpErrors.Generic);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or FormatException or OverflowException or RegexMatchTimeoutException or System.ComponentModel.Win32Exception)
         {
-            return TranscriptExportResult.Fail(SubtitleFailed);
+            return TranscriptFetch.Fail(SubtitleFailed);
         }
     }
 
@@ -231,4 +247,18 @@ public static class SubtitleBatch
         });
         return await Task.WhenAll(tasks).ConfigureAwait(false);
     }
+}
+
+/// <summary>Timed subtitle lines of one video, or the reason there are none. <c>NoSubtitles</c> means speech recognition is the way on.</summary>
+public sealed record TranscriptFetch(
+    bool Success,
+    string Status,
+    string? Title,
+    IReadOnlyList<SubtitleLine> Lines,
+    string? SourceLabel,
+    string? Kind,
+    bool NoSubtitles)
+{
+    public static TranscriptFetch Fail(string status, bool noSubtitles = false, string? title = null)
+        => new(false, status, title, [], null, null, noSubtitles);
 }

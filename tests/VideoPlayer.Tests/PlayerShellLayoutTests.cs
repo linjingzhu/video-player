@@ -78,7 +78,6 @@ public class PlayerShellLayoutTests
         Assert.False(PlayerShell.Boot().Capture.HasCameraOnTransport);
         Assert.DoesNotContain("Capture", Enum.GetNames<TransportControl>());
         Assert.True(PlayerShell.Boot().Transport.HasStop);
-        Assert.False(PlayerShell.Boot().Transport.SkipLabelsOnBar);
     }
 
     [Fact]
