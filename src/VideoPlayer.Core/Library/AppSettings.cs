@@ -24,6 +24,7 @@ public sealed class AppSettings
     public const string OpenYouTubeListAtStartKey = "openYouTubeListAtStart";
     public const string SummaryModelKey = "summaryModel";
     public const string OllamaUrlKey = "ollamaUrl";
+    public const string PlaylistThumbnailsKey = "playlistThumbnails";
     public const double DefaultVolume = 1.0;
 
     public int JumpSeconds { get; private set; } = JumpInterval.DefaultSeconds;
@@ -41,6 +42,15 @@ public sealed class AppSettings
 
     /// <summary>Open the YouTube list sheet (yt2txt) when the app starts. Off by default.</summary>
     public bool OpenYouTubeListAtStart { get; private set; }
+
+    /// <summary>The playlist shows a picture beside each name (thumbnail view) instead of names only (list view). Off by default.</summary>
+    public bool PlaylistThumbnails { get; private set; }
+
+    public bool SetPlaylistThumbnails(bool on)
+    {
+        PlaylistThumbnails = on;
+        return PlaylistThumbnails;
+    }
 
     public bool SetOpenYouTubeListAtStart(bool on)
     {
@@ -92,7 +102,7 @@ public sealed class AppSettings
 
     public string ToJson()
         => JsonSerializer.Serialize(
-            new AppSettingsDto(JumpSeconds, CaptureFolder, ClipFolder, HdrPassThrough.ToSetting(Hdr), Volume, Muted, OpenYouTubeListAtStart, SummaryModel, OllamaUrl),
+            new AppSettingsDto(JumpSeconds, CaptureFolder, ClipFolder, HdrPassThrough.ToSetting(Hdr), Volume, Muted, OpenYouTubeListAtStart, SummaryModel, OllamaUrl, PlaylistThumbnails),
             JsonOptions);
 
     public static AppSettings FromJson(string? json)
@@ -161,6 +171,12 @@ public sealed class AppSettings
                 settings.OpenYouTubeListAtStart = atStart.GetBoolean();
             }
 
+            if (document.RootElement.TryGetProperty(PlaylistThumbnailsKey, out var thumbnails)
+                && thumbnails.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                settings.PlaylistThumbnails = thumbnails.GetBoolean();
+            }
+
             if (document.RootElement.TryGetProperty(SummaryModelKey, out var summaryModel)
                 && summaryModel.ValueKind == JsonValueKind.String
                 && !string.IsNullOrWhiteSpace(summaryModel.GetString()))
@@ -197,7 +213,8 @@ public sealed class AppSettings
         bool Muted,
         bool OpenYouTubeListAtStart,
         string? SummaryModel = null,
-        string? OllamaUrl = null);
+        string? OllamaUrl = null,
+        bool PlaylistThumbnails = false);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

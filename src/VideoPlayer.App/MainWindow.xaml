@@ -23,7 +23,7 @@
     <ContextMenu x:Key="MainContextMenu" x:Shared="False" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"
                  PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick">
       <MenuItem Tag="stop" Header="정지" Click="Stop_Click" IsEnabled="False" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <Separator Tag="sep:stop" Background="#FF3A3A3C"/>
+      <Separator Tag="sep:stop" Background="{StaticResource SkinABorderBrush}"/>
       <MenuItem Header="파일 열기…" Click="OpenFile_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Header="주소로 열기" Click="OpenUrl_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Header="폴더 열기" Click="OpenFolder_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
@@ -40,7 +40,7 @@
         <MenuItem Tag="youtubeListSave" Header="영상 목록 저장" Click="YouTubeListSave_Click"
                   Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       </MenuItem>
-      <Separator Tag="sep:file" Background="#FF3A3A3C"/>
+      <Separator Tag="sep:file" Background="{StaticResource SkinABorderBrush}"/>
       <MenuItem Tag="prev" Header="이전 화" Click="Prev_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="next" Header="다음 화" Click="Next_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="skipBack" Header="-10초" InputGestureText="←" Click="SkipBack_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
@@ -60,7 +60,7 @@
       </MenuItem>
       <MenuItem Tag="autoNext" Header="다음 화 자동 재생" IsCheckable="True" IsChecked="True"
                 Click="AutoNext_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <Separator Tag="sep:play" Background="#FF3A3A3C"/>
+      <Separator Tag="sep:play" Background="{StaticResource SkinABorderBrush}"/>
       <MenuItem Header="전체화면" InputGestureText="Enter / F11" Click="Fullscreen_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="fit" Header="화면 맞춤" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
         <MenuItem Tag="fit:contain" Header="전체 보이게" IsCheckable="True" IsChecked="True"
@@ -76,11 +76,11 @@
       <MenuItem Tag="chapters" Header="챕터" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="playTo" Header="연결 장치로 재생" Click="PlayTo_Click"
                 Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <Separator Tag="sep:view" Background="#FF3A3A3C"/>
+      <Separator Tag="sep:view" Background="{StaticResource SkinABorderBrush}"/>
       <MenuItem Tag="subtitles" Header="자막" Click="SubtitlesMenu_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="captions" Header="자막 표시" InputGestureText="V" IsCheckable="True" IsChecked="True"
                 Click="Captions_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <Separator Tag="sep:text" Background="#FF3A3A3C"/>
+      <Separator Tag="sep:text" Background="{StaticResource SkinABorderBrush}"/>
       <MenuItem Tag="rangeStart" Header="구간 시작 표시" InputGestureText="I" Click="RangeStart_Click"
                 Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="rangeEnd" Header="구간 끝 표시" InputGestureText="O" Click="RangeEnd_Click"
@@ -95,12 +95,12 @@
                 Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="summary" Header="요약 HTML 만들기" Click="SummaryMenu_Click"
                 Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <Separator Tag="sep:range" Background="#FF3A3A3C"/>
+      <Separator Tag="sep:range" Background="{StaticResource SkinABorderBrush}"/>
       <MenuItem Tag="hdrAuto" Header="HDR 자동" IsCheckable="True" IsChecked="True"
                 Click="HdrAuto_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="hdrOff" Header="HDR 끄기" IsCheckable="True" IsChecked="False"
                 Click="HdrOff_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <Separator Tag="sep:hdr" Background="#FF3A3A3C"/>
+      <Separator Tag="sep:hdr" Background="{StaticResource SkinABorderBrush}"/>
       <MenuItem Header="프로그램 종료" Click="Exit_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
     </ContextMenu>
   </Window.Resources>
@@ -117,8 +117,8 @@
           <!-- The YouTube mark (drawn here: a red rounded rectangle with a white triangle) shows in front of the title only for a YouTube video. -->
           <Viewbox x:Name="YouTubeMark" Width="16" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" Visibility="Collapsed">
             <Canvas Width="24" Height="17">
-              <Rectangle Width="24" Height="17" RadiusX="5" RadiusY="5" Fill="#FFFF0000"/>
-              <Polygon Points="9.8,4.6 9.8,12.4 16.4,8.5" Fill="#FFFFFFFF"/>
+              <Rectangle Width="24" Height="17" RadiusX="5" RadiusY="5" Fill="{StaticResource SkinAYouTubeRedBrush}"/>
+              <Polygon Points="9.8,4.6 9.8,12.4 16.4,8.5" Fill="{StaticResource SkinATextBrush}"/>
             </Canvas>
           </Viewbox>
           <TextBlock x:Name="CaptionTitle" Text="이어서"
@@ -234,8 +234,8 @@
           <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="6" VerticalAlignment="Center">
             <Rectangle x:Name="LoopBand" Height="6" Opacity="0.25" Fill="{StaticResource SeriesOnAccentBrush}"
                        Visibility="Collapsed" IsHitTestVisible="False"/>
-            <Rectangle x:Name="InTick" Width="2" Height="8" Fill="#FFFFFFFF" Visibility="Collapsed"/>
-            <Rectangle x:Name="OutTick" Width="2" Height="8" Fill="#FFFFFFFF" Visibility="Collapsed"/>
+            <Rectangle x:Name="InTick" Width="2" Height="8" Fill="{StaticResource SkinATextBrush}" Visibility="Collapsed"/>
+            <Rectangle x:Name="OutTick" Width="2" Height="8" Fill="{StaticResource SkinATextBrush}" Visibility="Collapsed"/>
           </Canvas>
         </Grid>
         <Grid Grid.Row="1">
@@ -313,7 +313,7 @@
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="YouTubeDownloadButton" Visibility="Collapsed" Click="YouTubeDownloadButton_Click"
                   ToolTip="유튜브 다운로드 (전체)" AutomationProperties.Name="유튜브 다운로드" Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.Download}" Width="16" Height="16" Foreground="#FFFFFFFF"/>
+            <local:MaterialIcon Data="{StaticResource Material.Download}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
           <Button x:Name="OpenUrlButton" Click="OpenUrl_Click" ToolTip="유튜브 주소 입력" AutomationProperties.Name="유튜브 주소 입력"
                   Style="{StaticResource SeriesOnIconButton}">
@@ -346,7 +346,7 @@
       <Grid x:Name="OverlayTopLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <Border x:Name="CaptureBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
                       Margin="0,16,0,0" Padding="16,8" CornerRadius="8"
-                      Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
+                      Background="{StaticResource SkinAOverlayBrush}" Visibility="Collapsed" IsHitTestVisible="False">
                 <StackPanel Orientation="Horizontal">
                   <TextBlock x:Name="CaptureBannerText" FontSize="13" Foreground="{StaticResource SkinATextBrush}"
                              VerticalAlignment="Center" FontFamily="{StaticResource UiFont}"/>
@@ -357,7 +357,7 @@
               </Border>
         <Border x:Name="ClipBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
                 Margin="0,16,0,0" Padding="16,8" CornerRadius="8"
-                Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
+                Background="{StaticResource SkinAOverlayBrush}" Visibility="Collapsed" IsHitTestVisible="False">
           <StackPanel>
             <StackPanel Orientation="Horizontal">
               <TextBlock x:Name="ClipBannerText" FontSize="13" Foreground="{StaticResource SkinATextBrush}"
@@ -403,7 +403,7 @@
               <StackPanel x:Name="VideoOverlayStack" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16">
                 <!-- Background #01000000: a layered (transparent) popup lets the mouse through every pixel whose alpha is 0,
                      so a button with a Transparent fill would pass the click on to the video. Alpha 1 is invisible and catches it. -->
-                <StackPanel x:Name="NextCtaPanel" HorizontalAlignment="Right" Visibility="Collapsed" Background="#01000000">
+                <StackPanel x:Name="NextCtaPanel" HorizontalAlignment="Right" Visibility="Collapsed" Background="{StaticResource SkinAHitTestBrush}">
                   <Button x:Name="NextCtaButton" Content="다음 화 >" Click="Next_Click" Style="{StaticResource NextCtaButton}"/>
                   <Button x:Name="CancelAutoNextButton" Content="취소" Click="CancelAutoNext_Click" Margin="0,6,0,0"
                           Style="{StaticResource SkinATextButton}" Visibility="Collapsed"/>
@@ -758,6 +758,10 @@
           <Border DockPanel.Dock="Top" BorderBrush="{StaticResource SeriesOnDividerBrush}" BorderThickness="0,0,0,1" Padding="12,0,4,0" Height="34">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="PlaylistViewToggle" Click="PlaylistView_Click" ToolTip="썸네일 보기" AutomationProperties.Name="썸네일 보기"
+                        Style="{StaticResource SeriesOnIconButton}" Width="26" Height="26">
+                  <local:MaterialIcon x:Name="PlaylistViewIcon" Data="{StaticResource Material.ViewModule}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
+                </Button>
                 <Button Click="OpenFile_Click" ToolTip="파일 열기" AutomationProperties.Name="파일 열기"
                         Style="{StaticResource SeriesOnIconButton}" Width="26" Height="26">
                   <local:MaterialIcon Data="{StaticResource Material.Description}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>

@@ -254,7 +254,7 @@ public class SeriesOnTokenTests
         Assert.Contains("Content=\"확인\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Content=\"이동 간격(초)\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("전송줄에 설정 칸 없음", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"SeriesOnChromeBrush\" Color=\"#FF2B2B2D\"", appXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Key=\"SeriesOnChromeBrush\" Color=\"{StaticResource SkinASurfaceColor}\"", appXaml, StringComparison.Ordinal);
         Assert.Contains("x:Key=\"SeriesOnDividerBrush\" Color=\"#FF19191A\"", appXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"CaptionBar\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"TransportBar\"", mainXaml, StringComparison.Ordinal);

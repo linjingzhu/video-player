@@ -7,8 +7,6 @@ namespace VideoPlayer.App;
 /// <summary>Series progress labels and Material icons share the existing progress-state strings.</summary>
 public sealed class SkinCProgressBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush Accent = Freeze("#FFFFFF");
-    private static readonly SolidColorBrush Primary = Freeze("#FFFFFF");
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
@@ -24,7 +22,7 @@ public sealed class SkinCProgressBrushConverter : IValueConverter
             return text.StartsWith('▶') ? text[1..].Trim() : string.Empty;
         }
 
-        return text.StartsWith('▶') ? Accent : Primary;
+        return Tokens.Brush("SkinATextBrush");
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

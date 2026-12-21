@@ -143,3 +143,11 @@ SHA-256: a7608583ae964922c8432ca23db5f47fe130cc044abff6b455e6dd55dc587385
 Download
 https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/file/file_download/materialiconsround/24px.svg
 SHA-256: 578bd3f4bd3e86d55d063fed8066a97e5fe96fae5f92f72b3944e8568b89a16a
+
+ViewList
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/action/view_list/materialiconsround/24px.svg
+SHA-256: 61670a92ee0a991ca785d8313dfcc3b471d21b47e2aa9430ac39f02ede296ed7
+
+ViewModule
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/action/view_module/materialiconsround/24px.svg
+SHA-256: 5e7bca1cafc9647d2602aab969eadcb009016ca2d95eb53d13ae9308351006c5

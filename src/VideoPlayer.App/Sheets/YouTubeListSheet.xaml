@@ -19,7 +19,7 @@
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Window.Resources>
-  <Border Background="{StaticResource YtSurfaceBrush}" BorderBrush="{StaticResource YtHairlineBrush}"
+  <Border Background="{DynamicResource SkinAPanelBrush}" BorderBrush="{DynamicResource SkinABorderBrush}"
           BorderThickness="1" CornerRadius="10" Padding="20,16">
     <DockPanel>
       <Grid DockPanel.Dock="Top" Margin="0,0,0,12" MouseLeftButtonDown="Title_MouseLeftButtonDown" Background="Transparent"
@@ -34,13 +34,13 @@
       <TextBlock DockPanel.Dock="Top" Style="{StaticResource YtMutedText}" Margin="0,0,0,8"
                  Text="링크를 한 줄에 하나씩 붙여 넣으세요. 재생목록 주소도 됩니다."/>
 
-      <Border DockPanel.Dock="Top" KeyboardNavigation.TabIndex="1" Background="{StaticResource YtCardBrush}" BorderBrush="{StaticResource YtInputBorderBrush}"
+      <Border DockPanel.Dock="Top" KeyboardNavigation.TabIndex="1" Background="{DynamicResource SkinASurfaceBrush}" BorderBrush="{DynamicResource SkinAOutlineBrush}"
               BorderThickness="1" CornerRadius="6">
         <Grid>
           <TextBox x:Name="LinkBox" Height="96" Padding="8" VerticalContentAlignment="Top" AcceptsReturn="True" TextWrapping="NoWrap"
                    VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                   Background="Transparent" BorderThickness="0" Foreground="{StaticResource YtTextBrush}"
-                   CaretBrush="{StaticResource YtTextBrush}" SelectionBrush="{StaticResource YtAccentBrush}"
+                   Background="Transparent" BorderThickness="0" Foreground="{DynamicResource SkinATextBrush}"
+                   CaretBrush="{DynamicResource SkinATextBrush}" SelectionBrush="{DynamicResource SkinAAccentBrush}"
                    AutomationProperties.Name="유튜브 링크" TextChanged="LinkBox_TextChanged"/>
           <TextBlock x:Name="Placeholder" Text="https://youtu.be/…" Style="{StaticResource YtMutedText}"
                      IsHitTestVisible="False" Margin="12,8,0,0" VerticalAlignment="Top"/>
@@ -85,7 +85,7 @@
       <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Style="{StaticResource YtMutedText}" Margin="0,8,0,0"
                  TextWrapping="Wrap" MaxHeight="96" TextTrimming="CharacterEllipsis"/>
 
-      <Border KeyboardNavigation.TabIndex="3" Background="{StaticResource YtCardBrush}" BorderBrush="{StaticResource YtHairlineBrush}"
+      <Border KeyboardNavigation.TabIndex="3" Background="{DynamicResource SkinASurfaceBrush}" BorderBrush="{DynamicResource SkinABorderBrush}"
               BorderThickness="1" CornerRadius="8">
         <Grid>
           <TextBlock x:Name="EmptyText" Text="저장된 영상이 없습니다." Style="{StaticResource YtMutedText}"
@@ -94,7 +94,7 @@
             <ItemsControl x:Name="ItemList" AutomationProperties.Name="저장된 유튜브 목록" Focusable="False" IsTabStop="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border BorderBrush="{StaticResource YtHairlineBrush}" BorderThickness="0,0,0,1" Padding="8,2">
+                  <Border BorderBrush="{DynamicResource SkinABorderBrush}" BorderThickness="0,0,0,1" Padding="8,2">
                     <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -105,12 +105,12 @@
                                  TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"
                                  ToolTip="{Binding Title}"/>
                       <Button Grid.Column="1" Style="{StaticResource YtIconButton}" Tag="{Binding Id}" Click="Play_Click"
-                              ToolTip="재생" AutomationProperties.Name="{Binding Title, StringFormat=재생 · {0}}" Foreground="{StaticResource YtAccentBrush}">
+                              ToolTip="재생" AutomationProperties.Name="{Binding Title, StringFormat=재생 · {0}}" Foreground="{DynamicResource SkinAAccentBrush}">
                         <local:MaterialIcon Data="{StaticResource Material.PlayArrow}" Width="18" Height="18" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>
                       </Button>
                       <Button Grid.Column="2" Style="{StaticResource YtIconButton}" Tag="{Binding Id}" Click="Remove_Click"
                               ToolTip="목록에서 빼기" AutomationProperties.Name="{Binding Title, StringFormat=목록에서 빼기 · {0}}"
-                              Foreground="{StaticResource YtMutedBrush}">
+                              Foreground="{DynamicResource SkinASecondaryBrush}">
                         <local:MaterialIcon Data="{StaticResource Material.Close}" Width="18" Height="18" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>
                       </Button>
                     </Grid>

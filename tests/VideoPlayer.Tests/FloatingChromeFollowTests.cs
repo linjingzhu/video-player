@@ -60,6 +60,15 @@ public class FloatingChromeFollowTests
     }
 
     [Fact]
+    public void A_click_on_the_picture_in_window_mode_brings_up_the_title_bar_for_the_idle_time()
+    {
+        Assert.Contains("_captionClickUntil = DateTimeOffset.UtcNow.AddSeconds(SeriesOn.FullscreenIdleHideSeconds);", Chrome);
+        Assert.Contains("(show && CaptionShownByClick)", Chrome);
+        // Window mode only: fullscreen has no title bar at all.
+        Assert.Contains("_session.Shell.IsImmersive && !_fullscreen", Chrome);
+    }
+
+    [Fact]
     public void The_seek_gauge_sits_in_its_own_row_with_side_margins_and_is_centered_on_its_track()
     {
         var window = XDocument.Parse(RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml"));

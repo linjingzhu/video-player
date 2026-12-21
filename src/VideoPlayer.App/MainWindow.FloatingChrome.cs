@@ -32,6 +32,11 @@ public partial class MainWindow
     private const double TitleHoverZone = CaptionHeight * Ui + FloatingGap;
 
     private bool _pointerInTopZone;
+
+    /// <summary>A click on the picture brings the title bar up with the controller for the same idle time; it then follows the usual hide rules.</summary>
+    private DateTimeOffset _captionClickUntil = DateTimeOffset.MinValue;
+
+    private bool CaptionShownByClick => DateTimeOffset.UtcNow < _captionClickUntil;
     private bool _captionInPopup;
     private NativePoint _lastCursor;
     private List<UIElement>? _fullOnlyItems;
@@ -156,7 +161,7 @@ public partial class MainWindow
             CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Center;
             CaptionTitleHost.Margin = new Thickness(156, 0, 156, 0);
             // The header stays out of the way while playing; it appears when playback is paused or the pointer is at the top of the window.
-            CaptionPopup.IsOpen = (IsActive || SharedMenusAreOpen) && ((show && shell.IsPaused) || _pointerInTopZone);
+            CaptionPopup.IsOpen = (IsActive || SharedMenusAreOpen) && ((show && shell.IsPaused) || _pointerInTopZone || (show && CaptionShownByClick));
         }
         else
         {
@@ -254,7 +259,16 @@ public partial class MainWindow
             _hostPressOrigin = e.Button == System.Windows.Forms.MouseButtons.Left ? e.Location : null;
             if (e.Button == System.Windows.Forms.MouseButtons.Left)
             {
-                Dispatcher.BeginInvoke(new Action(() => CloseSheetFromPictureClick()));
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    CloseSheetFromPictureClick();
+                    if (_session.Shell.IsImmersive && !_fullscreen)
+                    {
+                        _captionClickUntil = DateTimeOffset.UtcNow.AddSeconds(SeriesOn.FullscreenIdleHideSeconds);
+                        _session.NoteActivity(DateTimeOffset.UtcNow);
+                        ApplyChromeVisibility();
+                    }
+                }));
             }
         };
         _engine.Host.MouseUp += (_, _) => _hostPressOrigin = null;

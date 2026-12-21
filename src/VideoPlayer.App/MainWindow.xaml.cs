@@ -200,7 +200,8 @@ public partial class MainWindow : Window
         folderEpisodes = _session.OrderEpisodes(folderEpisodes.Where(episode => !_session.IsEpisodeRemoved(episode.Path)));
         var resume = _session.Shell.Sidebar.Resume;
         var recent = _session.Shell.Sidebar.RecentSeries;
-        var key = string.Join('\n', new[] { _session.Current?.Path, season?.FolderPath, resume?.Path }
+        ApplyPlaylistViewToggle();
+        var key = string.Join('\n', new[] { _session.PlaylistThumbnails ? "thumbs" : "list", _session.Current?.Path, season?.FolderPath, resume?.Path }
             .Concat(folderEpisodes.Select(episode => episode.Path))
             .Concat(recent.Select(series => series.FolderPath)));
         if (key == _sidebarKey)
@@ -218,7 +219,7 @@ public partial class MainWindow : Window
         {
             foreach (var episode in folderEpisodes)
             {
-                var row = SidebarRow(episode.FileName, episode, removable: true);
+                var row = SidebarRow(episode.FileName, episode, removable: true, mediaPath: episode.Path);
                 row.IsSelected = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
                 SidebarList.Items.Add(row);
             }
@@ -228,14 +229,14 @@ public partial class MainWindow : Window
             var label = source.Kind == MediaSourceKind.LocalFile
                 ? Path.GetFileName(source.Path)
                 : OpenUrlRules.DisplayName(source.Path);
-            var row = SidebarRow(label, source);
+            var row = SidebarRow(label, source, mediaPath: source.Path);
             row.IsSelected = true;
             SidebarList.Items.Add(row);
         }
 
         if (resume is not null)
         {
-            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {resume.Label}", resume));
+            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {resume.Label}", resume, mediaPath: resume.Path));
         }
         else if (!hasEpisodes && _session.Current is null && recent.Count == 0)
         {
@@ -267,9 +268,15 @@ public partial class MainWindow : Window
         IsHitTestVisible = false
     };
 
-    private ListBoxItem SidebarRow(string label, object tag, bool removable = false)
+    private ListBoxItem SidebarRow(string label, object tag, bool removable = false, string? mediaPath = null)
     {
+        var thumbs = _session.PlaylistThumbnails;
         var text = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        if (thumbs)
+        {
+            text.TextWrapping = TextWrapping.Wrap;
+            text.MaxHeight = 36;
+        }
         object content = text;
         if (removable)
         {
@@ -296,6 +303,20 @@ public partial class MainWindow : Window
             grid.Children.Add(text);
             grid.Children.Add(remove);
             content = grid;
+        }
+
+        if (thumbs)
+        {
+            // Picture on the left, the name (and the remove button) filling the rest.
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            var cell = ThumbnailCell(mediaPath, mediaPath is null ? "Material.Folder" : "Material.PlayArrow");
+            ((FrameworkElement)content).Margin = new Thickness(10, 0, 0, 0);
+            Grid.SetColumn((FrameworkElement)content, 1);
+            row.Children.Add(cell);
+            row.Children.Add((FrameworkElement)content);
+            return new ListBoxItem { Content = row, ToolTip = label, Tag = tag, Padding = new Thickness(10, 6, 6, 6) };
         }
 
         return new ListBoxItem { Content = content, ToolTip = label, Tag = tag };

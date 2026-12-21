@@ -28,7 +28,7 @@
         <Border Height="36" CornerRadius="4" Background="{StaticResource JumpSheetBrush}" BorderThickness="1">
           <Border.Style>
             <Style TargetType="Border">
-              <Setter Property="BorderBrush" Value="#66FFFFFF"/>
+              <Setter Property="BorderBrush" Value="{StaticResource SkinAOutlineBrush}"/>
               <Style.Triggers>
                 <DataTrigger Binding="{Binding IsKeyboardFocusWithin, ElementName=UrlBox}" Value="True">
                   <Setter Property="BorderBrush" Value="{StaticResource JumpAccentBrush}"/>

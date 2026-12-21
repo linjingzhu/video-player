@@ -206,7 +206,7 @@ public partial class MainWindow
         ClipPingPongRow.Opacity = clip.PingPongEnabled ? 1 : 0.45;
         ClipPingPongToggle.Background = clip.PingPong && clip.PingPongEnabled
             ? (Brush)FindResource("ClipAccentBrush")
-            : new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1E));
+            : Tokens.Brush("SkinAPanelBrush");
         ClipPingPongToggle.Content = clip.PingPong && clip.PingPongEnabled ? "켬" : "끔";
         // On, the toggle is filled with the silver accent, so its label has to be dark.
         ClipPingPongToggle.Foreground = (Brush)FindResource(clip.PingPong && clip.PingPongEnabled ? "ClipOnAccentBrush" : "ClipTextBrush");
@@ -234,9 +234,9 @@ public partial class MainWindow
     private static void ApplyFormatButton(Button button, bool selected)
     {
         button.BorderBrush = selected
-            ? new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF))
-            : new SolidColorBrush(Color.FromArgb(0x66, 0x22, 0x22, 0x22));
-        button.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+            ? Tokens.Brush("SkinATextBrush")
+            : Tokens.Brush("SkinAClipOffBrush");
+        button.Foreground = Tokens.Brush("SkinATextBrush");
     }
 
     private void PlaceClipTicks()

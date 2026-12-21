@@ -47,8 +47,8 @@ public partial class MainWindow
         CaptureBannerFolderButton.Visibility = banner.HasFolderLink ? Visibility.Visible : Visibility.Collapsed;
         CaptureBanner.IsHitTestVisible = banner.HasFolderLink;
         CaptureBanner.Background = banner.Kind == CaptureBannerKind.Failure
-            ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xE6, 0x3A, 0x14, 0x18))
-            : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xE6, 0x1C, 0x1C, 0x1E));
+            ? Tokens.Brush("SkinADangerOverlayBrush")
+            : Tokens.Brush("SkinAOverlayBrush");
     }
 
     private void ApplyFormatSelection(CaptureFormat format)

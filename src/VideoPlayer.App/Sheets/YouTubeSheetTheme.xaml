@@ -1,23 +1,13 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- yt2txt design for the YouTube list sheet only: dark surfaces and the silver accent of the player, rounded corners; icons are Material Icons Rounded (App.xaml Material.*), same as the rest of the app. -->
-  <SolidColorBrush x:Key="YtSurfaceBrush" Color="#FF1C1C1E"/>
-  <SolidColorBrush x:Key="YtCardBrush" Color="#FF2B2B2D"/>
-  <SolidColorBrush x:Key="YtTextBrush" Color="#FFFFFFFF"/>
-  <SolidColorBrush x:Key="YtMutedBrush" Color="#FF8E8E93"/>
-  <SolidColorBrush x:Key="YtAccentBrush" Color="#FFD1D1D6"/>
-  <SolidColorBrush x:Key="YtAccentPressedBrush" Color="#FFAEAEB2"/>
-  <SolidColorBrush x:Key="YtHairlineBrush" Color="#FF3A3A3C"/>
-  <SolidColorBrush x:Key="YtButtonBorderBrush" Color="#66FFFFFF"/>
-  <SolidColorBrush x:Key="YtInputBorderBrush" Color="#66FFFFFF"/>
-  <SolidColorBrush x:Key="YtHoverBrush" Color="#14FFFFFF"/>
 
 
   <Style x:Key="YtFocus">
     <Setter Property="Control.Template">
       <Setter.Value>
         <ControlTemplate>
-          <Rectangle Margin="-2" RadiusX="6" RadiusY="6" Stroke="{StaticResource YtAccentBrush}" StrokeThickness="2"
+          <Rectangle Margin="-2" RadiusX="6" RadiusY="6" Stroke="{DynamicResource SkinAAccentBrush}" StrokeThickness="2"
                      SnapsToDevicePixels="True" IsHitTestVisible="False"/>
         </ControlTemplate>
       </Setter.Value>
@@ -25,14 +15,14 @@
   </Style>
 
   <Style x:Key="YtButton" TargetType="Button">
-    <Setter Property="Foreground" Value="{StaticResource YtTextBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource SkinATextBrush}"/>
     <Setter Property="FontSize" Value="13"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="FocusVisualStyle" Value="{StaticResource YtFocus}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="bd" Background="{StaticResource YtCardBrush}" BorderBrush="{StaticResource YtButtonBorderBrush}"
+          <Border x:Name="bd" Background="{DynamicResource SkinASurfaceBrush}" BorderBrush="{DynamicResource SkinAOutlineBrush}"
                   BorderThickness="1" CornerRadius="6" Padding="14,6" MinHeight="30">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
               <ContentPresenter x:Name="content" VerticalAlignment="Center"/>
@@ -40,7 +30,7 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="bd" Property="Background" Value="{StaticResource YtSurfaceBrush}"/>
+              <Setter TargetName="bd" Property="Background" Value="{DynamicResource SkinAPanelBrush}"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
@@ -52,16 +42,16 @@
   </Style>
 
   <Style x:Key="YtAccentButton" TargetType="Button" BasedOn="{StaticResource YtButton}">
-    <Setter Property="Foreground" Value="#FF1C1C1E"/>
+    <Setter Property="Foreground" Value="{DynamicResource SkinAPanelBrush}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="bd" Background="{StaticResource YtAccentBrush}" CornerRadius="6" Padding="16,6" MinHeight="30">
+          <Border x:Name="bd" Background="{DynamicResource SkinAAccentBrush}" CornerRadius="6" Padding="16,6" MinHeight="30">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsPressed" Value="True">
-              <Setter TargetName="bd" Property="Background" Value="{StaticResource YtAccentPressedBrush}"/>
+              <Setter TargetName="bd" Property="Background" Value="{DynamicResource SkinAPressedAccentBrush}"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
@@ -73,7 +63,7 @@
   </Style>
 
   <Style x:Key="YtIconButton" TargetType="Button">
-    <Setter Property="Foreground" Value="{StaticResource YtTextBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource SkinATextBrush}"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Width" Value="28"/>
     <Setter Property="Height" Value="28"/>
@@ -86,7 +76,7 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="bd" Property="Background" Value="{StaticResource YtHoverBrush}"/>
+              <Setter TargetName="bd" Property="Background" Value="{DynamicResource SkinAHoverBrush}"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter TargetName="bd" Property="Opacity" Value="0.4"/>
@@ -103,11 +93,11 @@
   </Style>
 
   <Style x:Key="YtText" TargetType="TextBlock">
-    <Setter Property="Foreground" Value="{StaticResource YtTextBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource SkinATextBrush}"/>
     <Setter Property="FontSize" Value="13"/>
   </Style>
 
   <Style x:Key="YtMutedText" TargetType="TextBlock" BasedOn="{StaticResource YtText}">
-    <Setter Property="Foreground" Value="{StaticResource YtMutedBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource SkinASecondaryBrush}"/>
   </Style>
 </ResourceDictionary>
