@@ -77,12 +77,10 @@ public class UiWiringTests
         {
             Assert.Contains("Tag=\"captions\"", menu.Value, StringComparison.Ordinal);
             Assert.Contains("Tag=\"subtitles\"", menu.Value, StringComparison.Ordinal);
-            Assert.Contains("Tag=\"skipToHere\"", menu.Value, StringComparison.Ordinal);
         }
 
         Assert.Contains("SetMenuChecked(menu, \"captions\"", code, StringComparison.Ordinal);
         Assert.Contains("SetMenuEnabled(menu, \"subtitles\"", code, StringComparison.Ordinal);
-        Assert.Contains("SetMenuEnabled(menu, \"skipToHere\"", code, StringComparison.Ordinal);
     }
 
     private static string[] Clicks(string menu)

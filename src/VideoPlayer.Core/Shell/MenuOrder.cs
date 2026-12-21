@@ -49,8 +49,6 @@ public static class MenuOrder
             "sep:view" => 260,
             "subtitles" => 300,
             "captions" => 310,
-            "skipToHere" => 320,
-            "skipAuto" => 330,
             "sep:text" => 340,
             "rangeStart" => 390,
             "rangeEnd" => 395,

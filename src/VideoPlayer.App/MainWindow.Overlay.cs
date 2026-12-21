@@ -56,11 +56,11 @@ public partial class MainWindow
     {
         var window = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var shown = VisualTreeHelper.GetDpi(layer).DpiScaleX;
-        var factor = shown > 0 && Math.Abs(window - shown) > 0.01 ? window / shown : 1;
+        var factor = (shown > 0 && Math.Abs(window - shown) > 0.01 ? window / shown : 1) * Ui;
         var current = layer.LayoutTransform is ScaleTransform scale ? scale.ScaleX : 1;
         if (Math.Abs(current - factor) > 0.001)
         {
-            layer.LayoutTransform = factor == 1 ? Transform.Identity : new ScaleTransform(factor, factor);
+            layer.LayoutTransform = new ScaleTransform(factor, factor);
         }
     }
 
@@ -68,12 +68,12 @@ public partial class MainWindow
     {
         if (layer.IsLoaded && layer.ActualWidth > 0)
         {
-            return new Size(layer.ActualWidth, layer.ActualHeight);
+            return new Size(layer.ActualWidth * Ui, layer.ActualHeight * Ui);
         }
 
         layer.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var scale = layer.LayoutTransform is ScaleTransform transform ? transform.ScaleX : 1;
-        return new Size(layer.DesiredSize.Width / scale, layer.DesiredSize.Height / scale);
+        return new Size(layer.DesiredSize.Width / scale * Ui, layer.DesiredSize.Height / scale * Ui);
     }
 
     /// <summary>
@@ -105,7 +105,6 @@ public partial class MainWindow
 
     private bool AnyOverlayVisible()
         => OverlaySkip.Visibility == Visibility.Visible
-           || SkipCapsule.Visibility == Visibility.Visible
            || NextCtaPanel.Visibility == Visibility.Visible
            || CaptureBanner.Visibility == Visibility.Visible
            || CaptureSheet.Visibility == Visibility.Visible
@@ -119,8 +118,8 @@ public partial class MainWindow
     /// <summary>Opens each overlay popup while something in it is showing and closes it otherwise.</summary>
     private void UpdateOverlayPopup()
     {
-        // A floating caption pill sits over the top of the picture while paused; the notices start below it.
-        var top = _captionInPopup ? FloatingGap + CaptionHeight + 8 : NoticeGap;
+        // The floating title bar sits over the top of the picture while paused or hovered; the notices start below it.
+        var top = _captionInPopup ? (CaptionHeight * Ui + 8) / Ui : NoticeGap;
         ClipBanner.Margin = new Thickness(0, top, 0, 0);
         CaptureBanner.Margin = new Thickness(0, top, 0, 0);
         // The capture sheet hangs from the top right, where the caption bar keeps 퀵메뉴 and the window buttons: start below them.
@@ -144,7 +143,7 @@ public partial class MainWindow
 
         PlaceOverlays();
         SetOverlayOpen(OverlayTopPopup, host && Shown(CaptureBanner, ClipBanner));
-        SetOverlayOpen(OverlayBottomRightPopup, host && Shown(SkipCapsule, NextCtaPanel));
+        SetOverlayOpen(OverlayBottomRightPopup, host && Shown(NextCtaPanel));
         SetOverlayOpen(OverlayTopRightPopup, host && Shown(CaptureSheet));
         SetOverlayOpen(OverlayRightPopup, host && Shown(SubtitleSheet));
         SetOverlayOpen(OverlayCenterPopup, host && Shown(OverlaySkip, JumpSecondsOverlay, ClipOverlay));

@@ -107,10 +107,8 @@ public class SeriesOnTokenTests
             "이전 화",
             "다음 화",
 
-            "사이드바",
+            "재생목록",
             "자막",
-            "여기까지 건너뛰기",
-            "건너뛰기 자동",
             "자막 표시",
             "전체화면",
             "다음 화 자동 재생",
@@ -158,7 +156,6 @@ public class SeriesOnTokenTests
         Assert.True(PlayerShell.Boot().Transport.TimeOnBar);
         Assert.False(PlayerShell.Boot().Transport.CaptionsOnBar);
         Assert.False(PlayerShell.Boot().Transport.FullscreenOnBar);
-        Assert.False(PlayerShell.Boot().Transport.SkipLabelsOnBar);
         Assert.False(PlayerShell.Boot().Transport.SpeedOnBar);
         Assert.False(PlayerShell.Boot().Transport.PreviousOnBar);
         Assert.False(PlayerShell.Boot().Transport.NextOnBar);
@@ -318,7 +315,6 @@ public class SeriesOnTokenTests
         Assert.Equal("00:00:00 / 00:00:00", session.Shell.OverlayTime);
         Assert.Equal("", session.Shell.OverlaySubtitle);
         Assert.False(session.Shell.NextEpisode.ShowCta);
-        Assert.False(session.Shell.Skip.Visible);
         var saved = session.Resume.Find(video, new FileInfo(video).Length);
         Assert.NotNull(saved);
         Assert.Equal(40, saved!.PositionSeconds);

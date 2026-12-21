@@ -48,7 +48,7 @@ public class ButtonLabelTests
     [Theory]
     [InlineData("<ControlTemplate x:Key=\"AccentActionTemplate\" TargetType=\"Button\">", "</ControlTemplate>")]
     [InlineData("<Style x:Key=\"CaptureSheetButton\" TargetType=\"Button\"", "<Style x:Key=\"CaptureStepperButton\"")]
-    [InlineData("<Style x:Key=\"CaptureFormatButton\" TargetType=\"Button\"", "<FontFamily x:Key=\"ClipFont\">")]
+    [InlineData("<Style x:Key=\"CaptureFormatButton\" TargetType=\"Button\"", "<Style x:Key=\"ClipSheetButton\"")]
     [InlineData("<Style x:Key=\"ClipSheetButton\" TargetType=\"Button\"", "<Style x:Key=\"ClipSaveButton\"")]
     public void A_button_face_that_can_be_silver_paints_its_text_in_the_buttons_own_colour(string from, string to)
     {

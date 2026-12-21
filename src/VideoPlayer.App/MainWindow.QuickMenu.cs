@@ -47,9 +47,12 @@ public partial class MainWindow
         if (!QuickMenuPopup.IsOpen) return;
 
         var hasMedia = _session.Current is not null && _engine.IsOpen;
-        QuickMenuPanelControl.Width = Math.Min(708, Math.Max(280, PlayerRoot.ActualWidth - 16));
-        QuickMenuPopup.HorizontalOffset = Math.Max(8, PlayerRoot.ActualWidth - QuickMenuPanelControl.Width - 8);
-        QuickMenuPopup.VerticalOffset = CaptionBar.ActualHeight + 8 + (_captionInPopup ? FloatingGap : 0);
+        // Centred under the top edge, below the header while it is on screen.
+        QuickMenuPanelControl.Width = Math.Min(708, Math.Max(280, (PlayerRoot.ActualWidth - 16) / Ui));
+        var rendered = QuickMenuPanelControl.Width * Ui;
+        QuickMenuPopup.HorizontalOffset = Math.Max(0, (PlayerRoot.ActualWidth - rendered) / 2);
+        var header = CaptionBar.Visibility == Visibility.Visible ? CaptionHeight * Ui : 0;
+        QuickMenuPopup.VerticalOffset = header + 8;
         QuickMenuPanelControl.SetMediaState(hasMedia, _session.CanCapture, EditableQuickSubtitlePath() is not null);
     }
 
@@ -92,6 +95,7 @@ public partial class MainWindow
     {
         var menu = new ContextMenu
         {
+            LayoutTransform = UiScaleTransform,
             PlacementTarget = QuickMenuButton,
             Placement = PlacementMode.Bottom,
             Background = new SolidColorBrush(Color.FromRgb(0x30, 0x31, 0x39)),
@@ -103,7 +107,7 @@ public partial class MainWindow
         return menu;
     }
 
-    private static MenuItem QuickChoice(string label, Action action, bool? selected = null)
+    private static MenuItem QuickChoice(string label, Action action, bool? selected = null, string? gesture = null)
     {
         var item = new MenuItem
         {
@@ -111,7 +115,8 @@ public partial class MainWindow
             Background = new SolidColorBrush(Color.FromRgb(0x30, 0x31, 0x39)),
             Foreground = Brushes.White,
             IsCheckable = selected.HasValue,
-            IsChecked = selected ?? false
+            IsChecked = selected ?? false,
+            InputGestureText = gesture ?? string.Empty
         };
         item.Click += (_, _) => action();
         return item;
@@ -240,7 +245,7 @@ public partial class MainWindow
             menu.Items.Add(QuickChoice(label, () =>
             {
                 if (_engine.SetVideoAspect(ratio)) _quickAspectRatio = ratio;
-                else ReportFailure("화면비율을 변경할 수 없습니다.");
+                else ReportFailure("화면 비율을 변경할 수 없습니다.");
             }, _quickAspectRatio == ratio));
         }
         menu.IsOpen = true;
@@ -279,7 +284,7 @@ public partial class MainWindow
         if (_session.Current is null || !_engine.IsOpen) return;
         var menu = CreateQuickActionMenu();
         AddQuickFitChoices(menu);
-        menu.Items.Add(QuickChoice("전체화면", ToggleFullscreen, _fullscreen));
+        menu.Items.Add(QuickChoice("전체화면", ToggleFullscreen, _fullscreen, "Enter / F11"));
         menu.Items.Add(new Separator());
         AddQuickHdrChoices(menu);
         menu.IsOpen = true;
@@ -291,7 +296,6 @@ public partial class MainWindow
         var autoNext = QuickChoice("다음 화 자동 재생", () => _session.AutoNext = !_session.AutoNext, _session.AutoNext);
         autoNext.IsEnabled = !_session.IsUrlSource || _session.IsYouTube;
         menu.Items.Add(autoNext);
-        menu.Items.Add(QuickChoice("건너뛰기 자동", () => _session.SkipAutoEnabled = !_session.SkipAutoEnabled, _session.SkipAutoEnabled));
         var jump = QuickChoice($"이동 간격 ({_session.JumpSeconds}초)", () => { });
         foreach (var seconds in new[] { 5, 10, 15, 30, 60 })
         {
@@ -302,10 +306,6 @@ public partial class MainWindow
             }, _session.JumpSeconds == seconds));
         }
         menu.Items.Add(jump);
-        menu.Items.Add(new Separator());
-        AddQuickFitChoices(menu);
-        menu.Items.Add(new Separator());
-        AddQuickHdrChoices(menu);
         menu.IsOpen = true;
     }
 

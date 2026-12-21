@@ -4,7 +4,7 @@
              xmlns:local="clr-namespace:VideoPlayer.App"
              Background="#000000"
              Foreground="#FFFFFF"
-             FontFamily="Segoe UI"
+             FontFamily="{StaticResource UiFont}"
              FontSize="13"
              FontWeight="Regular"
              UseLayoutRounding="True"
@@ -30,7 +30,7 @@
     </Style>
 
     <Style x:Key="SkinC.Type20" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="16"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
@@ -60,7 +60,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="bd" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+            <Border x:Name="bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -91,7 +91,7 @@
                     Background="Transparent"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="6"
+                    CornerRadius="4"
                     Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
@@ -145,7 +145,7 @@
                       Background="{TemplateBinding Background}"
                       BorderBrush="Transparent"
                       BorderThickness="1"
-                      CornerRadius="6"
+                      CornerRadius="4"
                       Padding="{TemplateBinding Padding}"
                       Margin="4,2">
                 <ContentPresenter ContentSource="Header"
@@ -223,7 +223,7 @@
   <Border Background="{StaticResource SkinC.Panel}"
           BorderBrush="{StaticResource SkinC.Line}"
           BorderThickness="1"
-          CornerRadius="10"
+          CornerRadius="8"
           Margin="16">
     <DockPanel>
       <Grid DockPanel.Dock="Top" Margin="16,12,16,10" MinHeight="36">
@@ -248,7 +248,7 @@
           <StackPanel Orientation="Horizontal">
             <local:MaterialIcon Data="{StaticResource Material.FolderOpen}"
                   Foreground="{StaticResource SkinC.Text}"
-                  Width="18" Height="18"
+                  Width="20" Height="20"
                   VerticalAlignment="Center"
                   Margin="0,0,8,0"/>
             <TextBlock Text="폴더 열기" FontSize="13" FontWeight="Regular" Foreground="{StaticResource SkinC.Text}"/>
