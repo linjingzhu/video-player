@@ -43,7 +43,7 @@
                      SelectionBrush="{StaticResource JumpAccentBrush}" SelectionTextBrush="{StaticResource JumpOnAccentBrush}"
                      TextChanged="UrlBox_TextChanged"/>
             <TextBlock x:Name="Placeholder" Text="파일 주소 또는 유튜브 링크" IsHitTestVisible="False"
-                       Foreground="{StaticResource JumpMutedBrush}" FontSize="13" Margin="8,0,0,0"
+                       Foreground="{StaticResource JumpMutedBrush}" FontSize="13" Margin="10,0,0,0"
                        VerticalAlignment="Center"/>
           </Grid>
         </Border>
