@@ -110,12 +110,21 @@
     <Border x:Name="CaptionBar" DockPanel.Dock="Top" MouseLeftButtonDown="CaptionBar_MouseLeftButtonDown" Background="{StaticResource SeriesOnChromeBrush}" Height="24"
             BorderBrush="{StaticResource SeriesOnDividerBrush}" BorderThickness="0,0,0,1">
       <Grid>
-        <TextBlock x:Name="CaptionTitle" Text="이어서"
-                   Foreground="{StaticResource SeriesOnAccentBrush}"
-                   FontFamily="{StaticResource UiFont}"
-                   FontSize="11" FontWeight="SemiBold"
-                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="156,0" TextTrimming="CharacterEllipsis"
-                   IsHitTestVisible="False"/>
+        <StackPanel x:Name="CaptionTitleHost" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="156,0"
+                    IsHitTestVisible="False">
+          <!-- The YouTube mark (drawn here: a red rounded rectangle with a white triangle) shows in front of the title only for a YouTube video. -->
+          <Viewbox x:Name="YouTubeMark" Width="16" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" Visibility="Collapsed">
+            <Canvas Width="24" Height="17">
+              <Rectangle Width="24" Height="17" RadiusX="5" RadiusY="5" Fill="#FFFF0000"/>
+              <Polygon Points="9.8,4.6 9.8,12.4 16.4,8.5" Fill="#FFFFFFFF"/>
+            </Canvas>
+          </Viewbox>
+          <TextBlock x:Name="CaptionTitle" Text="이어서"
+                     Foreground="{StaticResource SeriesOnAccentBrush}"
+                     FontFamily="{StaticResource UiFont}"
+                     FontSize="11" FontWeight="SemiBold"
+                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">
           <Button x:Name="QuickMenuButton" Click="QuickMenuButton_Click" AutomationProperties.Name="퀵메뉴"
                   PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick"
@@ -306,6 +315,10 @@
           </Button>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="YouTubeDownloadButton" Visibility="Collapsed" Click="YouTubeDownloadButton_Click"
+                  ToolTip="유튜브 다운로드 (전체)" AutomationProperties.Name="유튜브 다운로드" Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.Download}" Width="16" Height="16" Foreground="#FFFFFFFF"/>
+          </Button>
           <Button Tag="FullOnly" x:Name="OpenUrlButton" Click="OpenUrl_Click" ToolTip="유튜브 주소 입력" AutomationProperties.Name="유튜브 주소 입력"
                   Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Link}" Width="16" Height="16" Foreground="#FFFFFFFF"/>

@@ -153,8 +153,8 @@ public partial class MainWindow
             CaptionPopup.Width = ActualWidth;
             CaptionPopup.HorizontalOffset = 0;
             CaptionPopup.VerticalOffset = 0;
-            CaptionTitle.HorizontalAlignment = HorizontalAlignment.Left;
-            CaptionTitle.Margin = new Thickness(12, 0, 196, 0);
+            CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Left;
+            CaptionTitleHost.Margin = new Thickness(12, 0, 196, 0);
             // The header stays out of the way while playing; it appears when playback is paused or the pointer is at the top of the window.
             CaptionPopup.IsOpen = (IsActive || SharedMenusAreOpen) && ((show && shell.IsPaused) || _pointerInTopZone);
         }
@@ -165,8 +165,8 @@ public partial class MainWindow
             CaptionBar.BorderThickness = new Thickness(0, 0, 0, 1);
             CaptionBar.BorderBrush = (Brush)FindResource("SeriesOnDividerBrush");
             CaptionBar.Visibility = _fullscreen ? Visibility.Collapsed : Visibility.Visible;
-            CaptionTitle.HorizontalAlignment = HorizontalAlignment.Center;
-            CaptionTitle.Margin = new Thickness(156, 0, 156, 0);
+            CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Center;
+            CaptionTitleHost.Margin = new Thickness(156, 0, 156, 0);
         }
 
         // A hidden caption must not leave an invisible drag strip over the video.
