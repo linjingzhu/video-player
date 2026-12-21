@@ -14,6 +14,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     private const string SoftwareFallbackError = "하드웨어 가속에 실패하여 소프트웨어로 재생합니다.";
     // mpv sub-margin-y: how far text subtitles sit above the bottom edge (default 22); raised so the floating controller does not cover them.
     private const string SubtitleMarginY = "70";
+    private static readonly TimeSpan FrameStepWait = TimeSpan.FromMilliseconds(400);
 
     private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
     private readonly MpvNative.WakeupCallback _wakeup;
@@ -239,8 +240,37 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
             return;
         }
 
+        var before = ReadDouble("time-pos");
         MpvNative.Command(_mpv, direction >= 0 ? "frame-step" : "frame-back-step");
         IsPaused = true;
+        WaitForFrameToChange(before, direction);
+    }
+
+    /// <summary>
+    /// mpv's frame-step returns as soon as the step is queued: the new frame, and time-pos with it, arrive a moment later.
+    /// A caller that reads the position or takes a screenshot straight after (the continuous capture) would see the old frame and
+    /// take it for the end of the video. So wait, a short while at most, until the position has moved. At the end of the file it
+    /// never moves, hence the limit.
+    /// </summary>
+    private void WaitForFrameToChange(double before, int direction)
+    {
+        var duration = ReadDouble("duration");
+        var atEdge = direction >= 0 ? duration > 0 && before >= duration - 0.001 : before <= 0.001;
+        if (atEdge)
+        {
+            return;
+        }
+
+        var deadline = DateTime.UtcNow + FrameStepWait;
+        while (DateTime.UtcNow < deadline)
+        {
+            if (Math.Abs(ReadDouble("time-pos") - before) > 1e-9)
+            {
+                return;
+            }
+
+            Thread.Sleep(2);
+        }
     }
 
     public bool ScreenshotToFile(string path)
