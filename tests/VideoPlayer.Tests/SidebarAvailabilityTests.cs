@@ -25,6 +25,22 @@ public class SidebarAvailabilityTests
     }
 
     [Fact]
+    public void The_controller_floats_only_in_a_window_with_media_and_is_docked_in_fullscreen()
+    {
+        var shell = PlayerShell.Boot();
+        Assert.False(shell.IsImmersive); // empty stage: docked
+
+        shell.StageEmpty = false;
+        Assert.True(shell.IsImmersive); // windowed with media: floating
+
+        shell.EnterFullscreen();
+        Assert.False(shell.IsImmersive); // fullscreen: docked
+
+        shell.ExitFullscreen();
+        Assert.True(shell.IsImmersive);
+    }
+
+    [Fact]
     public void The_menu_row_follows_the_rule_and_keeps_its_reason_for_fullscreen()
     {
         var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));

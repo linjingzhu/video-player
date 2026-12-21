@@ -40,8 +40,8 @@ public sealed class PlayerShell
     public string OverlaySecondarySubtitle { get; set; } = "";
     public bool IsPaused { get; set; } = true;
     public bool ChromeVisible { get; set; } = true;
-    /// <summary>Fullscreen, or windowed with media loaded: chrome floats over the video and hides while playing.</summary>
-    public bool IsImmersive => Screen == ShellScreen.Fullscreen || (Screen == ShellScreen.Main && !StageEmpty);
+    /// <summary>Windowed with media loaded: chrome floats over the video and hides while playing. Fullscreen docks the controller instead.</summary>
+    public bool IsImmersive => Screen == ShellScreen.Main && !StageEmpty;
     /// <summary>The 재생목록 panel can be opened everywhere except fullscreen (windowed playback shows it beside the picture).</summary>
     public bool SidebarAvailable => Screen != ShellScreen.Fullscreen;
     public bool CenterPlayIcon { get; } = false;
