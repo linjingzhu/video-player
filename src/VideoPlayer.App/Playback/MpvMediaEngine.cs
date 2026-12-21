@@ -133,6 +133,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
             MpvNative.Set(_mpv, "hwdec", OpenFailureWatch.HwdecOption(_watch.Attempt));
         }
 
+        BindToHost();
         var code = MpvNative.Command(_mpv, "loadfile", path, "replace");
         if (code < 0)
         {
@@ -650,6 +651,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
             return;
         }
 
+        BindToHost();
         var code = MpvNative.Command(_mpv, "loadfile", _openPath, "replace");
         if (code >= 0)
         {
@@ -705,6 +707,21 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         }
     }
 
+    /// <summary>
+    /// mpv draws into the host panel through its "wid" option, which is normally set when the panel's handle is created. A file given on
+    /// the command line is opened right after the window shows, possibly before that handle exists; mpv then opens a window of its own
+    /// (visible for a moment, on the main monitor) before the picture moves into the app. Create the handle and bind it first.
+    /// </summary>
+    private void BindToHost()
+    {
+        try
+        {
+            MpvNative.Option(_mpv, "wid", Host.Handle.ToInt64().ToString(CultureInfo.InvariantCulture));
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
     private void TryCreate()
     {
         try
