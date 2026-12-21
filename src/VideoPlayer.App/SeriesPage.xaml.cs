@@ -139,7 +139,7 @@ public partial class SeriesPage : UserControl
         row.Children.Add(new MaterialIcon
         {
             Data = (Geometry)Application.Current.FindResource("Material.Folder"),
-            Foreground = Brushes.White,
+            Foreground = Tokens.Brush("SkinATextBrush"),
             Width = 16,
             Height = 16,
             VerticalAlignment = VerticalAlignment.Center,
@@ -150,7 +150,7 @@ public partial class SeriesPage : UserControl
             Text = label,
             FontSize = 13,
             FontWeight = FontWeights.Regular,
-            Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)),
+            Foreground = Tokens.Brush("SkinATextBrush"),
             VerticalAlignment = VerticalAlignment.Center
         });
         return row;

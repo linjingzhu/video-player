@@ -98,8 +98,8 @@ public partial class MainWindow
             LayoutTransform = UiScaleTransform,
             PlacementTarget = QuickMenuButton,
             Placement = PlacementMode.Bottom,
-            Background = new SolidColorBrush(Color.FromRgb(0x30, 0x31, 0x39)),
-            Foreground = Brushes.White,
+            Background = Tokens.Brush("SkinASurfaceBrush"),
+            Foreground = Tokens.Brush("SkinATextBrush"),
             MinWidth = 220,
             MaxHeight = Math.Max(160, SystemParameters.WorkArea.Height - 80)
         };
@@ -112,8 +112,8 @@ public partial class MainWindow
         var item = new MenuItem
         {
             Header = label,
-            Background = new SolidColorBrush(Color.FromRgb(0x30, 0x31, 0x39)),
-            Foreground = Brushes.White,
+            Background = Tokens.Brush("SkinASurfaceBrush"),
+            Foreground = Tokens.Brush("SkinATextBrush"),
             IsCheckable = selected.HasValue,
             IsChecked = selected ?? false,
             InputGestureText = gesture ?? string.Empty

@@ -27,8 +27,8 @@ public class FocusLookTests
         var app = Read(Path.Combine("src", "VideoPlayer.App", "App.xaml"));
         // Only the checked trigger's own block counts; a checked row now has no fill at all (empty), which differs from any hover fill.
         var checkedBlock = Regex.Match(app, "<Trigger Property=\"IsChecked\" Value=\"True\">.*?</Trigger>", RegexOptions.Singleline).Value;
-        var checkedFill = Regex.Match(checkedBlock, "Property=\"Background\" Value=\"(#[0-9A-Fa-f]+)\"").Groups[1].Value;
-        var highlightFill = Regex.Match(app, "<Condition Property=\"IsHighlighted\" Value=\"True\"/>.*?Property=\"Background\" Value=\"(#[0-9A-Fa-f]+)\"", RegexOptions.Singleline).Groups[1].Value;
+        var checkedFill = Regex.Match(checkedBlock, "Property=\"Background\" Value=\"(#[0-9A-Fa-f]+|\\{StaticResource [A-Za-z]+\\})\"").Groups[1].Value;
+        var highlightFill = Regex.Match(app, "<Condition Property=\"IsHighlighted\" Value=\"True\"/>.*?Property=\"Background\" Value=\"(#[0-9A-Fa-f]+|\\{StaticResource [A-Za-z]+\\})\"", RegexOptions.Singleline).Groups[1].Value;
         Assert.False(string.IsNullOrEmpty(checkedBlock));
         Assert.False(string.IsNullOrEmpty(highlightFill));
         Assert.NotEqual(checkedFill, highlightFill);

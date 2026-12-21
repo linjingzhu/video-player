@@ -59,6 +59,6 @@ public class MenuFitTests
         Assert.DoesNotContain("<Setter Property=\"Opacity\"", block, StringComparison.Ordinal);
         Assert.Contains("TargetName=\"Label\" Property=\"Opacity\" Value=\"0.55\"", block, StringComparison.Ordinal);
         Assert.Contains("TargetName=\"Hint\" Property=\"Opacity\" Value=\"1\"", block, StringComparison.Ordinal);
-        Assert.Contains("TargetName=\"Hint\" Property=\"Foreground\" Value=\"#FFAEAEB2\"", block, StringComparison.Ordinal);
+        Assert.Contains("TargetName=\"Hint\" Property=\"Foreground\" Value=\"{StaticResource SkinAPressedAccentBrush}\"", block, StringComparison.Ordinal);
     }
 }

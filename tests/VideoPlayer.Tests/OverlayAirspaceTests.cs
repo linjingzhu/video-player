@@ -167,7 +167,7 @@ public class OverlayAirspaceTests
         // Seen in the running app: WindowFromPoint over the 다음 화 and 취소 buttons answered with the video panel, not
         // the overlay window, so a click there would have paused the video instead of going to the next episode.
         var tag = Tag(Xaml(), "StackPanel", "NextCtaPanel");
-        Assert.Contains("Background=\"#01000000\"", tag, StringComparison.Ordinal);
+        Assert.Contains("Background=\"{StaticResource SkinAHitTestBrush}\"", tag, StringComparison.Ordinal);
     }
 
     [Fact]

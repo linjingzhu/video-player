@@ -31,8 +31,17 @@ public class ButtonLabelTests
     private static string Brush(string app, string key)
     {
         var m = Regex.Match(app, $"<SolidColorBrush x:Key=\"{key}\" Color=\"#FF([0-9A-Fa-f]{{6}})\"/>");
-        Assert.True(m.Success, key);
-        return m.Groups[1].Value;
+        if (m.Success)
+        {
+            return m.Groups[1].Value;
+        }
+
+        // A brush that takes its colour from the shared palette resolves to that colour.
+        var shared = Regex.Match(app, $"<SolidColorBrush x:Key=\"{key}\" Color=\"\\{{StaticResource ([A-Za-z]+)\\}}\"/>");
+        Assert.True(shared.Success, key);
+        var color = Regex.Match(app, $"<Color x:Key=\"{shared.Groups[1].Value}\">#FF([0-9A-Fa-f]{{6}})</Color>");
+        Assert.True(color.Success, shared.Groups[1].Value);
+        return color.Groups[1].Value;
     }
 
     [Theory]
