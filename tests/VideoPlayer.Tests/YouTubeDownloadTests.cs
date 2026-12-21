@@ -80,6 +80,7 @@ public class YouTubeDownloadTests
         Assert.Equal(
             [
                 "-f", "bv*+ba/b", "--no-playlist", "--force-overwrites",
+                "--newline", "--progress-template", YouTubeDownload.ProgressTemplate,
                 "--merge-output-format", "mp4",
                 "-S", "vcodec:h264,res,acodec:m4a",
                 "--ffmpeg-location", Ffmpeg,
@@ -87,6 +88,29 @@ public class YouTubeDownloadTests
                 Watch
             ],
             arguments);
+    }
+
+    [Theory]
+    [InlineData("[ieseo]  42.5%", 42.5)]
+    [InlineData("[ieseo] 100.0%", 100.0)]
+    [InlineData("[ieseo]   0.0%", 0.0)]
+    [InlineData("[download] Destination: x.mp4", null)]
+    [InlineData("[ieseo] N/A%", null)]
+    [InlineData("", null)]
+    public void A_progress_line_gives_its_percent_and_any_other_line_gives_none(string line, double? expected)
+        => Assert.Equal(expected, YouTubeDownload.ParseProgress(line));
+
+    [Fact]
+    public async Task Progress_is_reported_while_yt_dlp_runs()
+    {
+        var seen = new List<double>();
+        var process = new FakeTools { ExitCode = 1, OutputLines = ["[download] Destination: a.mp4", "[ieseo]  10.0%", "[ieseo]  55.5%"] };
+
+        await YouTubeDownload.DownloadAsync(
+            new YouTubeDownloadRequest(Watch, Path.Combine(Path.GetTempPath(), "ieseo-progress-test.mp4"), YtDlp, OnProgress: seen.Add),
+            process, CancellationToken.None);
+
+        Assert.Equal([10.0, 55.5], seen);
     }
 
     [Theory]
@@ -288,6 +312,8 @@ public class YouTubeDownloadTests
 
         public Action? OnYtDlp { get; init; }
 
+        public string[] OutputLines { get; init; } = [];
+
         public string FfmpegReport { get; init; } = "Stream #0:1: Audio: aac";
 
         public Task<ToolResult> RunAsync(
@@ -295,7 +321,8 @@ public class YouTubeDownloadTests
             IReadOnlyList<string> arguments,
             CancellationToken cancel,
             Action<string>? onErrorLine = null,
-            TimeSpan? timeout = null)
+            TimeSpan? timeout = null,
+            Action<string>? onOutputLine = null)
         {
             Calls.Add((executable, arguments));
             if (executable == Ffmpeg)
@@ -304,6 +331,11 @@ public class YouTubeDownloadTests
             }
 
             OnYtDlp?.Invoke();
+            foreach (var line in OutputLines)
+            {
+                onOutputLine?.Invoke(line);
+            }
+
             return Task.FromResult(new ToolResult(ExitCode, "", StdErr, Cancelled));
         }
     }

@@ -123,7 +123,7 @@ public partial class MainWindow
         var top = _captionInPopup ? (CaptionHeight * Ui + 8) / Ui : NoticeGap;
         ClipBanner.Margin = new Thickness(0, top, 0, 0);
         CaptureBanner.Margin = new Thickness(0, top, 0, 0);
-        StatusBar.Margin = new Thickness(NoticeGap, top, 0, 0);
+        TopLeftStack.Margin = new Thickness(NoticeGap, top, 0, 0);
         // The capture sheet hangs from the top right, where the caption bar keeps 퀵메뉴 and the window buttons: start below them.
         CaptureSheet.Margin = new Thickness(0, Math.Max(24, top), 24, 0);
 
@@ -145,11 +145,11 @@ public partial class MainWindow
 
         PlaceOverlays();
         SetOverlayOpen(OverlayTopPopup, host && Shown(CaptureBanner, ClipBanner));
-        SetOverlayOpen(OverlayTopLeftPopup, host && Shown(StatusBar));
+        SetOverlayOpen(OverlayTopLeftPopup, host && Shown(StatusBar, OverlaySkip));
         SetOverlayOpen(OverlayBottomRightPopup, host && Shown(NextCtaPanel));
         SetOverlayOpen(OverlayTopRightPopup, host && Shown(CaptureSheet));
         SetOverlayOpen(OverlayRightPopup, host && Shown(SubtitleSheet));
-        SetOverlayOpen(OverlayCenterPopup, host && Shown(OverlaySkip, JumpSecondsOverlay, ClipOverlay));
+        SetOverlayOpen(OverlayCenterPopup, host && Shown(JumpSecondsOverlay, ClipOverlay));
 
         // A sheet that closes while the keyboard is inside it must hand the keys back to the player.
         if (hadKeyboardFocus && !AnySheetOpen())

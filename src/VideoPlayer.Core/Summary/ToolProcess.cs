@@ -17,7 +17,8 @@ public interface IToolProcess
         IReadOnlyList<string> arguments,
         CancellationToken cancel,
         Action<string>? onErrorLine = null,
-        TimeSpan? timeout = null);
+        TimeSpan? timeout = null,
+        Action<string>? onOutputLine = null);
 }
 
 public sealed class ToolProcess : IToolProcess
@@ -31,7 +32,8 @@ public sealed class ToolProcess : IToolProcess
         IReadOnlyList<string> arguments,
         CancellationToken cancel,
         Action<string>? onErrorLine = null,
-        TimeSpan? timeout = null)
+        TimeSpan? timeout = null,
+        Action<string>? onOutputLine = null)
     {
         var start = new ProcessStartInfo
         {
@@ -59,8 +61,13 @@ public sealed class ToolProcess : IToolProcess
             {
                 lock (output)
                 {
-                    output.AppendLine(e.Data);
+                    if (output.Length < 64 * 1024)
+                    {
+                        output.AppendLine(e.Data);
+                    }
                 }
+
+                onOutputLine?.Invoke(e.Data);
             }
         };
         process.ErrorDataReceived += (_, e) =>
