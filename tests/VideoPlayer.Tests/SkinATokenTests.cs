@@ -164,7 +164,11 @@ public class SkinATokenTests
         Assert.Contains("Padding\" Value=\"16,8\"", appXaml, StringComparison.Ordinal);
         Assert.Contains("Padding\" Value=\"8,4\"", seriesXaml, StringComparison.Ordinal);
         Assert.Contains("Padding\" Value=\"16,8\"", seriesXaml, StringComparison.Ordinal);
-        Assert.Contains("BorderBrush=\"{StaticResource SkinABorderBrush}\"", mainXaml, StringComparison.Ordinal);
+        // The status notice has no panel behind it: white text with a shadow, over the picture.
+        var statusFrom = mainXaml.IndexOf("x:Name=\"StatusBar\"", StringComparison.Ordinal);
+        var statusBlock = mainXaml[statusFrom..mainXaml.IndexOf("</Border>", statusFrom, StringComparison.Ordinal)];
+        Assert.DoesNotContain("Background=", statusBlock, StringComparison.Ordinal);
+        Assert.Contains("Effect=\"{StaticResource OverlayShadow}\"", statusBlock, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"NextCtaButton\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("E10600", appXaml, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("CornerRadius=\"8\"", urlXaml, StringComparison.Ordinal);

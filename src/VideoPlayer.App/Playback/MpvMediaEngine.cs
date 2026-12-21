@@ -319,7 +319,13 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
             return;
         }
 
-        if (mode == "cover")
+        if (mode == "crop")
+        {
+            // Shorter side meets the frame, ratio kept: panscan 1 grows the picture until it covers the frame.
+            MpvNative.Set(_mpv, "keepaspect", "yes");
+            MpvNative.Set(_mpv, "panscan", "1.0");
+        }
+        else if (mode == "cover")
         {
             MpvNative.Set(_mpv, "keepaspect", "no");
             MpvNative.Set(_mpv, "panscan", "1.0");
