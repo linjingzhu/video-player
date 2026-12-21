@@ -102,6 +102,20 @@ public sealed partial class PlaybackSession
             Persist();
         }
     }
+    public bool AlwaysOnTop
+    {
+        get => Settings.AlwaysOnTop;
+        set
+        {
+            if (Settings.AlwaysOnTop == value)
+            {
+                return;
+            }
+
+            Settings.SetAlwaysOnTop(value);
+            Persist();
+        }
+    }
     public int JumpSeconds => Settings.JumpSeconds;
     public bool IsProjecting => Shell.PlayTo.IsConnected;
     public string PlayToMenuLabel => Shell.PlayTo.MenuLabel;

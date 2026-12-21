@@ -20,6 +20,7 @@ public static class ShortcutGuide
         new("R", "90도 회전"),
         new("V", "자막 표시"),
         new("P", "재생목록"),
+        new("T", "항상 위"),
         new("Ctrl+Shift+C", "캡처"),
         new("Ctrl+O", "파일 열기"),
         new("Ctrl+U", "주소로 열기"),

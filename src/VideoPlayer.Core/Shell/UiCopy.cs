@@ -118,6 +118,9 @@ public static class UiCopy
     public const string NowPlaying = "재생 중";
     public const string CaptionsShown = "자막을 표시합니다.";
     public const string CaptionsHidden = "자막을 숨겼습니다.";
+    public const string AlwaysOnTopMenu = "항상 위";
+    public const string AlwaysOnTopOn = "항상 위에 표시합니다.";
+    public const string AlwaysOnTopOff = "항상 위 표시를 껐습니다.";
     public const string OpenUrlNotHttp = "http:// 또는 https:// 로 시작하는 주소만 열 수 있습니다.";
     public const string ShortcutsTitle = "단축키";
     public const string ShortcutsMenu = "단축키 보기";

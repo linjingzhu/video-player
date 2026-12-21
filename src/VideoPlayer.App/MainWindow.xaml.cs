@@ -54,6 +54,7 @@ public partial class MainWindow : Window
         _engine = new MpvMediaEngine();
         _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
         ApplyWindowMemory(_session.Window.Bounds);
+        InitTopmost();
         PlayerHost.Child = _engine.Host;
         _engine.Host.MouseDoubleClick += (_, _) => Dispatcher.BeginInvoke(new Action(ToggleFullscreen));
         _engine.Host.MouseUp += OnVideoHostMouseUp;
@@ -495,6 +496,7 @@ public partial class MainWindow : Window
             SetMenuEnabled(menu, "sidebar", shell.SidebarAvailable);
             SetMenuEnabled(menu, "autoNext", !_session.IsUrlSource || _session.IsYouTube);
             SetMenuChecked(menu, "autoNext", _session.AutoNext);
+            SetMenuChecked(menu, "alwaysOnTop", _session.AlwaysOnTop);
             SetMenuChecked(menu, "hdrAuto", _session.HdrMode == HdrMode.Auto);
             SetMenuChecked(menu, "hdrOff", _session.HdrMode == HdrMode.Off);
             SetMenuHeader(menu, "playTo", shell.PlayTo.MenuLabel);
@@ -1469,6 +1471,10 @@ public partial class MainWindow : Window
             case Key.Enter when Keyboard.Modifiers == ModifierKeys.None:
             case Key.F11:
                 ToggleFullscreen();
+                e.Handled = true;
+                break;
+            case Key.T when Keyboard.Modifiers == ModifierKeys.None:
+                ToggleAlwaysOnTop();
                 e.Handled = true;
                 break;
             case Key.M when Keyboard.Modifiers == ModifierKeys.None:

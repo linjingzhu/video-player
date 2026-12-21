@@ -22,6 +22,7 @@ public class ShortcutGuideTests
         ["R"] = "R",
         ["Delete"] = "Delete",
         ["P"] = "P",
+        ["T"] = "T",
         ["L"] = "L",
         ["Escape"] = "Esc",
         ["Enter"] = "Enter / F11",

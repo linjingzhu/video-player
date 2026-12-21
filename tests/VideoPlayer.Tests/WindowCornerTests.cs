@@ -54,6 +54,29 @@ public class WindowCornerTests
         }
     }
 
+    [Fact]
+    public void Floating_panels_follow_the_player_in_the_stacking_order()
+    {
+        // A WPF popup is a topmost window; left so, the controller stayed above other apps while the player went behind them.
+        var topmost = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.Topmost.cs");
+        Assert.Contains("captured.Opened += (_, _) => ApplyPopupZOrder(captured);", topmost, StringComparison.Ordinal);
+        Assert.Contains("Topmost ? HwndTopmost : HwndNoTopmost", topmost, StringComparison.Ordinal);
+        Assert.Contains("Topmost = _session.AlwaysOnTop;", topmost, StringComparison.Ordinal);
+        Assert.Contains("InitTopmost();", ReadRepoFile("src", "VideoPlayer.App", "MainWindow.xaml.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Always_on_top_is_a_saved_setting_off_by_default()
+    {
+        Assert.False(VideoPlayer.Core.Library.AppSettings.FromJson(null).AlwaysOnTop);
+        var on = VideoPlayer.Core.Library.AppSettings.FromJson("{}");
+        on.SetAlwaysOnTop(true);
+        Assert.True(VideoPlayer.Core.Library.AppSettings.FromJson(on.ToJson()).AlwaysOnTop);
+        Assert.Contains("\"alwaysOnTop\": true", on.ToJson(), StringComparison.Ordinal);
+        Assert.Contains("Tag=\"alwaysOnTop\" Header=\"항상 위\" InputGestureText=\"T\" IsCheckable=\"True\"",
+            ReadRepoFile("src", "VideoPlayer.App", "MainWindow.xaml"), StringComparison.Ordinal);
+    }
+
     private static string ReadRepoFile(params string[] parts)
     {
         var relative = Path.Combine(parts);

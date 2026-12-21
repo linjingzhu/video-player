@@ -46,6 +46,7 @@ public static class MenuOrder
             "sidebar" => 230,
             "chapters" => 240,
             "playTo" => 250,
+            "alwaysOnTop" => 255,
             "sep:view" => 260,
             "subtitles" => 300,
             "captions" => 310,
