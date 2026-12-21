@@ -415,8 +415,15 @@ public partial class MainWindow : Window
 
         ApplyChromeMenus(_session.Shell);
         ScaleMenu(menu);
-        menu.PlacementTarget = VideoHostBorder;
-        menu.Placement = PlacementMode.MousePoint;
+        // The native video host raises no WPF mouse events, so PlacementMode.MousePoint would use a stale position.
+        // Take the real cursor from Win32 and place the menu there in device-independent screen units.
+        var origin = GetCursorPos(out var cursor) && PresentationSource.FromVisual(this) is { } source
+            ? source.CompositionTarget.TransformFromDevice.Transform(new Point(cursor.X, cursor.Y))
+            : PointToScreen(Mouse.GetPosition(this));
+        menu.PlacementTarget = null;
+        menu.Placement = PlacementMode.AbsolutePoint;
+        menu.HorizontalOffset = origin.X;
+        menu.VerticalOffset = origin.Y;
         menu.IsOpen = true;
     }
 
