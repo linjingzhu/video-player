@@ -50,8 +50,12 @@ public class FloatingChromeFollowTests
         Assert.Contains("CaptionPopup.Width = ActualWidth;", Chrome);
         Assert.Contains("CaptionPopup.HorizontalOffset = 0;", Chrome);
         Assert.Contains("CaptionPopup.VerticalOffset = 0;", Chrome);
-        // Title on the left; the window buttons stay at the right end of the bar.
-        Assert.Contains("CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Left;", Chrome);
+        // Same look as the docked title bar: its fill and divider, the title centered.
+        var floatingBranch = Chrome[Chrome.IndexOf("if (captionFloats)", StringComparison.Ordinal)..Chrome.IndexOf("CaptionBar.Visibility = _fullscreen", StringComparison.Ordinal)];
+        Assert.Contains("FindResource(\"SeriesOnChromeBrush\")", floatingBranch);
+        Assert.Contains("FindResource(\"SeriesOnDividerBrush\")", floatingBranch);
+        Assert.DoesNotContain("FloatingEdgeBrush", floatingBranch);
+        Assert.Contains("CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Center;", floatingBranch);
         Assert.DoesNotContain("captionWidth", Chrome);
     }
 

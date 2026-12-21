@@ -144,16 +144,17 @@ public partial class MainWindow
         if (captionFloats)
         {
             CaptionBar.Visibility = Visibility.Visible; // fullscreen collapsed it; a floating caption must come back visible
-            CaptionBar.Background = (Brush)FindResource("SeriesOnFullscreenTransportBrush");
+            // Looks exactly like the docked title bar (same fill, divider and centered title); only where it lives differs.
+            CaptionBar.Background = (Brush)FindResource("SeriesOnChromeBrush");
             CaptionBar.CornerRadius = new CornerRadius(0);
             CaptionBar.BorderThickness = new Thickness(0, 0, 0, 1);
-            CaptionBar.BorderBrush = (Brush)FindResource("FloatingEdgeBrush");
-            // Like a window title bar: the full width, flush with the top edge, title on the left, window buttons at the right end.
+            CaptionBar.BorderBrush = (Brush)FindResource("SeriesOnDividerBrush");
+            // The full width, flush with the top edge.
             CaptionPopup.Width = ActualWidth;
             CaptionPopup.HorizontalOffset = 0;
             CaptionPopup.VerticalOffset = 0;
-            CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Left;
-            CaptionTitleHost.Margin = new Thickness(12, 0, 196, 0);
+            CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Center;
+            CaptionTitleHost.Margin = new Thickness(156, 0, 156, 0);
             // The header stays out of the way while playing; it appears when playback is paused or the pointer is at the top of the window.
             CaptionPopup.IsOpen = (IsActive || SharedMenusAreOpen) && ((show && shell.IsPaused) || _pointerInTopZone);
         }
