@@ -146,7 +146,7 @@ public partial class MainWindow
             CaptionBar.Visibility = Visibility.Visible; // fullscreen collapsed it; a floating caption must come back visible
             // Looks exactly like the docked title bar (same fill, divider and centered title); only where it lives differs.
             CaptionBar.Background = (Brush)FindResource("SeriesOnChromeBrush");
-            CaptionBar.CornerRadius = new CornerRadius(0);
+            CaptionBar.CornerRadius = CaptionCornerRadius;
             CaptionBar.BorderThickness = new Thickness(0, 0, 0, 1);
             CaptionBar.BorderBrush = (Brush)FindResource("SeriesOnDividerBrush");
             // The full width, flush with the top edge.
@@ -161,7 +161,7 @@ public partial class MainWindow
         else
         {
             CaptionBar.Background = (Brush)FindResource("SeriesOnChromeBrush");
-            CaptionBar.CornerRadius = new CornerRadius(0);
+            CaptionBar.CornerRadius = CaptionCornerRadius;
             CaptionBar.BorderThickness = new Thickness(0, 0, 0, 1);
             CaptionBar.BorderBrush = (Brush)FindResource("SeriesOnDividerBrush");
             CaptionBar.Visibility = _fullscreen ? Visibility.Collapsed : Visibility.Visible;
