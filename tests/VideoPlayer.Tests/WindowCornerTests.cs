@@ -37,6 +37,23 @@ public class WindowCornerTests
         Assert.Contains("if (popup != CaptionPopup)\n        {\n            EnableBlur(", glass.Replace("\r\n", "\n"), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Moving_to_a_monitor_with_another_scale_places_the_video_and_panels_again()
+    {
+        // The window's DIP size is the same on a 100% and a 150% monitor, so the video panel (HwndHost) would keep its old pixels.
+        var main = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.xaml.cs");
+        Assert.Contains("InitDpiFollow();", main, StringComparison.Ordinal);
+
+        var dpi = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.Dpi.cs");
+        Assert.Contains("DpiChanged +=", dpi, StringComparison.Ordinal);
+        Assert.Contains("VideoHostBorder.Padding = new Thickness(padding.Left, padding.Top, padding.Right + 1, padding.Bottom);", dpi, StringComparison.Ordinal);
+        Assert.Contains("popup.IsOpen = false;", dpi, StringComparison.Ordinal);
+        foreach (var popup in new[] { "SidebarPopup", "FullscreenTransportPopup", "CaptionPopup" })
+        {
+            Assert.Contains(popup, dpi, StringComparison.Ordinal);
+        }
+    }
+
     private static string ReadRepoFile(params string[] parts)
     {
         var relative = Path.Combine(parts);

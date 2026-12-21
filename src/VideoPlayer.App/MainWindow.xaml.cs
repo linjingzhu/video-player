@@ -49,6 +49,7 @@ public partial class MainWindow : Window
         InitializeFocusRules();
         StateChanged += (_, _) => SyncCaptionButtons();
         InitRoundedCorners();
+        InitDpiFollow();
 
         _engine = new MpvMediaEngine();
         _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
