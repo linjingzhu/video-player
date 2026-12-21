@@ -258,6 +258,11 @@ public partial class MainWindow
             _session.SetFitMode("contain");
             RefreshShell();
         }, _session.FitMode == "contain"));
+        menu.Items.Add(QuickChoice("짧은 면 맞춤 (비율 유지)", () =>
+        {
+            _session.SetFitMode("crop");
+            RefreshShell();
+        }, _session.FitMode == "crop"));
         menu.Items.Add(QuickChoice("채우기 (화면 가득)", () =>
         {
             _session.SetFitMode("cover");

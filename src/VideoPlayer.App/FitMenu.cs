@@ -13,7 +13,7 @@ public partial class MainWindow
 
     private void ApplyFitMenu()
     {
-        var cover = FitModes.IsCover(_session.FitMode);
+        var current = "fit:" + FitModes.Normalize(_session.FitMode);
         foreach (var menu in ChromeMenus)
         {
             var parent = FindMenuByTag(menu, "fit");
@@ -26,7 +26,7 @@ public partial class MainWindow
             ShellMenuHooks.Style(parent, muted: false);
             foreach (var child in parent.Items.OfType<MenuItem>())
             {
-                child.IsChecked = child.Tag as string == (cover ? "fit:cover" : "fit:contain");
+                child.IsChecked = child.Tag as string == current;
                 ShellMenuHooks.Style(child, muted: false);
             }
         }

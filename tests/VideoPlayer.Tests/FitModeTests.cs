@@ -10,6 +10,7 @@ public class FitModeTests
     [InlineData("", "contain")]
     [InlineData("contain", "contain")]
     [InlineData("COVER", "cover")]
+    [InlineData("Crop", "crop")]
     [InlineData("fill", "contain")]
     public void Unknown_values_stay_on_contain(string? stored, string expected)
         => Assert.Equal(expected, FitModes.Normalize(stored));
@@ -20,6 +21,7 @@ public class FitModeTests
         Assert.Equal("화면 맞춤", FitModes.MenuHeader);
         Assert.Equal("전체 보이게", FitModes.ContainLabel);
         Assert.Equal("채우기", FitModes.CoverLabel);
+        Assert.Equal("짧은 면 맞춤", FitModes.CropLabel);
 
         using var workspace = new TempWorkspace();
         var first = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
@@ -41,6 +43,18 @@ public class FitModeTests
         reopened.SetFitMode("nope");
         Assert.Equal(FitModes.Contain, reopened.FitMode);
         Assert.Equal(FitModes.Contain, WindowMemory.FromJson(File.ReadAllText(Path.Combine(workspace.Data, "window.json"))).FitMode);
+    }
+
+    [Fact]
+    public void Crop_mode_is_stored_and_survives_a_restart()
+    {
+        using var workspace = new TempWorkspace();
+        var first = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
+        first.SetFitMode("crop");
+
+        var reopened = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
+        Assert.Equal(FitModes.Crop, reopened.FitMode);
+        Assert.Equal(FitModes.Crop, ((FakeMediaEngine)reopened.Engine).AppliedFitMode);
     }
 
     private static int Count(string text, string value)

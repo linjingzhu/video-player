@@ -65,6 +65,8 @@
       <MenuItem Tag="fit" Header="화면 맞춤" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
         <MenuItem Tag="fit:contain" Header="전체 보이게" IsCheckable="True" IsChecked="True"
                   Click="FitMode_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+        <MenuItem Tag="fit:crop" Header="짧은 면 맞춤" IsCheckable="True" IsChecked="False"
+                  Click="FitMode_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
         <MenuItem Tag="fit:cover" Header="채우기" IsCheckable="True" IsChecked="False"
                   Click="FitMode_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       </MenuItem>
@@ -382,11 +384,11 @@
       <Grid x:Name="OverlayTopLeftLayer">
         <!-- Everything that used to appear in the middle of the picture (+10초, 볼륨, 배속, 이어서 재생) and the status notice stack here. -->
         <StackPanel x:Name="TopLeftStack" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,16,0,0">
+          <!-- No panel behind the notice: white text with a soft shadow, like the +10초 text below it. -->
           <Border x:Name="StatusBar" HorizontalAlignment="Left" MaxWidth="640" Margin="0,0,0,8"
-                  Padding="12,6" CornerRadius="8" Background="#E61C1C1E"
-                  BorderBrush="{StaticResource SkinABorderBrush}" BorderThickness="1"
                   Visibility="Collapsed" IsHitTestVisible="False">
-            <TextBlock x:Name="StatusText" Style="{StaticResource SkinAMetaText}" TextWrapping="Wrap"/>
+            <TextBlock x:Name="StatusText" Style="{StaticResource SkinAMetaText}" TextWrapping="Wrap"
+                       FontSize="13" Foreground="{StaticResource SkinATextBrush}" Effect="{StaticResource OverlayShadow}"/>
           </Border>
           <TextBlock x:Name="OverlaySkip" Text="" HorizontalAlignment="Left"
                      FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource SkinATextBrush}"

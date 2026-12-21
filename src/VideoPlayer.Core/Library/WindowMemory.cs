@@ -43,7 +43,7 @@ public sealed class WindowMemory
             }
 
             memory.AlwaysOnTop = dto?.AlwaysOnTop ?? false;
-            memory.FitMode = dto?.FitMode is "cover" ? "cover" : "contain";
+            memory.FitMode = VideoPlayer.Core.Playback.FitModes.Normalize(dto?.FitMode);
         }
         catch (JsonException)
         {
