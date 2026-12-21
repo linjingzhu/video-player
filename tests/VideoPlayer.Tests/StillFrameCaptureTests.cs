@@ -306,3 +306,46 @@ public class StillFrameCaptureTests
         Assert.EndsWith("S01E01.mkv", session.Current.Value.Path);
     }
 }
+
+public class ContinuousCaptureTests
+{
+    // Seen with the real libmpv: five frames asked, one saved, and "5장 중 1장" on a video that was nowhere near its end.
+    // mpv's frame-step returns before the new frame (and time-pos) arrives, and the capture loop took the unchanged position for the end.
+    [Fact]
+    public void The_mpv_frame_step_waits_for_the_new_frame_but_not_at_the_first_or_last_frame()
+    {
+        var engine = RepoSources.Read("src/VideoPlayer.App/Playback/MpvMediaEngine.cs");
+        var step = engine[engine.IndexOf("public void FrameStep(int direction)", StringComparison.Ordinal)..];
+        step = step[..step.IndexOf("public bool ScreenshotToFile", StringComparison.Ordinal)];
+
+        Assert.Contains("var before = ReadDouble(\"time-pos\");", step, StringComparison.Ordinal);
+        Assert.Contains("WaitForFrameToChange(before, direction);", step, StringComparison.Ordinal);
+        Assert.Contains("Math.Abs(ReadDouble(\"time-pos\") - before) > 1e-9", step, StringComparison.Ordinal);
+        Assert.Contains("var atEdge = direction >= 0 ? duration > 0 && before >= duration - 0.001 : before <= 0.001;", step, StringComparison.Ordinal);
+        Assert.Contains("FrameStepWait", step, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_run_over_a_steady_engine_saves_every_requested_frame_at_the_chosen_interval()
+    {
+        var engine = new FakeMediaEngine { FrameDuration = 0.5 };
+        engine.Open("clip.mkv", true);
+        engine.Seek(2);
+        var folder = Path.Combine(Path.GetTempPath(), "ieseo-cap-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var result = StillFrameCapture.Run(engine, new CaptureJob("clip", folder, 5, 3, CaptureFormat.Png));
+            Assert.Equal(5, result.Saved);
+            Assert.False(result.HitEnd);
+            Assert.Equal(2 + 4 * 3 * 0.5, engine.Position, 6);
+            Assert.Equal(5, engine.CapturedPaths.Distinct().Count());
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+    }
+}

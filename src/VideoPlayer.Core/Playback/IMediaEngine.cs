@@ -28,6 +28,7 @@ public interface IMediaEngine
     void Pause();
     void Stop();
     void Seek(double seconds);
+    /// <summary>Steps one frame. Returns once the new frame is showing, so <see cref="Position"/> has moved (it does not at the first or last frame). Continuous capture relies on this to tell the end of the video from a step still under way.</summary>
     void FrameStep(int direction);
     bool ScreenshotToFile(string path);
     void SetFitMode(string mode);
