@@ -5,7 +5,6 @@ using VideoPlayer.Core.Media;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Series;
 using VideoPlayer.Core.Shell;
-using VideoPlayer.Core.Skip;
 using VideoPlayer.Core.Subtitles;
 
 namespace VideoPlayer.Core.Playback;
@@ -85,7 +84,6 @@ public sealed partial class PlaybackSession
         Shell.Capture.Open = false;
         CloseJumpSecondsSheet();
         AutoNextOffer.ResetForNewTitle();
-        ResetSkipForNewTitle();
         _endedHandled = false;
         Shell.IsPaused = true;
         Shell.StageEmpty = true;
@@ -112,8 +110,6 @@ public sealed partial class PlaybackSession
         SyncTransport();
         var now = DateTimeOffset.UtcNow;
         UpdateNextEpisodeChrome(now);
-        UpdateSkipCapsule(now);
-        ResolveExclusiveCornerCapsule();
     }
 
     public void SkipBack()
@@ -203,8 +199,6 @@ public sealed partial class PlaybackSession
         SyncTransport();
         var now = DateTimeOffset.UtcNow;
         UpdateNextEpisodeChrome(now);
-        UpdateSkipCapsule(now);
-        ResolveExclusiveCornerCapsule();
     }
 
     public void SetSpeed(double speed, bool showOsd = false)

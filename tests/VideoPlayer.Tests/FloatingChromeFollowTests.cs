@@ -42,10 +42,14 @@ public class FloatingChromeFollowTests
     }
 
     [Fact]
-    public void The_floating_header_matches_the_controller_width_and_is_centered()
+    public void The_floating_header_is_a_window_style_bar_across_the_full_width_flush_with_the_top_edge()
     {
-        Assert.Contains("Math.Min(SeriesOn.FloatingTransportWidthPx, ActualWidth - FloatingGap * 2)", Chrome);
-        Assert.Contains("CaptionPopup.HorizontalOffset = (ActualWidth - captionWidth) / 2;", Chrome);
+        Assert.Contains("CaptionPopup.Width = ActualWidth;", Chrome);
+        Assert.Contains("CaptionPopup.HorizontalOffset = 0;", Chrome);
+        Assert.Contains("CaptionPopup.VerticalOffset = 0;", Chrome);
+        // Title on the left; the window buttons stay at the right end of the bar.
+        Assert.Contains("CaptionTitle.HorizontalAlignment = HorizontalAlignment.Left;", Chrome);
+        Assert.DoesNotContain("captionWidth", Chrome);
     }
 
     [Fact]
@@ -119,7 +123,7 @@ public class FloatingPlaylistTests
         Assert.True(start > 0 && end > start);
         var popup = Xaml[start..end];
         Assert.Contains("x:Name=\"SidebarPanel\"", popup);
-        Assert.Contains("CornerRadius=\"10\"", popup);
+        Assert.Contains("CornerRadius=\"8\"", popup);
         Assert.Contains("x:Name=\"SidebarList\"", popup);
     }
 
@@ -149,7 +153,7 @@ public class ChromeScaleTests
     // 70% of the earlier chrome, rounded to even DIP values so every edge lands on whole device pixels at 100%, 150% and 200%.
     [Theory]
     [InlineData(SeriesOn.TransportHeightPx, 52)]
-    [InlineData(SeriesOn.FloatingTransportWidthPx, 392)]
+    [InlineData(SeriesOn.FloatingTransportWidthPx, 480)]
     [InlineData(SeriesOn.FloatingPlaylistWidthPx, 314)]
     [InlineData(SeriesOn.FullscreenTransportInsetPx, 12)]
     [InlineData(SeriesOn.FullscreenTransportRadiusPx, 8)]
@@ -175,6 +179,6 @@ public class ChromeScaleTests
         var xaml = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml");
         Assert.DoesNotContain("<Image", xaml);
         Assert.DoesNotContain("FontFamily=\"Segoe MDL2", xaml);
-        Assert.Contains("local:MaterialIcon Data=\"{StaticResource Material.Description}\" Width=\"14\" Height=\"14\"", xaml);
+        Assert.Contains("local:MaterialIcon Data=\"{StaticResource Material.Description}\" Width=\"16\" Height=\"16\"", xaml);
     }
 }

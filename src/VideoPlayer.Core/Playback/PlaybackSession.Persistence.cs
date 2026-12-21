@@ -5,7 +5,6 @@ using VideoPlayer.Core.Media;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Series;
 using VideoPlayer.Core.Shell;
-using VideoPlayer.Core.Skip;
 using VideoPlayer.Core.Subtitles;
 
 namespace VideoPlayer.Core.Playback;
@@ -65,7 +64,6 @@ public sealed partial class PlaybackSession
         Settings = AppSettings.FromJson(ReadOptional(AppSettings.FileName, out _canWriteSettings));
         ApplyPersistedVolume();
         Shell.Capture.FolderPath = StillFrameCapture.ResolveFolder(Settings.CaptureFolder);
-        _seasonSkips = SeasonSkipStore.FromJson(ReadOptional(SeasonSkipStore.FileName, out _canWriteSkips));
         YouTubeList = YouTubeListStore.FromJson(ReadOptional("youtube-list.json", out _canWriteYouTubeList));
         RefreshSidebar();
     }
@@ -120,10 +118,6 @@ public sealed partial class PlaybackSession
             _volumeDueAt = null;
         }
 
-        if (_canWriteSkips)
-        {
-            SessionFiles.TryWrite(DataDirectory, SeasonSkipStore.FileName, _seasonSkips.ToJson());
-        }
 
         PersistYouTubeList();
     }
