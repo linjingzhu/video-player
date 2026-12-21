@@ -117,6 +117,7 @@ public partial class MainWindow
         if (clip.Visible
             && !_clipSaving
             && !SummaryRunning
+            && !DownloadRunning
             && !ClipBanner.IsMouseOver
             && DateTimeOffset.UtcNow - _clipBannerSince > TimeSpan.FromSeconds(clipLife))
         {

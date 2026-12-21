@@ -1,5 +1,6 @@
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Summary;
 
 namespace VideoPlayer.Tests;
 
@@ -8,8 +9,8 @@ public class YouTubeDownloadTests
     private const string Watch = "https://www.youtube.com/watch?v=abcdeFGHI_1";
     private const string ShortLink = "https://youtu.be/abcdeFGHI_1";
     private const string PlainFile = "https://example.com/video.mp4";
-    private const string Destination = @"C:\videos\my file.mp4";
     private const string YtDlp = @"C:\tools\yt-dlp.exe";
+    private const string Ffmpeg = @"C:\tools\ffmpeg.exe";
 
     [Theory]
     [InlineData(null)]
@@ -28,104 +29,104 @@ public class YouTubeDownloadTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Download_without_ytdlp_does_not_invoke_the_process(string? ytdlpPath)
+    public async Task Download_without_ytdlp_does_not_invoke_the_process(string? ytdlpPath)
     {
-        var process = new RecordingProcess();
+        using var folder = new TempFolder();
+        var process = new FakeTools();
 
-        var result = YouTubeDownload.Download(Watch, Destination, ytdlpPath, process);
+        var result = await YouTubeDownload.DownloadAsync(Request(folder, "a.mp4", ytdlpPath), process, CancellationToken.None);
 
         Assert.False(result.Success);
         Assert.Equal(UiCopy.YtDlpRequired, result.Status);
         Assert.Equal("yt-dlp 필요", result.Status);
-        Assert.Equal(0, process.Calls);
+        Assert.Empty(process.Calls);
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData(PlainFile)]
-    public void Download_of_a_non_youtube_url_does_not_invoke_the_process(string? pageUrl)
+    public async Task Download_of_a_non_youtube_url_does_not_invoke_the_process(string? pageUrl)
     {
-        var process = new RecordingProcess();
+        using var folder = new TempFolder();
+        var process = new FakeTools();
 
-        var result = YouTubeDownload.Download(pageUrl!, Destination, YtDlp, process);
+        var result = await YouTubeDownload.DownloadAsync(Request(folder, "a.mp4") with { PageUrl = pageUrl! }, process, CancellationToken.None);
 
         Assert.False(result.Success);
         Assert.Equal(UiCopy.YouTubeLoadFailed, result.Status);
-        Assert.Equal(0, process.Calls);
+        Assert.Empty(process.Calls);
     }
 
     [Fact]
-    public void Successful_process_receives_only_the_allowed_arguments()
+    public async Task A_blank_destination_does_not_invoke_the_process()
     {
-        var process = new RecordingProcess { ExitCode = 0 };
+        var process = new FakeTools();
 
-        var result = YouTubeDownload.Download(Watch, Destination, YtDlp, process);
-
-        Assert.True(result.Success);
-        Assert.Equal("", result.Status);
-        Assert.Equal(YtDlp, process.Executable);
-        Assert.Equal(["-o", Destination, "--no-playlist", Watch], process.Arguments);
-        Assert.DoesNotContain(process.Arguments!, argument =>
-            argument.Contains("cookies", StringComparison.OrdinalIgnoreCase)
-            || argument.Contains("username", StringComparison.OrdinalIgnoreCase));
-    }
-
-    [Fact]
-    public void Nonzero_exit_returns_failure()
-    {
-        var process = new RecordingProcess { ExitCode = 1 };
-
-        var result = YouTubeDownload.Download(Watch, Destination, YtDlp, process);
-
-        Assert.False(result.Success);
-        Assert.Equal(UiCopy.YouTubeLoadFailed, result.Status);
-        Assert.Equal(["-o", Destination, "--no-playlist", Watch], process.Arguments);
-        Assert.DoesNotContain(process.Arguments!, argument =>
-            argument.Contains("cookies", StringComparison.OrdinalIgnoreCase)
-            || argument.Contains("username", StringComparison.OrdinalIgnoreCase));
-    }
-
-    [Fact]
-    public void Blank_destination_does_not_invoke_the_process()
-    {
-        var process = new RecordingProcess();
-
-        var result = YouTubeDownload.Download(Watch, "  ", YtDlp, process);
+        var result = await YouTubeDownload.DownloadAsync(
+            new YouTubeDownloadRequest(Watch, "  ", YtDlp), process, CancellationToken.None);
 
         Assert.False(result.Success);
         Assert.Equal("저장 위치가 없습니다.", result.Status);
-        Assert.Equal(0, process.Calls);
+        Assert.Empty(process.Calls);
     }
 
     [Fact]
-    public void Section_download_cuts_the_marked_range_without_credentials()
+    public void The_output_template_is_the_typed_name_plus_the_real_extension_and_the_format_asks_for_sound()
     {
-        var process = new RecordingProcess { ExitCode = 0 };
+        // Seen on a real download: "-o name.mp4" saved "name.mp4.webm", and a failed run left "name.mp4.f616.mp4", a picture without sound.
+        var arguments = YouTubeDownload.BuildArguments(new YouTubeDownloadRequest(Watch, @"C:\videos\my file.mp4", YtDlp, Ffmpeg));
 
+        Assert.Equal(
+            [
+                "-f", "bv*+ba/b", "--no-playlist", "--force-overwrites",
+                "--merge-output-format", "mp4",
+                "-S", "vcodec:h264,res,acodec:m4a",
+                "--ffmpeg-location", Ffmpeg,
+                "-o", @"C:\videos\my file.%(ext)s",
+                Watch
+            ],
+            arguments);
+    }
+
+    [Theory]
+    [InlineData(@"C:\v\clip.mkv", "mkv", false)]
+    [InlineData(@"C:\v\clip.webm", "webm", false)]
+    [InlineData(@"C:\v\clip.MP4", "mp4", true)]
+    public void The_chosen_container_sets_the_merge_format_and_only_mp4_prefers_h264_and_aac(string destination, string container, bool sorted)
+    {
+        var arguments = YouTubeDownload.BuildArguments(new YouTubeDownloadRequest(Watch, destination, YtDlp));
+
+        Assert.Equal(container, arguments[arguments.ToList().IndexOf("--merge-output-format") + 1]);
+        Assert.Equal(sorted, arguments.Contains("-S"));
+        Assert.DoesNotContain("--ffmpeg-location", arguments);
+    }
+
+    [Fact]
+    public void A_name_with_no_container_extension_or_with_a_percent_sign_stays_a_literal_template()
+    {
+        var plain = YouTubeDownload.BuildArguments(new YouTubeDownloadRequest(Watch, @"C:\v\my.clip", YtDlp));
+        Assert.Equal(@"C:\v\my.clip.%(ext)s", plain[plain.ToList().IndexOf("-o") + 1]);
+        Assert.DoesNotContain("--merge-output-format", plain);
+
+        var percent = YouTubeDownload.BuildArguments(new YouTubeDownloadRequest(Watch, @"C:\v\100% real.mp4", YtDlp));
+        Assert.Equal(@"C:\v\100%% real.%(ext)s", percent[percent.ToList().IndexOf("-o") + 1]);
+    }
+
+    [Fact]
+    public void A_marked_section_is_cut_and_no_argument_carries_credentials()
+    {
         Assert.False(YouTubeDownload.CanDownloadSection(Watch, null, 20));
         Assert.False(YouTubeDownload.CanDownloadSection(Watch, 10, 10.5));
         Assert.True(YouTubeDownload.CanDownloadSection(Watch, 10, 70));
         Assert.Equal("*0:00:10.000-0:01:10.000", YouTubeDownload.SectionSpec(10, 70));
 
-        var missing = YouTubeDownload.DownloadSection(Watch, Destination, YtDlp, 20, 20, process);
-        Assert.False(missing.Success);
-        Assert.Equal(YouTubeDownload.NeedsRange, missing.Status);
-        Assert.Equal(0, process.Calls);
+        var arguments = YouTubeDownload.BuildArguments(new YouTubeDownloadRequest(Watch, @"C:\v\a.mp4", YtDlp, null, 10, 70));
 
-        var result = YouTubeDownload.DownloadSection(Watch, Destination, YtDlp, 10, 70, process);
-
-        Assert.True(result.Success);
-        Assert.Equal(
-            [
-                "-o", Destination,
-                "--no-playlist",
-                "--download-sections", "*0:00:10.000-0:01:10.000",
-                "--force-keyframes-at-cuts",
-                Watch
-            ],
-            process.Arguments);
-        Assert.DoesNotContain(process.Arguments!, argument =>
+        var at = arguments.ToList().IndexOf("--download-sections");
+        Assert.Equal("*0:00:10.000-0:01:10.000", arguments[at + 1]);
+        Assert.Equal("--force-keyframes-at-cuts", arguments[at + 2]);
+        Assert.DoesNotContain(arguments, argument =>
             argument.Contains("cookie", StringComparison.OrdinalIgnoreCase)
             || argument.Contains("username", StringComparison.OrdinalIgnoreCase)
             || argument.Contains("password", StringComparison.OrdinalIgnoreCase)
@@ -134,40 +135,176 @@ public class YouTubeDownloadTests
     }
 
     [Fact]
-    public void Process_exception_returns_failure()
+    public async Task A_section_shorter_than_a_second_is_refused_before_yt_dlp_runs()
     {
-        var process = new RecordingProcess { Throw = true };
+        using var folder = new TempFolder();
+        var process = new FakeTools();
 
-        var result = YouTubeDownload.Download(Watch, Destination, YtDlp, process);
+        var result = await YouTubeDownload.DownloadAsync(Request(folder, "a.mp4") with { StartSeconds = 20, EndSeconds = 20 }, process, CancellationToken.None);
 
         Assert.False(result.Success);
-        Assert.Equal(UiCopy.YouTubeLoadFailed, result.Status);
-        Assert.Equal(1, process.Calls);
+        Assert.Equal(YouTubeDownload.NeedsRange, result.Status);
+        Assert.Empty(process.Calls);
     }
 
-    private sealed class RecordingProcess : IYouTubeDownloadProcess
+    [Fact]
+    public async Task A_finished_download_returns_the_saved_file_and_warns_when_it_has_no_sound_track()
     {
+        using var folder = new TempFolder();
+        var process = new FakeTools
+        {
+            OnYtDlp = () => File.WriteAllText(folder.Path("a.mp4"), "video"),
+            FfmpegReport = "Stream #0:0: Video: h264"
+        };
+
+        var result = await YouTubeDownload.DownloadAsync(Request(folder, "a.mp4"), process, CancellationToken.None);
+
+        Assert.True(result.Success);
+        Assert.Equal(folder.Path("a.mp4"), result.Path);
+        Assert.Equal(YouTubeDownload.NoAudioNotice, result.Notice);
+        Assert.Equal(2, process.Calls.Count);
+    }
+
+    [Fact]
+    public async Task A_file_with_sound_gets_no_notice_and_the_file_may_carry_the_merged_container()
+    {
+        using var folder = new TempFolder();
+        var process = new FakeTools
+        {
+            OnYtDlp = () => File.WriteAllText(folder.Path("a.mkv"), "video"),
+            FfmpegReport = "Stream #0:0: Video: h264\nStream #0:1: Audio: aac"
+        };
+
+        var result = await YouTubeDownload.DownloadAsync(Request(folder, "a.mp4"), process, CancellationToken.None);
+
+        Assert.True(result.Success);
+        Assert.Equal(folder.Path("a.mkv"), result.Path);
+        Assert.Null(result.Notice);
+    }
+
+    [Fact]
+    public async Task A_failed_run_deletes_the_pieces_it_left_and_never_a_finished_file()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.Path("other.mp4"), "unrelated");
+        var process = new FakeTools
+        {
+            ExitCode = 1,
+            StdErr = "ERROR: unable to download video data: HTTP Error 403: Forbidden",
+            OnYtDlp = () =>
+            {
+                File.WriteAllText(folder.Path("a.f616.mp4"), "video only");
+                File.WriteAllText(folder.Path("a.f251.webm.part"), "half");
+                File.WriteAllText(folder.Path("a.ytdl"), "state");
+            }
+        };
+
+        var result = await YouTubeDownload.DownloadAsync(Request(folder, "a.mp4"), process, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Equal(YouTubeDownload.Refused, result.Status);
+        Assert.Equal(new[] { "other.mp4" }, Directory.GetFiles(folder.Root).Select(file => System.IO.Path.GetFileName(file)!).ToArray());
+    }
+
+    [Fact]
+    public async Task Another_failure_says_it_failed_and_a_missing_file_after_success_is_a_failure_too()
+    {
+        using var folder = new TempFolder();
+
+        var failed = await YouTubeDownload.DownloadAsync(Request(folder, "a.mp4"), new FakeTools { ExitCode = 1, StdErr = "ERROR: Video unavailable" }, CancellationToken.None);
+        Assert.Equal(YouTubeDownload.Failed, failed.Status);
+
+        var empty = await YouTubeDownload.DownloadAsync(Request(folder, "a.mp4"), new FakeTools(), CancellationToken.None);
+        Assert.False(empty.Success);
+        Assert.Equal(YouTubeDownload.NoFileProduced, empty.Status);
+    }
+
+    [Fact]
+    public async Task Cancelling_stops_the_run_cleans_up_and_is_reported_as_a_cancel()
+    {
+        using var folder = new TempFolder();
+        using var cancel = new CancellationTokenSource();
+        var process = new FakeTools
+        {
+            Cancelled = true,
+            OnYtDlp = () =>
+            {
+                File.WriteAllText(folder.Path("a.f616.mp4"), "video only");
+                cancel.Cancel();
+            }
+        };
+
+        var result = await YouTubeDownload.DownloadAsync(Request(folder, "a.mp4"), process, cancel.Token);
+
+        Assert.False(result.Success);
+        Assert.True(result.Cancelled);
+        Assert.Equal(YouTubeDownload.CancelledStatus, result.Status);
+        Assert.Empty(Directory.GetFiles(folder.Root));
+    }
+
+    [Theory]
+    [InlineData("a.f616.mp4", true)]
+    [InlineData("a.f251.webm", true)]
+    [InlineData("a.mp4.part", true)]
+    [InlineData("a.f251.webm.part", true)]
+    [InlineData("a.ytdl", true)]
+    [InlineData("a.temp.mp4", true)]
+    [InlineData("a.mp4", false)]
+    [InlineData("a.mkv", false)]
+    [InlineData("a.webm", false)]
+    [InlineData("a.final.mp4", false)]
+    public void Only_the_loose_pieces_of_a_download_count_as_partial(string name, bool partial)
+        => Assert.Equal(partial, YouTubeDownload.IsPartialFile(name));
+
+    private static YouTubeDownloadRequest Request(TempFolder folder, string file, string? ytdlp = YtDlp)
+        => new(Watch, folder.Path(file), ytdlp, Ffmpeg);
+
+    private sealed class TempFolder : IDisposable
+    {
+        public string Root { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ieseo-ytdl-" + Guid.NewGuid().ToString("N"));
+
+        public TempFolder() => Directory.CreateDirectory(Root);
+
+        public string Path(string name) => System.IO.Path.Combine(Root, name);
+
+        public void Dispose()
+        {
+            if (Directory.Exists(Root))
+            {
+                Directory.Delete(Root, true);
+            }
+        }
+    }
+
+    private sealed class FakeTools : IToolProcess
+    {
+        public List<(string Executable, IReadOnlyList<string> Arguments)> Calls { get; } = [];
+
         public int ExitCode { get; init; }
 
-        public bool Throw { get; init; }
+        public string StdErr { get; init; } = "";
 
-        public int Calls { get; private set; }
+        public bool Cancelled { get; init; }
 
-        public string? Executable { get; private set; }
+        public Action? OnYtDlp { get; init; }
 
-        public IReadOnlyList<string>? Arguments { get; private set; }
+        public string FfmpegReport { get; init; } = "Stream #0:1: Audio: aac";
 
-        public int Run(string executable, IReadOnlyList<string> arguments)
+        public Task<ToolResult> RunAsync(
+            string executable,
+            IReadOnlyList<string> arguments,
+            CancellationToken cancel,
+            Action<string>? onErrorLine = null,
+            TimeSpan? timeout = null)
         {
-            Calls++;
-            Executable = executable;
-            Arguments = arguments;
-            if (Throw)
+            Calls.Add((executable, arguments));
+            if (executable == Ffmpeg)
             {
-                throw new InvalidOperationException("yt-dlp");
+                return Task.FromResult(new ToolResult(1, "", FfmpegReport));
             }
 
-            return ExitCode;
+            OnYtDlp?.Invoke();
+            return Task.FromResult(new ToolResult(ExitCode, "", StdErr, Cancelled));
         }
     }
 }

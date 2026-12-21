@@ -1,22 +1,42 @@
-using System.Diagnostics;
+using System.Text.RegularExpressions;
 using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Summary;
 
 namespace VideoPlayer.Core.Playback;
 
 /// <summary>
 /// Saves the open YouTube video with yt-dlp. Cookie and credential options are never included.
 /// </summary>
-public sealed record YouTubeDownloadResult(bool Success, string Status);
+/// <param name="Success">The file is saved at <paramref name="Path"/>.</param>
+/// <param name="Status">Why it failed (empty on success).</param>
+/// <param name="Path">The saved file, which may carry another extension than the one typed (yt-dlp names it after the container it merged).</param>
+/// <param name="Notice">A saved file that still needs a word of warning, for example one with no sound track.</param>
+/// <param name="Cancelled">The person cancelled; nothing is left behind.</param>
+public sealed record YouTubeDownloadResult(bool Success, string Status, string? Path = null, string? Notice = null, bool Cancelled = false);
 
-public interface IYouTubeDownloadProcess
-{
-    int Run(string executable, IReadOnlyList<string> arguments);
-}
+/// <summary>What to save and where. A start and end (seconds) save only that section.</summary>
+public sealed record YouTubeDownloadRequest(
+    string PageUrl,
+    string DestinationPath,
+    string? YtDlpPath,
+    string? FfmpegPath = null,
+    double? StartSeconds = null,
+    double? EndSeconds = null);
 
-public static class YouTubeDownload
+public static partial class YouTubeDownload
 {
     private const string MissingDestination = "저장 위치가 없습니다.";
     public const string NeedsRange = "재생 구간을 지정하세요.";
+    public const string Failed = "다운로드에 실패했습니다.";
+    public const string Refused = "유튜브가 다운로드를 거부했습니다. deno가 설치돼 있는지 확인하세요.";
+    public const string NoFileProduced = "다운로드한 파일을 찾지 못했습니다.";
+    public const string NoAudioNotice = "저장했지만 소리 트랙이 없습니다.";
+    public const string CancelledStatus = "다운로드를 취소했습니다.";
+
+    /// <summary>Containers the save dialog offers; the person's choice also sets the container yt-dlp merges into.</summary>
+    private static readonly string[] Containers = ["mp4", "mkv", "webm"];
+
+    public static readonly TimeSpan Timeout = TimeSpan.FromHours(2);
 
     public static bool CanDownload(string? pageUrl) => YouTubeUrl.IsYouTube(pageUrl);
 
@@ -31,96 +51,208 @@ public static class YouTubeDownload
     public static string SectionSpec(double startSeconds, double endSeconds)
         => "*" + Clock(startSeconds) + "-" + Clock(endSeconds);
 
-    public static YouTubeDownloadResult Download(string pageUrl, string destinationPath, string? ytdlpPath)
-        => Download(pageUrl, destinationPath, ytdlpPath, YtDlpProcess.Instance);
-
-    public static YouTubeDownloadResult Download(
-        string pageUrl,
-        string destinationPath,
-        string? ytdlpPath,
-        IYouTubeDownloadProcess process)
+    /// <summary>The path without the container extension that was typed. yt-dlp adds the real extension itself.</summary>
+    public static string Stem(string destinationPath)
     {
-        if (!CanDownload(pageUrl))
-        {
-            return Fail(UiCopy.YouTubeLoadFailed);
-        }
-
-        if (string.IsNullOrWhiteSpace(ytdlpPath))
-        {
-            return Fail(UiCopy.YtDlpRequired);
-        }
-
-        if (string.IsNullOrWhiteSpace(destinationPath))
-        {
-            return Fail(MissingDestination);
-        }
-
-        return Run(ytdlpPath, process, ["-o", destinationPath, "--no-playlist", pageUrl]);
+        var extension = Extension(destinationPath);
+        return extension is null ? destinationPath : destinationPath[..^(extension.Length + 1)];
     }
 
-    public static YouTubeDownloadResult DownloadSection(
-        string pageUrl,
-        string destinationPath,
-        string? ytdlpPath,
-        double startSeconds,
-        double endSeconds)
-        => DownloadSection(pageUrl, destinationPath, ytdlpPath, startSeconds, endSeconds, YtDlpProcess.Instance);
-
-    public static YouTubeDownloadResult DownloadSection(
-        string pageUrl,
-        string destinationPath,
-        string? ytdlpPath,
-        double startSeconds,
-        double endSeconds,
-        IYouTubeDownloadProcess process)
+    /// <summary>The container the person chose (mp4, mkv or webm), or null for any other or no extension.</summary>
+    public static string? Extension(string destinationPath)
     {
-        if (!CanDownload(pageUrl))
+        var typed = Path.GetExtension(destinationPath).TrimStart('.').ToLowerInvariant();
+        return Containers.Contains(typed) ? typed : null;
+    }
+
+    /// <summary>
+    /// The yt-dlp arguments. The output template ends in %(ext)s, so the file is named exactly as typed (a literal ".mp4" in the template
+    /// made yt-dlp save "name.mp4.webm"), and the format asks for video plus audio explicitly. For mp4 the sort prefers H.264 and AAC,
+    /// which every player opens; mkv and webm take the best streams.
+    /// </summary>
+    public static IReadOnlyList<string> BuildArguments(YouTubeDownloadRequest request)
+    {
+        var extension = Extension(request.DestinationPath);
+        var arguments = new List<string> { "-f", "bv*+ba/b", "--no-playlist", "--force-overwrites" };
+        if (extension is not null)
+        {
+            arguments.Add("--merge-output-format");
+            arguments.Add(extension);
+        }
+
+        if (extension == "mp4")
+        {
+            arguments.Add("-S");
+            arguments.Add("vcodec:h264,res,acodec:m4a");
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.FfmpegPath))
+        {
+            arguments.Add("--ffmpeg-location");
+            arguments.Add(request.FfmpegPath);
+        }
+
+        if (request.StartSeconds is { } start && request.EndSeconds is { } end)
+        {
+            arguments.Add("--download-sections");
+            arguments.Add(SectionSpec(start, end));
+            arguments.Add("--force-keyframes-at-cuts");
+        }
+
+        arguments.Add("-o");
+        arguments.Add(Stem(request.DestinationPath).Replace("%", "%%", StringComparison.Ordinal) + ".%(ext)s");
+        arguments.Add(request.PageUrl);
+        return arguments;
+    }
+
+    public static async Task<YouTubeDownloadResult> DownloadAsync(
+        YouTubeDownloadRequest request,
+        IToolProcess process,
+        CancellationToken cancel)
+    {
+        if (!CanDownload(request.PageUrl))
         {
             return Fail(UiCopy.YouTubeLoadFailed);
         }
 
-        if (!IsSection(startSeconds, endSeconds))
+        var section = request.StartSeconds is not null || request.EndSeconds is not null;
+        if (section && !IsSection(request.StartSeconds, request.EndSeconds))
         {
             return Fail(NeedsRange);
         }
 
-        if (string.IsNullOrWhiteSpace(ytdlpPath))
+        if (string.IsNullOrWhiteSpace(request.YtDlpPath))
         {
             return Fail(UiCopy.YtDlpRequired);
         }
 
-        if (string.IsNullOrWhiteSpace(destinationPath))
+        var directory = string.IsNullOrWhiteSpace(request.DestinationPath) ? null : Path.GetDirectoryName(request.DestinationPath);
+        if (string.IsNullOrEmpty(directory))
         {
             return Fail(MissingDestination);
         }
 
-        return Run(
-            ytdlpPath,
-            process,
-            [
-                "-o", destinationPath,
-                "--no-playlist",
-                "--download-sections", SectionSpec(startSeconds, endSeconds),
-                "--force-keyframes-at-cuts",
-                pageUrl
-            ]);
-    }
-
-    private static YouTubeDownloadResult Run(
-        string ytdlpPath,
-        IYouTubeDownloadProcess process,
-        IReadOnlyList<string> arguments)
-    {
+        var stem = Stem(request.DestinationPath);
+        ToolResult result;
         try
         {
-            var exitCode = process.Run(ytdlpPath, arguments);
-            return exitCode == 0
-                ? new YouTubeDownloadResult(true, "")
-                : Fail(UiCopy.YouTubeLoadFailed);
+            result = await process.RunAsync(request.YtDlpPath, BuildArguments(request), cancel, timeout: Timeout).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            CleanPartialFiles(stem);
+            return new YouTubeDownloadResult(false, CancelledStatus, Cancelled: true);
         }
         catch (Exception)
         {
-            return Fail(UiCopy.YouTubeLoadFailed);
+            CleanPartialFiles(stem);
+            return Fail(Failed);
+        }
+
+        if (result.Cancelled || cancel.IsCancellationRequested)
+        {
+            CleanPartialFiles(stem);
+            return new YouTubeDownloadResult(false, CancelledStatus, Cancelled: true);
+        }
+
+        if (!result.Success)
+        {
+            // A failed run leaves the video stream on its own ("name.f616.mp4"): a file with a picture and no sound, easily taken for the result.
+            CleanPartialFiles(stem);
+            return Fail(Describe(result));
+        }
+
+        var saved = FindSavedFile(stem);
+        if (saved is null)
+        {
+            return Fail(NoFileProduced);
+        }
+
+        string? notice = null;
+        if (!string.IsNullOrWhiteSpace(request.FfmpegPath) && !await HasAudioAsync(process, request.FfmpegPath, saved, cancel).ConfigureAwait(false))
+        {
+            notice = NoAudioNotice;
+        }
+
+        return new YouTubeDownloadResult(true, "", saved, notice);
+    }
+
+    /// <summary>Why yt-dlp failed, from what it printed. Without a JavaScript runtime YouTube refuses the streams (HTTP 403).</summary>
+    public static string Describe(ToolResult result)
+    {
+        var text = result.StdErr;
+        if (text.Contains("HTTP Error 403", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("No supported JavaScript runtime", StringComparison.OrdinalIgnoreCase))
+        {
+            return Refused;
+        }
+
+        return Failed;
+    }
+
+    private static async Task<bool> HasAudioAsync(IToolProcess process, string ffmpegPath, string file, CancellationToken cancel)
+    {
+        try
+        {
+            // "ffmpeg -i file" with no output prints the streams and exits non-zero; the answer is in the text, not the exit code.
+            var probe = await process.RunAsync(ffmpegPath, ["-hide_banner", "-i", file], cancel, timeout: TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+            return probe.StdErr.Contains("Audio:", StringComparison.Ordinal) || probe.StdOut.Contains("Audio:", StringComparison.Ordinal);
+        }
+        catch (Exception)
+        {
+            // Not being able to look is not a reason to warn.
+            return true;
+        }
+    }
+
+    // The pieces yt-dlp writes before it merges: "name.f616.mp4", "name.f251.webm", "name.mp4.part", "name.temp.mp4", "name.ytdl".
+    [GeneratedRegex(@"\.(f(\d|hls|dash)[A-Za-z0-9_-]*\.[A-Za-z0-9]+(\.part)?|[A-Za-z0-9]+\.part|part|ytdl|temp\.[A-Za-z0-9]+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex PartialFilePattern();
+
+    public static bool IsPartialFile(string fileName) => PartialFilePattern().IsMatch(fileName);
+
+    /// <summary>The finished file: the newest "stem.*" that is not a leftover piece.</summary>
+    public static string? FindSavedFile(string stem)
+    {
+        var directory = Path.GetDirectoryName(stem);
+        var name = Path.GetFileName(stem);
+        if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+        {
+            return null;
+        }
+
+        return Directory.EnumerateFiles(directory, name + ".*")
+            .Where(file => !IsPartialFile(Path.GetFileName(file)))
+            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .FirstOrDefault();
+    }
+
+    /// <summary>Deletes what a failed or cancelled run left beside the target. Never touches a finished file.</summary>
+    public static void CleanPartialFiles(string stem)
+    {
+        var directory = Path.GetDirectoryName(stem);
+        var name = Path.GetFileName(stem);
+        if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(directory, name + ".*").Where(file => IsPartialFile(Path.GetFileName(file))).ToList())
+            {
+                try
+                {
+                    File.Delete(file);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // A piece still in use is left; the next run overwrites it.
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
         }
     }
 
@@ -141,65 +273,4 @@ public static class YouTubeDownload
     }
 
     private static YouTubeDownloadResult Fail(string status) => new(false, status);
-
-    /// <summary>
-    /// Starts yt-dlp with an argument list and no shell. Does not set user, password, or domain.
-    /// </summary>
-    private sealed class YtDlpProcess : IYouTubeDownloadProcess
-    {
-        public static readonly YtDlpProcess Instance = new();
-
-        public int Run(string executable, IReadOnlyList<string> arguments)
-        {
-            var start = new ProcessStartInfo
-            {
-                FileName = executable,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                WorkingDirectory = WorkingDirectoryFor(arguments)
-            };
-
-            foreach (var argument in arguments)
-            {
-                start.ArgumentList.Add(argument);
-            }
-
-            using var process = Process.Start(start);
-            if (process is null)
-            {
-                return -1;
-            }
-
-            process.WaitForExit();
-            return process.ExitCode;
-        }
-
-        private static string WorkingDirectoryFor(IReadOnlyList<string> arguments)
-        {
-            var destination = OutputPath(arguments);
-            if (!string.IsNullOrEmpty(destination))
-            {
-                var directory = Path.GetDirectoryName(destination);
-                if (!string.IsNullOrEmpty(directory) && Directory.Exists(directory))
-                {
-                    return directory;
-                }
-            }
-
-            return Environment.CurrentDirectory;
-        }
-
-        private static string? OutputPath(IReadOnlyList<string> arguments)
-        {
-            for (var index = 0; index < arguments.Count - 1; index++)
-            {
-                if (arguments[index] == "-o")
-                {
-                    return arguments[index + 1];
-                }
-            }
-
-            return null;
-        }
-    }
 }
