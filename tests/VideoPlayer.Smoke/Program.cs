@@ -313,7 +313,9 @@ internal static class Program
             {
                 var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(element);
                 var name = peer?.GetName();
-                if (string.IsNullOrWhiteSpace(name) && element is not System.Windows.Controls.Primitives.ScrollBar)
+                // A control hidden from the control view (the slider's helper buttons) is not announced, so it needs no name.
+                var announced = peer is null || peer.IsControlElement();
+                if (announced && string.IsNullOrWhiteSpace(name) && element is not System.Windows.Controls.Primitives.ScrollBar)
                 {
                     problems.Add($"{element.GetType().Name} '{element.Name}' has no name");
                 }
