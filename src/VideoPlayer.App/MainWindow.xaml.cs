@@ -1290,7 +1290,12 @@ public partial class MainWindow : Window
         }
         // F10 arrives as a system key; the Menu key and Shift+F10 are Windows' keys for the context menu.
         var pressed = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (IsStageMenuKey(pressed))
+        if (!IsStageMenuKey(pressed))
+        {
+            // A release that never reached this window must not let a later F10 open the menu.
+            _stageMenuKeyDown = false;
+        }
+        else
         {
             // Opened on key up: a menu opened on key down is closed again by the same key's release.
             _stageMenuKeyDown = true;
