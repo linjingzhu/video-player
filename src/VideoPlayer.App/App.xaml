@@ -9,6 +9,20 @@
     </ResourceDictionary.MergedDictionaries>
     <!-- One face, four sizes (11 / 13 / 16 / 20), three icon sizes (12 / 16 / 20, tiles 32) and two corner radii (4 controls, 8 panels). -->
     <FontFamily x:Key="UiFont">Segoe UI</FontFamily>
+    <!-- Two surface tiers: SkinAPanelBrush (sheets, dialogs) and SkinASurfaceBrush (title bar, transport, sidebar, menus). -->
+    <SolidColorBrush x:Key="SkinABgBrush" Color="#FF000000"/>
+    <SolidColorBrush x:Key="SkinAPanelBrush" Color="#FF1C1C1E"/>
+    <SolidColorBrush x:Key="SkinABorderBrush" Color="#FF3A3A3C"/>
+    <SolidColorBrush x:Key="SkinATextBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="SkinASecondaryBrush" Color="#FF8E8E93"/>
+    <SolidColorBrush x:Key="SkinAAccentBrush" Color="#FFD1D1D6"/>
+    <SolidColorBrush x:Key="SkinAOnAccentBrush" Color="#FF1C1C1E"/>
+    <SolidColorBrush x:Key="SkinAPlayTriangleBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="SkinAThumbBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="SkinAHoverBrush" Color="#14FFFFFF"/>
+    <SolidColorBrush x:Key="SkinAChromeFillBrush" Color="#FF1C1C1E"/>
+    <SolidColorBrush x:Key="SkinATrackRestBrush" Color="#FF3A3A3E"/>
+    <SolidColorBrush x:Key="SkinASurfaceBrush" Color="#FF2B2B2D"/>
     <SolidColorBrush x:Key="SeriesOnAccentBrush" Color="#FFD1D1D6"/>
     <SolidColorBrush x:Key="SeriesOnOnAccentBrush" Color="#FF1C1C1E"/>
     <SolidColorBrush x:Key="SeriesOnFocusFillBrush" Color="#FFFFFFFF"/>
@@ -108,7 +122,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -120,9 +134,9 @@
       <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     </Style>
     <Style TargetType="ContextMenu">
-      <Setter Property="Background" Value="#FF2C2C2E"/>
-      <Setter Property="Foreground" Value="#FFFFFFFF"/>
-      <Setter Property="BorderBrush" Value="#FF3A3A3C"/>
+      <Setter Property="Background" Value="{StaticResource SkinASurfaceBrush}"/>
+      <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource SkinABorderBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="4,4"/>
       <Setter Property="MinWidth" Value="200"/>
@@ -146,8 +160,8 @@
       </Setter>
     </Style>
     <Style TargetType="MenuItem">
-      <Setter Property="Foreground" Value="#FFFFFFFF"/>
-      <Setter Property="Background" Value="#FF2C2C2E"/>
+      <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
+      <Setter Property="Background" Value="{StaticResource SkinASurfaceBrush}"/>
       <Setter Property="Padding" Value="8,2.5"/>
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
       <Setter Property="FontSize" Value="13"/>
@@ -179,7 +193,7 @@
               </Border>
               <Popup x:Name="PART_Popup" Placement="Right" IsOpen="{TemplateBinding IsSubmenuOpen}"
                      AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
-                <Border Background="#FF2C2C2E" BorderBrush="#FF3A3A3C" BorderThickness="1"
+                <Border Background="{StaticResource SkinASurfaceBrush}" BorderBrush="{StaticResource SkinABorderBrush}" BorderThickness="1"
                         Padding="4" CornerRadius="8" MinWidth="160" Grid.IsSharedSizeScope="True">
                   <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
                 </Border>
@@ -233,21 +247,9 @@
       <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
       <Setter Property="BorderThickness" Value="0"/>
     </Style>
-    <SolidColorBrush x:Key="SkinABgBrush" Color="#FF000000"/>
-    <SolidColorBrush x:Key="SkinAPanelBrush" Color="#FF1C1C1E"/>
-    <SolidColorBrush x:Key="SkinABorderBrush" Color="#FF3A3A3C"/>
-    <SolidColorBrush x:Key="SkinATextBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="SkinASecondaryBrush" Color="#FF8E8E93"/>
-    <SolidColorBrush x:Key="SkinAAccentBrush" Color="#FFD1D1D6"/>
-    <SolidColorBrush x:Key="SkinAOnAccentBrush" Color="#FF1C1C1E"/>
-    <SolidColorBrush x:Key="SkinAPlayTriangleBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="SkinAThumbBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="SkinAHoverBrush" Color="#14FFFFFF"/>
-    <SolidColorBrush x:Key="SkinAChromeFillBrush" Color="#FF1C1C1E"/>
-    <SolidColorBrush x:Key="SkinATrackRestBrush" Color="#FF3A3A3E"/>
     <SolidColorBrush x:Key="SeriesOnTextBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="SeriesOnChromeBrush" Color="#FF2B2B2D"/>
-    <SolidColorBrush x:Key="SeriesOnTransportBrush" Color="#FF262628"/>
+    <SolidColorBrush x:Key="SeriesOnTransportBrush" Color="#FF2B2B2D"/>
     <LinearGradientBrush x:Key="SeriesOnFullscreenTransportBrush" StartPoint="0,0" EndPoint="0,1">
       <GradientStop Color="#2EFFFFFF" Offset="0"/>
       <GradientStop Color="#12FFFFFF" Offset="0.45"/>
@@ -258,7 +260,7 @@
       <GradientStop Color="#1FFFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <SolidColorBrush x:Key="SeriesOnDividerBrush" Color="#FF19191A"/>
-    <SolidColorBrush x:Key="SeriesOnPanelBrush" Color="#FF323234"/>
+    <SolidColorBrush x:Key="SeriesOnPanelBrush" Color="#FF2B2B2D"/>
     <SolidColorBrush x:Key="SeriesOnStageBrush" Color="#FF1E1E1E"/>
     <SolidColorBrush x:Key="SeriesOnSecondaryBrush" Color="#FF98989D"/>
     <SolidColorBrush x:Key="JumpSheetBrush" Color="#FF1C1C1E"/>
@@ -270,7 +272,7 @@
     <DropShadowEffect x:Key="JumpSheetShadow" Color="#FF000000" BlurRadius="24" ShadowDepth="0" Opacity="0.45"/>
     <Style x:Key="JumpSheetButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Foreground" Value="{StaticResource JumpTextBrush}"/>
-      <Setter Property="Background" Value="#FF1C1C1E"/>
+      <Setter Property="Background" Value="{StaticResource SkinAPanelBrush}"/>
       <Setter Property="BorderBrush" Value="#66FFFFFF"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="16,8"/>
@@ -288,7 +290,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -316,7 +318,7 @@
       <Setter Property="BorderBrush" Value="#66FFFFFF"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="4"/>
-      <Setter Property="Background" Value="#FF1C1C1E"/>
+      <Setter Property="Background" Value="{StaticResource SkinAPanelBrush}"/>
     </Style>
     <SolidColorBrush x:Key="SeriesOnTrackRestBrush" Color="#FF5A5A5E"/>
     <BlurEffect x:Key="SkinAChromeBlur" Radius="20" KernelType="Gaussian"/>
@@ -348,7 +350,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="bd" Property="BorderThickness" Value="1"/>
@@ -382,7 +384,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="bd" Property="BorderThickness" Value="1"/>
@@ -486,7 +488,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="row" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="row" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="row" Property="Background" Value="#24D1D1D6"/>
@@ -515,7 +517,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -556,7 +558,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -785,7 +787,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource CaptureAccentBrush}"/>
@@ -851,7 +853,7 @@
     <DropShadowEffect x:Key="ClipSheetShadow" Color="#FF000000" BlurRadius="24" ShadowDepth="0" Opacity="0.45"/>
     <Style x:Key="ClipSheetButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Foreground" Value="{StaticResource ClipTextBrush}"/>
-      <Setter Property="Background" Value="#FF1C1C1E"/>
+      <Setter Property="Background" Value="{StaticResource SkinAPanelBrush}"/>
       <Setter Property="BorderBrush" Value="{StaticResource ClipBorderBrush}"/>
       <Setter Property="Padding" Value="16,8"/>
       <Setter Property="Margin" Value="0"/>
@@ -875,7 +877,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="bd" Property="BorderBrush" Value="#FFFFFFFF"/>
@@ -1002,8 +1004,8 @@
       </Setter>
     </Style>
     <Style x:Key="SubtitleRowButton" TargetType="Button">
-      <Setter Property="Background" Value="#FF2C2C2E"/>
-      <Setter Property="BorderBrush" Value="#FF3A3A3C"/>
+      <Setter Property="Background" Value="{StaticResource SkinASurfaceBrush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource SkinABorderBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Foreground" Value="{StaticResource PackTextBrush}"/>
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
@@ -1110,7 +1112,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="#24D1D1D6"/>
@@ -1121,9 +1123,9 @@
       </Setter>
     </Style>
     <Style TargetType="ToolTip">
-      <Setter Property="Background" Value="#FF1C1C1E"/>
-      <Setter Property="Foreground" Value="#FFFFFFFF"/>
-      <Setter Property="BorderBrush" Value="#FF3A3A3C"/>
+      <Setter Property="Background" Value="{StaticResource SkinAPanelBrush}"/>
+      <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource SkinABorderBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="8,4"/>
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
@@ -1142,13 +1144,13 @@
       </Setter>
     </Style>
     <Style TargetType="TextBox">
-      <Setter Property="Background" Value="#FF000000"/>
-      <Setter Property="Foreground" Value="#FFFFFFFF"/>
+      <Setter Property="Background" Value="{StaticResource SkinABgBrush}"/>
+      <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
       <Setter Property="TextElement.Foreground" Value="#FFFFFFFF"/>
       <Setter Property="CaretBrush" Value="#FFFFFFFF"/>
       <Setter Property="SelectionBrush" Value="#FFD1D1D6"/>
       <Setter Property="SelectionTextBrush" Value="#FFFFFFFF"/>
-      <Setter Property="BorderBrush" Value="#FF3A3A3C"/>
+      <Setter Property="BorderBrush" Value="{StaticResource SkinABorderBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="8,8"/>
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
