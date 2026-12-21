@@ -89,7 +89,6 @@ public partial class MainWindow
         // Keyboard focus inside the controller keeps it on screen: hiding it would drop the focus.
         var show = !floating || shell.ChromeVisible || FloatingChromeHasKeyboardFocus() || SharedMenusAreOpen;
         var inset = SeriesOn.FullscreenTransportInsetPx;
-        var statusLift = StatusBar.Visibility == Visibility.Visible ? StatusBar.Height * Ui : 0;
 
         // Transport: docked bar <-> floating popup.
         if (floating && !_transportInPopup)
@@ -132,14 +131,14 @@ public partial class MainWindow
         TransportBar.CornerRadius = new CornerRadius(floating ? PanelRadius : 0);
         TransportBar.BorderThickness = floating ? new Thickness(1) : new Thickness(0, 1, 0, 0);
         TransportBar.BorderBrush = (Brush)FindResource(floating ? "FloatingEdgeBrush" : "SeriesOnDividerBrush");
-        TransportBar.Margin = new Thickness(0, 0, 0, floating ? 0 : statusLift);
+        TransportBar.Margin = new Thickness(0, 0, 0, 0);
 
         var width = floating
             ? Math.Max(0, Math.Min(SeriesOn.FloatingTransportWidthPx * Ui, ActualWidth - inset * 2))
             : ActualWidth;
         FullscreenTransportPopup.Width = width;
         FullscreenTransportPopup.HorizontalOffset = (ActualWidth - width) / 2;
-        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - SeriesOn.TransportHeightPx * Ui - inset - statusLift);
+        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - SeriesOn.TransportHeightPx * Ui - inset);
         FullscreenTransportPopup.IsOpen = floating && show && (IsActive || SharedMenusAreOpen);
 
         if (captionFloats)
@@ -453,7 +452,7 @@ public partial class MainWindow
     private void FollowWindowMove()
     {
         PlaceSidebarPopup(_session.Shell.SidebarAvailable && _session.Shell.Sidebar.Open);
-        foreach (var popup in new[] { SidebarPopup, FullscreenTransportPopup, CaptionPopup, OverlayTopPopup, OverlayBottomRightPopup, OverlayTopRightPopup, OverlayRightPopup, OverlayCenterPopup })
+        foreach (var popup in new[] { SidebarPopup, FullscreenTransportPopup, CaptionPopup, OverlayTopPopup, OverlayTopLeftPopup, OverlayBottomRightPopup, OverlayTopRightPopup, OverlayRightPopup, OverlayCenterPopup })
         {
             if (!popup.IsOpen)
             {

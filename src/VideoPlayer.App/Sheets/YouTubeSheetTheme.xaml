@@ -1,16 +1,16 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- yt2txt design for the YouTube list sheet only: light surfaces, system blue, rounded corners; icons are Material Icons Rounded (App.xaml Material.*), same as the rest of the app. -->
-  <SolidColorBrush x:Key="YtSurfaceBrush" Color="#FFF5F5F7"/>
-  <SolidColorBrush x:Key="YtCardBrush" Color="#FFFFFFFF"/>
-  <SolidColorBrush x:Key="YtTextBrush" Color="#FF1D1D1F"/>
-  <SolidColorBrush x:Key="YtMutedBrush" Color="#FF6E6E73"/>
-  <SolidColorBrush x:Key="YtAccentBrush" Color="#FF007AFF"/>
-  <SolidColorBrush x:Key="YtAccentPressedBrush" Color="#FF0056CC"/>
-  <SolidColorBrush x:Key="YtHairlineBrush" Color="#FFE5E5EA"/>
-  <SolidColorBrush x:Key="YtButtonBorderBrush" Color="#FFC7C7CC"/>
-  <SolidColorBrush x:Key="YtInputBorderBrush" Color="#FFD1D1D6"/>
-  <SolidColorBrush x:Key="YtHoverBrush" Color="#FFE5E5EA"/>
+  <!-- yt2txt design for the YouTube list sheet only: dark surfaces and the silver accent of the player, rounded corners; icons are Material Icons Rounded (App.xaml Material.*), same as the rest of the app. -->
+  <SolidColorBrush x:Key="YtSurfaceBrush" Color="#FF1C1C1E"/>
+  <SolidColorBrush x:Key="YtCardBrush" Color="#FF2B2B2D"/>
+  <SolidColorBrush x:Key="YtTextBrush" Color="#FFFFFFFF"/>
+  <SolidColorBrush x:Key="YtMutedBrush" Color="#FF8E8E93"/>
+  <SolidColorBrush x:Key="YtAccentBrush" Color="#FFD1D1D6"/>
+  <SolidColorBrush x:Key="YtAccentPressedBrush" Color="#FFAEAEB2"/>
+  <SolidColorBrush x:Key="YtHairlineBrush" Color="#FF3A3A3C"/>
+  <SolidColorBrush x:Key="YtButtonBorderBrush" Color="#66FFFFFF"/>
+  <SolidColorBrush x:Key="YtInputBorderBrush" Color="#66FFFFFF"/>
+  <SolidColorBrush x:Key="YtHoverBrush" Color="#14FFFFFF"/>
 
 
   <Style x:Key="YtFocus">
@@ -52,7 +52,7 @@
   </Style>
 
   <Style x:Key="YtAccentButton" TargetType="Button" BasedOn="{StaticResource YtButton}">
-    <Setter Property="Foreground" Value="#FFFFFFFF"/>
+    <Setter Property="Foreground" Value="#FF1C1C1E"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
