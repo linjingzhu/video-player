@@ -20,6 +20,22 @@ public partial class MainWindow
     private const string DownloadBusyText = "다른 작업이 진행 중입니다.";
 
     private CancellationTokenSource? _downloadCts;
+    private double? _downloadPercent;
+
+    internal static string DownloadProgressText(double percent) => $"{DownloadRunningText} · {percent:0}%";
+
+    /// <summary>yt-dlp reports from its own thread; the bar and the text follow on the UI thread. A video and an audio stream each run 0 to 100, so the bar passes twice.</summary>
+    private void ReportDownloadProgress(double percent)
+        => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!DownloadRunning)
+            {
+                return;
+            }
+
+            _downloadPercent = percent;
+            ShowSummaryBanner(ClipBannerKind.Info, DownloadProgressText(percent));
+        }));
 
     private bool DownloadRunning => _downloadCts is not null;
 
@@ -94,11 +110,13 @@ public partial class MainWindow
             ytdlp,
             FfmpegClipRunner.Find(),
             range?.Start,
-            range?.End);
+            range?.End,
+            OnProgress: ReportDownloadProgress);
 
         using var cancel = new CancellationTokenSource();
         _downloadCts = cancel;
-        ShowSummaryBanner(ClipBannerKind.Info, DownloadRunningText);
+        _downloadPercent = 0;
+        ShowSummaryBanner(ClipBannerKind.Info, DownloadProgressText(0));
         YouTubeDownloadResult result;
         try
         {
@@ -107,6 +125,7 @@ public partial class MainWindow
         finally
         {
             _downloadCts = null;
+            _downloadPercent = null;
         }
 
         if (result.Success && result.Path is not null)
