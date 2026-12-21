@@ -39,6 +39,7 @@ public partial class MainWindow
     // such attribute and keeps the region.
     private const int DwmWindowCornerPreference = 33;
     private const int DwmRoundCorners = 2;
+    private const int DwmDoNotRound = 1;
     private const double DwmCornerRadiusDip = SeriesOn.FullscreenTransportRadiusPx;
 
     /// <summary>The floating panels are drawn with the radius Windows rounds their window by, so the two edges coincide after the scale.</summary>
@@ -74,11 +75,16 @@ public partial class MainWindow
 
         var hwnd = source.Handle;
         EnableBlur(hwnd, AccentEnableAcrylicBlurBehind);
-        var round = DwmRoundCorners;
-        _glassNeedsRegion = DwmSetWindowAttribute(hwnd, DwmWindowCornerPreference, ref round, sizeof(int)) != 0;
-        if (_glassNeedsRegion)
+        // The title bar is a square bar across the window; only the controller is a rounded panel.
+        var round = popup == CaptionPopup ? DwmDoNotRound : DwmRoundCorners;
+        var applied = DwmSetWindowAttribute(hwnd, DwmWindowCornerPreference, ref round, sizeof(int)) == 0;
+        if (popup != CaptionPopup)
         {
-            RoundGlassRegion(popup, hwnd, source);
+            _glassNeedsRegion = !applied;
+            if (_glassNeedsRegion)
+            {
+                RoundGlassRegion(popup, hwnd, source);
+            }
         }
 
         child.SizeChanged -= GlassChildSizeChanged;
@@ -88,7 +94,7 @@ public partial class MainWindow
     private void GlassChildSizeChanged(object sender, SizeChangedEventArgs e)
     {
         var popup = sender == TransportBar ? FullscreenTransportPopup : CaptionPopup;
-        if (_glassNeedsRegion && popup.IsOpen && PresentationSource.FromVisual((Visual)sender) is HwndSource source)
+        if (_glassNeedsRegion && sender == TransportBar && popup.IsOpen && PresentationSource.FromVisual((Visual)sender) is HwndSource source)
         {
             RoundGlassRegion(popup, source.Handle, source);
         }

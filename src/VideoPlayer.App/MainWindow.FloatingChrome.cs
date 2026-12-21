@@ -146,7 +146,7 @@ public partial class MainWindow
         {
             CaptionBar.Visibility = Visibility.Visible; // fullscreen collapsed it; a floating caption must come back visible
             CaptionBar.Background = (Brush)FindResource("SeriesOnFullscreenTransportBrush");
-            CaptionBar.CornerRadius = new CornerRadius(PanelRadius);
+            CaptionBar.CornerRadius = new CornerRadius(0);
             CaptionBar.BorderThickness = new Thickness(0, 0, 0, 1);
             CaptionBar.BorderBrush = (Brush)FindResource("FloatingEdgeBrush");
             // Like a window title bar: the full width, flush with the top edge, title on the left, window buttons at the right end.
@@ -342,7 +342,6 @@ public partial class MainWindow
         // The floating panels are placed from the window size and position: lay them out again the moment either changes.
         SizeChanged += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); ApplySidebar(); };
         LocationChanged += (_, _) => FollowWindowMove();
-        CaptionBar.SizeChanged += (_, _) => RoundCaptionClip();
     }
 }
 
@@ -467,18 +466,6 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>A button's hover fill is square; the floating header is rounded, so the corners are cut to match.</summary>
-    private void RoundCaptionClip()
-    {
-        if (!_captionInPopup || CaptionBar.ActualWidth <= 0)
-        {
-            CaptionBar.Clip = null;
-            return;
-        }
-
-        var radius = PanelRadius;
-        CaptionBar.Clip = new RectangleGeometry(new Rect(0, 0, CaptionBar.ActualWidth, CaptionBar.ActualHeight), radius, radius);
-    }
 }
 
 public partial class MainWindow

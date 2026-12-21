@@ -35,10 +35,13 @@ public class FloatingChromeFollowTests
     }
 
     [Fact]
-    public void The_floating_header_is_cut_to_its_rounded_corners_so_hover_fills_do_not_poke_out()
+    public void The_floating_header_is_a_square_bar_with_no_rounded_corner_or_clip()
     {
-        Assert.Contains("CaptionBar.SizeChanged += (_, _) => RoundCaptionClip();", Chrome);
-        Assert.Contains("new RectangleGeometry(", Chrome);
+        Assert.DoesNotContain("RoundCaptionClip", Chrome);
+        Assert.DoesNotContain("new RectangleGeometry(", Chrome);
+        // The window manager must not round its window either.
+        var glass = RepoSources.Read("src/VideoPlayer.App/MainWindow.Glass.cs");
+        Assert.Contains("popup == CaptionPopup ? DwmDoNotRound : DwmRoundCorners", glass);
     }
 
     [Fact]
