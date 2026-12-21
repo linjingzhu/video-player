@@ -104,7 +104,7 @@ public class TitleHoverTests
     {
         Assert.Contains("private const double TitleHoverZone = CaptionHeight * Ui + FloatingGap;", Chrome, StringComparison.Ordinal);
         Assert.Contains("_pointerInTopZone = inside && local.Y <= TitleHoverZone;", Chrome, StringComparison.Ordinal);
-        Assert.Contains("CaptionPopup.IsOpen = (IsActive || SharedMenusAreOpen) && ((show && shell.IsPaused) || _pointerInTopZone);", Chrome, StringComparison.Ordinal);
+        Assert.Contains("CaptionPopup.IsOpen = (IsActive || SharedMenusAreOpen) && ((show && shell.IsPaused) || _pointerInTopZone || (show && CaptionShownByClick));", Chrome, StringComparison.Ordinal);
     }
 
     [Fact]

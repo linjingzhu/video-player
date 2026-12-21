@@ -32,8 +32,10 @@ public class YouTubeListSheetTests
         var sheet = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeListSheet.xaml"));
         var app = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "App.xaml"));
 
-        Assert.Contains("D1D1D6", theme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("1C1C1E", theme, StringComparison.OrdinalIgnoreCase);
+        // The sheet has no palette of its own: it takes the app tokens, so it can never drift from the player.
+        Assert.Contains("SkinAAccentBrush", theme, StringComparison.Ordinal);
+        Assert.Contains("SkinAPanelBrush", theme, StringComparison.Ordinal);
+        Assert.DoesNotMatch(new Regex("=\"#[0-9A-Fa-f]{6,8}\""), theme);
         Assert.Contains("YouTubeSheetTheme.xaml", sheet, StringComparison.Ordinal);
         Assert.DoesNotContain("YtAccentBrush", app, StringComparison.Ordinal);
         foreach (var text in new[] { theme, sheet })
@@ -43,7 +45,7 @@ public class YouTubeListSheetTests
         }
 
         Assert.DoesNotMatch(new Regex("<Path\\b[^>]*\\sData=\"(?!\\{)"), sheet);
-        Assert.DoesNotContain("SkinA", sheet, StringComparison.Ordinal);
+        Assert.DoesNotMatch(new Regex("=\"#[0-9A-Fa-f]{6,8}\""), sheet);
     }
 
     [Fact]
