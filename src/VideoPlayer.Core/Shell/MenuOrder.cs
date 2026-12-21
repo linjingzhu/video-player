@@ -61,6 +61,7 @@ public static class MenuOrder
             "hdrAuto" => 500,
             "hdrOff" => 510,
             "sep:hdr" => 520,
+            "shortcuts" => 530,
             "프로그램 종료" => 900,
             _ => 700
         };

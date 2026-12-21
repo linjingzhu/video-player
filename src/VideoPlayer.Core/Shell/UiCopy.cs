@@ -29,7 +29,7 @@ public static class UiCopy
     public const string JumpSeconds = "이동 간격(초)";
     public const string JumpSecondsSameValue = "앞뒤 같은 값";
     public const string JumpSecondsHint = "1–60 정수";
-    public const string JumpSecondsFooter = "기본 10 · 전역 · AppData";
+    public const string JumpSecondsFooter = "기본 10초 · 모든 영상에 적용";
     public const string JumpSecondsCancel = "취소";
     public const string JumpSecondsConfirm = "확인";
     public const string JumpSecondsMinus = "−";
@@ -70,9 +70,9 @@ public static class UiCopy
     public const string Back = "뒤로";
 
     public const string Unsupported = "미지원";
-    public const string SoftwareFallback = "SW 폴백";
+    public const string SoftwareFallback = "소프트웨어 재생";
     public const string PlaybackFailed = "재생 실패";
-    public const string NetworkFailed = "연결할 수 없습니다.";
+    public const string NetworkFailed = "연결할 수 없습니다. 주소와 인터넷 연결을 확인하세요.";
     public const string YtDlpRequired = "yt-dlp 필요";
     public const string YouTubeOpening = "유튜브 영상을 불러오는 중… 몇 초 걸릴 수 있습니다.";
     public const string YouTubeLoadFailed = "유튜브를 열 수 없습니다.";
@@ -115,6 +115,13 @@ public static class UiCopy
     public const string LoopRangeOn = "구간 반복을 켰습니다.";
     public const string LoopFileOn = "파일 반복을 켰습니다.";
     public const string LoopOff = "반복을 껐습니다.";
+    public const string NowPlaying = "재생 중";
+    public const string CaptionsShown = "자막을 표시합니다.";
+    public const string CaptionsHidden = "자막을 숨겼습니다.";
+    public const string OpenUrlNotHttp = "http:// 또는 https:// 로 시작하는 주소만 열 수 있습니다.";
+    public const string ShortcutsTitle = "단축키";
+    public const string ShortcutsMenu = "단축키 보기";
+    public const string FullMenuHint = "전체 메뉴: 화면 우클릭 또는 Shift+F10";
     public const string CaptionsNotOnYouTube = "유튜브 영상에서는 자막을 쓸 수 없습니다.";
     public const string PlaybackEnded = "영상이 끝났습니다.";
     public const string RangeClearHint = " (지우기: Delete 키 · 보기 메뉴 > 구간 지우기)";
@@ -190,7 +197,7 @@ public static class UiCopy
         => $"퀵메뉴 {JumpInterval.FormatPlusMinus(seconds)}";
 
     public static string JumpSecondsOsdPreview(int seconds)
-        => $"OSD {JumpInterval.FormatPlusMinus(seconds)}";
+        => $"화면 표시 {JumpInterval.FormatPlusMinus(seconds)}";
 
     public static string JumpSecondsArrowPreview(int seconds)
         => $"화살표 {JumpInterval.FormatPlusMinus(seconds)}";

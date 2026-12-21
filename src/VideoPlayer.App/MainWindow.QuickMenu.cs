@@ -253,7 +253,7 @@ public partial class MainWindow
 
     private void AddQuickFitChoices(ContextMenu menu)
     {
-        menu.Items.Add(QuickChoice("맞춤 (영상 전체)", () =>
+        menu.Items.Add(QuickChoice("전체 보이게 (영상 전체)", () =>
         {
             _session.SetFitMode("contain");
             RefreshShell();

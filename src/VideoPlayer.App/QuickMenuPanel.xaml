@@ -6,6 +6,7 @@
              PreviewKeyDown="Panel_PreviewKeyDown">
   <UserControl.Resources>
     <Style x:Key="QuickTile" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
       <Setter Property="Foreground" Value="#FFF2F2F3"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
