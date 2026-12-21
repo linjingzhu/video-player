@@ -21,7 +21,8 @@ public sealed record YouTubeDownloadRequest(
     string? YtDlpPath,
     string? FfmpegPath = null,
     double? StartSeconds = null,
-    double? EndSeconds = null);
+    double? EndSeconds = null,
+    Action<double>? OnProgress = null);
 
 public static partial class YouTubeDownload
 {
@@ -37,6 +38,26 @@ public static partial class YouTubeDownload
     private static readonly string[] Containers = ["mp4", "mkv", "webm"];
 
     public static readonly TimeSpan Timeout = TimeSpan.FromHours(2);
+
+    /// <summary>One line per update on stdout, easy to read back: "download:[ieseo] 42.5%".</summary>
+    public const string ProgressTemplate = "download:[ieseo] %(progress._percent_str)s";
+
+    /// <summary>The percent (0-100) in a progress line, or null for any other line.</summary>
+    public static double? ParseProgress(string? line)
+    {
+        if (line is null)
+        {
+            return null;
+        }
+
+        var match = ProgressLinePattern().Match(line);
+        return match.Success && double.TryParse(match.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var percent)
+            ? Math.Clamp(percent, 0, 100)
+            : null;
+    }
+
+    [GeneratedRegex(@"\[ieseo\]\s*([0-9]+(?:\.[0-9]+)?)%")]
+    private static partial Regex ProgressLinePattern();
 
     public static bool CanDownload(string? pageUrl) => YouTubeUrl.IsYouTube(pageUrl);
 
@@ -73,7 +94,7 @@ public static partial class YouTubeDownload
     public static IReadOnlyList<string> BuildArguments(YouTubeDownloadRequest request)
     {
         var extension = Extension(request.DestinationPath);
-        var arguments = new List<string> { "-f", "bv*+ba/b", "--no-playlist", "--force-overwrites" };
+        var arguments = new List<string> { "-f", "bv*+ba/b", "--no-playlist", "--force-overwrites", "--newline", "--progress-template", ProgressTemplate };
         if (extension is not null)
         {
             arguments.Add("--merge-output-format");
@@ -136,7 +157,13 @@ public static partial class YouTubeDownload
         ToolResult result;
         try
         {
-            result = await process.RunAsync(request.YtDlpPath, BuildArguments(request), cancel, timeout: Timeout).ConfigureAwait(false);
+            result = await process.RunAsync(request.YtDlpPath, BuildArguments(request), cancel, timeout: Timeout, onOutputLine: line =>
+            {
+                if (request.OnProgress is { } report && ParseProgress(line) is { } percent)
+                {
+                    report(percent);
+                }
+            }).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

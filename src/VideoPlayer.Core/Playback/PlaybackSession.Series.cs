@@ -11,10 +11,86 @@ namespace VideoPlayer.Core.Playback;
 
 public sealed partial class PlaybackSession
 {
+    // Episodes taken out of the playlist panel. Only the list is changed (also what next/previous walk); the files stay on disk.
+    // The choice lasts until another folder is opened.
+    private readonly HashSet<string> _removedEpisodes = new(StringComparer.FromComparison(PathValidator.PathComparison));
+
+    public bool IsEpisodeRemoved(string path) => _removedEpisodes.Contains(path);
+
+    public void RemoveEpisode(string path)
+    {
+        if (_removedEpisodes.Add(path))
+        {
+            _flatEpisodes = _flatEpisodes.Where(episode => !IsEpisodeRemoved(episode.Path)).ToList();
+        }
+    }
+
+    public void RemoveRecentSeries(string folderPath)
+    {
+        if (RecentSeries.Remove(folderPath) > 0)
+        {
+            RefreshSidebar();
+            Persist();
+        }
+    }
+
+    // The order the person dragged the rows into; empty means the order of the scan. Rows not listed keep their scan order after the listed ones.
+    private List<string> _episodeOrder = [];
+
+    public List<SeriesEpisode> OrderEpisodes(IEnumerable<SeriesEpisode> episodes)
+    {
+        var list = episodes.ToList();
+        if (_episodeOrder.Count == 0)
+        {
+            return list;
+        }
+
+        var position = new Dictionary<string, int>(StringComparer.FromComparison(PathValidator.PathComparison));
+        for (var i = 0; i < _episodeOrder.Count; i++)
+        {
+            position[_episodeOrder[i]] = i;
+        }
+
+        return list.OrderBy(episode => position.TryGetValue(episode.Path, out var index) ? index : int.MaxValue).ToList();
+    }
+
+    /// <summary>Moves one episode to stand before another, or to the end when <paramref name="beforePath"/> is null. The list, and what next/previous walk, follow.</summary>
+    public bool MoveEpisode(string path, string? beforePath)
+    {
+        var paths = _flatEpisodes.Select(episode => episode.Path).ToList();
+        var from = paths.FindIndex(p => string.Equals(p, path, PathValidator.PathComparison));
+        if (from < 0)
+        {
+            return false;
+        }
+
+        paths.RemoveAt(from);
+        var to = beforePath is null ? paths.Count : paths.FindIndex(p => string.Equals(p, beforePath, PathValidator.PathComparison));
+        if (to < 0)
+        {
+            return false;
+        }
+
+        paths.Insert(to, path);
+        if (paths.SequenceEqual(_flatEpisodes.Select(episode => episode.Path)))
+        {
+            return false;
+        }
+
+        _episodeOrder = paths;
+        _flatEpisodes = OrderEpisodes(_flatEpisodes);
+        return true;
+    }
+
+    private List<SeriesEpisode> FlattenEpisodes(SeriesShow show)
+        => OrderEpisodes(show.Seasons.SelectMany(s => s.Episodes).Where(episode => !IsEpisodeRemoved(episode.Path)));
+
     public SeriesShow OpenSeriesFolder(string folder)
     {
         var show = SeriesScanner.Scan(folder);
-        _flatEpisodes = show.Seasons.SelectMany(s => s.Episodes).ToList();
+        _removedEpisodes.Clear();
+        _episodeOrder = [];
+        _flatEpisodes = FlattenEpisodes(show);
         _drill.AddOrUpdate(show);
         _drill.ReplaceShows(MergeShows(show));
         RecentSeries.Add(show.RootPath, show.Name);
@@ -31,7 +107,7 @@ public sealed partial class PlaybackSession
             var show = _drill.Shows.FirstOrDefault(s => string.Equals(s.RootPath, item.Path, PathValidator.PathComparison));
             if (show is not null)
             {
-                _flatEpisodes = show.Seasons.SelectMany(s => s.Episodes).ToList();
+                _flatEpisodes = FlattenEpisodes(show);
                 _drill.OpenShow(show);
             }
         }

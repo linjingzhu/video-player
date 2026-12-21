@@ -347,7 +347,7 @@ public class VideoSummaryTests
     {
         public List<(string Exe, IReadOnlyList<string> Args)> Calls { get; } = [];
 
-        public Task<ToolResult> RunAsync(string executable, IReadOnlyList<string> arguments, CancellationToken cancel, Action<string>? onErrorLine = null, TimeSpan? timeout = null)
+        public Task<ToolResult> RunAsync(string executable, IReadOnlyList<string> arguments, CancellationToken cancel, Action<string>? onErrorLine = null, TimeSpan? timeout = null, Action<string>? onOutputLine = null)
         {
             cancel.ThrowIfCancellationRequested();
             Calls.Add((executable, arguments));

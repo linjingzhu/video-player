@@ -197,6 +197,7 @@ public partial class MainWindow : Window
             folderEpisodes = _session.FolderEpisodes;
         }
 
+        folderEpisodes = _session.OrderEpisodes(folderEpisodes.Where(episode => !_session.IsEpisodeRemoved(episode.Path)));
         var resume = _session.Shell.Sidebar.Resume;
         var recent = _session.Shell.Sidebar.RecentSeries;
         var key = string.Join('\n', new[] { _session.Current?.Path, season?.FolderPath, resume?.Path }
@@ -217,7 +218,7 @@ public partial class MainWindow : Window
         {
             foreach (var episode in folderEpisodes)
             {
-                var row = SidebarRow(episode.FileName, episode);
+                var row = SidebarRow(episode.FileName, episode, removable: true);
                 row.IsSelected = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
                 SidebarList.Items.Add(row);
             }
@@ -252,7 +253,7 @@ public partial class MainWindow : Window
 
         foreach (var series in recent)
         {
-            SidebarList.Items.Add(SidebarRow(series.Title, series));
+            SidebarList.Items.Add(SidebarRow(series.Title, series, removable: true));
         }
     }
 
@@ -266,12 +267,169 @@ public partial class MainWindow : Window
         IsHitTestVisible = false
     };
 
-    private static ListBoxItem SidebarRow(string label, object tag) => new()
+    private ListBoxItem SidebarRow(string label, object tag, bool removable = false)
     {
-        Content = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis },
-        ToolTip = label,
-        Tag = tag
-    };
+        var text = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        object content = text;
+        if (removable)
+        {
+            // The remove button sits at the right end and appears on hover (App.xaml PlaylistRemoveButton).
+            var icon = new MaterialIcon { Data = (Geometry)FindResource("Material.Close"), Width = 12, Height = 12 };
+            icon.SetBinding(ForegroundProperty, new Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(System.Windows.Controls.Primitives.ButtonBase), 1) });
+            var remove = new Button
+            {
+                Content = icon,
+                Style = (Style)FindResource("PlaylistRemoveButton"),
+                ToolTip = "재생목록에서 제거",
+                Margin = new Thickness(8, -4, -6, -4)
+            };
+            System.Windows.Automation.AutomationProperties.SetName(remove, "재생목록에서 제거");
+            remove.Click += (_, e) =>
+            {
+                e.Handled = true;
+                RemoveSidebarItem(tag);
+            };
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition());
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(remove, 1);
+            grid.Children.Add(text);
+            grid.Children.Add(remove);
+            content = grid;
+        }
+
+        return new ListBoxItem { Content = content, ToolTip = label, Tag = tag };
+    }
+
+    // ---- Dragging a folder episode to another place in the list. The target is shown as a line between two rows.
+    private Point? _sidebarDragStart;
+    private ListBoxItem? _sidebarDragRow;
+
+    private ListBoxItem? SidebarRowAt(Point point)
+        => SidebarList.InputHitTest(point) is DependencyObject hit
+           && ItemsControl.ContainerFromElement(SidebarList, hit) is ListBoxItem row ? row : null;
+
+    private void Sidebar_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        var row = e.OriginalSource is DependencyObject source && FindParent<Button>(source) is null ? SidebarRowAt(e.GetPosition(SidebarList)) : null;
+        _sidebarDragRow = row is { Tag: SeriesEpisode } ? row : null;
+        _sidebarDragStart = _sidebarDragRow is null ? null : e.GetPosition(null);
+    }
+
+    private void Sidebar_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _sidebarDragStart is not { } start || _sidebarDragRow is not { Tag: SeriesEpisode episode })
+        {
+            return;
+        }
+
+        var now = e.GetPosition(null);
+        if (Math.Abs(now.X - start.X) < SystemParameters.MinimumHorizontalDragDistance
+            && Math.Abs(now.Y - start.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            return;
+        }
+
+        _sidebarDragStart = null;
+        _sidebarDragRow = null;
+        var data = new System.Windows.DataObject(SidebarDragFormat, episode.Path);
+        try
+        {
+            System.Windows.DragDrop.DoDragDrop(SidebarList, data, System.Windows.DragDropEffects.Move);
+        }
+        finally
+        {
+            PlaylistDropLine.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private const string SidebarDragFormat = "Ieseo.PlaylistEpisode";
+
+    // Where a drop at this point would land: the episode to stand before (null = the end) and the y of the line, or null when not on the list of episodes.
+    private (string? BeforePath, double LineY)? SidebarDropSpot(Point point)
+    {
+        var rows = SidebarList.Items.OfType<ListBoxItem>().Where(item => item.Tag is SeriesEpisode).ToList();
+        if (rows.Count == 0)
+        {
+            return null;
+        }
+
+        var row = SidebarRowAt(point);
+        bool after;
+        if (row is { Tag: SeriesEpisode })
+        {
+            after = point.Y > row.TranslatePoint(new Point(0, row.ActualHeight / 2), SidebarList).Y;
+        }
+        else
+        {
+            var last = rows[^1];
+            if (point.Y <= last.TranslatePoint(new Point(0, last.ActualHeight), SidebarList).Y)
+            {
+                return null; // over a heading or another kind of row
+            }
+
+            row = last;
+            after = true;
+        }
+
+        var index = rows.IndexOf(row);
+        var before = after ? (index + 1 < rows.Count ? rows[index + 1] : null) : row;
+        var y = row.TranslatePoint(new Point(0, after ? row.ActualHeight : 0), PlaylistDropHost).Y - 1;
+        return ((before?.Tag as SeriesEpisode)?.Path, y);
+    }
+
+    private void Sidebar_DragOver(object sender, System.Windows.DragEventArgs e)
+    {
+        e.Handled = true;
+        if (!e.Data.GetDataPresent(SidebarDragFormat) || SidebarDropSpot(e.GetPosition(SidebarList)) is not { } spot)
+        {
+            e.Effects = System.Windows.DragDropEffects.None;
+            PlaylistDropLine.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        e.Effects = System.Windows.DragDropEffects.Move;
+        PlaylistDropLine.Margin = new Thickness(10, Math.Max(0, spot.LineY), 10, 0);
+        PlaylistDropLine.Visibility = Visibility.Visible;
+    }
+
+    private void Sidebar_DragLeave(object sender, System.Windows.DragEventArgs e)
+        => PlaylistDropLine.Visibility = Visibility.Collapsed;
+
+    private void Sidebar_Drop(object sender, System.Windows.DragEventArgs e)
+    {
+        e.Handled = true;
+        PlaylistDropLine.Visibility = Visibility.Collapsed;
+        if (e.Data.GetData(SidebarDragFormat) is not string path || SidebarDropSpot(e.GetPosition(SidebarList)) is not { } spot)
+        {
+            return;
+        }
+
+        if (_session.MoveEpisode(path, spot.BeforePath))
+        {
+            _sidebarKey = null;
+            RefreshShell();
+        }
+    }
+
+    // Takes a row out of the panel. Folder episodes leave the playlist (the files stay); a recent series leaves the history.
+    private void RemoveSidebarItem(object tag)
+    {
+        switch (tag)
+        {
+            case SeriesEpisode episode:
+                _session.RemoveEpisode(episode.Path);
+                break;
+            case SidebarSeriesItem series:
+                _session.RemoveRecentSeries(series.FolderPath);
+                break;
+            default:
+                return;
+        }
+
+        _sidebarKey = null;
+        RefreshShell();
+    }
 
     private void ApplyWindowMemory(WindowBounds bounds)
     {
@@ -781,12 +939,25 @@ public partial class MainWindow : Window
     // Enter in the list keeps focus there, so a keyboard user can go on down the list.
     private void Sidebar_Activate(object sender, MouseButtonEventArgs e)
     {
+        // A double click on the remove button is not a request to play the row.
+        if (e.OriginalSource is DependencyObject source && FindParent<Button>(source) is not null)
+        {
+            return;
+        }
+
         ActivateSidebarItem();
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(FocusStage));
     }
 
     private void Sidebar_KeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Delete && SidebarList.SelectedItem is ListBoxItem { Tag: { } tag })
+        {
+            RemoveSidebarItem(tag);
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Enter)
         {
             ActivateSidebarItem();

@@ -313,7 +313,7 @@
                   ToolTip="유튜브 다운로드 (전체)" AutomationProperties.Name="유튜브 다운로드" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Download}" Width="16" Height="16" Foreground="#FFFFFFFF"/>
           </Button>
-          <Button Tag="FullOnly" x:Name="OpenUrlButton" Click="OpenUrl_Click" ToolTip="유튜브 주소 입력" AutomationProperties.Name="유튜브 주소 입력"
+          <Button x:Name="OpenUrlButton" Click="OpenUrl_Click" ToolTip="유튜브 주소 입력" AutomationProperties.Name="유튜브 주소 입력"
                   Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Link}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
@@ -323,9 +323,9 @@
           </Button>
           <Button x:Name="SidebarToggle" Click="ToggleSidebar_Click" ToolTip="재생목록 열기 / 닫기 (P)"
                   AutomationProperties.Name="재생목록 열기 / 닫기" Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.PlaylistPlay}" Width="16" Height="16" Foreground="{StaticResource SeriesOnAccentBrush}"/>
+            <local:MaterialIcon Data="{StaticResource Material.Menu}" Width="16" Height="16" Foreground="{StaticResource SeriesOnAccentBrush}"/>
           </Button>
-          <Button x:Name="HamburgerButton" Click="Hamburger_Click" ToolTip="보기" Style="{StaticResource SeriesOnIconButton}"
+          <Button x:Name="HamburgerButton" Click="Hamburger_Click" ToolTip="보기" Style="{StaticResource SeriesOnIconButton}" Visibility="Collapsed"
                   ContextMenu="{StaticResource MainContextMenu}">
             <local:MaterialIcon Data="{StaticResource Material.Menu}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
@@ -356,12 +356,23 @@
         <Border x:Name="ClipBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
                 Margin="0,16,0,0" Padding="16,8" CornerRadius="8"
                 Background="#E61C1C1E" Visibility="Collapsed" IsHitTestVisible="False">
-          <StackPanel Orientation="Horizontal">
-            <TextBlock x:Name="ClipBannerText" FontSize="13" Foreground="{StaticResource SkinATextBrush}"
-                       VerticalAlignment="Center" FontFamily="{StaticResource UiFont}"/>
-            <Button x:Name="ClipBannerFolderButton" Content="폴더 열기" Click="ClipBannerFolder_Click"
-                    Style="{StaticResource ClipSheetButton}" Padding="10,3" Margin="12,0,0,0"
-                    FontSize="13" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
+          <StackPanel>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock x:Name="ClipBannerText" FontSize="13" Foreground="{StaticResource SkinATextBrush}"
+                         VerticalAlignment="Center" FontFamily="{StaticResource UiFont}"/>
+              <Button x:Name="ClipBannerFolderButton" Content="폴더 열기" Click="ClipBannerFolder_Click"
+                      Style="{StaticResource ClipSheetButton}" Padding="10,3" Margin="12,0,0,0"
+                      FontSize="13" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
+            </StackPanel>
+            <!-- Download progress: a square-cornered track and fill, split by star widths so no code has to measure. -->
+            <Grid x:Name="ClipBannerProgress" Height="4" Margin="0,8,0,0" Visibility="Collapsed"
+                  Background="{StaticResource SkinABorderBrush}" AutomationProperties.Name="다운로드 진행률">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="ClipBannerProgressDone" Width="0*"/>
+                <ColumnDefinition x:Name="ClipBannerProgressLeft" Width="1*"/>
+              </Grid.ColumnDefinitions>
+              <Border Background="{StaticResource SkinAAccentBrush}"/>
+            </Grid>
           </StackPanel>
         </Border>
       </Grid>
@@ -369,12 +380,19 @@
     <Popup x:Name="OverlayTopLeftPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
            AllowsTransparency="True" StaysOpen="True" Focusable="False">
       <Grid x:Name="OverlayTopLeftLayer">
-        <Border x:Name="StatusBar" HorizontalAlignment="Left" VerticalAlignment="Top" MaxWidth="640"
-                Margin="16,16,0,0" Padding="12,6" CornerRadius="8" Background="#E61C1C1E"
-                BorderBrush="{StaticResource SkinABorderBrush}" BorderThickness="1"
-                Visibility="Collapsed" IsHitTestVisible="False">
-          <TextBlock x:Name="StatusText" Style="{StaticResource SkinAMetaText}" TextWrapping="Wrap"/>
-        </Border>
+        <!-- Everything that used to appear in the middle of the picture (+10초, 볼륨, 배속, 이어서 재생) and the status notice stack here. -->
+        <StackPanel x:Name="TopLeftStack" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,16,0,0">
+          <Border x:Name="StatusBar" HorizontalAlignment="Left" MaxWidth="640" Margin="0,0,0,8"
+                  Padding="12,6" CornerRadius="8" Background="#E61C1C1E"
+                  BorderBrush="{StaticResource SkinABorderBrush}" BorderThickness="1"
+                  Visibility="Collapsed" IsHitTestVisible="False">
+            <TextBlock x:Name="StatusText" Style="{StaticResource SkinAMetaText}" TextWrapping="Wrap"/>
+          </Border>
+          <TextBlock x:Name="OverlaySkip" Text="" HorizontalAlignment="Left"
+                     FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource SkinATextBrush}"
+                     Effect="{StaticResource OverlayShadow}" IsHitTestVisible="False"
+                     Visibility="Collapsed"/>
+        </StackPanel>
       </Grid>
     </Popup>
     <Popup x:Name="OverlayBottomRightPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
@@ -516,10 +534,6 @@
     <Popup x:Name="OverlayCenterPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
            AllowsTransparency="True" StaysOpen="True" Focusable="False">
       <Grid x:Name="OverlayCenterLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
-              <TextBlock x:Name="OverlaySkip" Text="" HorizontalAlignment="Center" VerticalAlignment="Center"
-                         FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource SkinATextBrush}"
-                         Effect="{StaticResource OverlayShadow}" IsHitTestVisible="False"
-                         Visibility="Collapsed"/>
               <Border x:Name="JumpSecondsOverlay" Visibility="Collapsed" Margin="24">
                 <Border x:Name="JumpSecondsSheet" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Padding="24,16" CornerRadius="8"
@@ -760,10 +774,15 @@
           </Border>
           <TextBlock x:Name="PlaylistHeading" DockPanel.Dock="Top" Text="최근 / 시리즈" Margin="12,10,12,6"
                      Foreground="{StaticResource SeriesOnSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
-          <ListBox x:Name="SidebarList" AutomationProperties.Name="재생목록" MouseDoubleClick="Sidebar_Activate" KeyDown="Sidebar_KeyDown"
+          <Grid x:Name="PlaylistDropHost">
+          <ListBox x:Name="SidebarList" AutomationProperties.Name="재생목록" AllowDrop="True" PreviewMouseLeftButtonDown="Sidebar_PreviewMouseDown" PreviewMouseMove="Sidebar_PreviewMouseMove" DragOver="Sidebar_DragOver" DragLeave="Sidebar_DragLeave" Drop="Sidebar_Drop" MouseDoubleClick="Sidebar_Activate" KeyDown="Sidebar_KeyDown"
                    Background="Transparent" Foreground="{StaticResource SeriesOnTextBrush}" BorderThickness="0" Margin="0,0,0,6"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource SeriesOnPlaylistItem}"
                    FontFamily="{StaticResource UiFont}" FontSize="11" FontWeight="Regular"/>
+            <!-- Where the dragged row will land: a thin line between two rows. -->
+            <Border x:Name="PlaylistDropLine" Height="2" VerticalAlignment="Top" Margin="10,0" CornerRadius="0"
+                    Background="{StaticResource SkinAAccentBrush}" IsHitTestVisible="False" Visibility="Collapsed"/>
+          </Grid>
         </DockPanel>
       </Border>
     </Popup>

@@ -223,6 +223,10 @@ public partial class MainWindow
         ClipBannerText.Text = banner.Text;
         ClipBannerFolderButton.Visibility = banner.HasFolderLink ? Visibility.Visible : Visibility.Collapsed;
         ClipBanner.IsHitTestVisible = banner.HasFolderLink;
+        var percent = DownloadRunning && banner.Visible ? _downloadPercent : null;
+        ClipBannerProgress.Visibility = percent is null ? Visibility.Collapsed : Visibility.Visible;
+        ClipBannerProgressDone.Width = new GridLength(percent ?? 0, GridUnitType.Star);
+        ClipBannerProgressLeft.Width = new GridLength(100 - (percent ?? 0), GridUnitType.Star);
         PlaceClipTicks();
         PlaceLoopBand();
     }
