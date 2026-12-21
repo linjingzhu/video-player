@@ -15,7 +15,7 @@ public partial class MainWindow
         ("stop", ""), ("saveAs", ""), ("youtubeDownload", ""), ("youtubeSection", ""), ("youtubeListSave", ""),
         ("prev", ""), ("next", ""), ("autoNext", ""),
         ("subtitles", ""), ("captions", "V"), ("skipToHere", ""), ("sidebar", "P"),
-        ("rangeStart", "I"), ("rangeEnd", "O"), ("loopRange", "L"), ("clearRange", "Delete"), ("clip", ""), ("capture", "Ctrl+Shift+C")
+        ("rangeStart", "I"), ("rangeEnd", "O"), ("loopRange", "L"), ("clearRange", "Delete"), ("clip", ""), ("capture", "Ctrl+Shift+C"), ("summary", "")
     ];
 
     [ModuleInitializer]
@@ -66,6 +66,7 @@ public partial class MainWindow
             "loopRange" => "시작·끝을 먼저 표시",
             "clearRange" => "지울 구간 없음",
             "clip" or "capture" => none ? OpenVideoFirst : FileVideoOnly,
+            "summary" => none ? OpenVideoFirst : "파일·유튜브 영상에서만",
             _ => OpenVideoFirst
         };
     }

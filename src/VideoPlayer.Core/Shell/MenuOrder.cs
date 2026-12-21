@@ -58,6 +58,7 @@ public static class MenuOrder
             "clearRange" => 410,
             "clip" => 420,
             "capture" => 430,
+            "summary" => 435,
             "sep:range" => 440,
             "hdrAuto" => 500,
             "hdrOff" => 510,

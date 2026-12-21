@@ -312,6 +312,7 @@ public partial class MainWindow : Window
             SetMenuHeader(menu, "playTo", shell.PlayTo.MenuLabel);
             SetMenuEnabled(menu, "capture", !_session.IsUrlSource);
             SetMenuEnabled(menu, "clip", !_session.IsUrlSource);
+            SetMenuEnabled(menu, "summary", SummarySupported);
             SetMenuEnabled(menu, "saveAs", _session.CanSaveAs);
             SetMenuEnabled(menu, "youtubeDownload", YouTubeDownload.CanDownload(_session.Current?.Path));
             SetMenuEnabled(
@@ -1073,6 +1074,13 @@ public partial class MainWindow : Window
             }
             return;
         }
+        // The summary banner promises "취소는 Esc": cancel first, wherever keyboard focus is (the floating controller would otherwise take the first Esc).
+        if (e.Key == Key.Escape && SummaryRunning)
+        {
+            CancelSummary();
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Tab && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift
             && EnterOverlayWithTab(Keyboard.Modifiers == ModifierKeys.Shift))
         {
@@ -1198,6 +1206,10 @@ public partial class MainWindow : Window
                 RefreshShell();
                 e.Handled = true;
                 break;
+            case Key.Escape when SummaryRunning:
+                CancelSummary();
+                e.Handled = true;
+                break;
             case Key.Escape when _session.Shell.Sidebar.Open && (SidebarPanel.IsKeyboardFocusWithin || SidebarToggle.IsKeyboardFocused):
                 CloseSidebarToStage();
                 e.Handled = true;
@@ -1304,6 +1316,7 @@ public partial class MainWindow : Window
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         CloseQuickMenu();
+        CancelSummary();
         FullscreenTransportPopup.IsOpen = false;
         CaptionPopup.IsOpen = false;
         _session.Checkpoint("exit");

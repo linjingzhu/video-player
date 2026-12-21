@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-  Build a Release zip of 이어서 (Ieseo.exe) with libmpv, ffmpeg, and yt-dlp.
+  Build a Release zip of 이어서 (Ieseo.exe) with libmpv, ffmpeg, yt-dlp, and whisper.cpp.
 
 .DESCRIPTION
   Publishes the WPF app self-contained for win-x64, downloads pinned public
@@ -56,6 +56,10 @@ $VulkanSha256 = "f8ba79303face4b72a2f302f1a46e8c918995b54fbf24c0c9fc6c3d3ef525dc
 # Verified 2026-11-24. SHA2-256SUMS, the GitHub asset digest, and a local hash of the downloaded exe match.
 $YtDlpUrl = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp.exe"
 $YtDlpSha256 = "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c"
+# whisper.cpp CPU build for speech-to-text (MIT). Release b5907 asset digest, checked against a local SHA-256 on 2026-12-21.
+# The model (ggml-small.bin) is not shipped: the app downloads it once, after asking, and checks its own pinned SHA-256.
+$WhisperUrl = "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip"
+$WhisperSha256 = "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b"
 
 function Find-SevenZip {
     $candidates = @(
@@ -228,11 +232,13 @@ $libmpvArchive = Join-Path $Cache "mpv-dev-x86_64-20261111-git-bcde6b93cc.7z"
 $ffmpegArchive = Join-Path $Cache "ffmpeg-x86_64-git-cd4e96eb3.7z"
 $vulkanArchive = Join-Path $Cache "vulkan-runtime-1.4.321.0-components.zip"
 $ytdlpFile = Join-Path $Cache "yt-dlp-2026.11.23.exe"
+$whisperArchive = Join-Path $Cache "whisper-bin-x64-b5907.zip"
 
 Save-PinnedFile -Url $LibmpvUrl -Sha256 $LibmpvSha256 -Destination $libmpvArchive
 Save-PinnedFile -Url $FfmpegUrl -Sha256 $FfmpegSha256 -Destination $ffmpegArchive
 Save-PinnedFile -Url $VulkanUrl -Sha256 $VulkanSha256 -Destination $vulkanArchive
 Save-PinnedFile -Url $YtDlpUrl -Sha256 $YtDlpSha256 -Destination $ytdlpFile
+Save-PinnedFile -Url $WhisperUrl -Sha256 $WhisperSha256 -Destination $whisperArchive
 
 $libmpvExtract = Join-Path $Cache "libmpv"
 $ffmpegExtract = Join-Path $Cache "ffmpeg"
@@ -293,6 +299,24 @@ Get-ChildItem -LiteralPath $PublishDir -Recurse -File | ForEach-Object {
 Copy-Item -LiteralPath $libmpv.FullName, $ffmpeg.FullName, $vulkan.FullName -Destination $StageDir -Force
 Copy-Item -LiteralPath $ytdlpFile -Destination (Join-Path $StageDir "yt-dlp.exe") -Force
 
+# whisper.cpp: only the command-line program and the libraries it loads, in their own folder beside Ieseo.exe.
+$whisperExtract = Join-Path $Cache "whisper"
+if (Test-Path -LiteralPath $whisperExtract) {
+    Remove-Item -LiteralPath $whisperExtract -Recurse -Force
+}
+Expand-Archive -LiteralPath $whisperArchive -DestinationPath $whisperExtract -Force
+$whisperStage = Join-Path $StageDir "whisper"
+New-Item -ItemType Directory -Force -Path $whisperStage | Out-Null
+$whisperSource = Join-Path $whisperExtract "Release"
+foreach ($pattern in @("whisper-cli.exe", "whisper.dll", "ggml*.dll")) {
+    $found = @(Get-ChildItem -LiteralPath $whisperSource -File -Filter $pattern)
+    if ($found.Count -eq 0) {
+        throw "whisper archive has no $pattern"
+    }
+
+    Copy-Item -LiteralPath $found.FullName -Destination $whisperStage -Force
+}
+
 $zipLeaf = if ([string]::IsNullOrWhiteSpace($Version)) { "Ieseo-win-x64.zip" } else { "Ieseo-$Version-win-x64.zip" }
 $notice = @"
 이어서 ($zipLeaf)
@@ -322,6 +346,12 @@ yt-dlp.exe
   $YtDlpUrl
   sha256 $YtDlpSha256
   Official yt-dlp 2026.11.23 Windows x64 executable (Unlicense), placed beside Ieseo.exe.
+
+whisper/whisper-cli.exe and its libraries
+  $WhisperUrl
+  sha256 $WhisperSha256
+  whisper.cpp release b5907 CPU build for Windows x64 (MIT), in the whisper folder beside Ieseo.exe. Used only for 요약 HTML 만들기 when a video has no subtitles.
+  The speech model ggml-small.bin is not in the zip; the app downloads it once after asking.
 "@
 Set-Content -LiteralPath (Join-Path $StageDir "THIRD-PARTY.txt") -Value $notice -Encoding utf8
 
@@ -346,7 +376,7 @@ $listed = Get-ChildItem -LiteralPath $StageDir -Recurse -File |
     Sort-Object
 Set-Content -LiteralPath (Join-Path $StageDir "uninstall-files.txt") -Value $listed -Encoding utf8
 
-foreach ($required in @("Ieseo.exe", "libmpv-2.dll", "ffmpeg.exe", "vulkan-1.dll", "yt-dlp.exe", "THIRD-PARTY.txt", "uninstall.exe", "uninstall-files.txt")) {
+foreach ($required in @("Ieseo.exe", "libmpv-2.dll", "ffmpeg.exe", "vulkan-1.dll", "yt-dlp.exe", "whisper/whisper-cli.exe", "THIRD-PARTY.txt", "uninstall.exe", "uninstall-files.txt")) {
     $path = Join-Path $StageDir $required
     if (-not (Test-Path -LiteralPath $path)) {
         throw "Package is missing $required"

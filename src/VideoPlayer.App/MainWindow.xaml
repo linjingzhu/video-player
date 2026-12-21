@@ -94,6 +94,8 @@
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <MenuItem Tag="capture" Header="캡처" InputGestureText="Ctrl+Shift+C" Click="CaptureMenu_Click"
                 Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
+      <MenuItem Tag="summary" Header="요약 HTML 만들기" Click="SummaryMenu_Click"
+                Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
       <Separator Tag="sep:range" Background="#FF3A3A3C"/>
       <MenuItem Tag="hdrAuto" Header="HDR 자동" IsCheckable="True" IsChecked="True"
                 Click="HdrAuto_Click" Background="#FF2C2C2E" Foreground="#FFFFFFFF"/>
