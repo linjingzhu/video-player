@@ -39,6 +39,42 @@ public class PlaylistTitleAndVersionTests
     }
 
     [Fact]
+    public void An_address_fragment_is_never_shown_or_saved_as_the_title()
+    {
+        const string search = "https://www.youtube.com/watch?v=dQw4w9WgXcQ&pp=ygUEdGVzdA%3D%3D";
+        Assert.False(YouTubeTitle.IsResolved("watch?v=dQw4w9WgXcQ&pp=ygUEdGVzdA==", search));
+        Assert.False(YouTubeTitle.IsResolved("dQw4w9WgXcQ?si=a=b", "https://youtu.be/dQw4w9WgXcQ?si=a%3Db"));
+        Assert.True(YouTubeTitle.IsResolved("100% watch?", search));
+
+        using var workspace = new TempWorkspace();
+        var engine = new FakeMediaEngine { Duration = 400 };
+        var session = Session(workspace, engine);
+        session.OpenUrl(search);
+        engine.MediaTitle = "watch?v=dQw4w9WgXcQ&pp=ygUEdGVzdA==";
+        engine.Seek(50);
+        session.Checkpoint("test");
+        Assert.Null(session.Resume.Continue!.Title);
+    }
+
+    [Fact]
+    public void A_failed_open_does_not_lend_its_name_to_the_video_before()
+    {
+        using var workspace = new TempWorkspace();
+        var engine = new FakeMediaEngine { Duration = 400, MediaTitle = null };
+        var session = Session(workspace, engine);
+        session.OpenUrl(Url);
+        engine.MediaTitle = "진짜 제목";
+        engine.Seek(50);
+        session.Checkpoint("test");
+
+        engine.FailOpen = true;
+        session.Open(workspace.File("broken.mp4", [1]));
+        engine.MediaTitle = "broken.mp4";
+
+        Assert.Equal("진짜 제목", session.UrlLabel(Url));
+    }
+
+    [Fact]
     public void Another_video_never_gets_the_title_of_the_one_before()
     {
         using var workspace = new TempWorkspace();

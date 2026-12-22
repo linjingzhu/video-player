@@ -159,7 +159,7 @@ public sealed partial class PlaybackSession
     public bool IsLoadingStream => IsYouTube && Engine.IsOpen && !Engine.IsPaused && Engine.Position <= 0.05;
 
     private string? ResolvedYouTubeTitle
-        => Current is { } current && IsYouTube && YouTubeTitle.IsResolved(Engine.MediaTitle, current.Path) ? Engine.MediaTitle!.Trim() : null;
+        => Current is { } current && Engine.IsOpen && IsYouTube && YouTubeTitle.IsResolved(Engine.MediaTitle, current.Path) ? Engine.MediaTitle!.Trim() : null;
 
     /// <summary>The name of an address in the playlist. A YouTube address ends in "watch", so its video title is used as soon as one is known.</summary>
     public string UrlLabel(string url)

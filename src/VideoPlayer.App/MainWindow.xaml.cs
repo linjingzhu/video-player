@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private bool _fullscreen;
     private bool _syncingVolumeUi;
     private string? _sidebarKey;
+    private string? _sidebarLabels;
     private bool _transportInPopup;
     private WindowChrome? _windowedChrome;
     private WindowState _windowedState = WindowState.Normal;
@@ -214,15 +215,23 @@ public partial class MainWindow : Window
             : null;
         // Asked again on every refresh: the title of the video that is playing arrives a few seconds after the row.
         var resumeLabel = resume is null ? null : OpenUrlRules.IsAcceptedHttpUrl(resume.Path) ? _session.UrlLabel(resume.Path) : resume.Label;
-        var key = string.Join('\n', new[] { _session.PlaylistThumbnails ? "thumbs" : "list", currentRemoved ? "removed" : "", _session.Current?.Path, currentLabel, season?.FolderPath, resume?.Path, resumeLabel }
+        var key = string.Join('\n', new[] { _session.PlaylistThumbnails ? "thumbs" : "list", currentRemoved ? "removed" : "", _session.Current?.Path, season?.FolderPath, resume?.Path }
             .Concat(folderEpisodes.Select(episode => episode.Path))
             .Concat(recent.Select(series => series.FolderPath)));
-        if (key == _sidebarKey)
+        var labels = $"{currentLabel}\n{resumeLabel}";
+        if (key == _sidebarKey && labels == _sidebarLabels)
         {
             return;
         }
 
+        if (key == _sidebarKey && SidebarList.IsKeyboardFocusWithin)
+        {
+            // Only a title arrived: someone moving through the list stays on their row.
+            FocusSidebarRowNear(Math.Max(0, SidebarList.SelectedIndex));
+        }
+
         _sidebarKey = key;
+        _sidebarLabels = labels;
         SidebarList.Items.Clear();
         PlaylistHeading.Text = (folderEpisodes.Count > 0 ? season?.Name ?? Path.GetFileName(Path.GetDirectoryName(currentPath)) : null)
             ?? UiCopy.SidebarTitle;

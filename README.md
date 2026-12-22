@@ -73,7 +73,7 @@ Place `libmpv-2.dll` beside `Ieseo.exe`. The shell still opens if it is missing.
 
 ## Download
 
-Tags named `v*` and a manual run of the **Release** workflow publish `Ieseo-<tag>-win-x64.zip` on the GitHub Release for that tag. Pull requests upload the same zip as a workflow artifact named `Ieseo-win-x64` and do not publish a release.
+Tags named like `v1.2.3` or `v1.2.3-rc1` (other forms are refused) and a manual run of the **Release** workflow publish `Ieseo-<tag>-win-x64.zip` on the GitHub Release for that tag. Pull requests upload the same zip as a workflow artifact named `Ieseo-win-x64` and do not publish a release.
 
 1. Download `Ieseo-<tag>-win-x64.zip` from the release (or from the workflow artifact).
 2. Unzip it.
