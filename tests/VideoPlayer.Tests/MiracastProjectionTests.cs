@@ -188,13 +188,13 @@ public class MiracastProjectionTests
         var host = new FakeWirelessDisplayHost();
         var session = new PlaybackSession(engine, workspace.Data, host);
         Assert.True(session.Open(video).Success);
-        Assert.Contains("SW 폴백", session.Shell.Status.Text, StringComparison.Ordinal);
+        Assert.Contains("소프트웨어 재생", session.Shell.Status.Text, StringComparison.Ordinal);
 
         var connected = session.TogglePlayTo();
         Assert.True(connected.Succeeded);
         Assert.True(session.IsProjecting);
         Assert.Equal("연결 끄기", session.PlayToMenuLabel);
-        Assert.Contains("SW 폴백", session.Shell.Status.Text, StringComparison.Ordinal);
+        Assert.Contains("소프트웨어 재생", session.Shell.Status.Text, StringComparison.Ordinal);
     }
 
     [Fact]

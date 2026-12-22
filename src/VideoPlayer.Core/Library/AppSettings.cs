@@ -25,6 +25,7 @@ public sealed class AppSettings
     public const string SummaryModelKey = "summaryModel";
     public const string OllamaUrlKey = "ollamaUrl";
     public const string PlaylistThumbnailsKey = "playlistThumbnails";
+    public const string AlwaysOnTopKey = "alwaysOnTop";
     public const double DefaultVolume = 1.0;
 
     public int JumpSeconds { get; private set; } = JumpInterval.DefaultSeconds;
@@ -50,6 +51,15 @@ public sealed class AppSettings
     {
         PlaylistThumbnails = on;
         return PlaylistThumbnails;
+    }
+
+    /// <summary>Keep the player window above other windows (보기 &gt; 항상 위, T). Off by default.</summary>
+    public bool AlwaysOnTop { get; private set; }
+
+    public bool SetAlwaysOnTop(bool on)
+    {
+        AlwaysOnTop = on;
+        return AlwaysOnTop;
     }
 
     public bool SetOpenYouTubeListAtStart(bool on)
@@ -102,7 +112,7 @@ public sealed class AppSettings
 
     public string ToJson()
         => JsonSerializer.Serialize(
-            new AppSettingsDto(JumpSeconds, CaptureFolder, ClipFolder, HdrPassThrough.ToSetting(Hdr), Volume, Muted, OpenYouTubeListAtStart, SummaryModel, OllamaUrl, PlaylistThumbnails),
+            new AppSettingsDto(JumpSeconds, CaptureFolder, ClipFolder, HdrPassThrough.ToSetting(Hdr), Volume, Muted, OpenYouTubeListAtStart, SummaryModel, OllamaUrl, PlaylistThumbnails, AlwaysOnTop),
             JsonOptions);
 
     public static AppSettings FromJson(string? json)
@@ -177,6 +187,12 @@ public sealed class AppSettings
                 settings.PlaylistThumbnails = thumbnails.GetBoolean();
             }
 
+            if (document.RootElement.TryGetProperty(AlwaysOnTopKey, out var onTop)
+                && onTop.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                settings.AlwaysOnTop = onTop.GetBoolean();
+            }
+
             if (document.RootElement.TryGetProperty(SummaryModelKey, out var summaryModel)
                 && summaryModel.ValueKind == JsonValueKind.String
                 && !string.IsNullOrWhiteSpace(summaryModel.GetString()))
@@ -214,7 +230,8 @@ public sealed class AppSettings
         bool OpenYouTubeListAtStart,
         string? SummaryModel = null,
         string? OllamaUrl = null,
-        bool PlaylistThumbnails = false);
+        bool PlaylistThumbnails = false,
+        bool AlwaysOnTop = false);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

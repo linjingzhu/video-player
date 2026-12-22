@@ -17,6 +17,7 @@
         ResizeMode="CanResize"
         AllowDrop="True"
         PreviewKeyDown="OnPreviewKeyDown"
+        PreviewKeyUp="OnPreviewKeyUp"
         PreviewMouseMove="OnPreviewMouseMove"
         Closing="OnClosing">
   <Window.Resources>
@@ -24,8 +25,8 @@
                  PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick">
       <MenuItem Tag="stop" Header="정지" Click="Stop_Click" IsEnabled="False" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <Separator Tag="sep:stop" Background="{StaticResource SkinABorderBrush}"/>
-      <MenuItem Header="파일 열기…" Click="OpenFile_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <MenuItem Header="주소로 열기" Click="OpenUrl_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+      <MenuItem Header="파일 열기…" InputGestureText="Ctrl+O" Click="OpenFile_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+      <MenuItem Header="주소로 열기" InputGestureText="Ctrl+U" Click="OpenUrl_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Header="폴더 열기" Click="OpenFolder_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="youtubeList" Header="유튜브 목록 열기…" Click="YouTubeListSheet_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="recent" Header="최근 파일" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
@@ -76,6 +77,8 @@
       <MenuItem Tag="chapters" Header="챕터" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="playTo" Header="연결 장치로 재생" Click="PlayTo_Click"
                 Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+      <MenuItem Tag="alwaysOnTop" Header="항상 위" InputGestureText="T" IsCheckable="True" IsChecked="False"
+                Click="AlwaysOnTop_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <Separator Tag="sep:view" Background="{StaticResource SkinABorderBrush}"/>
       <MenuItem Tag="subtitles" Header="자막" Click="SubtitlesMenu_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="captions" Header="자막 표시" InputGestureText="V" IsCheckable="True" IsChecked="True"
@@ -101,6 +104,7 @@
       <MenuItem Tag="hdrOff" Header="HDR 끄기" IsCheckable="True" IsChecked="False"
                 Click="HdrOff_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <Separator Tag="sep:hdr" Background="{StaticResource SkinABorderBrush}"/>
+      <MenuItem Tag="shortcuts" Header="단축키 보기" InputGestureText="F1" Click="Shortcuts_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Header="프로그램 종료" Click="Exit_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
     </ContextMenu>
   </Window.Resources>
@@ -130,7 +134,7 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">
           <Button x:Name="QuickMenuButton" Click="QuickMenuButton_Click" AutomationProperties.Name="퀵메뉴"
                   PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick"
-                  Style="{StaticResource QuickMenuButton}" ToolTip="퀵메뉴"
+                  Style="{StaticResource QuickMenuButton}" ToolTip="퀵메뉴 (전체 메뉴: 화면 우클릭 또는 Shift+F10)"
                   ContextMenu="{StaticResource MainContextMenu}"
                   shell:WindowChrome.IsHitTestVisibleInChrome="True">
             <StackPanel Orientation="Horizontal">
@@ -196,7 +200,7 @@
                       </StackPanel>
                     </Button>
                   </StackPanel>
-                  <TextBlock Text="동영상 파일을 여기에 놓아도 됩니다" Foreground="{StaticResource SeriesOnSecondaryBrush}"
+                  <TextBlock Text="동영상 파일을 여기에 놓아도 됩니다 · 화면 우클릭: 전체 메뉴 · F1: 단축키" Foreground="{StaticResource SeriesOnSecondaryBrush}"
                              HorizontalAlignment="Center" Margin="0,16,0,0"/>
                 </StackPanel>
               </Border>
@@ -315,11 +319,11 @@
                   ToolTip="유튜브 다운로드 (전체)" AutomationProperties.Name="유튜브 다운로드" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Download}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
-          <Button x:Name="OpenUrlButton" Click="OpenUrl_Click" ToolTip="유튜브 주소 입력" AutomationProperties.Name="유튜브 주소 입력"
+          <Button x:Name="OpenUrlButton" Click="OpenUrl_Click" ToolTip="주소로 열기 (Ctrl+U)" AutomationProperties.Name="주소로 열기"
                   Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Link}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
-          <Button Click="OpenFile_Click" ToolTip="파일 열기" AutomationProperties.Name="파일 열기"
+          <Button Click="OpenFile_Click" ToolTip="파일 열기 (Ctrl+O)" AutomationProperties.Name="파일 열기"
                   Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
@@ -577,7 +581,7 @@
                                    Foreground="{StaticResource JumpMutedBrush}" FontSize="11"
                                    FontFamily="{StaticResource UiFont}"/>
                       </Grid>
-                      <TextBlock Text="기본 10 · 전역 · AppData"
+                      <TextBlock Text="기본 10초 · 모든 영상에 적용"
                                  FontFamily="{StaticResource UiFont}" FontSize="11"
                                  Foreground="{StaticResource JumpMutedBrush}" Margin="0,0,0,12"/>
                       <Border BorderBrush="{StaticResource JumpSheetBorderBrush}" BorderThickness="1"
@@ -586,7 +590,7 @@
                           <TextBlock x:Name="JumpPreviewQuick" Text="퀵메뉴 ±10"
                                      FontFamily="{StaticResource UiFont}" FontSize="11"
                                      Foreground="{StaticResource JumpMutedBrush}" Margin="0,0,16,0"/>
-                          <TextBlock x:Name="JumpPreviewOsd" Text="OSD ±10"
+                          <TextBlock x:Name="JumpPreviewOsd" Text="화면 표시 ±10"
                                      FontFamily="{StaticResource UiFont}" FontSize="11"
                                      Foreground="{StaticResource JumpMutedBrush}" Margin="0,0,16,0"/>
                           <TextBlock x:Name="JumpPreviewArrow" Text="화살표 ±10"
@@ -762,7 +766,7 @@
                         Style="{StaticResource SeriesOnIconButton}" Width="26" Height="26">
                   <local:MaterialIcon x:Name="PlaylistViewIcon" Data="{StaticResource Material.ViewModule}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
                 </Button>
-                <Button Click="OpenFile_Click" ToolTip="파일 열기" AutomationProperties.Name="파일 열기"
+                <Button Click="OpenFile_Click" ToolTip="파일 열기 (Ctrl+O)" AutomationProperties.Name="파일 열기"
                         Style="{StaticResource SeriesOnIconButton}" Width="26" Height="26">
                   <local:MaterialIcon Data="{StaticResource Material.Description}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
                 </Button>

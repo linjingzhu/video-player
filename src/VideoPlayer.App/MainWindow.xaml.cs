@@ -49,10 +49,12 @@ public partial class MainWindow : Window
         InitializeFocusRules();
         StateChanged += (_, _) => SyncCaptionButtons();
         InitRoundedCorners();
+        InitDpiFollow();
 
         _engine = new MpvMediaEngine();
         _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
         ApplyWindowMemory(_session.Window.Bounds);
+        InitTopmost();
         PlayerHost.Child = _engine.Host;
         _engine.Host.MouseDoubleClick += (_, _) => Dispatcher.BeginInvoke(new Action(ToggleFullscreen));
         _engine.Host.MouseUp += OnVideoHostMouseUp;
@@ -219,8 +221,9 @@ public partial class MainWindow : Window
         {
             foreach (var episode in folderEpisodes)
             {
-                var row = SidebarRow(episode.FileName, episode, removable: true, mediaPath: episode.Path);
-                row.IsSelected = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
+                var playing = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
+                var row = SidebarRow(episode.FileName, episode, removable: true, playing: playing, mediaPath: episode.Path);
+                row.IsSelected = playing;
                 SidebarList.Items.Add(row);
             }
         }
@@ -229,7 +232,7 @@ public partial class MainWindow : Window
             var label = source.Kind == MediaSourceKind.LocalFile
                 ? Path.GetFileName(source.Path)
                 : OpenUrlRules.DisplayName(source.Path);
-            var row = SidebarRow(label, source, mediaPath: source.Path);
+            var row = SidebarRow(label, source, playing: true, mediaPath: source.Path);
             row.IsSelected = true;
             SidebarList.Items.Add(row);
         }
@@ -268,16 +271,38 @@ public partial class MainWindow : Window
         IsHitTestVisible = false
     };
 
-    private ListBoxItem SidebarRow(string label, object tag, bool removable = false, string? mediaPath = null)
+    private ListBoxItem SidebarRow(string label, object tag, bool removable = false, bool playing = false, string? mediaPath = null)
     {
         var thumbs = _session.PlaylistThumbnails;
         var text = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        FrameworkElement title = text;
+        if (playing)
+        {
+            // The selection moves with the arrow keys; this mark stays on the title that is actually playing.
+            text.FontWeight = FontWeights.SemiBold;
+            var mark = new MaterialIcon
+            {
+                Data = (Geometry)FindResource("Material.PlayArrow"),
+                Width = 12,
+                Height = 12,
+                Margin = new Thickness(0, 0, 6, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = (Brush)FindResource("SeriesOnAccentBrush")
+            };
+            var line = new DockPanel();
+            DockPanel.SetDock(mark, Dock.Left);
+            line.Children.Add(mark);
+            line.Children.Add(text);
+            title = line;
+        }
+
         if (thumbs)
         {
             text.TextWrapping = TextWrapping.Wrap;
             text.MaxHeight = 36;
         }
-        object content = text;
+
+        object content = title;
         if (removable)
         {
             // The remove button sits at the right end and appears on hover (App.xaml PlaylistRemoveButton).
@@ -300,7 +325,7 @@ public partial class MainWindow : Window
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Grid.SetColumn(remove, 1);
-            grid.Children.Add(text);
+            grid.Children.Add(title);
             grid.Children.Add(remove);
             content = grid;
         }
@@ -316,10 +341,21 @@ public partial class MainWindow : Window
             Grid.SetColumn((FrameworkElement)content, 1);
             row.Children.Add(cell);
             row.Children.Add((FrameworkElement)content);
-            return new ListBoxItem { Content = row, ToolTip = label, Tag = tag, Padding = new Thickness(10, 6, 6, 6) };
+            return NamedRow(new ListBoxItem { Content = row, ToolTip = label, Tag = tag, Padding = new Thickness(10, 6, 6, 6) }, label, playing);
         }
 
-        return new ListBoxItem { Content = content, ToolTip = label, Tag = tag };
+        return NamedRow(new ListBoxItem { Content = content, ToolTip = label, Tag = tag }, label, playing);
+    }
+
+    /// <summary>
+    /// Without a name a row whose content is a panel is read out as its type name. The full title shows on hover only:
+    /// moving through the list with the arrow keys would otherwise put it over the next row.
+    /// </summary>
+    private static ListBoxItem NamedRow(ListBoxItem item, string label, bool playing)
+    {
+        System.Windows.Automation.AutomationProperties.SetName(item, playing ? $"{UiCopy.NowPlaying} · {label}" : label);
+        ToolTipService.SetShowsToolTipOnKeyboardFocus(item, false);
+        return item;
     }
 
     // ---- Dragging a folder episode to another place in the list. The target is shown as a line between two rows.
@@ -490,6 +526,7 @@ public partial class MainWindow : Window
             SetMenuEnabled(menu, "sidebar", shell.SidebarAvailable);
             SetMenuEnabled(menu, "autoNext", !_session.IsUrlSource || _session.IsYouTube);
             SetMenuChecked(menu, "autoNext", _session.AutoNext);
+            SetMenuChecked(menu, "alwaysOnTop", _session.AlwaysOnTop);
             SetMenuChecked(menu, "hdrAuto", _session.HdrMode == HdrMode.Auto);
             SetMenuChecked(menu, "hdrOff", _session.HdrMode == HdrMode.Off);
             SetMenuHeader(menu, "playTo", shell.PlayTo.MenuLabel);
@@ -584,6 +621,49 @@ public partial class MainWindow : Window
     {
         ApplyChromeVisibility();
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(FocusStage));
+    }
+
+    // Shift+F10 / the Menu key: the keyboard has no cursor, so the 보기 menu opens at the centre of the stage instead.
+    private void OpenStageMenuFromKeyboard()
+    {
+        if (QuickMenuButton.ContextMenu is not { } menu)
+        {
+            return;
+        }
+
+        ApplyChromeMenus(_session.Shell);
+        ScaleMenu(menu);
+        FrameworkElement target = VideoHostBorder.IsVisible ? VideoHostBorder : this;
+        menu.PlacementTarget = target;
+        menu.Placement = PlacementMode.Center;
+        menu.HorizontalOffset = 0;
+        menu.VerticalOffset = 0;
+        menu.IsOpen = true;
+    }
+
+    private bool _stageMenuKeyDown;
+
+    private static bool IsStageMenuKey(Key pressed)
+        => (pressed == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift)
+           || (pressed == Key.Apps && Keyboard.Modifiers == ModifierKeys.None);
+
+    private void OnPreviewKeyUp(object sender, KeyEventArgs e)
+    {
+        var released = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (_stageMenuKeyDown && released is Key.F10 or Key.Apps)
+        {
+            _stageMenuKeyDown = false;
+            e.Handled = true;
+            OpenStageMenuFromKeyboard();
+        }
+    }
+
+    private void Shortcuts_Click(object sender, RoutedEventArgs e) => ShowShortcuts();
+
+    private void ShowShortcuts()
+    {
+        CloseQuickMenu();
+        new ShortcutsDialog { Owner = this }.ShowDialog();
     }
 
     private void OpenStageMenuAtCursor()
@@ -758,7 +838,7 @@ public partial class MainWindow : Window
             FileName = UrlSaveAs.SuggestedFileName(current.Path),
             Filter = SupportedFormats.VideoFileFilter
         };
-        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+        if (dialog.ShowDialog(DialogOwner) != System.Windows.Forms.DialogResult.OK)
         {
             return;
         }
@@ -836,7 +916,7 @@ public partial class MainWindow : Window
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         using var dialog = new System.Windows.Forms.FolderBrowserDialog();
-        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        if (dialog.ShowDialog(DialogOwner) == System.Windows.Forms.DialogResult.OK)
         {
             _session.OpenSeriesFolder(dialog.SelectedPath);
             ShowSeriesPage();
@@ -869,6 +949,9 @@ public partial class MainWindow : Window
     {
         _session.ToggleCaptions();
         _engine.SetPrimarySubtitleVisibility(_session.Shell.Transport.CaptionsOn);
+        // Between two subtitle lines the toggle shows nothing on the picture, so say which way it went.
+        _session.Shell.ClipBanner.Show(ClipBannerKind.Info,
+            _session.Shell.Transport.CaptionsOn ? UiCopy.CaptionsShown : UiCopy.CaptionsHidden);
         RefreshShell();
     }
 
@@ -1238,6 +1321,40 @@ public partial class MainWindow : Window
         {
             return;
         }
+        // F10 arrives as a system key; the Menu key and Shift+F10 are Windows' keys for the context menu.
+        var pressed = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (!IsStageMenuKey(pressed))
+        {
+            // A release that never reached this window must not let a later F10 open the menu.
+            _stageMenuKeyDown = false;
+        }
+        else
+        {
+            // Opened on key up: a menu opened on key down is closed again by the same key's release.
+            _stageMenuKeyDown = true;
+            e.Handled = true;
+            return;
+        }
+        if (pressed == Key.F1 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            ShowShortcuts();
+            e.Handled = true;
+            return;
+        }
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.O or Key.U)
+        {
+            if (e.Key == Key.O)
+            {
+                OpenFile_Click(this, new RoutedEventArgs());
+            }
+            else
+            {
+                OpenUrl_Click(this, new RoutedEventArgs());
+            }
+
+            e.Handled = true;
+            return;
+        }
         if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control
             && (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift
             && e.Key == Key.C)
@@ -1384,6 +1501,10 @@ public partial class MainWindow : Window
             case Key.Enter when Keyboard.Modifiers == ModifierKeys.None:
             case Key.F11:
                 ToggleFullscreen();
+                e.Handled = true;
+                break;
+            case Key.T when Keyboard.Modifiers == ModifierKeys.None:
+                ToggleAlwaysOnTop();
                 e.Handled = true;
                 break;
             case Key.M when Keyboard.Modifiers == ModifierKeys.None:

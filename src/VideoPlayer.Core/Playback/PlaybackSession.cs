@@ -102,6 +102,7 @@ public sealed partial class PlaybackSession
             Persist();
         }
     }
+
     public bool PlaylistThumbnails
     {
         get => Settings.PlaylistThumbnails;
@@ -113,6 +114,21 @@ public sealed partial class PlaybackSession
             }
 
             Settings.SetPlaylistThumbnails(value);
+            Persist();
+        }
+    }
+
+    public bool AlwaysOnTop
+    {
+        get => Settings.AlwaysOnTop;
+        set
+        {
+            if (Settings.AlwaysOnTop == value)
+            {
+                return;
+            }
+
+            Settings.SetAlwaysOnTop(value);
             Persist();
         }
     }

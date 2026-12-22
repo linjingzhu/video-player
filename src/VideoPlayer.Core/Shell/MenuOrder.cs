@@ -46,6 +46,7 @@ public static class MenuOrder
             "sidebar" => 230,
             "chapters" => 240,
             "playTo" => 250,
+            "alwaysOnTop" => 255,
             "sep:view" => 260,
             "subtitles" => 300,
             "captions" => 310,
@@ -61,6 +62,7 @@ public static class MenuOrder
             "hdrAuto" => 500,
             "hdrOff" => 510,
             "sep:hdr" => 520,
+            "shortcuts" => 530,
             "프로그램 종료" => 900,
             _ => 700
         };

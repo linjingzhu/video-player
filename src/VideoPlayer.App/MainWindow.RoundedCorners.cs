@@ -1,14 +1,16 @@
 using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Interop;
-using System.Windows.Media;
+using System.Windows.Shell;
 using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.App;
 
 /// <summary>
-/// Rounds the outer window edge by clipping the HWND to a rounded region. A window region keeps the
-/// WinForms video host (airspace) working, which a transparent layered window would not.
+/// Rounds the outer window edge. WindowChrome (GlassFrameThickness 0) owns the window region and sets it again on every
+/// move and resize, so a region set here would be replaced by a plain rectangle; the radius is handed to WindowChrome
+/// instead, which clips the HWND (and the native video window inside it) to a rounded region. A region keeps the
+/// WinForms video host (airspace) working, which a transparent layered window would not. Maximized: WindowChrome uses
+/// the monitor rectangle; fullscreen removes the chrome and with it the region.
 /// </summary>
 public partial class MainWindow
 {
@@ -32,37 +34,18 @@ public partial class MainWindow
 
     private void InitRoundedCorners()
     {
-        SourceInitialized += (_, _) => ApplyRoundedCorners();
-        SizeChanged += (_, _) => ApplyRoundedCorners();
-        StateChanged += (_, _) => ApplyRoundedCorners();
-    }
-
-    private void ApplyRoundedCorners()
-    {
-        var hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd == IntPtr.Zero)
+        if (WindowChrome.GetWindowChrome(this) is { } chrome)
         {
-            return;
-        }
-
-        // Maximized and fullscreen windows fill the screen, so square edges are correct there.
-        if (WindowState == WindowState.Maximized || WindowStyle == WindowStyle.None)
-        {
-            SetWindowRgn(hwnd, IntPtr.Zero, true);
-            return;
-        }
-
-        if (!GetWindowRect(hwnd, out var r))
-        {
-            return;
-        }
-
-        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        var diameter = (int)Math.Round(SeriesOn.RadiusWindow * 2 * scale);
-        var region = CreateRoundRectRgn(0, 0, r.Right - r.Left + 1, r.Bottom - r.Top + 1, diameter, diameter);
-        if (SetWindowRgn(hwnd, region, true) == 0)
-        {
-            DeleteObject(region); // the system only takes ownership when the call succeeds
+            chrome.CornerRadius = new CornerRadius(SeriesOn.RadiusWindow);
         }
     }
+
+    /// <summary>
+    /// The title bar rounds only its top corners, with the window's radius: docked it lies under the window's rounded top edge, and
+    /// floating it is its own window flush with that edge. A maximized window has square corners, so the bar does too.
+    /// </summary>
+    private CornerRadius CaptionCornerRadius
+        => WindowState == WindowState.Maximized
+            ? new CornerRadius(0)
+            : new CornerRadius(SeriesOn.RadiusWindow, SeriesOn.RadiusWindow, 0, 0);
 }
