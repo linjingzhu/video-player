@@ -105,6 +105,15 @@ public class WindowCornerTests
         Assert.Contains("ToolTipService.SetShowsToolTipOnKeyboardFocus(item, false)", main, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Always_on_top_lives_only_in_settings_not_in_window_json()
+    {
+        // An old window.json with "alwaysOnTop" still loads; the key is no longer written there.
+        var memory = VideoPlayer.Core.Library.WindowMemory.FromJson("{\"alwaysOnTop\": true, \"fitMode\": \"cover\"}");
+        Assert.DoesNotContain("alwaysOnTop", memory.ToJson(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(VideoPlayer.Core.Playback.FitModes.Cover, memory.FitMode);
+    }
+
     private static string ReadRepoFile(params string[] parts)
     {
         var relative = Path.Combine(parts);

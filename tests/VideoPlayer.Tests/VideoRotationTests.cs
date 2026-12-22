@@ -1,4 +1,5 @@
 using VideoPlayer.Core.Playback;
+using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.Tests;
 
@@ -35,6 +36,20 @@ public class VideoRotationTests
         Assert.True(opened.Success);
         Assert.Equal(90, session.RotationDegrees);
         Assert.Equal(90, engine.AppliedRotation);
+        Assert.Equal(string.Format(UiCopy.RotationCarried, 90), session.Shell.ClipBanner.Text);
+    }
+
+    [Fact]
+    public void Each_turn_says_the_new_angle()
+    {
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
+        session.RotateQuarterTurn();
+        Assert.Equal(string.Format(UiCopy.RotationSet, 90), session.Shell.ClipBanner.Text);
+        session.RotateQuarterTurn();
+        session.RotateQuarterTurn();
+        session.RotateQuarterTurn();
+        Assert.Equal(UiCopy.RotationCleared, session.Shell.ClipBanner.Text);
     }
 
     [Fact]
