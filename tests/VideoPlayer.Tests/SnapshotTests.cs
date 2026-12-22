@@ -38,6 +38,7 @@ public sealed class SnapshotTests : IDisposable
         Assert.Equal(Path.Combine(folder, "Movie.2026-2026-12-22-09-05-07.jpg"), first);
         Assert.Equal(Path.Combine(folder, "Movie.2026-2026-12-22-09-05-07 (2).jpg"), second);
         Assert.False(engine.IsPaused);
+        Assert.True(engine.LastScreenshotHadSubtitles);
 
         session.ShowSnapshotSaved(first!, copied: true);
         Assert.Equal(folder, session.Shell.CaptureBanner.FolderPath);
@@ -45,6 +46,37 @@ public sealed class SnapshotTests : IDisposable
         session.ShowSnapshotSaved(first!, copied: false);
         Assert.Equal(CaptureBannerKind.Failure, session.Shell.CaptureBanner.Kind);
         Assert.Equal(folder, session.Shell.CaptureBanner.FolderPath);
+    }
+
+    [Fact]
+    public void The_banner_of_a_long_title_stays_short_and_keeps_the_time()
+    {
+        var (session, _) = Open();
+        session.ShowSnapshotSaved(Path.Combine(_root, Snapshot.FileName(new string('가', 200), Now)), copied: false);
+        var text = session.Shell.CaptureBanner.Text;
+        Assert.True(text.Length <= UiCopy.SnapshotNotCopied.Length + PathDisplay.BannerMaxChars, text);
+        Assert.EndsWith("2026-12-22-09-05-07.jpg", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_running_continuous_capture_blocks_it_and_draws_no_subtitles()
+    {
+        var (session, engine) = Open();
+        engine.Duration = 100;
+        session.SetCaptureFolder(Path.Combine(_root, "frames"));
+        session.OpenCaptureSheet();
+        session.Shell.Capture.Count = 3;
+        var checks = 0;
+        await session.RunStillCaptureAsync(() =>
+        {
+            checks++;
+            Assert.False(session.CanSnapshot);
+            Assert.Null(session.TakeSnapshot(_root, Now));
+            return ValueTask.CompletedTask;
+        });
+        Assert.True(checks > 0);
+        Assert.False(engine.LastScreenshotHadSubtitles);
+        Assert.True(session.CanSnapshot);
     }
 
     [Fact]

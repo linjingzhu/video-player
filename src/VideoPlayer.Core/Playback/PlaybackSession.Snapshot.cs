@@ -43,7 +43,7 @@ public sealed partial class PlaybackSession
     {
         Shell.CaptureBanner.Show(
             copied ? CaptureBannerKind.Info : CaptureBannerKind.Failure,
-            string.Format(copied ? UiCopy.SnapshotSaved : UiCopy.SnapshotNotCopied, Path.GetFileName(path)));
+            string.Format(copied ? UiCopy.SnapshotSaved : UiCopy.SnapshotNotCopied, PathDisplay.Shorten(Path.GetFileName(path))));
         Shell.CaptureBanner.FolderPath = Path.GetDirectoryName(path);
     }
 

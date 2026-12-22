@@ -132,6 +132,7 @@ public sealed class FakeMediaEngine : IMediaEngine
     public double FrameDuration { get; set; } = 1d / 24d;
     public bool FailScreenshot { get; set; }
     public List<string> CapturedPaths { get; } = [];
+    public bool LastScreenshotHadSubtitles { get; private set; }
 
     public void FrameStep(int direction)
     {
@@ -163,6 +164,7 @@ public sealed class FakeMediaEngine : IMediaEngine
 
             File.WriteAllBytes(path, [0x01, 0x02, 0x03]);
             CapturedPaths.Add(path);
+            LastScreenshotHadSubtitles = withSubtitles;
             return File.Exists(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
