@@ -63,6 +63,12 @@ public sealed partial class PlaybackSession
 
     public int RotateQuarterTurn()
     {
+        if (_capturing)
+        {
+            // The pictures of one run keep one orientation.
+            return RotationDegrees;
+        }
+
         RotationDegrees = VideoRotation.NextQuarter(RotationDegrees);
         Engine.SetVideoRotation(RotationDegrees);
         Shell.ClipBanner.Show(ClipBannerKind.Info, RotationDegrees == 0 ? UiCopy.RotationCleared : string.Format(UiCopy.RotationSet, RotationDegrees));
@@ -265,6 +271,8 @@ public sealed partial class PlaybackSession
             return new UrlSaveResult(false, destinationPath, Shell.Status.Text);
         }
 
+        // Cleared now and not after the transfer: by then the line may belong to another video.
+        Shell.Status.Clear();
         var getter = client ?? new PlainHttpGetClient();
         var target = dest.FullPath;
         var transfer = Task.Run(() => getter.GetAsync(current.Path, target, onProgress, cancel), CancellationToken.None);
@@ -284,8 +292,7 @@ public sealed partial class PlaybackSession
             return new UrlSaveResult(false, dest.FullPath, Shell.Status.Text);
         }
 
-        Shell.Status.Clear();
-        return new UrlSaveResult(true, dest.FullPath, Shell.Status.Text);
+        return new UrlSaveResult(true, dest.FullPath, "");
     }
 
     public bool AttachUserSubtitle(string subtitlePath)

@@ -175,6 +175,9 @@ public class StillFrameCaptureTests
             Assert.True(session.IsCapturing);
             Assert.False(session.Shell.Capture.Open);
             seen.Add(session.Shell.CaptureBanner.Text);
+            Assert.Equal(0, session.RotateQuarterTurn());
+            session.SkipForward();
+            Assert.Equal("", session.Shell.OverlaySkip);
             if (seen.Count == 3)
             {
                 if (openAnother)

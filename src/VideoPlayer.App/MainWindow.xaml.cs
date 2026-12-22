@@ -1286,9 +1286,15 @@ public partial class MainWindow : Window
             return;
         }
         // The summary banner promises "취소는 Esc": cancel first, wherever keyboard focus is (the floating controller would otherwise take the first Esc).
-        if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning || _session.IsCapturing))
+        // A capture is what the user is looking at: the first Esc stops only that, a summary or download behind it goes on.
+        if (e.Key == Key.Escape && _session.IsCapturing)
         {
             _session.CancelCapture();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning))
+        {
             CancelSummary();
             CancelDownload();
             e.Handled = true;
