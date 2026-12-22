@@ -93,7 +93,6 @@ public partial class MainWindow
         var floating = shell.IsImmersive;
         // Keyboard focus inside the controller keeps it on screen: hiding it would drop the focus.
         var show = !floating || shell.ChromeVisible || FloatingChromeHasKeyboardFocus() || SharedMenusAreOpen;
-        var inset = SeriesOn.FullscreenTransportInsetPx;
 
         // Transport: docked bar <-> floating popup.
         if (floating && !_transportInPopup)
@@ -138,12 +137,7 @@ public partial class MainWindow
         TransportBar.BorderBrush = (Brush)FindResource(floating ? "FloatingEdgeBrush" : "SeriesOnDividerBrush");
         TransportBar.Margin = new Thickness(0, 0, 0, 0);
 
-        var width = floating
-            ? Math.Max(0, Math.Min(SeriesOn.FloatingTransportWidthPx * Ui, ActualWidth - inset * 2))
-            : ActualWidth;
-        FullscreenTransportPopup.Width = width;
-        FullscreenTransportPopup.HorizontalOffset = (ActualWidth - width) / 2;
-        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - SeriesOn.TransportHeightPx * Ui - inset);
+        PlaceFloatingTransport();
         FullscreenTransportPopup.IsOpen = floating && show && (IsActive || SharedMenusAreOpen);
 
         if (captionFloats)
@@ -192,7 +186,27 @@ public partial class MainWindow
         }
 
         ApplyStageEdgeInset();
+        PlaceFloatingTransport();
         ApplySidebar();
+    }
+
+    /// <summary>As wide as the picture and centred on it. The picture, not the window: black bars at the sides stay clear.</summary>
+    private void PlaceFloatingTransport()
+    {
+        if (!_transportInPopup)
+        {
+            return;
+        }
+
+        var stage = VideoHostBorder.TranslatePoint(new Point(0, 0), PlayerRoot);
+        var pad = VideoHostBorder.Padding;
+        var area = new Size(
+            Math.Max(0, VideoHostBorder.ActualWidth - pad.Left - pad.Right),
+            Math.Max(0, VideoHostBorder.ActualHeight - pad.Top - pad.Bottom));
+        var width = FloatingTransport.Width(area.Width, area.Height, _engine.VideoWidth, _engine.VideoHeight, _session.FitMode, SeriesOn.FloatingTransportWidthPx * Ui);
+        FullscreenTransportPopup.Width = width;
+        FullscreenTransportPopup.HorizontalOffset = stage.X + pad.Left + (area.Width - width) / 2;
+        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - FloatingTransport.Reach(Ui));
     }
 
     /// <summary>The floating caption sits in a popup, so the window caption no longer drags it.</summary>
@@ -352,7 +366,7 @@ public partial class MainWindow
         Deactivated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
         StateChanged += (_, _) => { ApplyStageEdgeInset(); UpdateOverlayPopup(); };
         // Fullscreen, maximize and resize change the picture area; the overlay window follows at once, not on the next tick.
-        VideoHostBorder.SizeChanged += (_, _) => UpdateOverlayPopup();
+        VideoHostBorder.SizeChanged += (_, _) => { PlaceFloatingTransport(); UpdateOverlayPopup(); };
         // The floating panels are placed from the window size and position: lay them out again the moment either changes.
         SizeChanged += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); ApplySidebar(); };
         LocationChanged += (_, _) => FollowWindowMove();
@@ -517,7 +531,7 @@ public partial class MainWindow
             {
                 const double inset = 8;
                 SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, ActualWidth - inset * 2));
-                SidebarPopup.Height = Math.Max(0, ActualHeight - inset * 2 - SeriesOn.TransportHeightPx * Ui);
+                SidebarPopup.Height = Math.Max(0, ActualHeight - inset * 2 - FloatingTransport.Reach(Ui));
                 SidebarPopup.HorizontalOffset = ActualWidth - SidebarPopup.Width - inset;
                 SidebarPopup.VerticalOffset = inset;
             }

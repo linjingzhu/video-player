@@ -3,6 +3,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.App;
 
@@ -126,6 +127,8 @@ public partial class MainWindow
         TopLeftStack.Margin = new Thickness(NoticeGap, top, 0, 0);
         // The capture sheet hangs from the top right, where the caption bar keeps 퀵메뉴 and the window buttons: start below them.
         CaptureSheet.Margin = new Thickness(0, Math.Max(24, top), 24, 0);
+        // The controller is as wide as the picture, so 다음 화 in the bottom right corner has to sit above it.
+        VideoOverlayStack.Margin = new Thickness(0, 0, NoticeGap, _transportInPopup ? (FloatingTransport.Reach(Ui) / Ui) + NoticeGap : NoticeGap);
 
         if (_overlayParts.Length == 0)
         {
