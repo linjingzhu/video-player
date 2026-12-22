@@ -124,8 +124,6 @@ public static class UiCopy
     /// <summary>R or 90도 회전: {0} is the new angle.</summary>
     public const string RotationSet = "화면을 {0}° 돌렸습니다. R을 다시 누르면 90°씩 더 돌아갑니다.";
     public const string RotationCleared = "회전을 원래대로 되돌렸습니다.";
-    /// <summary>A new video opens while a rotation from earlier is still on: {0} is the angle.</summary>
-    public const string RotationCarried = "{0}° 회전이 그대로 적용되어 있습니다. R로 원래대로 돌릴 수 있습니다.";
     public const string OpenUrlNotHttp = "http:// 또는 https:// 로 시작하는 주소만 열 수 있습니다.";
     public const string ShortcutsTitle = "단축키";
     public const string ShortcutsMenu = "단축키 보기";

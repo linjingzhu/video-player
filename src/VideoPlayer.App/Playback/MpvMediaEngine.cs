@@ -105,7 +105,8 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
 
         if (!string.IsNullOrWhiteSpace(ytdlpPath))
         {
-            foreach (var option in YouTubeMpvOptions.For(ytdlpPath))
+            var preferVp9 = YouTubeMpvOptions.PreferVp9(GpuVideoDecoders.Av1, GpuVideoDecoders.Vp9);
+            foreach (var option in YouTubeMpvOptions.For(ytdlpPath, preferVp9))
             {
                 if (MpvNative.Set(_mpv, option.Name, option.Value) < 0)
                 {

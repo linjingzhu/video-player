@@ -16,7 +16,7 @@ public class VideoRotationTests
         => Assert.Equal(next, VideoRotation.NextQuarter(current));
 
     [Fact]
-    public void Quarter_turns_reach_the_engine_and_stay_until_turned_back()
+    public void Quarter_turns_reach_the_engine_and_last_for_that_video()
     {
         using var workspace = new TempWorkspace();
         var engine = new FakeMediaEngine();
@@ -30,13 +30,16 @@ public class VideoRotationTests
         Assert.Equal(0, session.RotateQuarterTurn());
         Assert.Equal(0, engine.AppliedRotation);
 
+        var sideways = workspace.File("sideways.mp4", [1]);
+        Assert.True(session.Open(sideways).Success);
         session.RotateQuarterTurn();
-        var video = workspace.File("sideways.mp4", [1]);
-        var opened = session.Open(video);
-        Assert.True(opened.Success);
+        Assert.True(session.Open(sideways).Success);
         Assert.Equal(90, session.RotationDegrees);
         Assert.Equal(90, engine.AppliedRotation);
-        Assert.Equal(string.Format(UiCopy.RotationCarried, 90), session.Shell.ClipBanner.Text);
+
+        Assert.True(session.Open(workspace.File("upright.mp4", [1, 2])).Success);
+        Assert.Equal(0, session.RotationDegrees);
+        Assert.Equal(0, engine.AppliedRotation);
     }
 
     [Fact]
