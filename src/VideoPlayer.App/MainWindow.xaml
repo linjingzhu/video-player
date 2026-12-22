@@ -766,6 +766,10 @@
           <Border DockPanel.Dock="Top" BorderBrush="{StaticResource SeriesOnDividerBrush}" BorderThickness="0,0,0,1" Padding="12,0,4,0" Height="34">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="ClearPlaylistButton" Click="ClearPlaylist_Click" ToolTip="재생목록 비우기" AutomationProperties.Name="재생목록 비우기"
+                        Style="{StaticResource SeriesOnIconButton}" Width="26" Height="26">
+                  <local:MaterialIcon Data="{StaticResource Material.Delete}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
+                </Button>
                 <Button x:Name="PlaylistViewToggle" Click="PlaylistView_Click" ToolTip="썸네일 보기" AutomationProperties.Name="썸네일 보기"
                         Style="{StaticResource SeriesOnIconButton}" Width="26" Height="26">
                   <local:MaterialIcon x:Name="PlaylistViewIcon" Data="{StaticResource Material.ViewModule}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>

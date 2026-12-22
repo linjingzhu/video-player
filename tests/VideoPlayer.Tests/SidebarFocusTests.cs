@@ -30,8 +30,8 @@ public class SidebarFocusTests
         var keyEnd = code.IndexOf("private void ActivateSidebarItem(", key, StringComparison.Ordinal);
         Assert.DoesNotContain("FocusStage", code[key..keyEnd], StringComparison.Ordinal);
 
-        // The list keeps Enter and the up/down keys, and does not swallow Space.
-        Assert.Matches(new Regex(@"SidebarList\.IsKeyboardFocusWithin && e\.Key is Key\.Enter or Key\.Up or Key\.Down\)"), code);
+        // The list keeps Enter, up/down and Delete, and does not swallow Space.
+        Assert.Matches(new Regex(@"SidebarList\.IsKeyboardFocusWithin && e\.Key is Key\.Enter or Key\.Up or Key\.Down or Key\.Delete\)"), code);
         Assert.DoesNotMatch(new Regex(@"SidebarList\.IsKeyboardFocusWithin && e\.Key is [^)]*Key\.Space"), code);
     }
 }

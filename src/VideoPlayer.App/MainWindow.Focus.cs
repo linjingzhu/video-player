@@ -96,6 +96,22 @@ public partial class MainWindow
         }));
     }
 
+    /// <summary>The list is rebuilt after a removal, which drops the keyboard; the row that took the place gets it, so Delete can go on.</summary>
+    private void FocusSidebarRowNear(int index)
+        => Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            var rows = SidebarList.Items.OfType<ListBoxItem>().ToList();
+            var row = rows.Skip(index).FirstOrDefault(item => item.IsEnabled) ?? rows.LastOrDefault(item => item.IsEnabled);
+            if (row is null)
+            {
+                FocusStage();
+                return;
+            }
+
+            row.IsSelected = true;
+            row.Focus();
+        }));
+
     private void CloseSidebarToStage()
     {
         if (_session.Shell.Sidebar.Open)

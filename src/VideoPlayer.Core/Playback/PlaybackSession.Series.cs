@@ -11,8 +11,8 @@ namespace VideoPlayer.Core.Playback;
 
 public sealed partial class PlaybackSession
 {
-    // Episodes taken out of the playlist panel. Only the list is changed (also what next/previous walk); the files stay on disk.
-    // The choice lasts until another folder is opened.
+    // Episodes, or the single video that is open, taken out of the playlist panel. Only the list is changed (also what next/previous walk); the files stay on disk.
+    // The choice lasts until a folder is opened or that video is opened again.
     private readonly HashSet<string> _removedEpisodes = new(StringComparer.FromComparison(PathValidator.PathComparison));
 
     public bool IsEpisodeRemoved(string path) => _removedEpisodes.Contains(path);
@@ -21,8 +21,65 @@ public sealed partial class PlaybackSession
     {
         if (_removedEpisodes.Add(path))
         {
-            _flatEpisodes = _flatEpisodes.Where(episode => !IsEpisodeRemoved(episode.Path)).ToList();
+            // The one that is playing keeps its place until another is opened, so that next and previous still know where they are.
+            _flatEpisodes = _flatEpisodes
+                .Where(episode => !IsEpisodeRemoved(episode.Path) || string.Equals(episode.Path, Current?.Path, PathValidator.PathComparison))
+                .ToList();
         }
+    }
+
+    /// <summary>Takes the 이어보기 row out of the panel. The video still resumes at its saved position when it is opened.</summary>
+    public void RemoveContinueWatching()
+    {
+        Resume.DismissContinue();
+        RefreshSidebar();
+        Persist();
+    }
+
+    // Set by ClearPlaylist: the next video opened starts a fresh list, with the videos beside it.
+    private bool _playlistCleared;
+
+    /// <summary>Empties the panel: videos, 이어보기 and recent series. Files, saved positions and the video that is playing stay.</summary>
+    public void ClearPlaylist()
+    {
+        foreach (var episode in _drill.Shows.SelectMany(show => show.Seasons).SelectMany(season => season.Episodes).Concat(_flatEpisodes).ToList())
+        {
+            RemoveEpisode(episode.Path);
+        }
+
+        if (Current is { } current)
+        {
+            RemoveEpisode(current.Path);
+        }
+
+        _playlistCleared = true;
+        AutoNextOffer.Withdraw();
+        RecentSeries.Clear();
+        Resume.DismissContinue(Current?.Key);
+        RefreshSidebar();
+        Persist();
+    }
+
+    /// <summary>Returns what puts the empty list back when the video then fails to open.</summary>
+    private Action StartFreshListAfterClear()
+    {
+        if (!_playlistCleared)
+        {
+            return () => { };
+        }
+
+        var removed = _removedEpisodes.ToList();
+        var episodes = _flatEpisodes;
+        _playlistCleared = false;
+        _removedEpisodes.Clear();
+        _episodeOrder = [];
+        _flatEpisodes = [];
+        return () =>
+        {
+            _playlistCleared = true;
+            _removedEpisodes.UnionWith(removed);
+            _flatEpisodes = episodes;
+        };
     }
 
     public void RemoveRecentSeries(string folderPath)
@@ -85,10 +142,30 @@ public sealed partial class PlaybackSession
     private List<SeriesEpisode> FlattenEpisodes(SeriesShow show)
         => OrderEpisodes(show.Seasons.SelectMany(s => s.Episodes).Where(episode => !IsEpisodeRemoved(episode.Path)));
 
+    /// <summary>The whole show when the file belongs to one that is loaded, otherwise the videos beside it.</summary>
+    private List<SeriesEpisode> EpisodesAround(string path)
+    {
+        var show = _drill.Shows.FirstOrDefault(loaded => loaded.Seasons
+            .SelectMany(season => season.Episodes)
+            .Any(episode => string.Equals(episode.Path, path, PathValidator.PathComparison)));
+        return show is not null
+            ? FlattenEpisodes(show)
+            : OrderEpisodes(SeriesScanner.Siblings(path).Where(episode => !IsEpisodeRemoved(episode.Path)));
+    }
+
     public SeriesShow OpenSeriesFolder(string folder)
     {
         var show = SeriesScanner.Scan(folder);
-        _removedEpisodes.Clear();
+        if (_playlistCleared)
+        {
+            // Another folder does not bring back what was cleared while its video plays on.
+            _removedEpisodes.ExceptWith(show.Seasons.SelectMany(season => season.Episodes).Select(episode => episode.Path));
+        }
+        else
+        {
+            _removedEpisodes.Clear();
+        }
+
         _episodeOrder = [];
         _flatEpisodes = FlattenEpisodes(show);
         _drill.AddOrUpdate(show);
