@@ -31,6 +31,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     private bool _dispatching;
     private bool _dispatchAgain;
     private bool _restoreAfterRetry;
+    private readonly MediaTitleTracker _title = new();
     private double _restorePosition;
     private double _desiredSpeed = PlaybackSpeed.Default;
     private bool _wantPause = true;
@@ -84,7 +85,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     public bool HardwareActive => !string.Equals(MpvNative.ReadString(_mpv, "hwdec-current"), "no", StringComparison.OrdinalIgnoreCase)
                                   && !string.IsNullOrEmpty(MpvNative.ReadString(_mpv, "hwdec-current"));
     public string? LastError { get; private set; }
-    public string? MediaTitle { get; private set; }
+    public string? MediaTitle => _title.Title;
     public bool YouTubeLoadFailed { get; private set; }
     public event EventHandler<PlaybackFault>? PlaybackFaulted;
     public IReadOnlyList<MediaChapter> Chapters => ReadChapters();
@@ -93,7 +94,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
 
     public OpenMediaResult Open(string path, bool preferHardware, string? ytdlpPath = null)
     {
-        MediaTitle = null;
+        _title.Open();
         YouTubeLoadFailed = false;
         _youtube = false;
         if (!_available)
@@ -566,6 +567,9 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     {
         switch (ev.Id)
         {
+            case MpvNative.EventStartFile:
+                _title.FileStarted();
+                break;
             case MpvNative.EventFileLoaded:
                 ReapplyAfterRetry();
                 Apply(new OpenSignal(OpenSignalKind.FileLoaded));
@@ -577,9 +581,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
                 var change = MpvNative.ReadPropertyChange(ev.Data);
                 if (string.Equals(change.Name, "media-title", StringComparison.Ordinal))
                 {
-                    MediaTitle = _youtube && _openPath is { } url
-                        ? YouTubeTitle.Keep(MediaTitle, change.Value, url)
-                        : string.IsNullOrWhiteSpace(change.Value) ? MediaTitle : change.Value;
+                    _title.Report(change.Value, _youtube ? _openPath : null);
                 }
                 else if (string.Equals(change.Name, "hwdec-current", StringComparison.Ordinal))
                 {

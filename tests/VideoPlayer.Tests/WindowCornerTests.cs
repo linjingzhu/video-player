@@ -114,6 +114,16 @@ public class WindowCornerTests
         Assert.Equal(VideoPlayer.Core.Playback.FitModes.Cover, memory.FitMode);
     }
 
+    [Fact]
+    public void Scale_follow_reacts_only_to_the_windows_own_change_and_gives_focus_back()
+    {
+        // Image raises the same bubbling DpiChanged event; reopening every panel for each thumbnail would flicker and drop focus.
+        var dpi = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.Dpi.cs");
+        Assert.Contains("ReferenceEquals(e.OriginalSource, this)", dpi, StringComparison.Ordinal);
+        Assert.Contains("focusWasInPopup |= popup.Child is { IsKeyboardFocusWithin: true }", dpi, StringComparison.Ordinal);
+        Assert.Contains("focused.Focus()", dpi, StringComparison.Ordinal);
+    }
+
     private static string ReadRepoFile(params string[] parts)
     {
         var relative = Path.Combine(parts);
