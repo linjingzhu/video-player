@@ -75,7 +75,6 @@ public class PlayerShellLayoutTests
         Assert.False(PlayerShell.Boot().Transport.HasRecordButton);
         Assert.DoesNotContain("Record", Enum.GetNames<TransportControl>());
         Assert.False(PlayerShell.Boot().Transport.NextEpisodeTextOnBar);
-        Assert.False(PlayerShell.Boot().Capture.HasCameraOnTransport);
         Assert.DoesNotContain("Capture", Enum.GetNames<TransportControl>());
         Assert.True(PlayerShell.Boot().Transport.HasStop);
     }

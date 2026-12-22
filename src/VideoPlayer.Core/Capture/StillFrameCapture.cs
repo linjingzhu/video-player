@@ -318,7 +318,6 @@ public sealed class CaptureSheetState
     public int IntervalFrames { get; set; } = StillFrameCapture.DefaultInterval;
     public CaptureFormat Format { get; set; } = StillFrameCapture.DefaultFormat;
     public string FolderPath { get; set; } = StillFrameCapture.DefaultFolderPath();
-    public bool HasCameraOnTransport { get; } = false;
     public bool StillFramesOnly { get; } = true;
     public bool HasQualityControls { get; } = false;
 

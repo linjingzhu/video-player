@@ -276,7 +276,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         }
     }
 
-    public bool ScreenshotToFile(string path)
+    public bool ScreenshotToFile(string path, bool withSubtitles = false)
     {
         if (!_available || !IsOpen || string.IsNullOrWhiteSpace(path))
         {
@@ -300,7 +300,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
             MpvNative.Set(_mpv, "screenshot-format", "png");
         }
 
-        var code = MpvNative.Command(_mpv, "screenshot-to-file", path, "video");
+        var code = MpvNative.Command(_mpv, "screenshot-to-file", path, withSubtitles ? "subtitles" : "video");
         return code >= 0 && File.Exists(path);
     }
 

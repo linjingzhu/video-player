@@ -315,6 +315,10 @@
           </Button>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="SnapshotButton" Click="Snapshot_Click" ToolTip="스크린샷 (저장 + 클립보드 복사)" AutomationProperties.Name="스크린샷"
+                  ToolTipService.ShowOnDisabled="True" Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.PhotoCamera}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
+          </Button>
           <Button x:Name="YouTubeDownloadButton" Visibility="Collapsed" Click="YouTubeDownloadButton_Click"
                   ToolTip="유튜브 다운로드 (전체)" AutomationProperties.Name="유튜브 다운로드" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Download}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>

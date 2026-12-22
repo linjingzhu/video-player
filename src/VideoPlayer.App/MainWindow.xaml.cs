@@ -98,6 +98,7 @@ public partial class MainWindow : Window
             ? $"{UiCopy.AppTitle} — {(_session.IsYouTube ? _session.TitleCaption : _session.IsUrlSource ? OpenUrlRules.DisplayName(cur.Path) : Path.GetFileName(cur.Path))}"
             : UiCopy.AppTitle;
         UpdateYouTubeChrome();
+        UpdateSnapshotButton();
         // A failure message wins; otherwise a YouTube video that has not started shows the loading notice, also after an automatic next.
         var loading = !shell.Status.Visible && _session.IsLoadingStream;
         StatusText.Text = loading ? UiCopy.YouTubeOpening : shell.Status.Text;
