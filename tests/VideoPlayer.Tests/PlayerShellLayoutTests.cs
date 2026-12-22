@@ -121,7 +121,7 @@ public class PlayerShellLayoutTests
 
         status.Clear();
         Assert.False(status.Visible);
-        Assert.Equal("SW 폴백", UiCopy.SoftwareFallback);
+        Assert.Equal("소프트웨어 재생", UiCopy.SoftwareFallback);
 
         status.Fail("   ");
         Assert.False(status.Visible);

@@ -99,7 +99,7 @@ public partial class MainWindow
             AddExtension = true,
             OverwritePrompt = true
         };
-        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+        if (dialog.ShowDialog(DialogOwner) != System.Windows.Forms.DialogResult.OK)
         {
             return;
         }

@@ -143,7 +143,7 @@ public partial class MainWindow
         {
             SelectedPath = _session.Shell.Clip.FolderPath
         };
-        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        if (dialog.ShowDialog(DialogOwner) == System.Windows.Forms.DialogResult.OK)
         {
             _session.SetClipFolder(dialog.SelectedPath);
             RefreshShell();

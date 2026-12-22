@@ -54,7 +54,7 @@ public class UiScaleTests
     {
         var xaml = Read("src/VideoPlayer.App/MainWindow.xaml");
         var link = xaml.IndexOf("x:Name=\"OpenUrlButton\"", StringComparison.Ordinal);
-        var open = xaml.IndexOf("Click=\"OpenFile_Click\" ToolTip=\"파일 열기\"", StringComparison.Ordinal);
+        var open = xaml.IndexOf("Click=\"OpenFile_Click\" ToolTip=\"파일 열기 (Ctrl+O)\"", StringComparison.Ordinal);
         Assert.True(link > 0 && link < open, "the address button must come before the open-file button");
         Assert.Contains("Click=\"OpenUrl_Click\"", xaml[link..open], StringComparison.Ordinal);
         Assert.Contains("Material.Link", xaml[link..open], StringComparison.Ordinal);

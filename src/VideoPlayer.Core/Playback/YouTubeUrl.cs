@@ -215,6 +215,13 @@ public static class YouTubeTitle
             return false;
         }
 
+        // Until ytdl_hook answers, mpv's media-title is the last segment of the address ("watch?v=…", "shorts/…" tail).
+        var slash = url.TrimEnd('/').LastIndexOf('/');
+        if (slash >= 0 && title.Equals(url.TrimEnd('/')[(slash + 1)..], StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
         if (Uri.TryCreate(title, UriKind.Absolute, out var uri)
             && (uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
                 || uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))

@@ -165,7 +165,7 @@ public class PlaybackSessionTests
         Assert.True(opened.Success);
         Assert.False(engine.HardwareActive);
         Assert.True(session.Shell.Status.Visible);
-        Assert.Contains("SW 폴백", session.Shell.Status.Text);
+        Assert.Contains("소프트웨어 재생", session.Shell.Status.Text);
         var outcome = new HardwareDecodePolicy().OnHardwareFailed("h264", "aac");
         Assert.True(outcome.ContinuePlayback);
         Assert.Equal(DecodePath.Software, outcome.Path);

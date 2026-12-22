@@ -250,7 +250,7 @@ public class SeriesOnTokenTests
         Assert.Contains("x:Name=\"JumpSecondsSheet\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"앞뒤 같은 값\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"1–60 정수\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"기본 10 · 전역 · AppData\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("Text=\"기본 10초 · 모든 영상에 적용\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Content=\"확인\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Content=\"이동 간격(초)\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("전송줄에 설정 칸 없음", mainXaml, StringComparison.Ordinal);

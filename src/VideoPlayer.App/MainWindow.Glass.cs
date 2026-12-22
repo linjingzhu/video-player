@@ -74,8 +74,13 @@ public partial class MainWindow
         }
 
         var hwnd = source.Handle;
-        EnableBlur(hwnd, AccentEnableAcrylicBlurBehind);
-        // The title bar is a square bar across the window; only the controller is a rounded panel.
+        // The title bar is opaque and rounds only its top corners in its own drawing (see CaptionCornerRadius). The acrylic would
+        // paint its tint over the whole window rectangle, the cut-away corners too, and Windows can only round all four corners.
+        if (popup != CaptionPopup)
+        {
+            EnableBlur(hwnd, AccentEnableAcrylicBlurBehind);
+        }
+
         var round = popup == CaptionPopup ? DwmDoNotRound : DwmRoundCorners;
         var applied = DwmSetWindowAttribute(hwnd, DwmWindowCornerPreference, ref round, sizeof(int)) == 0;
         if (popup != CaptionPopup)

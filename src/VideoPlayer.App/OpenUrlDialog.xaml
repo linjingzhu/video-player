@@ -47,7 +47,7 @@
                        VerticalAlignment="Center"/>
           </Grid>
         </Border>
-        <TextBlock Text="예: https://youtu.be/… 또는 .mp4 주소" Style="{StaticResource SkinAMetaText}" Margin="0,8,0,0"/>
+        <TextBlock x:Name="HintText" Text="예: https://youtu.be/… 또는 .mp4 주소" Style="{StaticResource SkinAMetaText}" Margin="0,8,0,0"/>
       </StackPanel>
     </DockPanel>
   </Border>

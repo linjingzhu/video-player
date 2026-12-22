@@ -19,7 +19,7 @@ public class JumpIntervalTests
         Assert.Equal("이동 간격(초)", UiCopy.JumpSeconds);
         Assert.Equal("앞뒤 같은 값", UiCopy.JumpSecondsSameValue);
         Assert.Equal("1–60 정수", UiCopy.JumpSecondsHint);
-        Assert.Equal("기본 10 · 전역 · AppData", UiCopy.JumpSecondsFooter);
+        Assert.Equal("기본 10초 · 모든 영상에 적용", UiCopy.JumpSecondsFooter);
         Assert.Equal("취소", UiCopy.JumpSecondsCancel);
         Assert.Equal("확인", UiCopy.JumpSecondsConfirm);
         Assert.Equal("−", UiCopy.JumpSecondsMinus);
@@ -34,9 +34,9 @@ public class JumpIntervalTests
         Assert.Equal("이동 간격(초)", sheet.Title);
         Assert.Equal("앞뒤 같은 값", sheet.SameValueLabel);
         Assert.Equal("1–60 정수", sheet.Hint);
-        Assert.Equal("기본 10 · 전역 · AppData", sheet.Footer);
+        Assert.Equal("기본 10초 · 모든 영상에 적용", sheet.Footer);
         Assert.Equal("퀵메뉴 ±10", sheet.QuickMenuPreview);
-        Assert.Equal("OSD ±10", sheet.OsdPreview);
+        Assert.Equal("화면 표시 ±10", sheet.OsdPreview);
         Assert.Equal("화살표 ±10", sheet.ArrowPreview);
         Assert.True(sheet.SameValueForwardBack);
         Assert.False(sheet.SeparateForwardBackFields);
@@ -151,7 +151,7 @@ public class JumpIntervalTests
         session.NudgeJumpSecondsDraft(5);
         Assert.Equal(15, session.Shell.Jump.Draft);
         Assert.Equal("퀵메뉴 ±15", session.Shell.Jump.QuickMenuPreview);
-        Assert.Equal("OSD ±15", session.Shell.Jump.OsdPreview);
+        Assert.Equal("화면 표시 ±15", session.Shell.Jump.OsdPreview);
         Assert.Equal("화살표 ±15", session.Shell.Jump.ArrowPreview);
         Assert.Equal(10, session.JumpSeconds);
 

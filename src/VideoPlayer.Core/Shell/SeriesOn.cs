@@ -38,7 +38,8 @@ public static class SeriesOn
     public const int SpacingMax = SkinA.SpacingMax;
     public const int RadiusControl = SkinA.RadiusControl;
     public const int RadiusPanel = SkinA.RadiusPanel;
-    public const int RadiusWindow = 10;
+    /// <summary>Outer corner of the player window: the floating playlist panel's radius, so the two read as one set.</summary>
+    public const int RadiusWindow = 8;
     public const int HeaderHeightPx = 36;
     public const int TransportHeightPx = 52;
     public const int TransportSeparatorPx = 1;

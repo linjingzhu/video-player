@@ -19,6 +19,8 @@ public sealed class OpenUrlDialogState
     public bool HasPaidUnlockUi { get; } = false;
     public bool HasHeaderUi { get; } = false;
 
+    public bool ShowsNotHttpReason => !CanOpen && Text.Trim().Length > 0;
+
     public void SetText(string? value)
     {
         Text = value ?? "";
