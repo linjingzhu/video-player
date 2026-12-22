@@ -206,7 +206,7 @@ public partial class MainWindow
         var width = FloatingTransport.Width(area.Width, area.Height, _engine.VideoWidth, _engine.VideoHeight, _session.FitMode, SeriesOn.FloatingTransportWidthPx * Ui);
         FullscreenTransportPopup.Width = width;
         FullscreenTransportPopup.HorizontalOffset = stage.X + pad.Left + (area.Width - width) / 2;
-        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - (SeriesOn.TransportHeightPx * Ui) - SeriesOn.FullscreenTransportInsetPx);
+        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - FloatingTransport.Reach(Ui));
     }
 
     /// <summary>The floating caption sits in a popup, so the window caption no longer drags it.</summary>
@@ -531,7 +531,7 @@ public partial class MainWindow
             {
                 const double inset = 8;
                 SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, ActualWidth - inset * 2));
-                SidebarPopup.Height = Math.Max(0, ActualHeight - inset * 2 - SeriesOn.TransportHeightPx * Ui);
+                SidebarPopup.Height = Math.Max(0, ActualHeight - inset * 2 - FloatingTransport.Reach(Ui));
                 SidebarPopup.HorizontalOffset = ActualWidth - SidebarPopup.Width - inset;
                 SidebarPopup.VerticalOffset = inset;
             }
