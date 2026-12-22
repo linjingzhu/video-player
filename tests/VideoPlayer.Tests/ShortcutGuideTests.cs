@@ -127,6 +127,26 @@ public class YouTubeLoadingTitleTests
     [Fact]
     public void Real_title_is_shown()
         => Assert.Equal("Me at the zoo", VideoPlayer.Core.Playback.YouTubeTitle.Display("Me at the zoo", "https://www.youtube.com/watch?v=jNQXAC9IVRw"));
+
+    [Theory]
+    [InlineData("watch?v=jNQXAC9IVRw")]
+    [InlineData("jNQXAC9IVRw")]
+    [InlineData("https://rr1---sn.googlevideo.com/videoplayback?id=1")]
+    [InlineData("")]
+    public void Real_title_is_kept_when_a_placeholder_comes_later(string later)
+    {
+        // Seen on the real app: the title showed, then went back to 불러오는 중… and the download was named after it.
+        const string url = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+        Assert.Equal("Me at the zoo", VideoPlayer.Core.Playback.YouTubeTitle.Keep("Me at the zoo", later, url));
+    }
+
+    [Fact]
+    public void A_real_title_replaces_a_placeholder_or_an_older_title()
+    {
+        const string url = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+        Assert.Equal("Me at the zoo", VideoPlayer.Core.Playback.YouTubeTitle.Keep("watch?v=jNQXAC9IVRw", "Me at the zoo", url));
+        Assert.Equal("New title", VideoPlayer.Core.Playback.YouTubeTitle.Keep("Me at the zoo", "New title", url));
+    }
 }
 
 // Answers: does every playlist row carry its title as its accessible name, and does the playing row say so?

@@ -577,10 +577,9 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
                 var change = MpvNative.ReadPropertyChange(ev.Data);
                 if (string.Equals(change.Name, "media-title", StringComparison.Ordinal))
                 {
-                    if (!string.IsNullOrWhiteSpace(change.Value))
-                    {
-                        MediaTitle = change.Value;
-                    }
+                    MediaTitle = _youtube && _openPath is { } url
+                        ? YouTubeTitle.Keep(MediaTitle, change.Value, url)
+                        : string.IsNullOrWhiteSpace(change.Value) ? MediaTitle : change.Value;
                 }
                 else if (string.Equals(change.Name, "hwdec-current", StringComparison.Ordinal))
                 {
