@@ -19,7 +19,7 @@ public sealed partial class PlaybackSession
         }
 
         var result = CompletionPolicy.Checkpoint(current, Engine.Position, Engine.Duration);
-        Resume.Apply(result);
+        Resume.Apply(result, ResolvedYouTubeTitle);
         Persist();
         RefreshSidebar();
         RefreshSeriesPanel();
@@ -34,7 +34,7 @@ public sealed partial class PlaybackSession
         }
 
         var result = CompletionPolicy.SaveCurrentPosition(current, Engine.Position, Engine.Duration);
-        Resume.Apply(result);
+        Resume.Apply(result, ResolvedYouTubeTitle);
         Persist();
         RefreshSidebar();
         RefreshSeriesPanel();

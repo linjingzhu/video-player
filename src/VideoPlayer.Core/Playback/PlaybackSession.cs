@@ -158,6 +158,24 @@ public sealed partial class PlaybackSession
     /// <summary>True while a YouTube link is opened but nothing has played yet (yt-dlp and the stream are still being fetched).</summary>
     public bool IsLoadingStream => IsYouTube && Engine.IsOpen && !Engine.IsPaused && Engine.Position <= 0.05;
 
+    private string? ResolvedYouTubeTitle
+        => Current is { } current && IsYouTube && YouTubeTitle.IsResolved(Engine.MediaTitle, current.Path) ? Engine.MediaTitle!.Trim() : null;
+
+    /// <summary>The name of an address in the playlist. A YouTube address ends in "watch", so its video title is used as soon as one is known.</summary>
+    public string UrlLabel(string url)
+    {
+        if (YouTubeUrl.TryGetVideoId(url) is not { } id)
+        {
+            return OpenUrlRules.DisplayName(url);
+        }
+
+        var isCurrent = Current is { } current && YouTubeUrl.TryGetVideoId(current.Path) == id;
+        return (isCurrent ? ResolvedYouTubeTitle : null)
+            ?? (Resume.Continue is { Title.Length: > 0 } pointer && pointer.Key == id ? pointer.Title : null)
+            ?? YouTubeList.Items.FirstOrDefault(item => item.Id == id && item.Title != id)?.Title
+            ?? (isCurrent ? UiCopy.YouTubeLoadingTitle : UiCopy.YouTubeUnknownTitle);
+    }
+
     public string TitleCaption
         => Current is { } current && YouTubeUrl.IsYouTube(current.Path)
             ? YouTubeTitle.Display(Engine.MediaTitle, current.Path)

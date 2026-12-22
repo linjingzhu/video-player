@@ -44,6 +44,7 @@ public sealed partial class PlaybackSession
         }
 
         PersistYouTubeList();
+        RefreshSidebar();
         return true;
     }
 

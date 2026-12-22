@@ -23,7 +23,8 @@ public sealed class ResumeStore
 
     public void AllowContinue() => _dismissedKey = null;
 
-    public void Apply(CheckpointResult result)
+    /// <param name="title">The name to show for an address that does not name its video. Null keeps the one already known.</param>
+    public void Apply(CheckpointResult result, string? title = null)
     {
         _entries[result.Current.Key] = result.Current;
         if (!result.CurrentCompleted)
@@ -37,7 +38,8 @@ public sealed class ResumeStore
                 result.Current.Path,
                 result.Current.Size,
                 result.Current.PositionSeconds,
-                result.Current.Key);
+                result.Current.Key,
+                title ?? (_continue?.Key == result.Current.Key ? _continue.Title : null));
             return;
         }
 
@@ -165,4 +167,4 @@ public sealed class ResumeStore
     }
 }
 
-public sealed record ContinueWatching(string Path, long Size, double PositionSeconds, string Key);
+public sealed record ContinueWatching(string Path, long Size, double PositionSeconds, string Key, string? Title = null);
