@@ -123,7 +123,7 @@ public class OverlayAirspaceTests
 
         // Resize, maximize, fullscreen and a change in what the popup holds must place it again at once.
         var chrome = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.FloatingChrome.cs"));
-        Assert.Contains("VideoHostBorder.SizeChanged += (_, _) => UpdateOverlayPopup();", chrome, StringComparison.Ordinal);
+        Assert.Contains("VideoHostBorder.SizeChanged += (_, _) => { PlaceFloatingTransport(); UpdateOverlayPopup(); };", chrome, StringComparison.Ordinal);
         Assert.Contains("StateChanged += (_, _) => { ApplyStageEdgeInset(); UpdateOverlayPopup(); };", chrome, StringComparison.Ordinal);
         Assert.Contains("InitOverlayPopups();", chrome, StringComparison.Ordinal);
         Assert.Contains("layer.SizeChanged += (_, _) => PlaceOverlays();", code, StringComparison.Ordinal);
