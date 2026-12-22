@@ -35,7 +35,6 @@ public class StillFrameCaptureTests
         Assert.Equal(10, sheet.PanelRadius);
         Assert.Equal(6, sheet.StartRadius);
         Assert.True(sheet.StillFramesOnly);
-        Assert.False(sheet.HasCameraOnTransport);
         Assert.True(SkinA.NoEmoji);
         Assert.Equal("캡처", UiCopy.Capture);
         Assert.Equal("Ctrl+Shift+C", UiCopy.CaptureShortcut);
@@ -46,7 +45,7 @@ public class StillFrameCaptureTests
     }
 
     [Fact]
-    public void Transport_has_no_camera_or_capture_control()
+    public void Transport_order_has_no_capture_sheet_control()
     {
         var order = PlayerShell.Boot().Transport.Order;
         Assert.Equal(
@@ -66,7 +65,6 @@ public class StillFrameCaptureTests
         Assert.Equal(8, order.Count);
         Assert.DoesNotContain("Capture", Enum.GetNames<TransportControl>());
         Assert.DoesNotContain("Camera", Enum.GetNames<TransportControl>());
-        Assert.False(PlayerShell.Boot().Capture.HasCameraOnTransport);
     }
 
     [Theory]

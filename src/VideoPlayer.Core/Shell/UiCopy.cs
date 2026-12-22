@@ -97,6 +97,9 @@ public static class UiCopy
     public const string CaptureSaveFailed = "저장할 수 없습니다.";
     public const string CaptureEofBanner = "{0}장 중 {1}장";
     public const string CaptureRunning = "캡처 중 · {1}장 중 {0}장 · 취소는 Esc";
+    public const string SnapshotSaved = "스크린샷 저장 · 클립보드에 복사됨 · {0}";
+    public const string SnapshotNotCopied = "스크린샷 저장 · 클립보드 복사 실패 · {0}";
+    public const string SnapshotFailed = "스크린샷을 저장할 수 없습니다.";
     public const string CaptureCancelled = "캡처를 멈췄습니다. {0}장 저장됨";
     public const string SaveAsRunning = "영상을 저장하는 중 · 취소는 Esc";
     public const string SaveAsCancelled = "저장을 취소했습니다.";
