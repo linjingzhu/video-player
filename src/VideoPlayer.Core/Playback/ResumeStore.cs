@@ -7,16 +7,32 @@ public sealed class ResumeStore
 {
     private readonly Dictionary<string, ResumeEntry> _entries = new(StringComparer.Ordinal);
     private ContinueWatching? _continue;
+    private string? _dismissedKey;
 
     public IReadOnlyDictionary<string, ResumeEntry> Entries => _entries;
 
     public ContinueWatching? Continue => _continue;
+
+    /// <summary>Takes the 이어보기 row away. The saved position stays, and the video still playing does not bring the row back until something is opened.</summary>
+    /// <param name="playingKey">Also keeps the video that is playing from getting a row of its own.</param>
+    public void DismissContinue(string? playingKey = null)
+    {
+        _dismissedKey = playingKey ?? _continue?.Key;
+        _continue = null;
+    }
+
+    public void AllowContinue() => _dismissedKey = null;
 
     public void Apply(CheckpointResult result)
     {
         _entries[result.Current.Key] = result.Current;
         if (!result.CurrentCompleted)
         {
+            if (result.Current.Key == _dismissedKey)
+            {
+                return;
+            }
+
             _continue = new ContinueWatching(
                 result.Current.Path,
                 result.Current.Size,
