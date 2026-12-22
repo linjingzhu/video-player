@@ -125,3 +125,14 @@ Working: open file (args, dialog tiles), auto-load SRT, play/pause, seek keys, v
 ## Review
 
 Independent reviewer agent (fresh context, given the requirements and the diff of `df165a9`): PASS, no findings. Its open risk, a stuck menu-key flag when the key release goes elsewhere, was closed in the follow-up commit (any other key clears the flag) and checked on the app as above. The reviewer did not build or run the app; the build, 708 tests and the runtime checks above were run by the manager.
+
+## Round 2 · after the stable (#86) merge, rounded corners, scale follow and 항상 위
+
+| Item | Result on the real app |
+|---|---|
+| H4 open sev 1 (focused playlist row tooltip over the next row) | Fixed: row tooltips show on hover only (`SetShowsToolTipOnKeyboardFocus(false)`); covered by a source test. The overlap itself was not re-captured. |
+| 항상 위 restored from settings | `alwaysOnTop: true` → main and playlist windows topmost at start |
+| Folder dialog with 항상 위 | 폴더 열기 dialog owned by the player and topmost (all five Windows Forms dialogs now get the player as owner) |
+| #86 thumbnails with the playing mark | Rows 99 px with pictures; playing row named "재생 중 · Show.S01E02.mp4", bold with the play mark (`merge-check2/m2-win3.png`) |
+
+No new finding of severity ≥ 2; every heuristic stays ≥ 9.5. **Round 2 result: pass.** The scorer is still one AI agent.

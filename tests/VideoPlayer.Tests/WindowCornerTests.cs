@@ -86,6 +86,25 @@ public class WindowCornerTests
         Assert.True(fullscreen > 0 && onTop > fullscreen);
     }
 
+    [Fact]
+    public void Folder_and_save_dialogs_are_owned_by_the_player()
+    {
+        // With 항상 위 an unowned dialog could open behind the player.
+        foreach (var file in new[] { "MainWindow.Capture.cs", "MainWindow.Clip.cs", "MainWindow.Download.cs", "MainWindow.xaml.cs" })
+        {
+            var code = ReadRepoFile("src", "VideoPlayer.App", file);
+            Assert.DoesNotContain("dialog.ShowDialog() == System.Windows.Forms", code, StringComparison.Ordinal);
+            Assert.DoesNotContain("dialog.ShowDialog() != System.Windows.Forms", code, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void Playlist_row_tooltip_does_not_cover_the_next_row_on_keyboard_focus()
+    {
+        var main = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.xaml.cs");
+        Assert.Contains("ToolTipService.SetShowsToolTipOnKeyboardFocus(item, false)", main, StringComparison.Ordinal);
+    }
+
     private static string ReadRepoFile(params string[] parts)
     {
         var relative = Path.Combine(parts);

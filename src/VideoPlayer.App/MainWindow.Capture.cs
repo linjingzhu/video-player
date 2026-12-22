@@ -249,7 +249,7 @@ public partial class MainWindow
                 ? _session.Shell.Capture.FolderPath
                 : StillFrameCapture.DefaultFolderPath()
         };
-        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        if (dialog.ShowDialog(DialogOwner) == System.Windows.Forms.DialogResult.OK)
         {
             _session.SetCaptureFolder(dialog.SelectedPath);
             RefreshShell();

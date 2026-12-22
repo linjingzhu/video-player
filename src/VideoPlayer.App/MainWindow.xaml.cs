@@ -347,10 +347,14 @@ public partial class MainWindow : Window
         return NamedRow(new ListBoxItem { Content = content, ToolTip = label, Tag = tag }, label, playing);
     }
 
-    /// <summary>Without a name a row whose content is a panel is read out as its type name.</summary>
+    /// <summary>
+    /// Without a name a row whose content is a panel is read out as its type name. The full title shows on hover only:
+    /// moving through the list with the arrow keys would otherwise put it over the next row.
+    /// </summary>
     private static ListBoxItem NamedRow(ListBoxItem item, string label, bool playing)
     {
         System.Windows.Automation.AutomationProperties.SetName(item, playing ? $"{UiCopy.NowPlaying} · {label}" : label);
+        ToolTipService.SetShowsToolTipOnKeyboardFocus(item, false);
         return item;
     }
 
@@ -834,7 +838,7 @@ public partial class MainWindow : Window
             FileName = UrlSaveAs.SuggestedFileName(current.Path),
             Filter = SupportedFormats.VideoFileFilter
         };
-        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+        if (dialog.ShowDialog(DialogOwner) != System.Windows.Forms.DialogResult.OK)
         {
             return;
         }
@@ -912,7 +916,7 @@ public partial class MainWindow : Window
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         using var dialog = new System.Windows.Forms.FolderBrowserDialog();
-        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        if (dialog.ShowDialog(DialogOwner) == System.Windows.Forms.DialogResult.OK)
         {
             _session.OpenSeriesFolder(dialog.SelectedPath);
             ShowSeriesPage();
