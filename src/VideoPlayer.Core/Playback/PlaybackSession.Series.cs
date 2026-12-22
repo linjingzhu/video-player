@@ -36,6 +36,42 @@ public sealed partial class PlaybackSession
         Persist();
     }
 
+    // Set by ClearPlaylist: the next video opened starts a fresh list, with the videos beside it.
+    private bool _playlistCleared;
+
+    /// <summary>Empties the panel: videos, 이어보기 and recent series. Files, saved positions and the video that is playing stay.</summary>
+    public void ClearPlaylist()
+    {
+        foreach (var episode in _drill.Shows.SelectMany(show => show.Seasons).SelectMany(season => season.Episodes).Concat(_flatEpisodes).ToList())
+        {
+            RemoveEpisode(episode.Path);
+        }
+
+        if (Current is { } current)
+        {
+            RemoveEpisode(current.Path);
+        }
+
+        _playlistCleared = true;
+        RecentSeries.Clear();
+        Resume.DismissContinue(Current?.Key);
+        RefreshSidebar();
+        Persist();
+    }
+
+    private void StartFreshListAfterClear()
+    {
+        if (!_playlistCleared)
+        {
+            return;
+        }
+
+        _playlistCleared = false;
+        _removedEpisodes.Clear();
+        _episodeOrder = [];
+        _flatEpisodes = [];
+    }
+
     public void RemoveRecentSeries(string folderPath)
     {
         if (RecentSeries.Remove(folderPath) > 0)
@@ -110,6 +146,7 @@ public sealed partial class PlaybackSession
     public SeriesShow OpenSeriesFolder(string folder)
     {
         var show = SeriesScanner.Scan(folder);
+        _playlistCleared = false;
         _removedEpisodes.Clear();
         _episodeOrder = [];
         _flatEpisodes = FlattenEpisodes(show);

@@ -142,6 +142,45 @@ public class PlaylistRemoveTests
     }
 
     [Fact]
+    public void Clearing_empties_everything_but_not_the_files_the_position_or_the_playback()
+    {
+        var (session, workspace, files) = ThreeEpisodes();
+        using (workspace)
+        {
+            session.Open(files[0]);
+            session.Engine.Seek(15);
+
+            session.ClearPlaylist();
+            session.Checkpoint("test");
+
+            Assert.All(files, file => Assert.True(session.IsEpisodeRemoved(file) && File.Exists(file)));
+            Assert.Empty(session.Shell.Sidebar.RecentSeries);
+            Assert.Null(session.Shell.Sidebar.Resume);
+            Assert.False(session.Engine.IsPaused);
+            var restarted = new PlaybackSession(new FakeMediaEngine { Duration = 40 }, workspace.Data);
+            Assert.Empty(restarted.RecentSeries.Items);
+            Assert.Null(restarted.Shell.Sidebar.Resume);
+            Assert.True(restarted.Resume.PositionOrZero(session.Current!.Value) > 0);
+
+            // The next file starts a fresh list with its neighbours, so next and auto-next work again.
+            session.Open(files[1]);
+            Assert.Equal(files, session.FolderEpisodes.Select(episode => episode.Path));
+            Assert.All(files, file => Assert.False(session.IsEpisodeRemoved(file)));
+        }
+    }
+
+    [Fact]
+    public void The_clear_button_sits_left_of_the_view_toggle_and_asks_first()
+    {
+        var xaml = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml");
+        var clear = xaml.IndexOf("x:Name=\"ClearPlaylistButton\"", StringComparison.Ordinal);
+        Assert.True(clear > 0 && clear < xaml.IndexOf("x:Name=\"PlaylistViewToggle\"", StringComparison.Ordinal));
+        var code = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml.cs");
+        code = code[code.IndexOf("void ClearPlaylist_Click(", StringComparison.Ordinal)..];
+        Assert.True(code.IndexOf("ClearPlaylistConfirm", StringComparison.Ordinal) < code.IndexOf("_session.ClearPlaylist();", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Every_media_row_has_the_button_and_a_selected_row_shows_it()
     {
         var code = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml.cs");

@@ -14,9 +14,10 @@ public sealed class ResumeStore
     public ContinueWatching? Continue => _continue;
 
     /// <summary>Takes the 이어보기 row away. The saved position stays, and the video still playing does not bring the row back until something is opened.</summary>
-    public void DismissContinue()
+    /// <param name="playingKey">Also keeps the video that is playing from getting a row of its own.</param>
+    public void DismissContinue(string? playingKey = null)
     {
-        _dismissedKey = _continue?.Key;
+        _dismissedKey = playingKey ?? _continue?.Key;
         _continue = null;
     }
 

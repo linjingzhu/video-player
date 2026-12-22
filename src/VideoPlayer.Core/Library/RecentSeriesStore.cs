@@ -35,6 +35,8 @@ public sealed class RecentSeriesStore
     public int Remove(string folderPath)
         => _items.RemoveAll(item => string.Equals(item.FolderPath, folderPath, PathValidator.PathComparison));
 
+    public void Clear() => _items.Clear();
+
     public string ToJson() => JsonSerializer.Serialize(_items, JsonOptions);
 
     public static RecentSeriesStore FromJson(string? json)

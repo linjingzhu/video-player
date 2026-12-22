@@ -218,8 +218,7 @@ public partial class MainWindow : Window
 
         _sidebarKey = key;
         SidebarList.Items.Clear();
-        PlaylistHeading.Text = season?.Name
-            ?? (folderEpisodes.Count > 0 ? Path.GetFileName(Path.GetDirectoryName(currentPath)) : null)
+        PlaylistHeading.Text = (folderEpisodes.Count > 0 ? season?.Name ?? Path.GetFileName(Path.GetDirectoryName(currentPath)) : null)
             ?? UiCopy.SidebarTitle;
         var hasEpisodes = folderEpisodes.Count > 0;
         if (hasEpisodes)
@@ -264,6 +263,8 @@ public partial class MainWindow : Window
         {
             SidebarList.Items.Add(SidebarRow(series.Title, series, removable: true));
         }
+
+        ClearPlaylistButton.IsEnabled = SidebarList.Items.OfType<ListBoxItem>().Any(item => item.IsEnabled);
     }
 
     // A section title in the list: smaller, muted, not selectable, so it cannot be mistaken for a file.
@@ -495,6 +496,19 @@ public partial class MainWindow : Window
                 return;
         }
 
+        _sidebarKey = null;
+        RefreshShell();
+    }
+
+    private void ClearPlaylist_Click(object sender, RoutedEventArgs e)
+    {
+        // Recent series and 이어보기 cannot be brought back, and the button sits next to the ones used all the time.
+        if (MessageBox.Show(this, UiCopy.ClearPlaylistConfirm, UiCopy.ClearPlaylist, MessageBoxButton.OKCancel, MessageBoxImage.None) != MessageBoxResult.OK)
+        {
+            return;
+        }
+
+        _session.ClearPlaylist();
         _sidebarKey = null;
         RefreshShell();
     }
