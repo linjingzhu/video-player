@@ -66,20 +66,30 @@ public sealed record UrlGetResult(
     bool Success,
     int? StatusCode,
     bool NeedsCredentials,
-    string? Error);
+    string? Error,
+    bool Cancelled = false);
+
+/// <summary>Bytes written so far, and the full size when the server says it.</summary>
+public readonly record struct UrlGetProgress(long Received, long? Total);
 
 public interface IUrlGetClient
 {
-    UrlGetResult Get(string url, string destinationPath);
+    Task<UrlGetResult> GetAsync(string url, string destinationPath, Action<UrlGetProgress>? onProgress, CancellationToken cancel);
 }
 
 /// <summary>
 /// Bare GET. Cookie container off, no default credentials, no extra headers, no Range.
+/// The bytes go to a temporary file beside the destination, which takes its place only when the whole file has arrived:
+/// a failed or cancelled save leaves an existing file as it was.
 /// </summary>
-public sealed class PlainHttpGetClient : IUrlGetClient
+public sealed class PlainHttpGetClient(TimeSpan? stallLimit = null) : IUrlGetClient
 {
-    public UrlGetResult Get(string url, string destinationPath)
+    private static readonly TimeSpan ReportEvery = TimeSpan.FromMilliseconds(200);
+    private readonly TimeSpan _stallLimit = stallLimit ?? TimeSpan.FromMinutes(1);
+
+    public async Task<UrlGetResult> GetAsync(string url, string destinationPath, Action<UrlGetProgress>? onProgress, CancellationToken cancel)
     {
+        var partial = $"{destinationPath}.{Guid.NewGuid():N}.part";
         try
         {
             using var handler = new HttpClientHandler
@@ -95,40 +105,71 @@ public sealed class PlainHttpGetClient : IUrlGetClient
             };
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
 
-            using var response = client.Send(request, HttpCompletionOption.ResponseHeadersRead);
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false);
             var code = (int)response.StatusCode;
             var wantsSecrets = code is 401 or 403 or 407
                                || response.Headers.WwwAuthenticate.Count > 0;
             if (wantsSecrets)
             {
-                TryDelete(destinationPath);
                 return new UrlGetResult(false, code, true, UiCopy.SaveAsNeedsSecrets);
             }
 
             if (!response.IsSuccessStatusCode)
             {
-                TryDelete(destinationPath);
                 return new UrlGetResult(false, code, false, UiCopy.NetworkFailed);
             }
 
-            using (var input = response.Content.ReadAsStream())
-            using (var output = File.Create(destinationPath))
-            {
-                input.CopyTo(output);
-            }
+            await CopyAsync(response, partial, onProgress, cancel).ConfigureAwait(false);
 
-            if (FileLooksLikeKeyedHls(destinationPath))
+            if (FileLooksLikeKeyedHls(partial))
             {
-                TryDelete(destinationPath);
                 return new UrlGetResult(false, code, true, UiCopy.SaveAsNeedsSecrets);
             }
 
+            cancel.ThrowIfCancellationRequested();
+            File.Move(partial, destinationPath, overwrite: true);
             return new UrlGetResult(true, code, false, null);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException or NotSupportedException)
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
-            TryDelete(destinationPath);
+            return new UrlGetResult(false, null, false, UiCopy.SaveAsCancelled, Cancelled: true);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
             return new UrlGetResult(false, null, false, UiCopy.NetworkFailed);
+        }
+        finally
+        {
+            TryDelete(partial);
+        }
+    }
+
+    // HttpClient.Timeout ends with the headers, so a server that stops sending would otherwise hold the save forever.
+    private async Task CopyAsync(HttpResponseMessage response, string path, Action<UrlGetProgress>? onProgress, CancellationToken cancel)
+    {
+        using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var total = response.Content.Headers.ContentLength;
+        await using var input = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
+        await using var output = File.Create(path);
+        var buffer = new byte[128 * 1024];
+        var received = 0L;
+        var reported = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            stall.CancelAfter(_stallLimit);
+            var read = await input.ReadAsync(buffer, stall.Token).ConfigureAwait(false);
+            if (read == 0)
+            {
+                return;
+            }
+
+            await output.WriteAsync(buffer.AsMemory(0, read), cancel).ConfigureAwait(false);
+            received += read;
+            if (reported.Elapsed >= ReportEvery)
+            {
+                onProgress?.Invoke(new UrlGetProgress(received, total));
+                reported.Restart();
+            }
         }
     }
 
@@ -166,4 +207,4 @@ public sealed class PlainHttpGetClient : IUrlGetClient
     }
 }
 
-public sealed record UrlSaveResult(bool Success, string? Path, string Status);
+public sealed record UrlSaveResult(bool Success, string? Path, string Status, bool Cancelled = false);

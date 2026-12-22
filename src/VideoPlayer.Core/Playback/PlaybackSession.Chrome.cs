@@ -22,6 +22,7 @@ public sealed partial class PlaybackSession
         FlushVolume(now);
         RefreshStreamTracks();
         SyncTransport();
+        ExpireSkipOsd(now);
         if (_capturing)
         {
             return;
@@ -50,7 +51,6 @@ public sealed partial class PlaybackSession
         UpdateChromeVisibility(now);
         UpdateNextEpisodeChrome(now);
         SyncPlayTo();
-        ExpireSkipOsd(now);
         if (Shell.Clip.Open)
         {
             SyncClipSheet();

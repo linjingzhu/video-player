@@ -154,6 +154,59 @@ public class StillFrameCaptureTests
         Assert.Equal(12 * 60 + 4, engine.Position, 3);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_running_capture_shows_progress_and_stops_on_cancel_or_when_another_video_opens(bool openAnother)
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("clip.mp4", [1]);
+        var other = workspace.File("other.mp4", [1, 2]);
+        var engine = new FakeMediaEngine { Duration = 100, FrameDuration = 0.1 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        session.Open(video);
+        session.SetCaptureFolder(Path.Combine(workspace.Root, "frames"));
+        session.OpenCaptureSheet();
+        session.Shell.Capture.Count = 50;
+        var seen = new List<string>();
+
+        var result = await session.RunStillCaptureAsync(() =>
+        {
+            Assert.True(session.IsCapturing);
+            Assert.False(session.Shell.Capture.Open);
+            seen.Add(session.Shell.CaptureBanner.Text);
+            Assert.Equal(0, session.RotateQuarterTurn());
+            session.SkipForward();
+            Assert.Equal("", session.Shell.OverlaySkip);
+            if (seen.Count == 3)
+            {
+                if (openAnother)
+                {
+                    session.Open(other);
+                }
+                else
+                {
+                    session.CancelCapture();
+                }
+            }
+
+            return ValueTask.CompletedTask;
+        });
+
+        Assert.Equal(string.Format(UiCopy.CaptureRunning, 1, 50), seen[0]);
+        Assert.True(result.Cancelled);
+        Assert.Equal(3, result.Saved);
+        Assert.All(result.Files, path => Assert.True(File.Exists(path)));
+        Assert.False(session.IsCapturing);
+        Assert.Equal(string.Format(UiCopy.CaptureCancelled, 3), session.Shell.CaptureBanner.Text);
+        Assert.Equal(openAnother ? other : video, session.Current?.Path);
+        Assert.Equal(!openAnother, engine.IsPaused);
+        if (openAnother)
+        {
+            Assert.Equal(0, engine.Position, 6);
+        }
+    }
+
     [Fact]
     public void Interval_steps_n_frames_between_stills()
     {

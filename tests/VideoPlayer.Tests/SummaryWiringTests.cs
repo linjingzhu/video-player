@@ -46,6 +46,8 @@ public class SummaryWiringTests
 
         // The floating controller's "first Esc only hands focus back" rule must not swallow the cancel.
         var early = code.IndexOf("if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning))", StringComparison.Ordinal);
+        var capture = code.IndexOf("if (e.Key == Key.Escape && _session.IsCapturing)", StringComparison.Ordinal);
+        Assert.True(capture > 0 && capture < early, "Esc stops a running capture first, and only that");
         var handsFocusBack = code.IndexOf("e.Key == Key.Escape && FloatingChromeHasKeyboardFocus()", StringComparison.Ordinal);
         Assert.True(early > 0 && early < handsFocusBack, "Esc cancels the summary before the floating chrome takes it");
 
