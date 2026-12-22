@@ -235,7 +235,7 @@ public class PlaylistRemoveTests
     public void Every_media_row_has_the_button_and_a_selected_row_shows_it()
     {
         var code = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml.cs");
-        Assert.Contains("SidebarRow(label, source, removable: true", code, StringComparison.Ordinal);
+        Assert.Contains("SidebarRow(currentLabel!, source, removable: true", code, StringComparison.Ordinal);
         Assert.Contains("resume, removable: true", code, StringComparison.Ordinal);
         var style = RepoSources.Read("src/VideoPlayer.App/App.xaml");
         style = style[style.IndexOf("x:Key=\"PlaylistRemoveButton\"", StringComparison.Ordinal)..];
