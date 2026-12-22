@@ -8,9 +8,9 @@ internal static class ShellMenuHooks
 {
     private static readonly List<Action<MainWindow>> Hooks = [];
 
-    internal static SolidColorBrush MenuBackground { get; } = Freeze(0xFF, 0x2C, 0x2C, 0x2E);
-    internal static SolidColorBrush MenuForeground { get; } = Freeze(0xFF, 0xFF, 0xFF, 0xFF);
-    internal static SolidColorBrush MenuMuted { get; } = Freeze(0xFF, 0x8E, 0x8E, 0x93);
+    internal static Brush MenuBackground => Tokens.Brush("SkinASurfaceBrush");
+    internal static Brush MenuForeground => Tokens.Brush("SkinATextBrush");
+    internal static Brush MenuMuted => Tokens.Brush("SkinASecondaryBrush");
 
     internal static void Register(Action<MainWindow> hook) => Hooks.Add(hook);
 
@@ -31,13 +31,6 @@ internal static class ShellMenuHooks
     {
         item.Background = MenuBackground;
         item.Foreground = muted ? MenuMuted : MenuForeground;
-    }
-
-    private static SolidColorBrush Freeze(byte a, byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b));
-        brush.Freeze();
-        return brush;
     }
 }
 

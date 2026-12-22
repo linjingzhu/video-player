@@ -202,7 +202,8 @@ public partial class MainWindow : Window
         folderEpisodes = _session.OrderEpisodes(folderEpisodes.Where(episode => !_session.IsEpisodeRemoved(episode.Path)));
         var resume = _session.Shell.Sidebar.Resume;
         var recent = _session.Shell.Sidebar.RecentSeries;
-        var key = string.Join('\n', new[] { _session.Current?.Path, season?.FolderPath, resume?.Path }
+        ApplyPlaylistViewToggle();
+        var key = string.Join('\n', new[] { _session.PlaylistThumbnails ? "thumbs" : "list", _session.Current?.Path, season?.FolderPath, resume?.Path }
             .Concat(folderEpisodes.Select(episode => episode.Path))
             .Concat(recent.Select(series => series.FolderPath)));
         if (key == _sidebarKey)
@@ -221,7 +222,7 @@ public partial class MainWindow : Window
             foreach (var episode in folderEpisodes)
             {
                 var playing = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
-                var row = SidebarRow(episode.FileName, episode, removable: true, playing: playing);
+                var row = SidebarRow(episode.FileName, episode, removable: true, playing: playing, mediaPath: episode.Path);
                 row.IsSelected = playing;
                 SidebarList.Items.Add(row);
             }
@@ -231,14 +232,14 @@ public partial class MainWindow : Window
             var label = source.Kind == MediaSourceKind.LocalFile
                 ? Path.GetFileName(source.Path)
                 : OpenUrlRules.DisplayName(source.Path);
-            var row = SidebarRow(label, source, playing: true);
+            var row = SidebarRow(label, source, playing: true, mediaPath: source.Path);
             row.IsSelected = true;
             SidebarList.Items.Add(row);
         }
 
         if (resume is not null)
         {
-            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {resume.Label}", resume));
+            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {resume.Label}", resume, mediaPath: resume.Path));
         }
         else if (!hasEpisodes && _session.Current is null && recent.Count == 0)
         {
@@ -270,8 +271,9 @@ public partial class MainWindow : Window
         IsHitTestVisible = false
     };
 
-    private ListBoxItem SidebarRow(string label, object tag, bool removable = false, bool playing = false)
+    private ListBoxItem SidebarRow(string label, object tag, bool removable = false, bool playing = false, string? mediaPath = null)
     {
+        var thumbs = _session.PlaylistThumbnails;
         var text = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         FrameworkElement title = text;
         if (playing)
@@ -292,6 +294,12 @@ public partial class MainWindow : Window
             line.Children.Add(mark);
             line.Children.Add(text);
             title = line;
+        }
+
+        if (thumbs)
+        {
+            text.TextWrapping = TextWrapping.Wrap;
+            text.MaxHeight = 36;
         }
 
         object content = title;
@@ -322,8 +330,26 @@ public partial class MainWindow : Window
             content = grid;
         }
 
-        var item = new ListBoxItem { Content = content, ToolTip = label, Tag = tag };
-        // Without a name a row whose content is a panel is read out as its type name.
+        if (thumbs)
+        {
+            // Picture on the left, the name (and the remove button) filling the rest.
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            var cell = ThumbnailCell(mediaPath, mediaPath is null ? "Material.Folder" : "Material.PlayArrow");
+            ((FrameworkElement)content).Margin = new Thickness(10, 0, 0, 0);
+            Grid.SetColumn((FrameworkElement)content, 1);
+            row.Children.Add(cell);
+            row.Children.Add((FrameworkElement)content);
+            return NamedRow(new ListBoxItem { Content = row, ToolTip = label, Tag = tag, Padding = new Thickness(10, 6, 6, 6) }, label, playing);
+        }
+
+        return NamedRow(new ListBoxItem { Content = content, ToolTip = label, Tag = tag }, label, playing);
+    }
+
+    /// <summary>Without a name a row whose content is a panel is read out as its type name.</summary>
+    private static ListBoxItem NamedRow(ListBoxItem item, string label, bool playing)
+    {
         System.Windows.Automation.AutomationProperties.SetName(item, playing ? $"{UiCopy.NowPlaying} · {label}" : label);
         return item;
     }

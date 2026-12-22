@@ -102,6 +102,22 @@ public sealed partial class PlaybackSession
             Persist();
         }
     }
+
+    public bool PlaylistThumbnails
+    {
+        get => Settings.PlaylistThumbnails;
+        set
+        {
+            if (Settings.PlaylistThumbnails == value)
+            {
+                return;
+            }
+
+            Settings.SetPlaylistThumbnails(value);
+            Persist();
+        }
+    }
+
     public bool AlwaysOnTop
     {
         get => Settings.AlwaysOnTop;
@@ -116,6 +132,7 @@ public sealed partial class PlaybackSession
             Persist();
         }
     }
+
     public int JumpSeconds => Settings.JumpSeconds;
     public bool IsProjecting => Shell.PlayTo.IsConnected;
     public string PlayToMenuLabel => Shell.PlayTo.MenuLabel;
