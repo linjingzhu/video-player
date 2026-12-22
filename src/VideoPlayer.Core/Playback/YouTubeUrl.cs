@@ -253,12 +253,22 @@ public static class YouTubeTitle
 /// </summary>
 public static class YouTubeMpvOptions
 {
-    public static IReadOnlyList<(string Name, string Value)> For(string ytdlpPath)
+    /// <summary>
+    /// yt-dlp's own order, up to 2160p, but with VP9 ahead of AV1 when size, frame rate and HDR are the same.
+    /// </summary>
+    public const string Vp9FirstSort = "res:2160,fps,hdr:12,vcodec:vp9.2";
+
+    /// <summary>
+    /// yt-dlp prefers AV1. A GPU that decodes VP9 but not AV1 would leave a 4K video to the CPU, so ask for VP9 there.
+    /// </summary>
+    public static bool PreferVp9(bool gpuDecodesAv1, bool gpuDecodesVp9) => gpuDecodesVp9 && !gpuDecodesAv1;
+
+    public static IReadOnlyList<(string Name, string Value)> For(string ytdlpPath, bool preferVp9 = false)
         =>
         [
             ("ytdl", "yes"),
             ("script-opts", "ytdl_hook-ytdl_path=" + ytdlpPath),
-            ("ytdl-raw-options", "no-playlist=")
+            ("ytdl-raw-options", preferVp9 ? $"no-playlist=,format-sort=\"{Vp9FirstSort}\"" : "no-playlist=")
         ];
 }
 

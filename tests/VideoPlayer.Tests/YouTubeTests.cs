@@ -111,6 +111,24 @@ public class YouTubeTests
             || option.Value.Contains("cookie", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Theory]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    public void Vp9_is_preferred_only_when_the_gpu_decodes_it_and_not_av1(bool av1, bool vp9, bool expected)
+        => Assert.Equal(expected, YouTubeMpvOptions.PreferVp9(av1, vp9));
+
+    [Fact]
+    public void Vp9_preference_keeps_the_playlist_guard_and_quotes_the_sort_list()
+    {
+        var options = YouTubeMpvOptions.For(@"C:\Player\yt-dlp.exe", preferVp9: true);
+
+        Assert.Equal(
+            ("ytdl-raw-options", "no-playlist=,format-sort=\"res:2160,fps,hdr:12,vcodec:vp9.2\""),
+            options[^1]);
+    }
+
     [Fact]
     public void Missing_yt_dlp_stays_in_the_failure_slot_and_does_not_open()
     {
