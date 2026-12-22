@@ -65,6 +65,7 @@ public sealed partial class PlaybackSession
     {
         RotationDegrees = VideoRotation.NextQuarter(RotationDegrees);
         Engine.SetVideoRotation(RotationDegrees);
+        Shell.ClipBanner.Show(ClipBannerKind.Info, RotationDegrees == 0 ? UiCopy.RotationCleared : string.Format(UiCopy.RotationSet, RotationDegrees));
         return RotationDegrees;
     }
 
@@ -438,6 +439,12 @@ public sealed partial class PlaybackSession
         LoopEnabled = false;
         Shell.Clip.Open = false;
         Shell.ClipBanner.Clear();
+
+        if (RotationDegrees != 0)
+        {
+            // The rotation stays until turned back (also for the next video); say so, or the picture just looks wrong.
+            Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RotationCarried, RotationDegrees));
+        }
 
         if (!opened.HardwareActive)
         {
