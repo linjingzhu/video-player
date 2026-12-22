@@ -192,6 +192,20 @@ public static class YouTubeTitle
         return mediaTitle!.Trim();
     }
 
+    /// <summary>
+    /// The title to keep when mpv reports a new media-title for a YouTube link. Once the real title has arrived, a later
+    /// placeholder (the address, its last segment or the video id, as after a stream reload) does not replace it.
+    /// </summary>
+    public static string? Keep(string? current, string? incoming, string url)
+    {
+        if (string.IsNullOrWhiteSpace(incoming))
+        {
+            return current;
+        }
+
+        return IsResolved(current, url) && !IsResolved(incoming, url) ? current : incoming;
+    }
+
     public static bool IsResolved(string? mediaTitle, string url)
     {
         if (string.IsNullOrWhiteSpace(mediaTitle))

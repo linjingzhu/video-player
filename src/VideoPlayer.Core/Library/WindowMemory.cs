@@ -19,12 +19,11 @@ public sealed record WindowBounds(double X, double Y, double Width, double Heigh
 public sealed class WindowMemory
 {
     public WindowBounds Bounds { get; private set; } = WindowBounds.Default;
-    public bool AlwaysOnTop { get; set; }
     public string FitMode { get; set; } = "contain";
 
     public void Remember(WindowBounds bounds) => Bounds = bounds.Sanitize();
 
-    public string ToJson() => JsonSerializer.Serialize(new WindowStateDto(Bounds, AlwaysOnTop, FitMode), JsonOptions);
+    public string ToJson() => JsonSerializer.Serialize(new WindowStateDto(Bounds, FitMode), JsonOptions);
 
     public static WindowMemory FromJson(string? json)
     {
@@ -42,7 +41,6 @@ public sealed class WindowMemory
                 memory.Bounds = dto.Bounds.Sanitize();
             }
 
-            memory.AlwaysOnTop = dto?.AlwaysOnTop ?? false;
             memory.FitMode = VideoPlayer.Core.Playback.FitModes.Normalize(dto?.FitMode);
         }
         catch (JsonException)
@@ -53,7 +51,7 @@ public sealed class WindowMemory
         return memory;
     }
 
-    private sealed record WindowStateDto(WindowBounds? Bounds, bool AlwaysOnTop, string? FitMode);
+    private sealed record WindowStateDto(WindowBounds? Bounds, string? FitMode);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

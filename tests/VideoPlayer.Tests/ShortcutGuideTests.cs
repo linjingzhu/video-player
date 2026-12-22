@@ -127,6 +127,75 @@ public class YouTubeLoadingTitleTests
     [Fact]
     public void Real_title_is_shown()
         => Assert.Equal("Me at the zoo", VideoPlayer.Core.Playback.YouTubeTitle.Display("Me at the zoo", "https://www.youtube.com/watch?v=jNQXAC9IVRw"));
+
+    [Theory]
+    [InlineData("watch?v=jNQXAC9IVRw")]
+    [InlineData("jNQXAC9IVRw")]
+    [InlineData("https://rr1---sn.googlevideo.com/videoplayback?id=1")]
+    [InlineData("")]
+    public void Real_title_is_kept_when_a_placeholder_comes_later(string later)
+    {
+        // Seen on the real app: the title showed, then went back to 불러오는 중… and the download was named after it.
+        const string url = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+        Assert.Equal("Me at the zoo", VideoPlayer.Core.Playback.YouTubeTitle.Keep("Me at the zoo", later, url));
+    }
+
+    [Fact]
+    public void A_real_title_replaces_a_placeholder_or_an_older_title()
+    {
+        const string url = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+        Assert.Equal("Me at the zoo", VideoPlayer.Core.Playback.YouTubeTitle.Keep("watch?v=jNQXAC9IVRw", "Me at the zoo", url));
+        Assert.Equal("New title", VideoPlayer.Core.Playback.YouTubeTitle.Keep("Me at the zoo", "New title", url));
+    }
+
+    [Fact]
+    public void Title_survives_the_reload_of_the_same_link()
+    {
+        // Order seen on the real app when hardware decoding is refused: start, placeholder, title, start again, placeholder, title.
+        const string url = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+        var tracker = new VideoPlayer.Core.Playback.MediaTitleTracker();
+        tracker.Open();
+        tracker.FileStarted();
+        tracker.Report("watch?v=jNQXAC9IVRw", url);
+        Assert.Equal(UiCopy.YouTubeLoadingTitle, VideoPlayer.Core.Playback.YouTubeTitle.Display(tracker.Title, url));
+        tracker.Report("Me at the zoo", url);
+        tracker.FileStarted();
+        tracker.Report("watch?v=jNQXAC9IVRw", url);
+        Assert.Equal("Me at the zoo", tracker.Title);
+    }
+
+    [Fact]
+    public void A_title_report_from_the_previous_file_is_dropped()
+    {
+        const string next = "https://www.youtube.com/watch?v=BBBBBBBBBBB";
+        var tracker = new VideoPlayer.Core.Playback.MediaTitleTracker();
+        tracker.Open();
+        tracker.FileStarted();
+        tracker.Report("Me at the zoo", "https://www.youtube.com/watch?v=jNQXAC9IVRw");
+
+        tracker.Open();
+        Assert.Null(tracker.Title);
+        tracker.Report("Me at the zoo", next); // still queued from the previous video
+        Assert.Null(tracker.Title);
+        tracker.FileStarted();
+        tracker.Report("watch?v=BBBBBBBBBBB", next);
+        Assert.Equal(UiCopy.YouTubeLoadingTitle, VideoPlayer.Core.Playback.YouTubeTitle.Display(tracker.Title, next));
+        tracker.Report("Second video", next);
+        Assert.Equal("Second video", tracker.Title);
+    }
+
+    [Fact]
+    public void A_file_title_follows_mpv_and_ignores_blanks()
+    {
+        var tracker = new VideoPlayer.Core.Playback.MediaTitleTracker();
+        tracker.Open();
+        tracker.FileStarted();
+        tracker.Report("clip.mp4", null);
+        tracker.Report("", null);
+        Assert.Equal("clip.mp4", tracker.Title);
+        tracker.Report("Tagged title", null);
+        Assert.Equal("Tagged title", tracker.Title);
+    }
 }
 
 // Answers: does every playlist row carry its title as its accessible name, and does the playing row say so?

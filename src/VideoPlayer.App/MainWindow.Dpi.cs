@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace VideoPlayer.App;
@@ -12,7 +13,15 @@ namespace VideoPlayer.App;
 public partial class MainWindow
 {
     private void InitDpiFollow()
-        => DpiChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(FollowDpiChange));
+        => DpiChanged += (_, e) =>
+        {
+            // The same routed event bubbles up from every Image that joins the tree on a monitor whose scale differs from
+            // the primary one (playlist thumbnails); only the window's own change is a move to another scale.
+            if (ReferenceEquals(e.OriginalSource, this))
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(FollowDpiChange));
+            }
+        };
 
     private void FollowDpiChange()
     {
@@ -24,10 +33,14 @@ public partial class MainWindow
         VideoHostBorder.UpdateLayout();
 
         // A popup window is created on its monitor at that monitor's scale; open ones are opened again on the new monitor.
+        // Closing a popup destroys its window and the keyboard focus inside it; the focused element gets it back afterwards.
+        var focused = Keyboard.FocusedElement as UIElement;
+        var focusWasInPopup = false;
         foreach (var popup in DpiFollowPopups())
         {
             if (popup.IsOpen)
             {
+                focusWasInPopup |= popup.Child is { IsKeyboardFocusWithin: true };
                 popup.IsOpen = false;
                 popup.IsOpen = true;
             }
@@ -35,6 +48,16 @@ public partial class MainWindow
 
         ApplyChromeVisibility();
         UpdateOverlayPopup();
+        if (focusWasInPopup && focused is not null)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+            {
+                if (focused.IsVisible)
+                {
+                    focused.Focus();
+                }
+            }));
+        }
     }
 
     private Popup[] DpiFollowPopups()

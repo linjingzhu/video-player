@@ -1435,6 +1435,7 @@ public partial class MainWindow : Window
                 break;
             case Key.R when StageVolumeKeyAllowed():
                 _session.RotateQuarterTurn();
+                RefreshShell();
                 e.Handled = true;
                 break;
             case Key.Delete when Keyboard.Modifiers == ModifierKeys.None && _session.HasRange:

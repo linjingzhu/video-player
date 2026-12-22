@@ -121,6 +121,11 @@ public static class UiCopy
     public const string AlwaysOnTopMenu = "항상 위";
     public const string AlwaysOnTopOn = "항상 위에 표시합니다.";
     public const string AlwaysOnTopOff = "항상 위 표시를 껐습니다.";
+    /// <summary>R or 90도 회전: {0} is the new angle.</summary>
+    public const string RotationSet = "화면을 {0}° 돌렸습니다. R을 다시 누르면 90°씩 더 돌아갑니다.";
+    public const string RotationCleared = "회전을 원래대로 되돌렸습니다.";
+    /// <summary>A new video opens while a rotation from earlier is still on: {0} is the angle.</summary>
+    public const string RotationCarried = "{0}° 회전이 그대로 적용되어 있습니다. R로 원래대로 돌릴 수 있습니다.";
     public const string OpenUrlNotHttp = "http:// 또는 https:// 로 시작하는 주소만 열 수 있습니다.";
     public const string ShortcutsTitle = "단축키";
     public const string ShortcutsMenu = "단축키 보기";
