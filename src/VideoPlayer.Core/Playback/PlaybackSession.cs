@@ -63,6 +63,12 @@ public sealed partial class PlaybackSession
 
     public int RotateQuarterTurn()
     {
+        if (_capturing)
+        {
+            // The pictures of one run keep one orientation.
+            return RotationDegrees;
+        }
+
         RotationDegrees = VideoRotation.NextQuarter(RotationDegrees);
         Engine.SetVideoRotation(RotationDegrees);
         Shell.ClipBanner.Show(ClipBannerKind.Info, RotationDegrees == 0 ? UiCopy.RotationCleared : string.Format(UiCopy.RotationSet, RotationDegrees));
@@ -240,7 +246,15 @@ public sealed partial class PlaybackSession
         return PlayOpened(accepted, MediaIdentity.FromUrl(accepted), addToRecent: false, loadSidecars: false);
     }
 
-    public UrlSaveResult SaveAs(string? destinationPath, IUrlGetClient? client = null)
+    /// <summary>The running 다른 이름으로 저장 transfer, so that closing the app can wait for its temporary file to go.</summary>
+    public Task? SaveTransfer { get; private set; }
+
+    /// <summary>The transfer runs off the calling thread; the status line is written back on it.</summary>
+    public async Task<UrlSaveResult> SaveAsAsync(
+        string? destinationPath,
+        Action<UrlGetProgress>? onProgress = null,
+        IUrlGetClient? client = null,
+        CancellationToken cancel = default)
     {
         if (!CanSaveAs || Current is not { Kind: MediaSourceKind.HttpUrl } current)
         {
@@ -257,8 +271,18 @@ public sealed partial class PlaybackSession
             return new UrlSaveResult(false, destinationPath, Shell.Status.Text);
         }
 
+        // Cleared now and not after the transfer: by then the line may belong to another video.
+        Shell.Status.Clear();
         var getter = client ?? new PlainHttpGetClient();
-        var got = getter.Get(current.Path, dest.FullPath);
+        var target = dest.FullPath;
+        var transfer = Task.Run(() => getter.GetAsync(current.Path, target, onProgress, cancel), CancellationToken.None);
+        SaveTransfer = transfer;
+        var got = await transfer;
+        if (got.Cancelled)
+        {
+            return new UrlSaveResult(false, target, UiCopy.SaveAsCancelled, Cancelled: true);
+        }
+
         if (!got.Success)
         {
             var reason = got.NeedsCredentials
@@ -268,8 +292,7 @@ public sealed partial class PlaybackSession
             return new UrlSaveResult(false, dest.FullPath, Shell.Status.Text);
         }
 
-        Shell.Status.Clear();
-        return new UrlSaveResult(true, dest.FullPath, Shell.Status.Text);
+        return new UrlSaveResult(true, dest.FullPath, "");
     }
 
     public bool AttachUserSubtitle(string subtitlePath)
@@ -399,6 +422,7 @@ public sealed partial class PlaybackSession
     {
         EnsurePlaybackFaultHook();
         Checkpoint("episode-change");
+        CancelCapture();
         if (Current?.Key != identity.Key && RotationDegrees != 0)
         {
             // A rotation belongs to the video it was set for. Turned back before the load, so the new picture never starts sideways.

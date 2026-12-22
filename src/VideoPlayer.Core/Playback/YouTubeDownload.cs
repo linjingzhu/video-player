@@ -29,7 +29,7 @@ public static partial class YouTubeDownload
     private const string MissingDestination = "저장 위치가 없습니다.";
     public const string NeedsRange = "재생 구간을 지정하세요.";
     public const string Failed = "다운로드에 실패했습니다.";
-    public const string Refused = "유튜브가 다운로드를 거부했습니다. deno가 설치돼 있는지 확인하세요.";
+    public const string Refused = "유튜브가 다운로드를 거부했습니다. 앱 폴더에 deno.exe가 있는지 확인하고 잠시 뒤 다시 시도하세요.";
     public const string NoFileProduced = "다운로드한 파일을 찾지 못했습니다.";
     public const string NoAudioNotice = "저장했지만 소리 트랙이 없습니다.";
     public const string CancelledStatus = "다운로드를 취소했습니다.";

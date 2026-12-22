@@ -53,9 +53,12 @@ $FfmpegUrl = "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/
 $FfmpegSha256 = "b943ccb7b7760fd5d2c449ebcbedaac5ce85b64437a9d877af0761ba402ed118"
 $VulkanUrl = "https://sdk.lunarg.com/sdk/download/1.4.321.0/windows/vulkan-runtime-components.zip"
 $VulkanSha256 = "f8ba79303face4b72a2f302f1a46e8c918995b54fbf24c0c9fc6c3d3ef525dca"
-# Verified 2026-11-24. SHA2-256SUMS, the GitHub asset digest, and a local hash of the downloaded exe match.
-$YtDlpUrl = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp.exe"
-$YtDlpSha256 = "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c"
+# Verified 2026-12-22. The GitHub asset digest and a local hash of the downloaded file match, for yt-dlp and for deno.
+$YtDlpUrl = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe"
+$YtDlpSha256 = "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6"
+# yt-dlp runs YouTube's player script with deno and finds deno.exe in its own folder. Without it some formats are missing.
+$DenoUrl = "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-pc-windows-msvc.zip"
+$DenoSha256 = "efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade"
 # whisper.cpp CPU build for speech-to-text (MIT). Release b5907 asset digest, checked against a local SHA-256 on 2026-12-21.
 # The model (ggml-small.bin) is not shipped: the app downloads it once, after asking, and checks its own pinned SHA-256.
 $WhisperUrl = "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip"
@@ -231,13 +234,15 @@ $sevenZip = Find-SevenZip
 $libmpvArchive = Join-Path $Cache "mpv-dev-x86_64-20261111-git-bcde6b93cc.7z"
 $ffmpegArchive = Join-Path $Cache "ffmpeg-x86_64-git-cd4e96eb3.7z"
 $vulkanArchive = Join-Path $Cache "vulkan-runtime-1.4.321.0-components.zip"
-$ytdlpFile = Join-Path $Cache "yt-dlp-2026.11.23.exe"
+$ytdlpFile = Join-Path $Cache "yt-dlp-2026.12.12.exe"
+$denoArchive = Join-Path $Cache "deno-x86_64-2.9.9.zip"
 $whisperArchive = Join-Path $Cache "whisper-bin-x64-b5907.zip"
 
 Save-PinnedFile -Url $LibmpvUrl -Sha256 $LibmpvSha256 -Destination $libmpvArchive
 Save-PinnedFile -Url $FfmpegUrl -Sha256 $FfmpegSha256 -Destination $ffmpegArchive
 Save-PinnedFile -Url $VulkanUrl -Sha256 $VulkanSha256 -Destination $vulkanArchive
 Save-PinnedFile -Url $YtDlpUrl -Sha256 $YtDlpSha256 -Destination $ytdlpFile
+Save-PinnedFile -Url $DenoUrl -Sha256 $DenoSha256 -Destination $denoArchive
 Save-PinnedFile -Url $WhisperUrl -Sha256 $WhisperSha256 -Destination $whisperArchive
 
 $libmpvExtract = Join-Path $Cache "libmpv"
@@ -299,6 +304,13 @@ Get-ChildItem -LiteralPath $PublishDir -Recurse -File | ForEach-Object {
 Copy-Item -LiteralPath $libmpv.FullName, $ffmpeg.FullName, $vulkan.FullName -Destination $StageDir -Force
 Copy-Item -LiteralPath $ytdlpFile -Destination (Join-Path $StageDir "yt-dlp.exe") -Force
 
+$denoExtract = Join-Path $Cache "deno"
+if (Test-Path -LiteralPath $denoExtract) {
+    Remove-Item -LiteralPath $denoExtract -Recurse -Force
+}
+Expand-Archive -LiteralPath $denoArchive -DestinationPath $denoExtract -Force
+Copy-Item -LiteralPath (Join-Path $denoExtract "deno.exe") -Destination $StageDir -Force
+
 # whisper.cpp: only the command-line program and the libraries it loads, in their own folder beside Ieseo.exe.
 $whisperExtract = Join-Path $Cache "whisper"
 if (Test-Path -LiteralPath $whisperExtract) {
@@ -345,7 +357,12 @@ vulkan-1.dll
 yt-dlp.exe
   $YtDlpUrl
   sha256 $YtDlpSha256
-  Official yt-dlp 2026.11.23 Windows x64 executable (Unlicense), placed beside Ieseo.exe.
+  Official yt-dlp 2026.12.12 Windows x64 executable (Unlicense), placed beside Ieseo.exe.
+
+deno.exe
+  $DenoUrl
+  sha256 $DenoSha256
+  Official deno 2.9.9 Windows x64 executable (MIT), beside yt-dlp.exe, which uses it to read YouTube pages.
 
 whisper/whisper-cli.exe and its libraries
   $WhisperUrl
@@ -376,7 +393,7 @@ $listed = Get-ChildItem -LiteralPath $StageDir -Recurse -File |
     Sort-Object
 Set-Content -LiteralPath (Join-Path $StageDir "uninstall-files.txt") -Value $listed -Encoding utf8
 
-foreach ($required in @("Ieseo.exe", "libmpv-2.dll", "ffmpeg.exe", "vulkan-1.dll", "yt-dlp.exe", "whisper/whisper-cli.exe", "THIRD-PARTY.txt", "uninstall.exe", "uninstall-files.txt")) {
+foreach ($required in @("Ieseo.exe", "libmpv-2.dll", "ffmpeg.exe", "vulkan-1.dll", "yt-dlp.exe", "deno.exe", "whisper/whisper-cli.exe", "THIRD-PARTY.txt", "uninstall.exe", "uninstall-files.txt")) {
     $path = Join-Path $StageDir $required
     if (-not (Test-Path -LiteralPath $path)) {
         throw "Package is missing $required"

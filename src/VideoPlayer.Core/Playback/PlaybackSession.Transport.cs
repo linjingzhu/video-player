@@ -114,12 +114,22 @@ public sealed partial class PlaybackSession
 
     public void SkipBack()
     {
+        if (_capturing)
+        {
+            return;
+        }
+
         SeekRelative(-JumpSeconds);
         ShowSkipOsd(JumpInterval.FormatSkipBack(JumpSeconds));
     }
 
     public void SkipForward()
     {
+        if (_capturing)
+        {
+            return;
+        }
+
         SeekRelative(JumpSeconds);
         ShowSkipOsd(JumpInterval.FormatSkipForward(JumpSeconds));
     }

@@ -99,6 +99,7 @@ public partial class MainWindow
         var capture = _session.Shell.CaptureBanner;
         var captureLife = capture.HasFolderLink ? 10 : capture.Kind == CaptureBannerKind.Failure ? 8 : 4;
         if (capture.Visible
+            && !_session.IsCapturing
             && !CaptureBanner.IsMouseOver
             && DateTimeOffset.UtcNow - _captureBannerSince > TimeSpan.FromSeconds(captureLife))
         {
@@ -167,7 +168,7 @@ public partial class MainWindow
     private bool CaptureSheetButtonFocused()
         => Keyboard.FocusedElement is System.Windows.Controls.Button button && button.IsDescendantOf(CaptureSheet);
 
-    private void CaptureStart_Click(object sender, RoutedEventArgs e)
+    private async void CaptureStart_Click(object sender, RoutedEventArgs e)
     {
         if (_session.Shell.Capture.NeedsConfirm)
         {
@@ -183,8 +184,29 @@ public partial class MainWindow
             }
         }
 
-        _session.RunStillCapture();
+        // The 시작 button had the keyboard and goes away with its sheet; without handing focus back, Esc would reach nothing.
+        _session.CloseCaptureSheet();
         RefreshShell();
+        Keyboard.ClearFocus();
+        FocusStage();
+
+        // The engine stays on this thread; giving way between frames keeps the window drawing and lets Esc stop the run.
+        var worked = System.Diagnostics.Stopwatch.StartNew();
+        await _session.RunStillCaptureAsync(async () =>
+        {
+            if (worked.ElapsedMilliseconds < 30)
+            {
+                return;
+            }
+
+            ApplyCaptureChrome();
+            await Dispatcher.Yield(DispatcherPriority.Background);
+            worked.Restart();
+        });
+        if (!_closing)
+        {
+            RefreshShell();
+        }
     }
 
     private void CaptureCountMinus_Click(object sender, RoutedEventArgs e)

@@ -96,6 +96,11 @@ public static class UiCopy
     public const string CaptureNoMedia = "재생 중인 영상이 없습니다.";
     public const string CaptureSaveFailed = "저장할 수 없습니다.";
     public const string CaptureEofBanner = "{0}장 중 {1}장";
+    public const string CaptureRunning = "캡처 중 · {1}장 중 {0}장 · 취소는 Esc";
+    public const string CaptureCancelled = "캡처를 멈췄습니다. {0}장 저장됨";
+    public const string SaveAsRunning = "영상을 저장하는 중 · 취소는 Esc";
+    public const string SaveAsCancelled = "저장을 취소했습니다.";
+    public const string SaveAsDone = "저장을 마쳤습니다: {0}";
     public const string CapturePartialFailBanner = "캡처 실패 · {0}장 저장됨 (요청 {1}장)";
 
     public const string Subtitles = "자막";

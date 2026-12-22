@@ -245,6 +245,7 @@ public partial class MainWindow
         {
             menu.Items.Add(QuickChoice(label, () =>
             {
+                if (_session.IsCapturing) return;
                 if (_engine.SetVideoAspect(ratio)) _quickAspectRatio = ratio;
                 else ReportFailure("화면 비율을 변경할 수 없습니다.");
             }, _quickAspectRatio == ratio));

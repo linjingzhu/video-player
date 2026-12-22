@@ -140,6 +140,55 @@ public partial class MainWindow
         }
     }
 
+    private bool _closing;
+
+    /// <summary>다른 이름으로 저장: shares the banner, the bar and Esc with the YouTube download, so only one of them runs at a time.</summary>
+    private async Task SaveCurrentUrlAsync(string destination)
+    {
+        using var cancel = new CancellationTokenSource();
+        _downloadCts = cancel;
+        ShowSummaryBanner(ClipBannerKind.Info, UiCopy.SaveAsRunning);
+        UrlSaveResult result;
+        try
+        {
+            result = await _session.SaveAsAsync(destination, ReportSaveProgress, cancel: cancel.Token);
+        }
+        finally
+        {
+            _downloadCts = null;
+            _downloadPercent = null;
+        }
+
+        if (result.Success && result.Path is not null)
+        {
+            ShowSummaryBanner(ClipBannerKind.Info, string.Format(UiCopy.SaveAsDone, Path.GetFileName(result.Path)), Path.GetDirectoryName(result.Path));
+        }
+        else if (result.Cancelled)
+        {
+            ShowSummaryBanner(ClipBannerKind.Info, result.Status);
+        }
+        else
+        {
+            // The reason is in the status line; only the progress has to go.
+            _session.Shell.ClipBanner.Clear();
+        }
+
+        RefreshShell();
+    }
+
+    private void ReportSaveProgress(UrlGetProgress progress)
+        => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!DownloadRunning)
+            {
+                return;
+            }
+
+            _downloadPercent = progress.Total > 0 ? Math.Min(100d, progress.Received * 100d / progress.Total.Value) : null;
+            var amount = _downloadPercent is { } percent ? $"{percent:0}%" : $"{progress.Received / 1048576d:0}MB";
+            ShowSummaryBanner(ClipBannerKind.Info, $"{UiCopy.SaveAsRunning} · {amount}");
+        }));
+
     /// <summary>The YouTube mark in the title bar and the controller's download button show only for a YouTube video.</summary>
     private void UpdateYouTubeChrome()
     {

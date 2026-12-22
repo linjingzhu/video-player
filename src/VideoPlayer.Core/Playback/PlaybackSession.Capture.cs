@@ -13,7 +13,7 @@ public sealed partial class PlaybackSession
 {
     public void OpenCaptureSheet()
     {
-        if (IsUrlSource)
+        if (IsUrlSource || _capturing)
         {
             return;
         }
@@ -46,8 +46,21 @@ public sealed partial class PlaybackSession
         return true;
     }
 
-    public CaptureRunResult RunStillCapture()
+    private bool _captureStop;
+
+    /// <summary>Stops a running continuous capture before its next frame. The pictures already saved stay.</summary>
+    public void CancelCapture() => _captureStop = true;
+
+    public CaptureRunResult RunStillCapture() => RunStillCaptureAsync().GetAwaiter().GetResult();
+
+    /// <param name="breathe">Called between frames so that the window can draw the progress and take Esc. Without it the run is synchronous.</param>
+    public async Task<CaptureRunResult> RunStillCaptureAsync(Func<ValueTask>? breathe = null)
     {
+        if (_capturing)
+        {
+            return new CaptureRunResult(0, 0, false, true, false, CaptureBannerKind.None, "", []);
+        }
+
         if (!CanCapture || Current is not { } current || !Engine.IsOpen)
         {
             var missing = new CaptureRunResult(
@@ -64,18 +77,36 @@ public sealed partial class PlaybackSession
         }
 
         _capturing = true;
+        _captureStop = false;
+        var requested = StillFrameCapture.ClampCount(Shell.Capture.Count);
+        var shown = -1;
+
+        async ValueTask<bool> KeepGoing(int saved)
+        {
+            if (saved != shown)
+            {
+                shown = saved;
+                Shell.CaptureBanner.Show(CaptureBannerKind.Info, string.Format(UiCopy.CaptureRunning, saved, requested));
+            }
+
+            await breathe!();
+            return !_captureStop;
+        }
+
         try
         {
             Engine.Pause();
             Shell.IsPaused = true;
-            var result = StillFrameCapture.Run(
+            Shell.Capture.Open = false;
+            var result = await StillFrameCapture.RunAsync(
                 Engine,
                 new CaptureJob(
                     Path.GetFileNameWithoutExtension(current.Path),
                     Shell.Capture.FolderPath,
                     Shell.Capture.Count,
                     Shell.Capture.IntervalFrames,
-                    Shell.Capture.Format));
+                    Shell.Capture.Format),
+                breathe is null ? null : KeepGoing);
             ApplyCaptureBanner(result);
             if (result.Saved > 0)
             {
@@ -87,9 +118,12 @@ public sealed partial class PlaybackSession
                         string.Format(UiCopy.CaptureSavedBanner, result.Saved, PathDisplay.Shorten(Shell.Capture.FolderPath)));
                     Shell.CaptureBanner.FolderPath = Shell.Capture.FolderPath;
                 }
+                else if (result.Cancelled)
+                {
+                    Shell.CaptureBanner.FolderPath = Shell.Capture.FolderPath;
+                }
             }
 
-            Shell.Capture.Open = false;
             SyncTransport();
             return result;
         }

@@ -71,7 +71,8 @@ public sealed record CaptureRunResult(
     bool NeedsConfirm,
     CaptureBannerKind BannerKind,
     string Banner,
-    IReadOnlyList<string> Files);
+    IReadOnlyList<string> Files,
+    bool Cancelled = false);
 
 /// <summary>Still-frame capture only. Not video segment save.</summary>
 public static class StillFrameCapture
@@ -180,6 +181,13 @@ public static class StillFrameCapture
     }
 
     public static CaptureRunResult Run(IMediaEngine engine, CaptureJob job)
+        => RunAsync(engine, job, null).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// The engine is only touched on the calling thread. Between two frames <paramref name="keepGoing"/> gets the number of saved
+    /// pictures; it lets the caller handle input and drawing, and answers false to stop. Without it the run completes synchronously.
+    /// </summary>
+    public static async Task<CaptureRunResult> RunAsync(IMediaEngine engine, CaptureJob job, Func<int, ValueTask<bool>>? keepGoing)
     {
         var requested = ClampCount(job.Count);
         var interval = ClampInterval(job.IntervalFrames);
@@ -244,6 +252,13 @@ public static class StillFrameCapture
             var before = engine.Position;
             for (var step = 0; step < interval; step++)
             {
+                if (keepGoing is not null && !await keepGoing(files.Count))
+                {
+                    return new CaptureRunResult(
+                        requested, files.Count, false, true, false,
+                        CaptureBannerKind.Info, string.Format(UiCopy.CaptureCancelled, files.Count), files, Cancelled: true);
+                }
+
                 engine.FrameStep(+1);
             }
 

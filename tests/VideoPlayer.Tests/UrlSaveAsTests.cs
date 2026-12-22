@@ -28,7 +28,7 @@ public class UrlSaveAsTests
     }
 
     [Fact]
-    public void Local_file_cannot_save_as_and_does_not_get()
+    public async Task Local_file_cannot_save_as_and_does_not_get()
     {
         using var workspace = new TempWorkspace();
         var video = workspace.File("local.mkv", [1, 2, 3]);
@@ -39,7 +39,7 @@ public class UrlSaveAsTests
 
         Assert.False(session.CanSaveAs);
         Assert.False(UrlSaveAs.CanSave(session.SourceKind, session.Current?.Path));
-        var saved = session.SaveAs(dest, client);
+        var saved = await session.SaveAsAsync(dest, client: client);
         Assert.False(saved.Success);
         Assert.Empty(client.Calls);
         Assert.False(File.Exists(dest));
@@ -50,7 +50,7 @@ public class UrlSaveAsTests
     }
 
     [Fact]
-    public void Url_save_as_plain_gets_the_same_url_to_the_chosen_path()
+    public async Task Url_save_as_plain_gets_the_same_url_to_the_chosen_path()
     {
         using var workspace = new TempWorkspace();
         const string url = "https://cdn.example.com/show/E01.mp4";
@@ -63,7 +63,7 @@ public class UrlSaveAsTests
         Assert.False(session.CanClipSave);
         Assert.False(session.CanUseSeriesTree);
 
-        var saved = session.SaveAs(dest, client);
+        var saved = await session.SaveAsAsync(dest, client: client);
         Assert.True(saved.Success);
         Assert.Equal(dest, saved.Path);
         Assert.Single(client.Calls);
@@ -84,7 +84,7 @@ public class UrlSaveAsTests
     [InlineData(401)]
     [InlineData(403)]
     [InlineData(407)]
-    public void Credentialed_get_fails_with_banner_and_never_prompts(int status)
+    public async Task Credentialed_get_fails_with_banner_and_never_prompts(int status)
     {
         using var workspace = new TempWorkspace();
         var dest = Path.Combine(workspace.Root, "denied.mp4");
@@ -95,7 +95,7 @@ public class UrlSaveAsTests
         var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
         session.OpenUrl("https://example.com/paywall.mp4");
 
-        var saved = session.SaveAs(dest, client);
+        var saved = await session.SaveAsAsync(dest, client: client);
         Assert.False(saved.Success);
         Assert.False(File.Exists(dest));
         Assert.True(session.Shell.Status.Visible);
@@ -113,7 +113,7 @@ public class UrlSaveAsTests
     }
 
     [Fact]
-    public void Network_failure_uses_the_dashed_banner()
+    public async Task Network_failure_uses_the_dashed_banner()
     {
         using var workspace = new TempWorkspace();
         var dest = Path.Combine(workspace.Root, "down.mp4");
@@ -124,7 +124,7 @@ public class UrlSaveAsTests
         var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
         session.OpenUrl("https://example.com/video.mp4");
 
-        var saved = session.SaveAs(dest, client);
+        var saved = await session.SaveAsAsync(dest, client: client);
         Assert.False(saved.Success);
         Assert.True(StatusText.IsConfirmedFailureLine(session.Shell.Status.Text));
         Assert.Contains("연결할 수 없습니다.", session.Shell.Status.Text);
@@ -133,7 +133,7 @@ public class UrlSaveAsTests
     }
 
     [Fact]
-    public void Keyed_hls_playlist_fails_banner_without_unwrapping_or_prompt()
+    public async Task Keyed_hls_playlist_fails_banner_without_unwrapping_or_prompt()
     {
         using var workspace = new TempWorkspace();
         var dest = Path.Combine(workspace.Root, "master.m3u8");
@@ -154,7 +154,7 @@ public class UrlSaveAsTests
         var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
         Assert.True(session.OpenUrl("https://example.com/video.mp4").Success);
 
-        var saved = session.SaveAs(dest, client);
+        var saved = await session.SaveAsAsync(dest, client: client);
         Assert.False(saved.Success);
         Assert.False(File.Exists(dest));
         Assert.True(StatusText.IsConfirmedFailureLine(session.Shell.Status.Text));
@@ -186,16 +186,16 @@ public class UrlSaveAsTests
         public byte[] Payload { get; set; } = [1];
         public UrlGetResult? Result { get; set; }
 
-        public UrlGetResult Get(string url, string destinationPath)
+        public Task<UrlGetResult> GetAsync(string url, string destinationPath, Action<UrlGetProgress>? onProgress, CancellationToken cancel)
         {
             Calls.Add(new RecordedGet("GET", url, destinationPath, [], UseCookies: false, UseRange: false));
             if (Result is { } preset)
             {
-                return preset;
+                return Task.FromResult(preset);
             }
 
             File.WriteAllBytes(destinationPath, Payload);
-            return new UrlGetResult(true, 200, false, null);
+            return Task.FromResult(new UrlGetResult(true, 200, false, null));
         }
     }
 
