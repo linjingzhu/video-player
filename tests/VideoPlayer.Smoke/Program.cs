@@ -376,7 +376,7 @@ internal static class Program
                 return "the YouTube list sheet did not enable 'add' for a pasted link.";
             }
 
-            if (sheet.TryFindResource("YtAccentBrush") is null)
+            if (sheet.TryFindResource("YtButton") is null)
             {
                 return "the YouTube list sheet did not load its theme dictionary.";
             }
