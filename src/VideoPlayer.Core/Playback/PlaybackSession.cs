@@ -193,7 +193,7 @@ public sealed partial class PlaybackSession
         var identity = File.Exists(check.FullPath)
             ? MediaIdentity.FromFile(check.FullPath)
             : new MediaIdentity(check.FullPath, 0, MediaSourceKind.LocalFile);
-        StartFreshListAfterClear();
+        var putBackEmptyList = StartFreshListAfterClear();
         // A file opened on its own still gets 이전 화 / 다음 화 from the videos beside it, unless a series it belongs to is already loaded.
         if (!_flatEpisodes.Any(episode => string.Equals(episode.Path, check.FullPath, PathValidator.PathComparison)))
         {
@@ -201,7 +201,13 @@ public sealed partial class PlaybackSession
             _flatEpisodes = EpisodesAround(check.FullPath);
         }
 
-        return PlayOpened(check.FullPath, identity, addToRecent: true, loadSidecars: true);
+        var result = PlayOpened(check.FullPath, identity, addToRecent: true, loadSidecars: true);
+        if (!result.Success)
+        {
+            putBackEmptyList();
+        }
+
+        return result;
     }
 
     public OpenMediaResult OpenUrl(string? url)

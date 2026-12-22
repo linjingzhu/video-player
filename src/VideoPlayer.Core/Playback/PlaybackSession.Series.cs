@@ -53,23 +53,33 @@ public sealed partial class PlaybackSession
         }
 
         _playlistCleared = true;
+        AutoNextOffer.Withdraw();
         RecentSeries.Clear();
         Resume.DismissContinue(Current?.Key);
         RefreshSidebar();
         Persist();
     }
 
-    private void StartFreshListAfterClear()
+    /// <summary>Returns what puts the empty list back when the video then fails to open.</summary>
+    private Action StartFreshListAfterClear()
     {
         if (!_playlistCleared)
         {
-            return;
+            return () => { };
         }
 
+        var removed = _removedEpisodes.ToList();
+        var episodes = _flatEpisodes;
         _playlistCleared = false;
         _removedEpisodes.Clear();
         _episodeOrder = [];
         _flatEpisodes = [];
+        return () =>
+        {
+            _playlistCleared = true;
+            _removedEpisodes.UnionWith(removed);
+            _flatEpisodes = episodes;
+        };
     }
 
     public void RemoveRecentSeries(string folderPath)
@@ -146,8 +156,16 @@ public sealed partial class PlaybackSession
     public SeriesShow OpenSeriesFolder(string folder)
     {
         var show = SeriesScanner.Scan(folder);
-        _playlistCleared = false;
-        _removedEpisodes.Clear();
+        if (_playlistCleared)
+        {
+            // Another folder does not bring back what was cleared while its video plays on.
+            _removedEpisodes.ExceptWith(show.Seasons.SelectMany(season => season.Episodes).Select(episode => episode.Path));
+        }
+        else
+        {
+            _removedEpisodes.Clear();
+        }
+
         _episodeOrder = [];
         _flatEpisodes = FlattenEpisodes(show);
         _drill.AddOrUpdate(show);

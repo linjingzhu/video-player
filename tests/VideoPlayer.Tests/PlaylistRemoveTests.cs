@@ -170,6 +170,57 @@ public class PlaylistRemoveTests
     }
 
     [Fact]
+    public void A_cleared_list_stays_empty_when_another_folder_or_a_broken_file_is_opened()
+    {
+        var (session, workspace, files) = ThreeEpisodes();
+        using (workspace)
+        using (var elsewhere = new TempWorkspace())
+        {
+            session.Open(files[0]);
+            session.ClearPlaylist();
+
+            ((FakeMediaEngine)session.Engine).FailOpen = true;
+            Assert.False(session.Open(files[1]).Success);
+            Assert.All(files, file => Assert.True(session.IsEpisodeRemoved(file)));
+            ((FakeMediaEngine)session.Engine).FailOpen = false;
+
+            var season = Path.Combine(elsewhere.Root, "S01");
+            Directory.CreateDirectory(season);
+            var others = new[] { "Other.S01E01.mkv", "Other.S01E02.mkv" }.Select(name => Path.Combine(season, name)).ToArray();
+            foreach (var other in others)
+            {
+                File.WriteAllBytes(other, [7]);
+            }
+
+            session.OpenSeriesFolder(elsewhere.Root);
+            Assert.All(files, file => Assert.True(session.IsEpisodeRemoved(file)));
+            Assert.Equal(others, session.FolderEpisodes.Select(episode => episode.Path));
+
+            session.Open(others[0]);
+            Assert.Equal(others, session.FolderEpisodes.Select(episode => episode.Path));
+        }
+    }
+
+    [Fact]
+    public void Clearing_during_the_countdown_stops_the_automatic_next()
+    {
+        var (session, workspace, files) = ThreeEpisodes();
+        using (workspace)
+        {
+            session.Open(files[0]);
+            session.Engine.Seek(40);
+            var now = DateTimeOffset.UtcNow;
+            session.Tick(now);
+            Assert.True(session.AutoNextOffer.Pending);
+
+            session.ClearPlaylist();
+            session.Tick(now.AddSeconds(5));
+
+            Assert.Equal(files[0], session.Current!.Value.Path);
+        }
+    }
+
+    [Fact]
     public void The_clear_button_sits_left_of_the_view_toggle_and_asks_first()
     {
         var xaml = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml");
