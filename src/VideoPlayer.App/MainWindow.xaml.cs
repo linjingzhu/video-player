@@ -825,10 +825,16 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SaveAs_Click(object sender, RoutedEventArgs e)
+    private async void SaveAs_Click(object sender, RoutedEventArgs e)
     {
         if (!_session.CanSaveAs || _session.Current is not { } current)
         {
+            return;
+        }
+
+        if (DownloadRunning || SummaryRunning)
+        {
+            ShowSummaryBanner(ClipBannerKind.Info, DownloadBusyText);
             return;
         }
 
@@ -843,8 +849,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        _session.SaveAs(dialog.FileName);
-        RefreshShell();
+        await SaveCurrentUrlAsync(dialog.FileName);
     }
 
     private void YouTubeListSave_Click(object sender, RoutedEventArgs e)
@@ -1281,8 +1286,9 @@ public partial class MainWindow : Window
             return;
         }
         // The summary banner promises "취소는 Esc": cancel first, wherever keyboard focus is (the floating controller would otherwise take the first Esc).
-        if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning))
+        if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning || _session.IsCapturing))
         {
+            _session.CancelCapture();
             CancelSummary();
             CancelDownload();
             e.Handled = true;
@@ -1564,6 +1570,14 @@ public partial class MainWindow : Window
         CloseQuickMenu();
         CancelSummary();
         CancelDownload();
+        _closing = true;
+        _session.CancelCapture();
+        // A cancelled save removes its temporary file on its own thread; give it a moment before the process ends.
+        if (_session.SaveTransfer is { IsCompleted: false } transfer)
+        {
+            Task.WhenAny(transfer, Task.Delay(TimeSpan.FromSeconds(2))).Wait();
+        }
+
         FullscreenTransportPopup.IsOpen = false;
         CaptionPopup.IsOpen = false;
         _session.Checkpoint("exit");
