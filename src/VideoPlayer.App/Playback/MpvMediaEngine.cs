@@ -11,6 +11,9 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
 {
     private const ulong HwdecReply = 1;
     private const ulong TitleReply = 2;
+    private const ulong SizeReply = 3;
+    // The turn left for the video output to make: dwidth and dheight do not have it yet, whether it comes from the R key or the file.
+    private const string OutputRotation = "video-out-params/rotate";
     private const string SoftwareFallbackError = "하드웨어 가속에 실패하여 소프트웨어로 재생합니다.";
     // mpv sub-margin-y: how far text subtitles sit above the bottom edge (default 22); raised so the floating controller does not cover them.
     private const string SubtitleMarginY = "70";
@@ -31,6 +34,9 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     private bool _dispatching;
     private bool _dispatchAgain;
     private bool _restoreAfterRetry;
+    private double _displayWidth;
+    private double _displayHeight;
+    private bool _sideways;
     private readonly MediaTitleTracker _title = new();
     private double _restorePosition;
     private double _desiredSpeed = PlaybackSpeed.Default;
@@ -86,6 +92,10 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
                                   && !string.IsNullOrEmpty(MpvNative.ReadString(_mpv, "hwdec-current"));
     public string? LastError { get; private set; }
     public string? MediaTitle => _title.Title;
+
+    /// <summary>The size the video is meant to be shown at, with its aspect ratio and rotation applied; 0 until a video has started.</summary>
+    public double VideoWidth => _sideways ? _displayHeight : _displayWidth;
+    public double VideoHeight => _sideways ? _displayWidth : _displayHeight;
     public bool YouTubeLoadFailed { get; private set; }
     public event EventHandler<PlaybackFault>? PlaybackFaulted;
     public IReadOnlyList<MediaChapter> Chapters => ReadChapters();
@@ -588,6 +598,25 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
                 {
                     Apply(new OpenSignal(OpenSignalKind.HwdecCurrent, HwdecCurrent: change.Value));
                 }
+                else if (string.Equals(change.Name, OutputRotation, StringComparison.Ordinal))
+                {
+                    if (int.TryParse(change.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var turn))
+                    {
+                        _sideways = turn % 180 != 0;
+                    }
+                }
+                else if (double.TryParse(change.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var size) && size > 0)
+                {
+                    // Between two videos mpv reports no size; the last one stays so that the controller does not jump.
+                    if (string.Equals(change.Name, "dwidth", StringComparison.Ordinal))
+                    {
+                        _displayWidth = size;
+                    }
+                    else if (string.Equals(change.Name, "dheight", StringComparison.Ordinal))
+                    {
+                        _displayHeight = size;
+                    }
+                }
 
                 break;
             case MpvNative.EventEndFile:
@@ -768,6 +797,9 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
 
             MpvNative.Observe(_mpv, HwdecReply, "hwdec-current", MpvNative.StringFormat);
             MpvNative.Observe(_mpv, TitleReply, "media-title", MpvNative.StringFormat);
+            MpvNative.Observe(_mpv, SizeReply, "dwidth", MpvNative.StringFormat);
+            MpvNative.Observe(_mpv, SizeReply, "dheight", MpvNative.StringFormat);
+            MpvNative.Observe(_mpv, SizeReply, OutputRotation, MpvNative.StringFormat);
             MpvNative.SetWakeupCallback(_mpv, _wakeup);
             _wakeupSet = true;
             _available = true;

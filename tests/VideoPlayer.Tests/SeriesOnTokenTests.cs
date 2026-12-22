@@ -202,7 +202,7 @@ public class SeriesOnTokenTests
         Assert.Contains("SeriesOnFullscreenTransportBrush", appXaml, StringComparison.Ordinal);
         Assert.Contains("FF1C1C1E", appXaml, StringComparison.OrdinalIgnoreCase);
         var codeBehind = RepoSources.MainWindowCode();
-        Assert.Contains("FullscreenTransportInsetPx", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("FloatingTransport.Reach(Ui)", codeBehind, StringComparison.Ordinal);
         Assert.Contains("FullscreenTransportRadiusPx", codeBehind, StringComparison.Ordinal);
         Assert.Contains("case Key.Enter", codeBehind, StringComparison.Ordinal);
         Assert.Contains("case Key.F11", codeBehind, StringComparison.Ordinal);
