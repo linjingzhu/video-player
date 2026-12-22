@@ -190,11 +190,16 @@ public partial class MainWindow : Window
             season = null;
         }
 
+        // Taking the playing video out of the list does not stop it.
+        var currentRemoved = _session.Current is { } open && _session.IsEpisodeRemoved(open.Path);
+
         // A file opened on its own has no scanned season; its folder mates still make up the list.
         IReadOnlyList<SeriesEpisode> folderEpisodes = season?.Episodes ?? [];
         if (season is null && currentPath is not null && !_session.IsUrlSource
-            && _session.FolderEpisodes.Count > 1
-            && _session.FolderEpisodes.Any(episode => string.Equals(episode.Path, currentPath, PathValidator.PathComparison)))
+            && (currentRemoved
+                ? _session.FolderEpisodes.Count > 0
+                : _session.FolderEpisodes.Count > 1
+                  && _session.FolderEpisodes.Any(episode => string.Equals(episode.Path, currentPath, PathValidator.PathComparison))))
         {
             folderEpisodes = _session.FolderEpisodes;
         }
@@ -203,7 +208,7 @@ public partial class MainWindow : Window
         var resume = _session.Shell.Sidebar.Resume;
         var recent = _session.Shell.Sidebar.RecentSeries;
         ApplyPlaylistViewToggle();
-        var key = string.Join('\n', new[] { _session.PlaylistThumbnails ? "thumbs" : "list", _session.Current?.Path, season?.FolderPath, resume?.Path }
+        var key = string.Join('\n', new[] { _session.PlaylistThumbnails ? "thumbs" : "list", currentRemoved ? "removed" : "", _session.Current?.Path, season?.FolderPath, resume?.Path }
             .Concat(folderEpisodes.Select(episode => episode.Path))
             .Concat(recent.Select(series => series.FolderPath)));
         if (key == _sidebarKey)
@@ -227,25 +232,25 @@ public partial class MainWindow : Window
                 SidebarList.Items.Add(row);
             }
         }
-        else if (_session.Current is { } source)
+        else if (!currentRemoved && _session.Current is { } source)
         {
             var label = source.Kind == MediaSourceKind.LocalFile
                 ? Path.GetFileName(source.Path)
                 : OpenUrlRules.DisplayName(source.Path);
-            var row = SidebarRow(label, source, playing: true, mediaPath: source.Path);
+            var row = SidebarRow(label, source, removable: true, playing: true, mediaPath: source.Path);
             row.IsSelected = true;
             SidebarList.Items.Add(row);
         }
 
         if (resume is not null)
         {
-            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {resume.Label}", resume, mediaPath: resume.Path));
+            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {resume.Label}", resume, removable: true, mediaPath: resume.Path));
         }
-        else if (!hasEpisodes && _session.Current is null && recent.Count == 0)
+        else if (SidebarList.Items.Count == 0 && recent.Count == 0)
         {
             SidebarList.Items.Add(new ListBoxItem
             {
-                Content = "파일이나 폴더를 열면 목록이 표시됩니다.",
+                Content = _session.Current is null ? "파일이나 폴더를 열면 목록이 표시됩니다." : "재생목록이 비어 있습니다.",
                 IsEnabled = false
             });
         }
@@ -305,8 +310,8 @@ public partial class MainWindow : Window
         object content = title;
         if (removable)
         {
-            // The remove button sits at the right end and appears on hover (App.xaml PlaylistRemoveButton).
-            var icon = new MaterialIcon { Data = (Geometry)FindResource("Material.Close"), Width = 12, Height = 12 };
+            // The remove button sits at the right end and appears on hover and on the selected row (App.xaml PlaylistRemoveButton).
+            var icon = new MaterialIcon { Data = (Geometry)FindResource("Material.Close"), Width = 14, Height = 14 };
             icon.SetBinding(ForegroundProperty, new Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(System.Windows.Controls.Primitives.ButtonBase), 1) });
             var remove = new Button
             {
@@ -469,13 +474,19 @@ public partial class MainWindow : Window
         }
     }
 
-    // Takes a row out of the panel. Folder episodes leave the playlist (the files stay); a recent series leaves the history.
+    // Takes a row out of the panel. Videos leave the playlist (files stay, playback goes on); 이어보기 and a recent series leave the history.
     private void RemoveSidebarItem(object tag)
     {
         switch (tag)
         {
             case SeriesEpisode episode:
                 _session.RemoveEpisode(episode.Path);
+                break;
+            case MediaIdentity source:
+                _session.RemoveEpisode(source.Path);
+                break;
+            case SidebarResumeItem:
+                _session.RemoveContinueWatching();
                 break;
             case SidebarSeriesItem series:
                 _session.RemoveRecentSeries(series.FolderPath);
@@ -1062,7 +1073,9 @@ public partial class MainWindow : Window
     {
         if (e.Key == Key.Delete && SidebarList.SelectedItem is ListBoxItem { Tag: { } tag })
         {
+            var index = SidebarList.SelectedIndex;
             RemoveSidebarItem(tag);
+            FocusSidebarRowNear(index);
             e.Handled = true;
             return;
         }
@@ -1098,7 +1111,8 @@ public partial class MainWindow : Window
             var owner = _session.Series.Shows.FirstOrDefault(show => show.Seasons
                 .SelectMany(season => season.Episodes)
                 .Any(candidate => string.Equals(candidate.Path, episode.Path, PathValidator.PathComparison)));
-            if (owner is not null)
+            // Scanning the folder again would bring removed rows back and forget a dragged order.
+            if (owner is not null && !_session.FolderEpisodes.Any(listed => string.Equals(listed.Path, episode.Path, PathValidator.PathComparison)))
             {
                 _session.OpenSeriesFolder(owner.RootPath);
             }

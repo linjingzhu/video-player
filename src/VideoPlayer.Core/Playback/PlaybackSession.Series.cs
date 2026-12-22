@@ -11,8 +11,8 @@ namespace VideoPlayer.Core.Playback;
 
 public sealed partial class PlaybackSession
 {
-    // Episodes taken out of the playlist panel. Only the list is changed (also what next/previous walk); the files stay on disk.
-    // The choice lasts until another folder is opened.
+    // Episodes, or the single video that is open, taken out of the playlist panel. Only the list is changed (also what next/previous walk); the files stay on disk.
+    // The choice lasts until a folder is opened or that video is opened again.
     private readonly HashSet<string> _removedEpisodes = new(StringComparer.FromComparison(PathValidator.PathComparison));
 
     public bool IsEpisodeRemoved(string path) => _removedEpisodes.Contains(path);
@@ -23,6 +23,14 @@ public sealed partial class PlaybackSession
         {
             _flatEpisodes = _flatEpisodes.Where(episode => !IsEpisodeRemoved(episode.Path)).ToList();
         }
+    }
+
+    /// <summary>Takes the 이어보기 row out of the panel. The video still resumes at its saved position when it is opened.</summary>
+    public void RemoveContinueWatching()
+    {
+        Resume.DismissContinue();
+        RefreshSidebar();
+        Persist();
     }
 
     public void RemoveRecentSeries(string folderPath)

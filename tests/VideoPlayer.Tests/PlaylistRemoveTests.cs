@@ -56,6 +56,66 @@ public class PlaylistRemoveTests
     }
 
     [Fact]
+    public void Removing_the_playing_video_keeps_it_playing_and_opening_it_again_brings_only_it_back()
+    {
+        var (session, workspace, files) = ThreeEpisodes();
+        using (workspace)
+        {
+            session.Open(files[0]);
+            session.RemoveEpisode(files[0]);
+            session.RemoveEpisode(files[2]);
+
+            Assert.Equal(files[0], session.Current!.Value.Path);
+            Assert.False(session.Engine.IsPaused);
+            Assert.Equal(files[1], Assert.Single(session.FolderEpisodes).Path);
+
+            session.Open(files[0]);
+
+            Assert.False(session.IsEpisodeRemoved(files[0]));
+            Assert.Equal([files[0], files[1]], session.FolderEpisodes.Select(episode => episode.Path));
+        }
+    }
+
+    [Fact]
+    public void A_removed_continue_row_stays_away_while_the_video_plays_and_keeps_the_position()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("clip.mp4", [1]);
+        var engine = new FakeMediaEngine { Duration = 400 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        session.Open(video);
+        engine.Seek(100);
+        session.Checkpoint("test");
+        Assert.NotNull(session.Shell.Sidebar.Resume);
+
+        session.RemoveContinueWatching();
+        engine.Seek(120);
+        session.Checkpoint("test");
+
+        Assert.Null(session.Shell.Sidebar.Resume);
+        var restarted = new PlaybackSession(new FakeMediaEngine { Duration = 400 }, workspace.Data);
+        Assert.Null(restarted.Shell.Sidebar.Resume);
+
+        session.Open(video);
+        Assert.Equal(120, engine.Position);
+        session.Checkpoint("test");
+        Assert.NotNull(session.Shell.Sidebar.Resume);
+    }
+
+    [Fact]
+    public void Every_media_row_has_the_button_and_a_selected_row_shows_it()
+    {
+        var code = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml.cs");
+        Assert.Contains("SidebarRow(label, source, removable: true", code, StringComparison.Ordinal);
+        Assert.Contains("resume, removable: true", code, StringComparison.Ordinal);
+        var style = RepoSources.Read("src/VideoPlayer.App/App.xaml");
+        style = style[style.IndexOf("x:Key=\"PlaylistRemoveButton\"", StringComparison.Ordinal)..];
+        style = style[..style.IndexOf("</Style>", StringComparison.Ordinal)];
+        Assert.Contains("{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}", style, StringComparison.Ordinal);
+        Assert.Contains("{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}", style, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_removed_recent_series_leaves_the_history_and_stays_gone_after_a_restart()
     {
         var (session, workspace, _) = ThreeEpisodes();
