@@ -34,7 +34,7 @@ if ([string]::IsNullOrWhiteSpace($Version) -and -not [string]::IsNullOrWhiteSpac
     $Version = $env:PACKAGE_VERSION.Trim()
 }
 
-if (-not [string]::IsNullOrWhiteSpace($Version) -and $Version -notmatch '^v[0-9A-Za-z][0-9A-Za-z._-]*$') {
+if (-not [string]::IsNullOrWhiteSpace($Version) -and $Version -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$') {
     throw "Version must look like v1.2.3. Got '$Version'."
 }
 
@@ -270,8 +270,10 @@ if (Test-Path -LiteralPath $PublishDir) {
     Remove-Item -LiteralPath $PublishDir -Recurse -Force
 }
 
+# The tag names the version shown in the app and in the file properties; without one Directory.Build.props does.
+$versionArgs = @(if (-not [string]::IsNullOrWhiteSpace($Version)) { "-p:Version=$($Version.Substring(1))" })
 $project = Join-Path $Root "src/VideoPlayer.App/VideoPlayer.App.csproj"
-& dotnet publish $project -c $Configuration -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o $PublishDir
+& dotnet publish $project -c $Configuration -r win-x64 --self-contained true @versionArgs -p:DebugType=None -p:DebugSymbols=false -o $PublishDir
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed with exit code $LASTEXITCODE"
 }
@@ -378,7 +380,7 @@ if (Test-Path -LiteralPath $UninstallDir) {
 }
 
 $uninstallProject = Join-Path $Root "src/VideoPlayer.Uninstall/VideoPlayer.Uninstall.csproj"
-& dotnet publish $uninstallProject -c $Configuration -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o $UninstallDir
+& dotnet publish $uninstallProject -c $Configuration -r win-x64 --self-contained true @versionArgs -p:DebugType=None -p:DebugSymbols=false -o $UninstallDir
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed for uninstall.exe with exit code $LASTEXITCODE"
 }

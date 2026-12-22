@@ -230,8 +230,15 @@ public static class YouTubeTitle
         }
 
         // Until ytdl_hook answers, mpv's media-title is the last segment of the address ("watch?v=…", "shorts/…" tail).
+        // mpv shows it with the %-escapes decoded, and the address may have been opened with other parameters.
         var slash = url.TrimEnd('/').LastIndexOf('/');
-        if (slash >= 0 && title.Equals(url.TrimEnd('/')[(slash + 1)..], StringComparison.OrdinalIgnoreCase))
+        if (slash >= 0 && Uri.UnescapeDataString(title).Equals(Uri.UnescapeDataString(url.TrimEnd('/')[(slash + 1)..]), StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (title.StartsWith("watch?", StringComparison.OrdinalIgnoreCase)
+            && YouTubeUrl.TryGetVideoId(url) is { } watched && title.Contains(watched, StringComparison.Ordinal))
         {
             return false;
         }

@@ -16,7 +16,10 @@
           BorderBrush="{StaticResource JumpSheetBorderBrush}" BorderThickness="1"
           Effect="{StaticResource JumpSheetShadow}">
     <DockPanel>
-      <TextBlock x:Name="TitleText" DockPanel.Dock="Top" Text="단축키" Style="{StaticResource SkinATitleText}" Margin="0,0,0,12"/>
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
+        <TextBlock x:Name="TitleText" DockPanel.Dock="Left" Text="단축키" Style="{StaticResource SkinATitleText}"/>
+        <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Style="{StaticResource SkinAMetaText}" VerticalAlignment="Center"/>
+      </DockPanel>
       <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0" LastChildFill="False">
         <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="닫기" IsDefault="True" Click="Close_Click"
                 MinWidth="72" Style="{StaticResource JumpSheetButton}"

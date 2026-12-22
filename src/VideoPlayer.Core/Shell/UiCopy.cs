@@ -78,6 +78,7 @@ public static class UiCopy
     public const string YtDlpRequired = "yt-dlp 필요";
     public const string YouTubeOpening = "유튜브 영상을 불러오는 중… 몇 초 걸릴 수 있습니다.";
     public const string YouTubeLoadFailed = "유튜브를 열 수 없습니다.";
+    public const string YouTubeUnknownTitle = "유튜브 영상";
     public const string YouTubeLoadingTitle = "불러오는 중…";
 
     public const string Capture = "캡처";
@@ -137,6 +138,7 @@ public static class UiCopy
     public const string OpenUrlNotHttp = "http:// 또는 https:// 로 시작하는 주소만 열 수 있습니다.";
     public const string ShortcutsTitle = "단축키";
     public const string ShortcutsMenu = "단축키 보기";
+    public const string VersionLabel = "버전 {0}";
     public const string FullMenuHint = "전체 메뉴: 화면 우클릭 또는 Shift+F10";
     public const string CaptionsNotOnYouTube = "유튜브 영상에서는 자막을 쓸 수 없습니다.";
     public const string PlaybackEnded = "영상이 끝났습니다.";

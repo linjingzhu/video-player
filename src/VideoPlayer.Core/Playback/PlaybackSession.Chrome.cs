@@ -234,9 +234,9 @@ public sealed partial class PlaybackSession
         return SeriesScanner.PreviousEpisode(_flatEpisodes, current.Path)?.Path;
     }
 
-    private static string TitleFor(MediaIdentity identity)
+    private string TitleFor(MediaIdentity identity)
         => identity.Kind == MediaSourceKind.HttpUrl
-            ? OpenUrlRules.DisplayName(identity.Path)
+            ? UrlLabel(identity.Path)
             : FileNameSanitizer.ForDisplay(Path.GetFileNameWithoutExtension(identity.Path));
 
     private void SyncTransport()
@@ -305,7 +305,7 @@ public sealed partial class PlaybackSession
         Shell.Sidebar.Resume = Resume.Continue is { } pointer
             ? new SidebarResumeItem(
                 OpenUrlRules.IsAcceptedHttpUrl(pointer.Path)
-                    ? OpenUrlRules.DisplayName(pointer.Path)
+                    ? UrlLabel(pointer.Path)
                     : FileNameSanitizer.ForDisplay(Path.GetFileName(pointer.Path)),
                 pointer.Path,
                 pointer.Size)

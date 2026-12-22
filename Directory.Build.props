@@ -1,5 +1,7 @@
 <Project>
   <PropertyGroup>
+    <!-- The version being worked on. Raise it after a release; a release build takes the number from its tag. -->
+    <Version>0.5.0</Version>
     <LangVersion>12.0</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

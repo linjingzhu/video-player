@@ -10,6 +10,7 @@ public partial class ShortcutsDialog : Window
         InitializeComponent();
         Title = UiCopy.ShortcutsTitle;
         TitleText.Text = UiCopy.ShortcutsTitle;
+        VersionText.Text = AppVersion.Of(typeof(ShortcutsDialog).Assembly);
         MenuHintText.Text = UiCopy.FullMenuHint;
         ShortcutList.ItemsSource = ShortcutGuide.Entries;
         Loaded += (_, _) => CloseButton.Focus();
