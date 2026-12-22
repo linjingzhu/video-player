@@ -21,7 +21,10 @@ public sealed partial class PlaybackSession
     {
         if (_removedEpisodes.Add(path))
         {
-            _flatEpisodes = _flatEpisodes.Where(episode => !IsEpisodeRemoved(episode.Path)).ToList();
+            // The one that is playing keeps its place until another is opened, so that next and previous still know where they are.
+            _flatEpisodes = _flatEpisodes
+                .Where(episode => !IsEpisodeRemoved(episode.Path) || string.Equals(episode.Path, Current?.Path, PathValidator.PathComparison))
+                .ToList();
         }
     }
 
@@ -92,6 +95,17 @@ public sealed partial class PlaybackSession
 
     private List<SeriesEpisode> FlattenEpisodes(SeriesShow show)
         => OrderEpisodes(show.Seasons.SelectMany(s => s.Episodes).Where(episode => !IsEpisodeRemoved(episode.Path)));
+
+    /// <summary>The whole show when the file belongs to one that is loaded, otherwise the videos beside it.</summary>
+    private List<SeriesEpisode> EpisodesAround(string path)
+    {
+        var show = _drill.Shows.FirstOrDefault(loaded => loaded.Seasons
+            .SelectMany(season => season.Episodes)
+            .Any(episode => string.Equals(episode.Path, path, PathValidator.PathComparison)));
+        return show is not null
+            ? FlattenEpisodes(show)
+            : OrderEpisodes(SeriesScanner.Siblings(path).Where(episode => !IsEpisodeRemoved(episode.Path)));
+    }
 
     public SeriesShow OpenSeriesFolder(string folder)
     {

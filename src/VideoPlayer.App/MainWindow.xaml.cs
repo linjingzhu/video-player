@@ -1073,9 +1073,14 @@ public partial class MainWindow : Window
     {
         if (e.Key == Key.Delete && SidebarList.SelectedItem is ListBoxItem { Tag: { } tag })
         {
-            var index = SidebarList.SelectedIndex;
-            RemoveSidebarItem(tag);
-            FocusSidebarRowNear(index);
+            // One press, one row: a key held too long must not empty the list.
+            if (!e.IsRepeat)
+            {
+                var index = SidebarList.SelectedIndex;
+                RemoveSidebarItem(tag);
+                FocusSidebarRowNear(index);
+            }
+
             e.Handled = true;
             return;
         }
@@ -1343,7 +1348,7 @@ public partial class MainWindow : Window
         {
             return;
         }
-        if (SidebarList.IsKeyboardFocusWithin && e.Key is Key.Enter or Key.Up or Key.Down)
+        if (SidebarList.IsKeyboardFocusWithin && e.Key is Key.Enter or Key.Up or Key.Down or Key.Delete)
         {
             return;
         }

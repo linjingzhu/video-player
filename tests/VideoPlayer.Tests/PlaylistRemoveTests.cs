@@ -67,12 +67,51 @@ public class PlaylistRemoveTests
 
             Assert.Equal(files[0], session.Current!.Value.Path);
             Assert.False(session.Engine.IsPaused);
-            Assert.Equal(files[1], Assert.Single(session.FolderEpisodes).Path);
+            Assert.Equal([files[1]], session.FolderEpisodes.Where(e => !session.IsEpisodeRemoved(e.Path)).Select(e => e.Path));
 
             session.Open(files[0]);
 
             Assert.False(session.IsEpisodeRemoved(files[0]));
             Assert.Equal([files[0], files[1]], session.FolderEpisodes.Select(episode => episode.Path));
+        }
+    }
+
+    [Fact]
+    public void Next_goes_on_from_a_removed_playing_episode_and_previous_does_not_return_to_it()
+    {
+        var (session, workspace, files) = ThreeEpisodes();
+        using (workspace)
+        {
+            session.Open(files[1]);
+            session.RemoveEpisode(files[1]);
+
+            session.PlayNextEpisode();
+            Assert.Equal(files[2], session.Current!.Value.Path);
+
+            session.PlayPreviousEpisode();
+            Assert.Equal(files[0], session.Current!.Value.Path);
+        }
+    }
+
+    [Fact]
+    public void Reopening_a_removed_episode_keeps_the_next_season_and_the_dragged_order()
+    {
+        var (session, workspace, files) = ThreeEpisodes();
+        using (workspace)
+        {
+            var second = Path.Combine(workspace.Root, "S02");
+            Directory.CreateDirectory(second);
+            var later = Path.Combine(second, "S02E01.mkv");
+            File.WriteAllBytes(later, [9]);
+            session.OpenSeriesFolder(workspace.Root);
+            Assert.True(session.MoveEpisode(files[2], files[0]));
+            session.RemoveEpisode(files[0]);
+
+            session.Open(files[0]);
+
+            var paths = session.FolderEpisodes.Select(episode => episode.Path).ToList();
+            Assert.Contains(later, paths);
+            Assert.True(paths.IndexOf(files[2]) < paths.IndexOf(files[1]));
         }
     }
 
