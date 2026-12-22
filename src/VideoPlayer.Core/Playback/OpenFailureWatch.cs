@@ -46,11 +46,17 @@ public readonly record struct OpenWatchState(
     bool Settled,
     bool Failed,
     bool HardwareActive,
-    string? FailureStatus)
+    string? FailureStatus,
+    bool OneLoad = false)
 {
     public bool Pending => !Settled && !Failed;
 
-    public static OpenWatchState Begin(bool preferHardware)
+    /// <param name="preferHardware">Try hardware decoding first.</param>
+    /// <param name="oneLoad">
+    /// Loading again is slow (a YouTube link runs yt-dlp each time): mpv gets every hardware decoder in one list, and when
+    /// it reports none of them, the software playback it has already started is kept.
+    /// </param>
+    public static OpenWatchState Begin(bool preferHardware, bool oneLoad = false)
         => new(
             preferHardware,
             preferHardware ? HardwareDecodeAttempt.D3D11VA : HardwareDecodeAttempt.None,
@@ -58,7 +64,8 @@ public readonly record struct OpenWatchState(
             Settled: false,
             Failed: false,
             HardwareActive: false,
-            FailureStatus: null);
+            FailureStatus: null,
+            OneLoad: oneLoad);
 }
 
 public readonly record struct OpenWatchDecision(OpenWatchAction Action, OpenWatchState State);
@@ -78,6 +85,12 @@ public static class OpenFailureWatch
             HardwareDecodeAttempt.Dxva2 => "dxva2",
             _ => "no"
         };
+
+    /// <summary>The first load's option: one decoder at a time, or the whole list when the file is loaded only once.</summary>
+    public static string FirstHwdecOption(OpenWatchState state)
+        => state is { OneLoad: true, Attempt: HardwareDecodeAttempt.D3D11VA }
+            ? HwdecOption(HardwareDecodeAttempt.D3D11VA) + "," + HwdecOption(HardwareDecodeAttempt.Dxva2)
+            : HwdecOption(state.Attempt);
 
     public static bool IsHardwareDecoder(string? value)
         => !string.IsNullOrWhiteSpace(value)
@@ -177,7 +190,8 @@ public static class OpenFailureWatch
 
         // "no" after a hardware attempt, including one already marked playing,
         // still walks D3D11VA → DXVA2 → software. The notification is not repeated.
-        if (state.PreferHardware && state.Attempt != HardwareDecodeAttempt.None)
+        // A file that is loaded only once has had the whole list already and is playing in software.
+        if (state.PreferHardware && !state.OneLoad && state.Attempt != HardwareDecodeAttempt.None)
         {
             return Retry(state);
         }

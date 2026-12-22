@@ -127,11 +127,11 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         _openPath = path;
         _httpOpen = OpenUrlRules.IsAcceptedHttpUrl(path);
         _preferHardware = preferHardware;
-        _watch = OpenWatchState.Begin(preferHardware);
+        _watch = OpenWatchState.Begin(preferHardware, oneLoad: _youtube);
         _restoreAfterRetry = false;
         if (preferHardware)
         {
-            MpvNative.Set(_mpv, "hwdec", OpenFailureWatch.HwdecOption(_watch.Attempt));
+            MpvNative.Set(_mpv, "hwdec", OpenFailureWatch.FirstHwdecOption(_watch));
         }
 
         BindToHost();

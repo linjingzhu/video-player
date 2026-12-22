@@ -46,6 +46,25 @@ public class OpenFailureWatchTests
     }
 
     [Fact]
+    public void One_load_offers_every_decoder_at_once_and_keeps_software_without_a_reload()
+    {
+        var begin = OpenWatchState.Begin(preferHardware: true, oneLoad: true);
+        Assert.Equal("d3d11va,dxva2", OpenFailureWatch.FirstHwdecOption(begin));
+        Assert.Equal("d3d11va", OpenFailureWatch.FirstHwdecOption(OpenWatchState.Begin(true)));
+        Assert.Equal("no", OpenFailureWatch.FirstHwdecOption(OpenWatchState.Begin(false, oneLoad: true)));
+
+        var software = OpenFailureWatch.Reduce(Loaded(begin), Hw("no"), httpUrl: true);
+        Assert.Equal(OpenWatchAction.PlayingSoftware, software.Action);
+        Assert.True(software.State.Settled);
+        Assert.False(software.State.HardwareActive);
+
+        var hardware = OpenFailureWatch.Reduce(Loaded(begin), Hw("dxva2"), httpUrl: true);
+        Assert.Equal(OpenWatchAction.PlayingHardware, hardware.Action);
+        var dropped = OpenFailureWatch.Reduce(hardware.State, Hw("no"), httpUrl: true);
+        Assert.Equal(OpenWatchAction.PlayingSoftware, dropped.Action);
+    }
+
+    [Fact]
     public void Hwdec_d3d11va_after_file_loaded_keeps_hardware()
     {
         var state = Loaded(OpenWatchState.Begin(true));
