@@ -30,7 +30,8 @@ public interface IMediaEngine
     void Seek(double seconds);
     /// <summary>Steps one frame. Returns once the new frame is showing, so <see cref="Position"/> has moved (it does not at the first or last frame). Continuous capture relies on this to tell the end of the video from a step still under way.</summary>
     void FrameStep(int direction);
-    bool ScreenshotToFile(string path);
+    /// <param name="withSubtitles">Draws the subtitles that are showing into the picture.</param>
+    bool ScreenshotToFile(string path, bool withSubtitles = false);
     void SetFitMode(string mode);
     void SetVideoRotation(int degrees);
     void SetHdrMode(HdrMode mode);
@@ -145,7 +146,7 @@ public sealed class FakeMediaEngine : IMediaEngine
         Position = Math.Max(0, next);
     }
 
-    public bool ScreenshotToFile(string path)
+    public bool ScreenshotToFile(string path, bool withSubtitles = false)
     {
         if (!IsOpen || FailScreenshot || string.IsNullOrWhiteSpace(path))
         {
