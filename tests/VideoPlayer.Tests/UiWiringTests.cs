@@ -5,7 +5,7 @@ namespace VideoPlayer.Tests;
 public class UiWiringTests
 {
     private static readonly Regex EventBinding = new(
-        @"\b(?<event>\w*(?:Click|Closing|Changed|Delta|Down|Up|Move|Wheel|Requested))=""(?<handler>\w+)""",
+        @"\b(?<event>\w*(?:Click|Closing|Changed|Delta|Down|Up|Move|Wheel|Requested))=""(?<handler>(?!True""|False"")\w+)""",
         RegexOptions.CultureInvariant);
 
     [Fact]

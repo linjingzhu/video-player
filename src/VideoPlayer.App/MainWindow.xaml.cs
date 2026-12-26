@@ -52,6 +52,7 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => SyncCaptionButtons();
         InitRoundedCorners();
         InitDpiFollow();
+        InitVideoFit();
 
         _engine = new MpvMediaEngine();
         _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
@@ -90,6 +91,7 @@ public partial class MainWindow : Window
         TrackPointerActivity();
         _session.Tick(DateTimeOffset.UtcNow);
         RefreshShell();
+        FitWindowToVideo();
     }
 
     private void RefreshShell()
@@ -166,6 +168,7 @@ public partial class MainWindow : Window
         ApplyChromeVisibility();
         ApplyCaptureChrome();
         RefreshClipChrome();
+        PlaceChapterMarks();
         UpdateOverlayPopup();
         SyncVolumeUi();
         RefreshQuickMenuState();
@@ -604,6 +607,14 @@ public partial class MainWindow : Window
             SetMenuHeader(menu, "skipForward", shell.Transport.SkipForwardLabel);
             SetMenuHeader(menu, "speed", PlaybackSpeed.MenuHeader(shell.Transport.Speed));
             SetMenuEnabled(menu, "stop", _session.Current is not null);
+            // A row that would do nothing is grey and says why (MenuReasons).
+            foreach (var tag in new[] { "playPause", "skipBack", "skipForward", "repeat", "rotate" })
+            {
+                SetMenuEnabled(menu, tag, _session.Engine.IsOpen);
+            }
+
+            SetMenuHeader(menu, "playPause", shell.IsPaused ? "재생" : "일시정지");
+            SetMenuChecked(menu, "repeat", _session.PlaybackLoopOn);
             SetMenuEnabled(menu, "prev", shell.Transport.HasPrevious);
             SetMenuEnabled(menu, "next", shell.Transport.HasNext);
             SetMenuEnabled(menu, "series", shell.Series.Enabled);
@@ -615,8 +626,8 @@ public partial class MainWindow : Window
             SetMenuChecked(menu, "hdrAuto", _session.HdrMode == HdrMode.Auto);
             SetMenuChecked(menu, "hdrOff", _session.HdrMode == HdrMode.Off);
             SetMenuHeader(menu, "playTo", shell.PlayTo.MenuLabel);
-            SetMenuEnabled(menu, "capture", !_session.IsUrlSource);
-            SetMenuEnabled(menu, "clip", !_session.IsUrlSource);
+            SetMenuEnabled(menu, "capture", _session.CanCapture);
+            SetMenuEnabled(menu, "clip", _session.Engine.IsOpen && !_session.IsUrlSource);
             SetMenuEnabled(menu, "summary", SummarySupported);
             SetMenuEnabled(menu, "saveAs", _session.CanSaveAs);
             SetMenuEnabled(menu, "youtubeDownload", YouTubeDownload.CanDownload(_session.Current?.Path));
@@ -1688,7 +1699,8 @@ public partial class MainWindow : Window
         CaptionPopup.IsOpen = false;
         _session.Checkpoint("exit");
         _session.RememberVolume();
-        _session.RememberWindow(new WindowBounds(Left, Top, Width, Height));
+        // A very wide or tall video changed the height for itself only; the next start uses the one the person chose.
+        _session.RememberWindow(new WindowBounds(Left, Top, Width, CanDragWindow && _chosenHeight > 0 ? _chosenHeight : Height));
         _engine.Dispose();
     }
 

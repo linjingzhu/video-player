@@ -81,8 +81,8 @@ public class FloatingChromeFollowTests
 
         var app = XDocument.Parse(RepoSources.Read("src/VideoPlayer.App/App.xaml"));
         var style = Assert.Single(app.Descendants(Wpf + "Style"), e => (string?)e.Attribute(Xaml + "Key") == "SeriesOnSeekSlider");
-        var tracks = style.Descendants(Wpf + "Border").Where(e => (string?)e.Attribute("Height") == "2").ToArray();
-        Assert.NotEmpty(tracks);
+        var tracks = style.Descendants(Wpf + "Border").Where(e => (string?)e.Attribute("Height") == "4").ToArray();
+        Assert.Equal(2, tracks.Length); // the resting track and its filled part
         Assert.All(tracks, track => Assert.Equal("Center", (string?)track.Attribute("VerticalAlignment")));
     }
 

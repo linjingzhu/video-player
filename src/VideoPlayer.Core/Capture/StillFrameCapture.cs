@@ -11,6 +11,12 @@ public enum CaptureFormat
     Webp
 }
 
+public enum CaptureIntervalUnit
+{
+    Frames,
+    Seconds
+}
+
 public enum CaptureBannerKind
 {
     None,
@@ -61,7 +67,9 @@ public sealed record CaptureJob(
     string FolderPath,
     int Count,
     int IntervalFrames,
-    CaptureFormat Format);
+    CaptureFormat Format,
+    CaptureIntervalUnit Unit = CaptureIntervalUnit.Frames,
+    bool Streaming = false);
 
 public sealed record CaptureRunResult(
     int Requested,
@@ -86,6 +94,9 @@ public static class StillFrameCapture
     public const int ConfirmAt = 60;
     public const int JpegQuality = 90;
     public const int WebpQuality = 80;
+    /// <summary>How long one picture of a stream may take to load before the run gives up.</summary>
+    public static readonly TimeSpan LoadWait = TimeSpan.FromSeconds(20);
+
     public const string PicturesLabel = "Pictures";
     public const CaptureFormat DefaultFormat = CaptureFormat.Png;
 
@@ -224,9 +235,53 @@ public static class StillFrameCapture
         var start = TimeSpan.FromSeconds(Math.Max(0, engine.Position));
         var hitEnd = engine.Duration > 0 && engine.Position >= engine.Duration - 0.001;
 
+        CaptureRunResult Stopped() => new(
+            requested, files.Count, false, true, false,
+            CaptureBannerKind.Info, string.Format(UiCopy.CaptureCancelled, files.Count), files, Cancelled: true);
+        CaptureRunResult Stalled() => new(
+            requested, files.Count, false, true, false,
+            CaptureBannerKind.Failure, string.Format(UiCopy.CaptureStalled, files.Count), files);
+
+        // True once the picture is there, false when the user stopped the run, null when it did not load in time.
+        async ValueTask<bool?> Arrives(Func<bool> there)
+        {
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            while (!there())
+            {
+                if (keepGoing is not null && !await keepGoing(files.Count))
+                {
+                    return false;
+                }
+
+                if (waited.Elapsed > LoadWait)
+                {
+                    return null;
+                }
+
+                if (keepGoing is null)
+                {
+                    Thread.Sleep(5);
+                }
+                else
+                {
+                    await Task.Delay(15);
+                }
+            }
+
+            return true;
+        }
+
+        var bySeconds = job.Unit == CaptureIntervalUnit.Seconds;
+        if ((bySeconds || job.Streaming) && await Arrives(() => !engine.IsSeeking) is not true and var first)
+        {
+            return first is null ? Stalled() : Stopped();
+        }
+
         for (var index = 1; index <= requested; index++)
         {
-            var path = Path.Combine(folderCheck.FullPath, FileName(job.Stem, start, index, job.Format));
+            // A run in seconds spreads over the video, so each name carries its own time.
+            var stamp = bySeconds ? TimeSpan.FromSeconds(Math.Max(0, engine.Position)) : start;
+            var path = Path.Combine(folderCheck.FullPath, FileName(job.Stem, stamp, index, job.Format));
             if (!engine.ScreenshotToFile(path))
             {
                 return new CaptureRunResult(
@@ -250,16 +305,46 @@ public static class StillFrameCapture
             }
 
             var before = engine.Position;
+            if (bySeconds)
+            {
+                // Counted from the first picture, so small seek errors do not add up.
+                var target = start.TotalSeconds + ((double)index * interval);
+                if (engine.Duration > 0 && target > engine.Duration - 0.1)
+                {
+                    hitEnd = true;
+                    break;
+                }
+
+                if (keepGoing is not null && !await keepGoing(files.Count))
+                {
+                    return Stopped();
+                }
+
+                engine.Seek(target);
+                // Straight after the call the engine may still show the old place and not yet say that it is seeking.
+                if (await Arrives(() => Math.Abs(engine.Position - before) > 1e-3 && !engine.IsSeeking) is not true and var arrived)
+                {
+                    return arrived is null ? Stalled() : Stopped();
+                }
+
+                continue;
+            }
+
             for (var step = 0; step < interval; step++)
             {
                 if (keepGoing is not null && !await keepGoing(files.Count))
                 {
-                    return new CaptureRunResult(
-                        requested, files.Count, false, true, false,
-                        CaptureBannerKind.Info, string.Format(UiCopy.CaptureCancelled, files.Count), files, Cancelled: true);
+                    return Stopped();
                 }
 
+                var from = engine.Position;
                 engine.FrameStep(+1);
+                // A stream that is still loading shows the old frame for a while; that is not the end of the video.
+                if (job.Streaming && engine.Duration > 0 && from < engine.Duration - 1
+                    && await Arrives(() => Math.Abs(engine.Position - from) > 1e-9) is not true and var stepped)
+                {
+                    return stepped is null ? Stalled() : Stopped();
+                }
             }
 
             if (engine.Duration > 0 && engine.Position >= engine.Duration - 0.001)
@@ -316,13 +401,17 @@ public sealed class CaptureSheetState
     public bool Open { get; set; }
     public int Count { get; set; } = StillFrameCapture.DefaultCount;
     public int IntervalFrames { get; set; } = StillFrameCapture.DefaultInterval;
+    /// <summary>What the user picked; it stays for the session. Until then the source decides.</summary>
+    public CaptureIntervalUnit? ChosenUnit { get; set; }
+    public CaptureIntervalUnit DefaultUnit { get; set; } = CaptureIntervalUnit.Frames;
+    public CaptureIntervalUnit Unit => ChosenUnit ?? DefaultUnit;
     public CaptureFormat Format { get; set; } = StillFrameCapture.DefaultFormat;
     public string FolderPath { get; set; } = StillFrameCapture.DefaultFolderPath();
     public bool StillFramesOnly { get; } = true;
     public bool HasQualityControls { get; } = false;
 
     public string FolderLabel => StillFrameCapture.FolderLabel(FolderPath);
-    public string IntervalText => $"{IntervalFrames}프레임";
+    public string IntervalText => Unit == CaptureIntervalUnit.Seconds ? $"{IntervalFrames}초" : $"{IntervalFrames}프레임";
     public string Title => UiCopy.CaptureSheetTitle;
     public string CountLabel => UiCopy.CaptureCount;
     public string IntervalLabel => UiCopy.CaptureInterval;

@@ -130,6 +130,9 @@ public partial class MainWindow
             item.Visibility = floating ? Visibility.Collapsed : Visibility.Visible;
         }
 
+        // The compact controller has to hold every button even with the speed and the YouTube download button showing.
+        VolumeSlider.Width = floating ? SeriesOn.FloatingVolumeWidthPx : SeriesOn.DockedVolumeWidthPx;
+
         TransportBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         TransportBar.Background = (Brush)FindResource(floating ? "SeriesOnFullscreenTransportBrush" : "SeriesOnTransportBrush");
         TransportBar.CornerRadius = new CornerRadius(floating ? PanelRadius : 0);
@@ -142,6 +145,7 @@ public partial class MainWindow
 
         if (captionFloats)
         {
+            // The quick menu hangs under the title bar and gives focus back to its button, so the bar stays while the menu is up.
             CaptionBar.Visibility = Visibility.Visible; // fullscreen collapsed it; a floating caption must come back visible
             // Looks exactly like the docked title bar (same fill, divider and centered title); only where it lives differs.
             CaptionBar.Background = (Brush)FindResource("SeriesOnChromeBrush");
@@ -155,7 +159,7 @@ public partial class MainWindow
             CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Center;
             CaptionTitleHost.Margin = new Thickness(156, 0, 156, 0);
             // The header stays out of the way while playing; it appears when playback is paused or the pointer is at the top of the window.
-            CaptionPopup.IsOpen = (IsActive || SharedMenusAreOpen) && ((show && shell.IsPaused) || _pointerInTopZone || (show && CaptionShownByClick));
+            CaptionPopup.IsOpen = (IsActive || SharedMenusAreOpen) && ((show && shell.IsPaused) || _pointerInTopZone || (show && CaptionShownByClick) || QuickMenuIsUp);
         }
         else
         {
@@ -190,7 +194,7 @@ public partial class MainWindow
         ApplySidebar();
     }
 
-    /// <summary>As wide as the picture and centred on it. The picture, not the window: black bars at the sides stay clear.</summary>
+    /// <summary>Compact and centred at the bottom of the window.</summary>
     private void PlaceFloatingTransport()
     {
         if (!_transportInPopup)
@@ -198,14 +202,9 @@ public partial class MainWindow
             return;
         }
 
-        var stage = VideoHostBorder.TranslatePoint(new Point(0, 0), PlayerRoot);
-        var pad = VideoHostBorder.Padding;
-        var area = new Size(
-            Math.Max(0, VideoHostBorder.ActualWidth - pad.Left - pad.Right),
-            Math.Max(0, VideoHostBorder.ActualHeight - pad.Top - pad.Bottom));
-        var width = FloatingTransport.Width(area.Width, area.Height, _engine.VideoWidth, _engine.VideoHeight, _session.FitMode, SeriesOn.FloatingTransportWidthPx * Ui);
+        var width = FloatingTransport.Width(ActualWidth, Ui);
         FullscreenTransportPopup.Width = width;
-        FullscreenTransportPopup.HorizontalOffset = stage.X + pad.Left + (area.Width - width) / 2;
+        FullscreenTransportPopup.HorizontalOffset = (ActualWidth - width) / 2;
         FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - FloatingTransport.Reach(Ui));
     }
 

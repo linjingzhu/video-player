@@ -10,7 +10,8 @@ public static class Snapshot
     // A folder path, the time and " (2)" have to fit beside it in the 260 characters Windows allows.
     private const int MaxStemLength = 120;
 
-    public static string FileName(string? videoName, DateTime now)
+    /// <summary>A name that is safe in a file name and short enough to sit in a folder.</summary>
+    public static string Stem(string? videoName)
     {
         var stem = StillFrameCapture.SanitizeStem(videoName);
         if (stem.Length > MaxStemLength)
@@ -19,6 +20,11 @@ public static class Snapshot
             stem = stem[..end].TrimEnd();
         }
 
-        return $"{stem}-{now.ToString("yyyy-MM-dd-HH-mm-ss", CultureInfo.InvariantCulture)}.jpg";
+        return stem;
+    }
+
+    public static string FileName(string? videoName, DateTime now)
+    {
+        return $"{Stem(videoName)}-{now.ToString("yyyy-MM-dd-HH-mm-ss", CultureInfo.InvariantCulture)}.jpg";
     }
 }

@@ -28,6 +28,8 @@ public interface IMediaEngine
     void Pause();
     void Stop();
     void Seek(double seconds);
+    /// <summary>A seek is under way: the picture is not yet the one at the new place.</summary>
+    bool IsSeeking { get; }
     /// <summary>Steps one frame. Returns once the new frame is showing, so <see cref="Position"/> has moved (it does not at the first or last frame). Continuous capture relies on this to tell the end of the video from a step still under way.</summary>
     void FrameStep(int direction);
     /// <param name="withSubtitles">Draws the subtitles that are showing into the picture.</param>
@@ -127,7 +129,16 @@ public sealed class FakeMediaEngine : IMediaEngine
         Position = 0;
     }
 
-    public void Seek(double seconds) => Position = Math.Max(0, seconds);
+    public void Seek(double seconds)
+    {
+        Position = Math.Max(0, seconds);
+        _seekPollsLeft = SeekPolls;
+    }
+
+    /// <summary>How many times <see cref="IsSeeking"/> answers yes after a seek, like a stream that has to load.</summary>
+    public int SeekPolls { get; set; }
+    private int _seekPollsLeft;
+    public bool IsSeeking => _seekPollsLeft > 0 && _seekPollsLeft-- > 0;
 
     public double FrameDuration { get; set; } = 1d / 24d;
     public bool FailScreenshot { get; set; }
