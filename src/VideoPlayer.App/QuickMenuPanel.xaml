@@ -43,7 +43,7 @@
         <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
       </Grid.ColumnDefinitions>
       <Button x:Name="OpenFileTile" Style="{StaticResource QuickTile}" Tag="OpenFile" Click="Tile_Click" ToolTip="동영상 파일 열기" AutomationProperties.Name="파일 열기">
-        <StackPanel><local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="32" Height="32" HorizontalAlignment="Center"/><TextBlock Text="파일 열기" Style="{StaticResource QuickLabel}"/></StackPanel>
+        <StackPanel><local:MaterialIcon Data="{StaticResource Material.Description}" Width="32" Height="32" HorizontalAlignment="Center"/><TextBlock Text="파일 열기" Style="{StaticResource QuickLabel}"/></StackPanel>
       </Button>
       <Button x:Name="SubtitleLanguageTile" Grid.Column="1" Style="{StaticResource QuickTile}" Tag="SubtitleLanguage" Click="Tile_Click" AutomationProperties.Name="자막 언어">
         <StackPanel><local:MaterialIcon Data="{StaticResource Material.Language}" Width="32" Height="32" HorizontalAlignment="Center"/><TextBlock Text="자막 언어" Style="{StaticResource QuickLabel}"/></StackPanel>
