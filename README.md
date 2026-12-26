@@ -11,10 +11,11 @@ The player, subtitle/series selections and auxiliary actions share the QuickTime
 ## Confirmed P0
 
 - **Containers:** MP4, MKV, AVI, WMV, MOV, WebM
-- **Video:** H.264, HEVC, VP8, VP9, AV1, MPEG-4 ASP
-- **Audio:** AAC, AC-3, E-AC-3, MP3, FLAC, Opus, Vorbis, PCM
+- **Video:** H.264, HEVC, VP8, VP9, AV1, MPEG-4 ASP, WMV 7 / 8 / 9 and VC-1 (what a WMV file holds), DivX 3
+- **Audio:** AAC, AC-3, E-AC-3, MP3, FLAC, Opus, Vorbis, PCM, WMA. Sound in another format (DTS, TrueHD, …) plays as well when libmpv decodes it; only the video format decides **미지원**
 - **Subtitles:** SRT, SMI, embedded in MKV/MOV. Primary autoload prefers `stem.ko.srt`, then `stem.srt` / `stem.smi`. `.en.srt` is suggested for secondary and never auto-on. **퀵메뉴 > 자막 언어** selects local or embedded primary/secondary tracks. **보기 > 자막** retains the subtitle sheet. **자막 표시** click toggles primary visibility only, including native embedded subtitles. Plain **V** uses the same toggle.
 - **Decoder:** libmpv (FFmpeg). Media Foundation alone is not used
+- **End of a video:** the end is the last frame mpv has (`eof-reached`), so the last quarter second is not cut and a file shorter than its stated length still ends, repeats and offers the next one. An address that stops more than 10 seconds early keeps its place, does not go on to the next video, and play tries again from there. A resume position is applied once the file has loaded, also after a slow connection, and closing during loading keeps the saved position.
 - **GPU:** D3D11VA, then DXVA, then software. libmpv file-loaded, end-file, and hwdec-current decide after open. A local file is loaded again for each step; a YouTube link is loaded once with both hardware decoders offered, because each load runs yt-dlp again. An end-file error uses the existing failure slot. Hardware failure falls back to software, keeps playing, and uses that same slot.
 - **HDR:** automatic pass-through when the display supports it (libmpv / D3D11). **보기** items **HDR 자동** / **HDR 끄기**. Default 자동. No HDR badge on the transport bar. No two-column settings panel
 - **Cast:** hamburger / video right-click **보기** list. Idle item **연결 장치로 재생** opens the Windows wireless-display / ProjectionManager picker (Miracast / Play to). While projecting that item is **연결 끄기**. No DLNA, Chromecast, AirPlay, custom receiver, cookies, headers, or DRM. No cast badge, eject icon, or transport-bar button. Failure uses the dashed status slot (Korean one-liner) and does not crash. Local files and plain http(s) already in the player.
@@ -54,6 +55,8 @@ The player, subtitle/series selections and auxiliary actions share the QuickTime
 
 - Drill-down: show → season → episode (folder = season)
 - Columns: 회차 / 제목 / 진행. Sort by episode only. No explorer file table
+- Series page: opened by **폴더 열기** or by dropping a folder on the window; a dropped file goes to the player page. It stays usable while an address or YouTube video plays. In the folder tree and the episode list the arrow keys and **Enter** belong to the list (Enter plays the chosen episode); elsewhere they stay player shortcuts.
+- A shortcut follows its menu row: **L**, **R** and **Ctrl+Shift+C** do nothing while the row is grey, and a banner says why. A recent file that no longer exists is taken off the list with a banner.
 - Auto next **ON** by default. Natural end waits 3 seconds (cancel) and shows an end-region **다음 화** CTA
 - A local file opened on its own (file dialog, drag-drop, command line) takes **이전 화 / 다음 화** and auto next from the videos beside it in the same folder, in episode order, unless a series that already contains it is loaded. A folder with one video has no next. When a video ends with nothing to play next, the play button reads 재생 and pressing it plays from the start.
 - YouTube names in the playlist: the playing row and the 이어보기 row show the video title (**불러오는 중…** until it arrives). The title is kept with the resume position, so it is there after a restart; an address whose title is not known yet reads **유튜브 영상**.

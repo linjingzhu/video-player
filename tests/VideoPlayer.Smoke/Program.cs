@@ -8,7 +8,7 @@ using System.Windows.Threading;
 namespace VideoPlayer.Smoke;
 
 /// <summary>
-/// Loads libmpv headless, then constructs and closes the real main window.
+/// Loads libmpv headless, plays the sample clips without a picture, then constructs and closes the real main window.
 /// The window runs in a child process so a native GPU fault can be reported
 /// as a skip instead of failing the runner.
 /// </summary>
@@ -27,9 +27,27 @@ internal static class Program
         }
 
         var engine = ProbeEngine();
+        var playback = engine == Pass ? ProbePlayback() : Skip;
         var window = RunWindowChild();
-        Console.WriteLine($"SMOKE: engine={Label(engine)} window={Label(window)}");
-        return engine == Fail || window == Fail ? Fail : Pass;
+        Console.WriteLine($"SMOKE: engine={Label(engine)} playback={Label(playback)} window={Label(window)}");
+        return engine == Fail || playback == Fail || window == Fail ? Fail : Pass;
+    }
+
+    private static int ProbePlayback()
+    {
+        var problems = PlaybackProbe.Run(Path.Combine(AppContext.BaseDirectory, "samples"));
+        foreach (var problem in problems)
+        {
+            Console.WriteLine("FAIL: playback: " + problem);
+        }
+
+        if (problems.Count > 0)
+        {
+            return Fail;
+        }
+
+        Console.WriteLine("PASS: sample clips opened, played to their end and repeated (software decoding, no picture or sound).");
+        return Pass;
     }
 
     private static string Label(int code)
