@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Windows.Controls;
+using VideoPlayer.Core.Clip;
 
 namespace VideoPlayer.App;
 
@@ -70,7 +71,14 @@ public partial class MainWindow
             "clip" => none ? OpenVideoFirst : FileVideoOnly,
             "capture" => none ? OpenVideoFirst : _session.IsYouTube ? "불러온 뒤 사용" : "파일·유튜브 영상에서만",
             "summary" => none ? OpenVideoFirst : "파일·유튜브 영상에서만",
-            _ => OpenVideoFirst
+            _ => none ? OpenVideoFirst : "불러온 뒤 사용"
         };
+    }
+
+    // A shortcut follows the same rule as its menu row; the key has no row to read the reason from, so a banner says it.
+    private void ShowUnavailable(string name, string tag)
+    {
+        _session.Shell.ClipBanner.Show(ClipBannerKind.Info, $"{name}: {DisabledReason(tag)}");
+        RefreshShell();
     }
 }

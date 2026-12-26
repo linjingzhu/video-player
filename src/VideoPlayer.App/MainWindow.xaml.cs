@@ -75,8 +75,7 @@ public partial class MainWindow : Window
     public void OpenFromCommandLine(IEnumerable<string> paths)
     {
         Activate();
-        _session.Drop(paths);
-        RefreshShell();
+        OpenPaths(paths);
     }
 
     public void ReportFailure(string message)
@@ -157,7 +156,6 @@ public partial class MainWindow : Window
         }
 
         BindSidebar();
-        SeriesPage.IsEnabled = shell.Series.Enabled;
         SeriesPage.Bind(
             _session.Series,
             _session.Resume,
@@ -617,7 +615,6 @@ public partial class MainWindow : Window
             SetMenuChecked(menu, "repeat", _session.PlaybackLoopOn);
             SetMenuEnabled(menu, "prev", shell.Transport.HasPrevious);
             SetMenuEnabled(menu, "next", shell.Transport.HasNext);
-            SetMenuEnabled(menu, "series", shell.Series.Enabled);
             // The playlist panel opens beside the picture in a window, and is not available in fullscreen.
             SetMenuEnabled(menu, "sidebar", shell.SidebarAvailable);
             SetMenuEnabled(menu, "autoNext", !_session.IsUrlSource || _session.IsYouTube);
@@ -1437,6 +1434,10 @@ public partial class MainWindow : Window
         {
             return;
         }
+        if (SeriesPage.OwnsKey(e.Key))
+        {
+            return;
+        }
         // F10 arrives as a system key; the Menu key and Shift+F10 are Windows' keys for the context menu.
         var pressed = e.Key == Key.System ? e.SystemKey : e.Key;
         if (!IsStageMenuKey(pressed))
@@ -1557,6 +1558,13 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 break;
             case Key.R when StageVolumeKeyAllowed():
+                if (!_session.Engine.IsOpen)
+                {
+                    ShowUnavailable("90도 회전", "rotate");
+                    e.Handled = true;
+                    break;
+                }
+
                 _session.RotateQuarterTurn();
                 RefreshShell();
                 e.Handled = true;
@@ -1567,6 +1575,13 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 break;
             case Key.L when Keyboard.Modifiers == ModifierKeys.None:
+                if (!_session.Engine.IsOpen)
+                {
+                    ShowUnavailable("반복 재생", "repeat");
+                    e.Handled = true;
+                    break;
+                }
+
                 _session.TogglePlaybackLoop();
                 RefreshShell();
                 e.Handled = true;
@@ -1677,8 +1692,7 @@ public partial class MainWindow : Window
         if (e.Data.GetDataPresent(DataFormats.FileDrop)
             && e.Data.GetData(DataFormats.FileDrop) is string[] files)
         {
-            _session.Drop(files);
-            RefreshShell();
+            OpenPaths(files);
         }
     }
 
