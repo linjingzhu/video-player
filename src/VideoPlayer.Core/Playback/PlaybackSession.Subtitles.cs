@@ -51,6 +51,7 @@ public sealed partial class PlaybackSession
         EmbeddedSubtitleTracks = Engine.IsOpen
             ? Engine.SubtitleTracks.Where(track => track.Embedded).ToList()
             : [];
+        AudioTracks = Engine.IsOpen ? Engine.AudioTracks : [];
     }
 
     private void LoadSidecarSubtitles(string mediaPath)

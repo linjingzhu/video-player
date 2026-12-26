@@ -310,6 +310,7 @@
                   SelectionUnit="FullRow"
                   FontSize="13"
                   FontWeight="Regular"
+                  PreviewKeyDown="SeriesGrid_KeyDown"
                   MouseDoubleClick="SeriesGrid_Activate">
           <DataGrid.Resources>
             <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{StaticResource SkinAAccentColor}"/>

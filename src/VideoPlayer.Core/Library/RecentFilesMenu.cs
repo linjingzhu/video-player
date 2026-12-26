@@ -8,6 +8,7 @@ public static class RecentFilesMenu
     public const string MenuHeader = "최근 파일";
     public const string MissingLabel = "(없음)";
     public const string ClearLabel = "목록 비우기";
+    public const string MissingRemoved = "파일을 찾을 수 없어 최근 파일에서 지웠습니다.";
 
     public readonly record struct Entry(string Path, string Label, bool Missing);
 

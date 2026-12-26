@@ -18,7 +18,14 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        var result = CompletionPolicy.Checkpoint(current, Engine.Position, Engine.Duration);
+        if (NothingPlayedYet)
+        {
+            return;
+        }
+
+        // A cut-off file is over at its last frame; reopening it there would only end again.
+        var position = Engine.HasEnded && Engine.Duration > 0 && !StreamCutOff ? Engine.Duration : Engine.Position;
+        var result = CompletionPolicy.Checkpoint(current, position, Engine.Duration);
         Resume.Apply(result, ResolvedYouTubeTitle);
         Persist();
         RefreshSidebar();
@@ -26,9 +33,16 @@ public sealed partial class PlaybackSession
         _ = reason;
     }
 
+    /// <summary>Still loading, or on the way to the saved place: 0 is not where the viewer is, and must not replace that place.</summary>
+    private bool NothingPlayedYet => Engine.Position <= 0 && (Engine.Duration <= 0 || Engine.IsSeeking);
+
+    /// <summary>An address stopped well before its length: the connection broke.</summary>
+    private bool StreamCutOff => IsUrlSource && Engine.HasEnded && Engine.Duration > 0
+        && !CompletionPolicy.IsInLastTenSeconds(Engine.Position, Engine.Duration);
+
     private void SaveResumeAtCurrentPosition()
     {
-        if (Current is not { } current || !Engine.IsOpen)
+        if (Current is not { } current || !Engine.IsOpen || NothingPlayedYet)
         {
             return;
         }

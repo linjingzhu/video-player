@@ -75,8 +75,9 @@ public partial class MainWindow
 
     private void OpenCaptureSheet()
     {
-        if (_session.IsUrlSource && !_session.CanCapture)
+        if (!_session.CanCapture)
         {
+            ShowUnavailable("연속 캡처", "capture");
             return;
         }
 

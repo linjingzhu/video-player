@@ -12,6 +12,7 @@
     <Description>Headless libmpv and main-window probe for 이어서. Not a product surface.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="samples\*" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\VideoPlayer.App\VideoPlayer.App.csproj" />
   </ItemGroup>
 </Project>

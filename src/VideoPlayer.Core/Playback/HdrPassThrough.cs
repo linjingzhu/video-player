@@ -17,7 +17,8 @@ public readonly record struct MpvOption(string Name, string Value);
 public static class HdrPassThrough
 {
     public const string GpuApi = "d3d11";
-    public const string Vo = "gpu";
+    // target-colorspace-hint, which sends HDR to the display, works only with gpu-next. mpv takes the next name when one does not start.
+    public const string Vo = "gpu-next,gpu";
     public const string Hwdec = "d3d11va";
     public const string SettingAuto = "auto";
     public const string SettingOff = "off";
@@ -72,7 +73,8 @@ public static class HdrPassThrough
 
         return
         [
-            new("target-colorspace-hint", "yes"),
+            // auto: only when the display has told what it can show. yes would send HDR to any display.
+            new("target-colorspace-hint", "auto"),
             new("target-trc", "auto"),
             new("target-prim", "auto")
         ];

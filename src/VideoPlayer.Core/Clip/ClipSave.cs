@@ -107,7 +107,8 @@ public sealed record ClipJob(
     double EndSeconds,
     ClipFormat Format,
     int? Fps,
-    bool PingPong);
+    bool PingPong,
+    int AudioIndex = 0);
 
 public sealed record ClipRunResult(
     bool Saved,
@@ -464,7 +465,8 @@ public static partial class ClipSave
         {
             // Decoding from the keyframe before the start and cutting on the frame makes the file begin and end where it was asked to; audio is kept.
             // libx264 with yuv420p refuses an odd width or height (a 1919x1080 source), so each side is rounded down to an even number.
-            args.AddRange(["-map", "0:v:0", "-map", "0:a:0?", "-vf", EvenSizeFilter, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", outputPath]);
+            // An mp4 plays its first sound track, so it gets the one that is being listened to.
+            args.AddRange(["-map", "0:v:0", "-map", $"0:a:{job.AudioIndex.ToString(CultureInfo.InvariantCulture)}?", "-vf", EvenSizeFilter, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", outputPath]);
             return args;
         }
 

@@ -8,7 +8,7 @@ using System.Windows.Threading;
 namespace VideoPlayer.Smoke;
 
 /// <summary>
-/// Loads libmpv headless, then constructs and closes the real main window.
+/// Loads libmpv headless, plays the sample clips without a picture, then constructs and closes the real main window.
 /// The window runs in a child process so a native GPU fault can be reported
 /// as a skip instead of failing the runner.
 /// </summary>
@@ -26,10 +26,34 @@ internal static class Program
             return RunWindow();
         }
 
+        if (args.Any(static arg => string.Equals(arg, "--picture", StringComparison.Ordinal)))
+        {
+            return RunPicture();
+        }
+
         var engine = ProbeEngine();
-        var window = RunWindowChild();
-        Console.WriteLine($"SMOKE: engine={Label(engine)} window={Label(window)}");
-        return engine == Fail || window == Fail ? Fail : Pass;
+        var playback = engine == Pass ? ProbePlayback() : Skip;
+        var picture = engine == Pass ? RunChild("--picture", "picture") : Skip;
+        var window = RunChild("--window", "main window");
+        Console.WriteLine($"SMOKE: engine={Label(engine)} playback={Label(playback)} picture={Label(picture)} window={Label(window)}");
+        return engine == Fail || playback == Fail || picture == Fail || window == Fail ? Fail : Pass;
+    }
+
+    private static int ProbePlayback()
+    {
+        var problems = PlaybackProbe.Run(Path.Combine(AppContext.BaseDirectory, "samples"));
+        foreach (var problem in problems)
+        {
+            Console.WriteLine("FAIL: playback: " + problem);
+        }
+
+        if (problems.Count > 0)
+        {
+            return Fail;
+        }
+
+        Console.WriteLine("PASS: sample clips opened, played to their end and repeated (software decoding, no picture or sound).");
+        return Pass;
     }
 
     private static string Label(int code)
@@ -123,7 +147,7 @@ internal static class Program
         }
     }
 
-    private static int RunWindowChild()
+    private static int RunChild(string argument, string name)
     {
         var exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe))
@@ -146,7 +170,7 @@ internal static class Program
         };
         // A saved "open the YouTube list at start" setting must not put a modal sheet in front of the close.
         process.StartInfo.Environment["IESEO_SKIP_STARTUP_SHEET"] = "1";
-        process.StartInfo.ArgumentList.Add("--window");
+        process.StartInfo.ArgumentList.Add(argument);
         process.OutputDataReceived += (_, eventArgs) =>
         {
             if (eventArgs.Data is not null)
@@ -168,7 +192,7 @@ internal static class Program
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            Console.WriteLine($"SKIP: main window process could not be started ({ex.GetType().Name}: {ex.Message}).");
+            Console.WriteLine($"SKIP: {name} process could not be started ({ex.GetType().Name}: {ex.Message}).");
             return Skip;
         }
 
@@ -185,7 +209,7 @@ internal static class Program
             }
 
             process.WaitForExit();
-            Console.WriteLine("SKIP: main window did not close within 45 seconds. This runner is treated as having no usable desktop or GPU session.");
+            Console.WriteLine($"SKIP: {name} did not close within 45 seconds. This runner is treated as having no usable desktop or GPU session.");
             return Skip;
         }
 
@@ -210,12 +234,30 @@ internal static class Program
         if (IsEnvironmentCrash(process.ExitCode))
         {
             Console.WriteLine(
-                $"SKIP: main window process ended with 0x{unchecked((uint)process.ExitCode):X8}. A GPU or interactive desktop is not available, so the window smoke is skipped.");
+                $"SKIP: {name} process ended with 0x{unchecked((uint)process.ExitCode):X8}. A GPU or interactive desktop is not available, so this check is skipped.");
             return Skip;
         }
 
-        Console.WriteLine($"FAIL: main window process exited {process.ExitCode}.");
+        Console.WriteLine($"FAIL: {name} process exited {process.ExitCode}.");
         return Fail;
+    }
+
+    private static int RunPicture()
+    {
+        if (!DesktopLooksAvailable(out var reason))
+        {
+            Console.WriteLine("SKIP: picture was not drawn. " + reason);
+            return Skip;
+        }
+
+        if (FindNative("libmpv-2.dll") is { } dll)
+        {
+            NativeMethods.SetDllDirectory(Path.GetDirectoryName(dll)!);
+        }
+
+        var (code, text) = PictureProbe.Run(Path.Combine(AppContext.BaseDirectory, "samples", "h264_aac.mp4"));
+        Console.WriteLine($"{Label(code)}: picture: {text}");
+        return code;
     }
 
     private static int RunWindow()

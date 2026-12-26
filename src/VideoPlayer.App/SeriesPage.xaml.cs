@@ -37,7 +37,7 @@ public partial class SeriesPage : UserControl
             TitleText.Text = drill.Heading();
             FooterLeftText.Text = drill.FooterLeft();
             FooterRightText.Text = drill.FooterRight();
-            SeriesGrid.ItemsSource = drill.ListItems(resume, currentPath);
+            ShowEpisodes(drill.ListItems(resume, currentPath));
             var key = TreeKey(drill);
             if (key != _treeKey)
             {
@@ -48,6 +48,33 @@ public partial class SeriesPage : UserControl
         finally
         {
             _binding = false;
+        }
+    }
+
+    // Bind runs four times a second. New rows drop the keyboard focus, so they are only made when something in them changed,
+    // and the chosen row and the focus are put back then.
+    private void ShowEpisodes(IReadOnlyList<SeriesListItem> items)
+    {
+        if (SeriesGrid.ItemsSource is IEnumerable<SeriesListItem> shown && shown.SequenceEqual(items))
+        {
+            return;
+        }
+
+        var chosen = (SeriesGrid.SelectedItem as SeriesListItem)?.Path;
+        var focused = SeriesGrid.IsKeyboardFocusWithin;
+        SeriesGrid.ItemsSource = items;
+        if (chosen is null || items.FirstOrDefault(item => item.Path == chosen) is not { } again)
+        {
+            return;
+        }
+
+        SeriesGrid.SelectedItem = again;
+        if (focused)
+        {
+            SeriesGrid.UpdateLayout();
+            SeriesGrid.ScrollIntoView(again);
+            (SeriesGrid.ItemContainerGenerator.ContainerFromItem(again) as DataGridRow)
+                ?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
         }
     }
 
@@ -114,6 +141,8 @@ public partial class SeriesPage : UserControl
             }
         }
 
+        // The tree already shows this choice; building it again would drop the keyboard focus after one arrow key.
+        _treeKey = TreeKey(_drill);
         if (_resume is not null)
         {
             Bind(_drill, _resume, _currentPath);
@@ -125,6 +154,20 @@ public partial class SeriesPage : UserControl
         if (SeriesGrid.SelectedItem is SeriesListItem item)
         {
             EpisodeActivated?.Invoke(this, item);
+        }
+    }
+
+    /// <summary>The window's shortcuts run first: in the folder tree and the episode list, the arrows and Enter belong to the list.</summary>
+    internal bool OwnsKey(Key key)
+        => key is Key.Up or Key.Down or Key.Left or Key.Right or Key.Enter
+           && (SeriesTree.IsKeyboardFocusWithin || SeriesGrid.IsKeyboardFocusWithin);
+
+    private void SeriesGrid_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && SeriesGrid.SelectedItem is SeriesListItem item)
+        {
+            EpisodeActivated?.Invoke(this, item);
+            e.Handled = true;
         }
     }
 

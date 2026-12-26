@@ -52,6 +52,7 @@ public static class MenuOrder
             "playTo" => 250,
             "alwaysOnTop" => 255,
             "sep:view" => 260,
+            "audio" => 295,
             "subtitles" => 300,
             "captions" => 310,
             "sep:text" => 340,

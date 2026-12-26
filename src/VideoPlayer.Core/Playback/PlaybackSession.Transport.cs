@@ -22,7 +22,8 @@ public sealed partial class PlaybackSession
         {
             if (_endedHandled)
             {
-                Engine.Seek(0);
+                // After a broken connection, try again from the same place.
+                Engine.Seek(StreamCutOff ? Engine.Position : 0);
                 _endedHandled = false;
                 // Replaying drops the running countdown like a seek does, but it is not a cancel: the next ending offers the next title again.
                 AutoNextOffer.Withdraw();
@@ -72,6 +73,7 @@ public sealed partial class PlaybackSession
         Current = null;
         Chapters = [];
         EmbeddedSubtitleTracks = [];
+        AudioTracks = [];
         UserSubtitlePath = null;
         Cues = [];
         SecondaryCues = [];
@@ -99,7 +101,8 @@ public sealed partial class PlaybackSession
 
     public void SeekRelative(double seconds)
     {
-        if (_capturing || !Engine.IsOpen)
+        // While a YouTube link loads there is no position to move from, and the saved place would be lost.
+        if (_capturing || !Engine.IsOpen || IsLoadingStream)
         {
             return;
         }

@@ -20,6 +20,8 @@ public interface IMediaEngine
     bool YouTubeLoadFailed { get; }
     IReadOnlyList<MediaChapter> Chapters { get; }
     IReadOnlyList<MediaSubtitleTrack> SubtitleTracks { get; }
+    IReadOnlyList<MediaAudioTrack> AudioTracks { get; }
+    int? SelectedAudioTrack { get; }
     HdrMode HdrMode { get; }
 
     OpenMediaResult Open(string path, bool preferHardware, string? ytdlpPath = null);
@@ -30,6 +32,8 @@ public interface IMediaEngine
     void Seek(double seconds);
     /// <summary>A seek is under way: the picture is not yet the one at the new place.</summary>
     bool IsSeeking { get; }
+    /// <summary>The last frame there is has been shown. It can come before <see cref="Duration"/> when the file or stream is cut off.</summary>
+    bool HasEnded { get; }
     /// <summary>Steps one frame. Returns once the new frame is showing, so <see cref="Position"/> has moved (it does not at the first or last frame). Continuous capture relies on this to tell the end of the video from a step still under way.</summary>
     void FrameStep(int direction);
     /// <param name="withSubtitles">Draws the subtitles that are showing into the picture.</param>
@@ -37,6 +41,8 @@ public interface IMediaEngine
     void SetFitMode(string mode);
     void SetVideoRotation(int degrees);
     void SetHdrMode(HdrMode mode);
+    /// <summary>Plays this sound track. The next video starts with its own default, or with the same language when it has one.</summary>
+    bool SelectAudioTrack(int id);
     void Close();
 
     event EventHandler<PlaybackFault>? PlaybackFaulted;
@@ -72,6 +78,20 @@ public sealed class FakeMediaEngine : IMediaEngine
     public List<MediaChapter> Chapters { get; set; } = [];
     IReadOnlyList<MediaChapter> IMediaEngine.Chapters => Chapters;
     public IReadOnlyList<MediaSubtitleTrack> SubtitleTracks { get; set; } = [];
+    public IReadOnlyList<MediaAudioTrack> AudioTracks { get; set; } = [];
+    public int? SelectedAudioTrack { get; private set; }
+
+    public bool SelectAudioTrack(int id)
+    {
+        if (!IsOpen || AudioTracks.All(track => track.Id != id))
+        {
+            return false;
+        }
+
+        SelectedAudioTrack = id;
+        return true;
+    }
+
     public HdrMode HdrMode { get; private set; } = HdrPassThrough.Default;
 
     public OpenMediaResult Open(string path, bool preferHardware, string? ytdlpPath = null)
@@ -139,6 +159,10 @@ public sealed class FakeMediaEngine : IMediaEngine
     public int SeekPolls { get; set; }
     private int _seekPollsLeft;
     public bool IsSeeking => _seekPollsLeft > 0 && _seekPollsLeft-- > 0;
+
+    /// <summary>The file or stream stops here although <see cref="Duration"/> says it is longer.</summary>
+    public bool CutOff { get; set; }
+    public bool HasEnded => IsOpen && (CutOff || (Duration > 0 && Position >= Duration - 0.25));
 
     public double FrameDuration { get; set; } = 1d / 24d;
     public bool FailScreenshot { get; set; }

@@ -92,6 +92,7 @@
       <MenuItem Tag="alwaysOnTop" Header="항상 위" InputGestureText="T" IsCheckable="True" IsChecked="False"
                 Click="AlwaysOnTop_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <Separator Tag="sep:view" Background="{StaticResource SkinABorderBrush}"/>
+      <MenuItem Tag="audio" Header="음성" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="subtitles" Header="자막" Click="SubtitlesMenu_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="captions" Header="자막 표시" InputGestureText="V" IsCheckable="True" IsChecked="True"
                 Click="Captions_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>

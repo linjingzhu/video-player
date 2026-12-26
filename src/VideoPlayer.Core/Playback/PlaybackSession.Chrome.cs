@@ -63,7 +63,7 @@ public sealed partial class PlaybackSession
             AutoNextOffer.ResetForNewTitle();
         }
 
-        if (!PlaybackLoopOn && Engine.IsOpen && Engine.Duration > 0 && Engine.Position >= Engine.Duration - 0.25)
+        if (!PlaybackLoopOn && Engine.IsOpen && Engine.HasEnded)
         {
             if (!_endedHandled)
             {
@@ -77,6 +77,13 @@ public sealed partial class PlaybackSession
 
                 Checkpoint("ended");
                 var offeredNext = false;
+                if (StreamCutOff)
+                {
+                    // Not the end of the video but of the connection: keep the place and do not go on to the next one.
+                    Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.StreamCutOff);
+                    return;
+                }
+
                 if (CanAutoNext && Current is { } current && current.Kind == MediaSourceKind.LocalFile)
                 {
                     var next = SeriesScanner.NextEpisode(_flatEpisodes, current.Path);
