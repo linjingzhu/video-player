@@ -42,7 +42,7 @@ No store, DRM, accounts, cookies or login. Casting uses the Windows wireless-dis
 
 VideoPlayer.sln with src/VideoPlayer.App and tests/VideoPlayer.Tests. README specifies Windows application builds, libmpv-2.dll placement beside Ieseo.exe, D3D11VA/DXVA acceleration with software fallback, and the full UI contract.
 
-`tests/VideoPlayer.Smoke` is a Windows console probe. It loads libmpv with `vo=null`, plays the clips in `samples/` through the real engine (software decoding, no picture or sound) and starts the real application long enough to construct and close the main window. It prints SKIP and exits 0 when the runner has no desktop, or when the window process faults in a way that indicates a missing GPU.
+`tests/VideoPlayer.Smoke` is a Windows console probe. It loads libmpv with `vo=null`, plays the clips in `samples/` through the real engine (software decoding, no picture or sound), draws one clip in a real window with `vo=gpu-next` and checks that colours reach the screen, and starts the real application long enough to construct and close the main window. It prints SKIP and exits 0 when the runner has no desktop, or when the window process faults in a way that indicates a missing GPU.
 
 ## Current development slice
 

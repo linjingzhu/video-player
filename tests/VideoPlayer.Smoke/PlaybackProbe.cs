@@ -18,7 +18,7 @@ internal static class PlaybackProbe
         var work = Directory.CreateTempSubdirectory("ieseo-playback-").FullName;
         try
         {
-            foreach (var (file, codec) in new[] { ("h264_aac.mp4", "h264"), ("vp9_opus.webm", "vp9"), ("wmv2_wmav2.wmv", "wmv2"), ("div3_mp3.avi", "msmpeg4v3") })
+            foreach (var (file, codec) in new[] { ("h264_aac.mp4", "h264"), ("vp9_opus.webm", "vp9"), ("wmv2_wmav2.wmv", "wmv2"), ("div3_mp3.avi", "msmpeg4v3"), ("mpeg2_mp2.mkv", "mpeg2video"), ("mjpeg_pcm.avi", "mjpeg"), ("h263_aac.mov", "h263") })
             {
                 Play(Path.Combine(samples, file), codec, repeat: false);
             }
@@ -34,6 +34,7 @@ internal static class PlaybackProbe
             File.WriteAllBytes(cut, whole[..(whole.Length * 7 / 10)]);
             Play(cut, "h264", repeat: false);
             Play(cut, "h264", repeat: true);
+            ChooseSound();
         }
         finally
         {
@@ -47,6 +48,48 @@ internal static class PlaybackProbe
         }
 
         return problems;
+
+        // two_audio.mkv: English AAC (the default) and Korean AC-3.
+        void ChooseSound()
+        {
+            using var engine = new MpvMediaEngine(headless: true);
+            var session = new PlaybackSession(engine, Directory.CreateDirectory(Path.Combine(work, "sound")).FullName) { AutoNext = false };
+            var two = Path.Combine(samples, "two_audio.mkv");
+            Expect("first open", two, 2, 1, "aac");
+            if (!session.SelectAudioTrack(2))
+            {
+                problems.Add("two_audio.mkv: the second sound track was refused");
+            }
+
+            Settle(session);
+            Check("after choosing", 2, 2, "ac3");
+            Expect("a video with one track", Path.Combine(samples, "h264_aac.mp4"), 1, 1, "aac");
+            Expect("the next video, same language", two, 2, 2, "ac3");
+
+            void Expect(string step, string path, int tracks, int selected, string codec)
+            {
+                session.Open(path);
+                Settle(session);
+                Check(step, tracks, selected, codec);
+            }
+
+            void Check(string step, int tracks, int selected, string codec)
+            {
+                if (session.AudioTracks.Count != tracks || session.SelectedAudioTrack != selected || engine.AudioCodec != codec)
+                {
+                    problems.Add($"sound, {step}: {session.AudioTracks.Count} tracks, {session.SelectedAudioTrack} playing as {engine.AudioCodec}; expected {tracks}, {selected}, {codec}");
+                }
+            }
+        }
+
+        static void Settle(PlaybackSession session)
+        {
+            for (var i = 0; i < 10; i++)
+            {
+                Thread.Sleep(50);
+                session.Tick(DateTimeOffset.UtcNow);
+            }
+        }
 
         void Play(string path, string codec, bool repeat)
         {
