@@ -52,6 +52,7 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => SyncCaptionButtons();
         InitRoundedCorners();
         InitDpiFollow();
+        InitVideoFit();
 
         _engine = new MpvMediaEngine();
         _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
@@ -90,6 +91,7 @@ public partial class MainWindow : Window
         TrackPointerActivity();
         _session.Tick(DateTimeOffset.UtcNow);
         RefreshShell();
+        FitWindowToVideo();
     }
 
     private void RefreshShell()
@@ -1688,7 +1690,8 @@ public partial class MainWindow : Window
         CaptionPopup.IsOpen = false;
         _session.Checkpoint("exit");
         _session.RememberVolume();
-        _session.RememberWindow(new WindowBounds(Left, Top, Width, Height));
+        // A very wide or tall video changed the height for itself only; the next start uses the one the person chose.
+        _session.RememberWindow(new WindowBounds(Left, Top, Width, CanDragWindow && _chosenHeight > 0 ? _chosenHeight : Height));
         _engine.Dispose();
     }
 

@@ -187,7 +187,9 @@ public partial class MainWindow
         RangeEndLabel.Foreground = clip.OutMark is not null ? accent : text;
         RangeStartLabel.Text = clip.InMark is { } inMark ? $"{UiCopy.RangeLabelStart} {TransportState.Format(inMark)}" : UiCopy.RangeLabelStart;
         RangeEndLabel.Text = clip.OutMark is { } outMark ? $"{UiCopy.RangeLabelEnd} {TransportState.Format(outMark)}" : UiCopy.RangeLabelEnd;
-        LoopPlaybackLabel.Foreground = _session.PlaybackLoopOn ? accent : text;
+        // On is a filled square with the arrows cut out, so the state does not hang on a shade of grey.
+        LoopOnIcon.Visibility = _session.PlaybackLoopOn ? Visibility.Visible : Visibility.Collapsed;
+        LoopOffIcon.Visibility = _session.PlaybackLoopOn ? Visibility.Collapsed : Visibility.Visible;
         System.Windows.Automation.AutomationProperties.SetItemStatus(LoopPlaybackButton, _session.PlaybackLoopOn ? "켜짐" : "꺼짐");
         System.Windows.Automation.AutomationProperties.SetItemStatus(
             RangeStartButton,

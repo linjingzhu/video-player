@@ -130,6 +130,9 @@ public partial class MainWindow
             item.Visibility = floating ? Visibility.Collapsed : Visibility.Visible;
         }
 
+        // The compact controller has to hold every button even with the speed and the YouTube download button showing.
+        VolumeSlider.Width = floating ? SeriesOn.FloatingVolumeWidthPx : SeriesOn.DockedVolumeWidthPx;
+
         TransportBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         TransportBar.Background = (Brush)FindResource(floating ? "SeriesOnFullscreenTransportBrush" : "SeriesOnTransportBrush");
         TransportBar.CornerRadius = new CornerRadius(floating ? PanelRadius : 0);
@@ -190,7 +193,7 @@ public partial class MainWindow
         ApplySidebar();
     }
 
-    /// <summary>As wide as the picture and centred on it. The picture, not the window: black bars at the sides stay clear.</summary>
+    /// <summary>Compact and centred at the bottom of the window.</summary>
     private void PlaceFloatingTransport()
     {
         if (!_transportInPopup)
@@ -198,14 +201,9 @@ public partial class MainWindow
             return;
         }
 
-        var stage = VideoHostBorder.TranslatePoint(new Point(0, 0), PlayerRoot);
-        var pad = VideoHostBorder.Padding;
-        var area = new Size(
-            Math.Max(0, VideoHostBorder.ActualWidth - pad.Left - pad.Right),
-            Math.Max(0, VideoHostBorder.ActualHeight - pad.Top - pad.Bottom));
-        var width = FloatingTransport.Width(area.Width, area.Height, _engine.VideoWidth, _engine.VideoHeight, _session.FitMode, SeriesOn.FloatingTransportWidthPx * Ui);
+        var width = FloatingTransport.Width(ActualWidth, Ui);
         FullscreenTransportPopup.Width = width;
-        FullscreenTransportPopup.HorizontalOffset = stage.X + pad.Left + (area.Width - width) / 2;
+        FullscreenTransportPopup.HorizontalOffset = (ActualWidth - width) / 2;
         FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - FloatingTransport.Reach(Ui));
     }
 

@@ -290,7 +290,7 @@
                        FontFamily="{StaticResource UiFont}"
                        FontSize="11" FontWeight="Regular"/>
           </Grid>
-          <Rectangle Style="{StaticResource SeriesOnDivider}"/>
+          <Rectangle Tag="FullOnly" Style="{StaticResource SeriesOnDivider}"/>
           <TextBlock x:Name="OverlayTime" Text="00:00:00 / 00:00:00"
                      VerticalAlignment="Center" Margin="6,0"
                      Foreground="{StaticResource SeriesOnAccentBrush}"
@@ -309,12 +309,15 @@
                   AutomationProperties.Name="구간 끝" Style="{StaticResource SeriesOnIconButton}">
             <TextBlock x:Name="RangeEndLabel" Text="끝" FontSize="11" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
-          <Button Tag="FullOnly" x:Name="LoopPlaybackButton" Width="Auto" MinWidth="30" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)"
-                  AutomationProperties.Name="반복 재생" Style="{StaticResource SeriesOnIconButton}">
-            <TextBlock x:Name="LoopPlaybackLabel" Text="반복" FontSize="11" Foreground="{StaticResource SkinATextBrush}"/>
-          </Button>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="LoopPlaybackButton" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)" AutomationProperties.Name="반복 재생"
+                  ToolTipService.ShowOnDisabled="True" Style="{StaticResource SeriesOnIconButton}">
+            <Grid Width="16" Height="16">
+              <local:MaterialIcon x:Name="LoopOffIcon" Data="{StaticResource Material.Repeat}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
+              <local:MaterialIcon x:Name="LoopOnIcon" Visibility="Collapsed" Data="{StaticResource Material.RepeatOn}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
+            </Grid>
+          </Button>
           <Button x:Name="SnapshotButton" Click="Snapshot_Click" ToolTip="스크린샷 (저장 + 클립보드 복사)" AutomationProperties.Name="스크린샷"
                   ToolTipService.ShowOnDisabled="True" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.PhotoCamera}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>

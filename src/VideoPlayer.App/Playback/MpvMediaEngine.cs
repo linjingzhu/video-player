@@ -93,7 +93,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     public string? LastError { get; private set; }
     public string? MediaTitle => _title.Title;
 
-    /// <summary>The size the video is meant to be shown at, with its aspect ratio and rotation applied; 0 until a video has started.</summary>
+    /// <summary>The size the video is meant to be shown at, with its aspect ratio and rotation applied; 0 while no video is loaded.</summary>
     public double VideoWidth => _sideways ? _displayHeight : _displayWidth;
     public double VideoHeight => _sideways ? _displayWidth : _displayHeight;
     public bool YouTubeLoadFailed { get; private set; }
@@ -600,14 +600,12 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
                 }
                 else if (string.Equals(change.Name, OutputRotation, StringComparison.Ordinal))
                 {
-                    if (int.TryParse(change.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var turn))
-                    {
-                        _sideways = turn % 180 != 0;
-                    }
+                    _sideways = int.TryParse(change.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var turn) && turn % 180 != 0;
                 }
-                else if (double.TryParse(change.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var size) && size > 0)
+                else
                 {
-                    // Between two videos mpv reports no size; the last one stays so that the controller does not jump.
+                    // Between two videos mpv reports no size: 0, so the window is never fitted to the video before.
+                    var size = double.TryParse(change.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var known) && known > 0 ? known : 0;
                     if (string.Equals(change.Name, "dwidth", StringComparison.Ordinal))
                     {
                         _displayWidth = size;
