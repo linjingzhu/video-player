@@ -168,6 +168,7 @@ public partial class MainWindow : Window
         ApplyChromeVisibility();
         ApplyCaptureChrome();
         RefreshClipChrome();
+        PlaceChapterMarks();
         UpdateOverlayPopup();
         SyncVolumeUi();
         RefreshQuickMenuState();
@@ -625,7 +626,7 @@ public partial class MainWindow : Window
             SetMenuChecked(menu, "hdrAuto", _session.HdrMode == HdrMode.Auto);
             SetMenuChecked(menu, "hdrOff", _session.HdrMode == HdrMode.Off);
             SetMenuHeader(menu, "playTo", shell.PlayTo.MenuLabel);
-            SetMenuEnabled(menu, "capture", _session.Engine.IsOpen && !_session.IsUrlSource);
+            SetMenuEnabled(menu, "capture", _session.CanCapture);
             SetMenuEnabled(menu, "clip", _session.Engine.IsOpen && !_session.IsUrlSource);
             SetMenuEnabled(menu, "summary", SummarySupported);
             SetMenuEnabled(menu, "saveAs", _session.CanSaveAs);

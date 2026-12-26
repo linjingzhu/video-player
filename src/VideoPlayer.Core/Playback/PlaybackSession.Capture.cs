@@ -13,7 +13,7 @@ public sealed partial class PlaybackSession
 {
     public void OpenCaptureSheet()
     {
-        if (IsUrlSource || _capturing)
+        if ((IsUrlSource && !CanCapture) || _capturing)
         {
             return;
         }
@@ -23,6 +23,8 @@ public sealed partial class PlaybackSession
                 ? Settings.CaptureFolder
                 : Shell.Capture.FolderPath);
         Shell.CaptureBanner.Clear();
+        // Neighbouring frames of a talk or lecture look the same, so a YouTube capture starts in seconds until the user picks a unit.
+        Shell.Capture.DefaultUnit = IsYouTube ? CaptureIntervalUnit.Seconds : CaptureIntervalUnit.Frames;
         Shell.Capture.Open = true;
     }
 
@@ -101,11 +103,13 @@ public sealed partial class PlaybackSession
             var result = await StillFrameCapture.RunAsync(
                 Engine,
                 new CaptureJob(
-                    Path.GetFileNameWithoutExtension(current.Path),
+                    IsYouTube ? Snapshot.Stem(SnapshotVideoName(current)) : Path.GetFileNameWithoutExtension(current.Path),
                     Shell.Capture.FolderPath,
                     Shell.Capture.Count,
                     Shell.Capture.IntervalFrames,
-                    Shell.Capture.Format),
+                    Shell.Capture.Format,
+                    Shell.Capture.Unit,
+                    Streaming: IsYouTube),
                 breathe is null ? null : KeepGoing);
             ApplyCaptureBanner(result);
             if (result.Saved > 0)

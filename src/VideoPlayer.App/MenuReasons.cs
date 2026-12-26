@@ -67,7 +67,8 @@ public partial class MainWindow
             "loopRange" => "시작·끝을 먼저 표시",
             "clearRange" => "지울 구간 없음",
             "chapters" => none ? OpenVideoFirst : "챕터 없음",
-            "clip" or "capture" => none ? OpenVideoFirst : FileVideoOnly,
+            "clip" => none ? OpenVideoFirst : FileVideoOnly,
+            "capture" => none ? OpenVideoFirst : _session.IsYouTube ? "불러온 뒤 사용" : "파일·유튜브 영상에서만",
             "summary" => none ? OpenVideoFirst : "파일·유튜브 영상에서만",
             _ => OpenVideoFirst
         };

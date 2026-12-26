@@ -246,6 +246,9 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         MpvNative.Command(_mpv, "seek", seconds.ToString("0.###", CultureInfo.InvariantCulture), "absolute");
     }
 
+    /// <summary>mpv reports yes until the picture at the new place is showing, which for a stream includes loading it.</summary>
+    public bool IsSeeking => _available && IsOpen && MpvNative.ReadString(_mpv, "seeking") == "yes";
+
     public void FrameStep(int direction)
     {
         if (!_available)

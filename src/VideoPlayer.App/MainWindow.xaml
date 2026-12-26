@@ -241,10 +241,11 @@
           <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid x:Name="SeekHost" Grid.Row="0" Height="16" VerticalAlignment="Center" Margin="4,0,4,0"
-              SizeChanged="SeekHost_SizeChanged">
+              SizeChanged="SeekHost_SizeChanged" PreviewMouseMove="SeekHost_PreviewMouseMove" MouseLeave="SeekHost_MouseLeave">
           <local:GaugeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0" Height="16" AutomationProperties.Name="재생 위치"
                   VerticalAlignment="Center" Style="{StaticResource SeriesOnSeekSlider}"
                   ValueCommitted="SeekSlider_Committed"/>
+          <Canvas x:Name="ChapterCanvas" IsHitTestVisible="False" Height="4" VerticalAlignment="Center"/>
           <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="8" VerticalAlignment="Center">
             <Rectangle x:Name="LoopBand" Height="8" Opacity="0.25" Fill="{StaticResource SeriesOnAccentBrush}"
                        Visibility="Collapsed" IsHitTestVisible="False"/>
@@ -489,6 +490,8 @@
                         <TextBlock x:Name="CaptureIntervalText" Text="1프레임" MinWidth="64" TextAlignment="Center"
                                    VerticalAlignment="Center" FontFamily="{StaticResource UiFont}" FontSize="13"/>
                         <Button x:Name="CaptureIntervalPlusButton" Click="CaptureIntervalPlus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 간격 늘리기" AutomationProperties.Name="캡처 간격 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
+                        <Button x:Name="CaptureUnitFrames" Content="프레임" Tag="Frames" Margin="8,0,0,0" AutomationProperties.Name="간격을 프레임으로" Click="CaptureUnit_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="CaptureUnitSeconds" Content="초" Tag="Seconds" AutomationProperties.Name="간격을 초로" Click="CaptureUnit_Click" Style="{StaticResource CaptureFormatButton}"/>
                       </StackPanel>
                     </Grid>
                     <Grid Margin="0,0,0,10">

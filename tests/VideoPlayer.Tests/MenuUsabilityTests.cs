@@ -39,10 +39,8 @@ public class MenuUsabilityTests
     public void Capture_and_clip_are_grey_until_a_video_is_open()
     {
         var code = App("MainWindow.xaml.cs");
-        foreach (var tag in new[] { "capture", "clip" })
-        {
-            Assert.Contains($"SetMenuEnabled(menu, \"{tag}\", _session.Engine.IsOpen && !_session.IsUrlSource);", code, StringComparison.Ordinal);
-        }
+        Assert.Contains("SetMenuEnabled(menu, \"capture\", _session.CanCapture);", code, StringComparison.Ordinal);
+        Assert.Contains("SetMenuEnabled(menu, \"clip\", _session.Engine.IsOpen && !_session.IsUrlSource);", code, StringComparison.Ordinal);
     }
 
     [Fact]

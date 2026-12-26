@@ -160,6 +160,7 @@ public partial class MainWindow
     {
         PlaceClipTicks();
         PlaceLoopBand();
+        PlaceChapterMarks();
     }
 
     private void RefreshClipChrome()

@@ -7,6 +7,9 @@ public static class ChapterMenu
 
     public readonly record struct Entry(string Label, double? Start, bool Enabled);
 
+    public static string Label(MediaChapter chapter, int index)
+        => string.IsNullOrWhiteSpace(chapter.Title) ? $"챕터 {index + 1}" : chapter.Title.Trim();
+
     public static IReadOnlyList<Entry> Build(IReadOnlyList<MediaChapter>? chapters)
     {
         if (chapters is null || chapters.Count == 0)
@@ -18,8 +21,7 @@ public static class ChapterMenu
         for (var i = 0; i < chapters.Count; i++)
         {
             var chapter = chapters[i];
-            var label = string.IsNullOrWhiteSpace(chapter.Title) ? $"챕터 {i + 1}" : chapter.Title.Trim();
-            entries.Add(new Entry(label, chapter.Start, true));
+            entries.Add(new Entry(Label(chapter, i), chapter.Start, true));
         }
 
         return entries;

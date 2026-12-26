@@ -182,7 +182,9 @@ public sealed partial class PlaybackSession
             : UiCopy.AppTitle;
     public bool CanUseSeriesTree => FileOnlyFeatures.Allows(SourceKind, FileOnlyFeature.SeriesTree);
     public bool CanAutoNext => AutoNext && FileOnlyFeatures.Allows(SourceKind, FileOnlyFeature.AutoNext);
-    public bool CanCapture => FileOnlyFeatures.Allows(SourceKind, FileOnlyFeature.Capture) && Engine.IsOpen;
+    /// <summary>Files, and YouTube once it has loaded. A plain address stays without it.</summary>
+    public bool CanCapture => Engine.IsOpen
+        && (IsYouTube ? !IsLoadingStream && Engine.Duration > 0 : FileOnlyFeatures.Allows(SourceKind, FileOnlyFeature.Capture));
     public bool CanClipSave => FileOnlyFeatures.Allows(SourceKind, FileOnlyFeature.ClipSave) && Engine.IsOpen;
     public bool CanSaveAs => UrlSaveAs.CanSave(SourceKind, Current?.Path);
     public IReadOnlyList<MediaChapter> Chapters { get; private set; } = [];
