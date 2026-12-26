@@ -38,12 +38,20 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     private double _displayHeight;
     private bool _sideways;
     private readonly MediaTitleTracker _title = new();
-    private double _restorePosition;
+    // A place asked for before the file was loaded (a slow address, a YouTube link): mpv refuses a seek until then.
+    // Kept until the picture is there, because a step to the next decoder loads the file again and starts it from 0.
+    private double? _pendingSeek;
+    private readonly bool _headless;
+    // When the last seek was sent, until mpv answers with playback-restart. eof-reached keeps its old yes for a moment after a seek.
+    private long? _seekSent;
+    private static readonly TimeSpan SeekAnswerWait = TimeSpan.FromSeconds(1);
     private double _desiredSpeed = PlaybackSpeed.Default;
     private bool _wantPause = true;
 
-    public MpvMediaEngine()
+    /// <param name="headless">No picture and no sound, for the smoke test on a machine without a screen or a GPU.</param>
+    public MpvMediaEngine(bool headless = false)
     {
+        _headless = headless;
         _wakeup = OnWakeup;
         Host = new System.Windows.Forms.Panel
         {
@@ -134,12 +142,14 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         // hwdec-current is empty until the decoder starts, so a read right
         // after loadfile is not a hardware failure.
         _watchId++;
+        _seekSent = null;
         var watchId = _watchId;
         _openPath = path;
         _httpOpen = OpenUrlRules.IsAcceptedHttpUrl(path);
         _preferHardware = preferHardware;
         _watch = OpenWatchState.Begin(preferHardware, oneLoad: _youtube);
         _restoreAfterRetry = false;
+        _pendingSeek = null;
         if (preferHardware)
         {
             MpvNative.Set(_mpv, "hwdec", OpenFailureWatch.FirstHwdecOption(_watch));
@@ -243,8 +253,26 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
             return;
         }
 
+        var loaded = !IsOpen || _watch.FileLoaded;
+        if (!loaded || _pendingSeek is not null)
+        {
+            _pendingSeek = seconds;
+        }
+
+        if (!loaded)
+        {
+            return;
+        }
+
+        _seekSent = System.Diagnostics.Stopwatch.GetTimestamp();
         MpvNative.Command(_mpv, "seek", seconds.ToString("0.###", CultureInfo.InvariantCulture), "absolute");
     }
+
+    // A stream that cannot seek never answers, so the wait has a limit.
+    private bool SeekUnanswered => _seekSent is { } sent && System.Diagnostics.Stopwatch.GetElapsedTime(sent) < SeekAnswerWait;
+
+    /// <summary>mpv has shown the last frame it has. A cut-off file or stream ends before <see cref="Duration"/>.</summary>
+    public bool HasEnded => _available && IsOpen && !SeekUnanswered && !IsSeeking && MpvNative.ReadString(_mpv, "eof-reached") == "yes";
 
     /// <summary>mpv reports yes until the picture at the new place is showing, which for a stream includes loading it.</summary>
     public bool IsSeeking => _available && IsOpen && MpvNative.ReadString(_mpv, "seeking") == "yes";
@@ -442,6 +470,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     {
         _watchId++;
         _restoreAfterRetry = false;
+        _pendingSeek = null;
         _watch = _watch with { Settled = true };
         if (_available)
         {
@@ -587,9 +616,25 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
             case MpvNative.EventFileLoaded:
                 ReapplyAfterRetry();
                 Apply(new OpenSignal(OpenSignalKind.FileLoaded));
+                if (_pendingSeek is { } place)
+                {
+                    Seek(place);
+                }
+
                 break;
             case MpvNative.EventPlaybackRestart when _watch.FileLoaded && !_watch.Failed:
+                if (!IsSeeking)
+                {
+                    _seekSent = null;
+                }
+
                 Apply(new OpenSignal(OpenSignalKind.HwdecCurrent, HwdecCurrent: MpvNative.ReadString(_mpv, "hwdec-current")));
+                if (_watch.Settled)
+                {
+                    // The decoder is decided, so the file is not loaded again and the seek already sent will arrive.
+                    _pendingSeek = null;
+                }
+
                 break;
             case MpvNative.EventPropertyChange:
                 var change = MpvNative.ReadPropertyChange(ev.Data);
@@ -679,7 +724,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     {
         if (!_opening && IsOpen)
         {
-            _restorePosition = Position;
+            _pendingSeek ??= Position > 0 ? Position : null;
             _restoreAfterRetry = true;
         }
 
@@ -720,14 +765,6 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         _restoreAfterRetry = false;
         MpvNative.Set(_mpv, "speed", _desiredSpeed.ToString("0.###", CultureInfo.InvariantCulture));
         MpvNative.Set(_mpv, "pause", _wantPause ? "yes" : "no");
-        if (_restorePosition > 0)
-        {
-            MpvNative.Command(
-                _mpv,
-                "seek",
-                _restorePosition.ToString("0.###", CultureInfo.InvariantCulture),
-                "absolute");
-        }
     }
 
     private void ApplyHdrOptions(HdrMode mode, bool beforeInitialize)
@@ -777,9 +814,13 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
             };
 
             MpvNative.Option(_mpv, "hwdec", "d3d11va");
-            MpvNative.Option(_mpv, "hwdec-extra-frames", "0");
             MpvNative.Option(_mpv, "gpu-api", HdrPassThrough.GpuApi);
-            MpvNative.Option(_mpv, "vo", HdrPassThrough.Vo);
+            MpvNative.Option(_mpv, "vo", _headless ? "null" : HdrPassThrough.Vo);
+            if (_headless)
+            {
+                MpvNative.Option(_mpv, "ao", "null");
+            }
+
             ApplyHdrOptions(HdrMode.Auto, beforeInitialize: true);
             MpvNative.Option(_mpv, "keep-open", "yes");
             MpvNative.Option(_mpv, "osc", "no");

@@ -442,6 +442,15 @@ public sealed partial class PlaybackSession
             fault.AudioCodec ?? Engine.AudioCodec).StatusText);
     }
 
+    private void ForgetCurrent()
+    {
+        Current = null;
+        Chapters = [];
+        EmbeddedSubtitleTracks = [];
+        UserSubtitlePath = null;
+        SyncFileOnlyFeatures();
+    }
+
     private OpenMediaResult PlayOpened(
         string enginePath,
         MediaIdentity identity,
@@ -463,6 +472,8 @@ public sealed partial class PlaybackSession
         if (!opened.Success)
         {
             LastUnsupportedCodec = opened.UnsupportedCodecName;
+            // The video before is gone from the engine, so its name must not stay on the window.
+            ForgetCurrent();
             var message = opened.UnsupportedCodecName is not null
                 ? opened.Status
                 : ytdlpPath is not null
@@ -479,11 +490,7 @@ public sealed partial class PlaybackSession
         {
             LastUnsupportedCodec = SupportedFormats.DisplayCodecName(opened.VideoCodec);
             Engine.Close();
-            Current = null;
-            Chapters = [];
-            EmbeddedSubtitleTracks = [];
-            UserSubtitlePath = null;
-            SyncFileOnlyFeatures();
+            ForgetCurrent();
             Shell.Status.Fail(StatusText.Unsupported(opened.VideoCodec));
             return OpenMediaResult.Unsupported(enginePath, opened.VideoCodec);
         }

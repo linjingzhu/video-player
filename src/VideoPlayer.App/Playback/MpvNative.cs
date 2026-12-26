@@ -27,7 +27,7 @@ internal static class MpvNative
     public static extern IntPtr mpv_get_property_string(IntPtr ctx, byte[] name);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    public static extern int mpv_command_string(IntPtr ctx, byte[] args);
+    public static extern int mpv_command(IntPtr ctx, IntPtr[] args);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern void mpv_free(IntPtr data);
@@ -65,17 +65,25 @@ internal static class MpvNative
             return -1;
         }
 
-        var command = args[0];
-        for (var i = 1; i < args.Length; i++)
+        // The argument list, not one command string: mpv expands $$ and ${...} in a string, so a file with such a name would not open.
+        var list = new IntPtr[args.Length + 1];
+        try
         {
-            command += " " + Quote(args[i]);
+            for (var i = 0; i < args.Length; i++)
+            {
+                list[i] = Marshal.StringToCoTaskMemUTF8(args[i]);
+            }
+
+            return mpv_command(ctx, list);
         }
-
-        return mpv_command_string(ctx, Utf8(command));
+        finally
+        {
+            foreach (var argument in list)
+            {
+                Marshal.FreeCoTaskMem(argument);
+            }
+        }
     }
-
-    private static string Quote(string value)
-        => "\"" + value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
 
     public const int StringFormat = 1;
     public const int EventNone = 0;

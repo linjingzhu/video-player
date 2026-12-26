@@ -143,6 +143,7 @@ public static class UiCopy
     public const string FullMenuHint = "전체 메뉴: 화면 우클릭 또는 Shift+F10";
     public const string CaptionsNotOnYouTube = "유튜브 영상에서는 자막을 쓸 수 없습니다.";
     public const string PlaybackEnded = "영상이 끝났습니다.";
+    public const string StreamCutOff = "연결이 끊겨 중간에 멈췄습니다. 재생을 누르면 이어서 시도합니다.";
     public const string RangeClearHint = " (지우기: Delete 키 · 보기 메뉴 > 구간 지우기)";
     public const string RangeClearHeader = "구간 지우기";
     public const string RangeLabelStart = "시작";

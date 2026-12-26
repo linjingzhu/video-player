@@ -30,6 +30,8 @@ public interface IMediaEngine
     void Seek(double seconds);
     /// <summary>A seek is under way: the picture is not yet the one at the new place.</summary>
     bool IsSeeking { get; }
+    /// <summary>The last frame there is has been shown. It can come before <see cref="Duration"/> when the file or stream is cut off.</summary>
+    bool HasEnded { get; }
     /// <summary>Steps one frame. Returns once the new frame is showing, so <see cref="Position"/> has moved (it does not at the first or last frame). Continuous capture relies on this to tell the end of the video from a step still under way.</summary>
     void FrameStep(int direction);
     /// <param name="withSubtitles">Draws the subtitles that are showing into the picture.</param>
@@ -139,6 +141,10 @@ public sealed class FakeMediaEngine : IMediaEngine
     public int SeekPolls { get; set; }
     private int _seekPollsLeft;
     public bool IsSeeking => _seekPollsLeft > 0 && _seekPollsLeft-- > 0;
+
+    /// <summary>The file or stream stops here although <see cref="Duration"/> says it is longer.</summary>
+    public bool CutOff { get; set; }
+    public bool HasEnded => IsOpen && (CutOff || (Duration > 0 && Position >= Duration - 0.25));
 
     public double FrameDuration { get; set; } = 1d / 24d;
     public bool FailScreenshot { get; set; }

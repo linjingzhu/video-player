@@ -154,14 +154,22 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        if (LoopEnabled && LoopRange.RewindTarget(true, Engine.Position, Shell.Clip.InMark, Shell.Clip.OutMark) is { } target)
+        // At its end mpv pauses by itself, up to a frame before the length: a range that runs to the end never reaches its mark.
+        var ended = !Engine.IsPaused && Engine.HasEnded;
+        if (LoopEnabled && LoopRange.RewindTarget(true, ended ? double.MaxValue : Engine.Position, Shell.Clip.InMark, Shell.Clip.OutMark) is { } target)
         {
             Engine.Seek(target);
+            if (ended)
+            {
+                Engine.Play();
+            }
+
             _endedHandled = false;
             return;
         }
 
-        if (!LoopRange.ShouldRestartFile(FileLoopEnabled, Engine.IsPaused, Engine.Position, Engine.Duration, Engine.Speed))
+        if (!(FileLoopEnabled && ended)
+            && !LoopRange.ShouldRestartFile(FileLoopEnabled, Engine.IsPaused, Engine.Position, Engine.Duration, Engine.Speed))
         {
             return;
         }
