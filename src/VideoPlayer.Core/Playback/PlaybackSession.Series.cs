@@ -21,6 +21,7 @@ public sealed partial class PlaybackSession
     {
         if (_removedEpisodes.Add(path))
         {
+            OfferEpisodeUndo(path, _flatEpisodes);
             // The one that is playing keeps its place until another is opened, so that next and previous still know where they are.
             _flatEpisodes = _flatEpisodes
                 .Where(episode => !IsEpisodeRemoved(episode.Path) || string.Equals(episode.Path, Current?.Path, PathValidator.PathComparison))
@@ -31,6 +32,11 @@ public sealed partial class PlaybackSession
     /// <summary>Takes the 이어보기 row out of the panel. The video still resumes at its saved position when it is opened.</summary>
     public void RemoveContinueWatching()
     {
+        if (Resume.Continue is { } removed)
+        {
+            _undoRemoval = () => Resume.RestoreContinue(removed);
+        }
+
         Resume.DismissContinue();
         RefreshSidebar();
         Persist();
@@ -53,6 +59,7 @@ public sealed partial class PlaybackSession
         }
 
         _playlistCleared = true;
+        _undoRemoval = null;
         AutoNextOffer.Withdraw();
         RecentSeries.Clear();
         Resume.DismissContinue(Current?.Key);
@@ -84,8 +91,11 @@ public sealed partial class PlaybackSession
 
     public void RemoveRecentSeries(string folderPath)
     {
+        var items = RecentSeries.Items.ToList();
         if (RecentSeries.Remove(folderPath) > 0)
         {
+            var index = items.FindIndex(item => string.Equals(item.FolderPath, folderPath, PathValidator.PathComparison));
+            _undoRemoval = () => RecentSeries.Restore(items[index], index);
             RefreshSidebar();
             Persist();
         }
@@ -166,6 +176,7 @@ public sealed partial class PlaybackSession
             _removedEpisodes.Clear();
         }
 
+        _undoRemoval = null;
         _episodeOrder = [];
         _flatEpisodes = FlattenEpisodes(show);
         _drill.AddOrUpdate(show);
@@ -184,6 +195,7 @@ public sealed partial class PlaybackSession
             var show = _drill.Shows.FirstOrDefault(s => string.Equals(s.RootPath, item.Path, PathValidator.PathComparison));
             if (show is not null)
             {
+                _undoRemoval = null;
                 _flatEpisodes = FlattenEpisodes(show);
                 _drill.OpenShow(show);
             }
