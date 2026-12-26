@@ -606,6 +606,14 @@ public partial class MainWindow : Window
             SetMenuHeader(menu, "skipForward", shell.Transport.SkipForwardLabel);
             SetMenuHeader(menu, "speed", PlaybackSpeed.MenuHeader(shell.Transport.Speed));
             SetMenuEnabled(menu, "stop", _session.Current is not null);
+            // A row that would do nothing is grey and says why (MenuReasons).
+            foreach (var tag in new[] { "playPause", "skipBack", "skipForward", "repeat", "rotate" })
+            {
+                SetMenuEnabled(menu, tag, _session.Engine.IsOpen);
+            }
+
+            SetMenuHeader(menu, "playPause", shell.IsPaused ? "재생" : "일시정지");
+            SetMenuChecked(menu, "repeat", _session.PlaybackLoopOn);
             SetMenuEnabled(menu, "prev", shell.Transport.HasPrevious);
             SetMenuEnabled(menu, "next", shell.Transport.HasNext);
             SetMenuEnabled(menu, "series", shell.Series.Enabled);
@@ -617,8 +625,8 @@ public partial class MainWindow : Window
             SetMenuChecked(menu, "hdrAuto", _session.HdrMode == HdrMode.Auto);
             SetMenuChecked(menu, "hdrOff", _session.HdrMode == HdrMode.Off);
             SetMenuHeader(menu, "playTo", shell.PlayTo.MenuLabel);
-            SetMenuEnabled(menu, "capture", !_session.IsUrlSource);
-            SetMenuEnabled(menu, "clip", !_session.IsUrlSource);
+            SetMenuEnabled(menu, "capture", _session.Engine.IsOpen && !_session.IsUrlSource);
+            SetMenuEnabled(menu, "clip", _session.Engine.IsOpen && !_session.IsUrlSource);
             SetMenuEnabled(menu, "summary", SummarySupported);
             SetMenuEnabled(menu, "saveAs", _session.CanSaveAs);
             SetMenuEnabled(menu, "youtubeDownload", YouTubeDownload.CanDownload(_session.Current?.Path));

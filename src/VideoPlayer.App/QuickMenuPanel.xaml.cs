@@ -15,15 +15,18 @@ public sealed class QuickMenuActionEventArgs(QuickMenuAction action) : EventArgs
 
 public partial class QuickMenuPanel : UserControl
 {
+    /// <summary>The tiles stand in the order of <see cref="QuickMenuAction"/>, all equally wide.</summary>
+    public static readonly int TileCount = Enum.GetValues<QuickMenuAction>().Length;
+
     public QuickMenuPanel() => InitializeComponent();
 
     public event EventHandler<QuickMenuActionEventArgs>? ActionRequested;
     public event EventHandler? CloseRequested;
 
-    public void SetMediaState(bool hasMedia, bool canCapture, bool canEditSubtitle)
+    public void SetMediaState(bool hasMedia, bool canCapture, bool canEditSubtitle, bool isYouTube)
     {
-        SubtitleLanguageTile.IsEnabled = hasMedia;
-        SubtitleLanguageTile.ToolTip = hasMedia ? "주 자막과 보조 자막의 언어 및 파일 선택" : "동영상을 먼저 열어 주세요.";
+        SubtitleLanguageTile.IsEnabled = hasMedia && !isYouTube;
+        SubtitleLanguageTile.ToolTip = isYouTube ? "유튜브 영상은 자막을 표시할 수 없습니다." : hasMedia ? "주 자막과 보조 자막의 언어 및 파일 선택" : "동영상을 먼저 열어 주세요.";
         SubtitleEditTile.IsEnabled = hasMedia && canEditSubtitle;
         SubtitleEditTile.ToolTip = canEditSubtitle ? "선택한 로컬 자막 파일을 메모장에서 편집" : "선택된 로컬 자막 파일이 필요합니다. 내장 자막은 편집할 수 없습니다.";
         AspectRatioTile.IsEnabled = hasMedia;

@@ -145,6 +145,7 @@ public partial class MainWindow
 
         if (captionFloats)
         {
+            // The quick menu hangs under the title bar and gives focus back to its button, so the bar stays while the menu is up.
             CaptionBar.Visibility = Visibility.Visible; // fullscreen collapsed it; a floating caption must come back visible
             // Looks exactly like the docked title bar (same fill, divider and centered title); only where it lives differs.
             CaptionBar.Background = (Brush)FindResource("SeriesOnChromeBrush");
@@ -158,7 +159,7 @@ public partial class MainWindow
             CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Center;
             CaptionTitleHost.Margin = new Thickness(156, 0, 156, 0);
             // The header stays out of the way while playing; it appears when playback is paused or the pointer is at the top of the window.
-            CaptionPopup.IsOpen = (IsActive || SharedMenusAreOpen) && ((show && shell.IsPaused) || _pointerInTopZone || (show && CaptionShownByClick));
+            CaptionPopup.IsOpen = (IsActive || SharedMenusAreOpen) && ((show && shell.IsPaused) || _pointerInTopZone || (show && CaptionShownByClick) || QuickMenuIsUp);
         }
         else
         {

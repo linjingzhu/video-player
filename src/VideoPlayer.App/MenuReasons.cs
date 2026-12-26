@@ -12,7 +12,7 @@ public partial class MainWindow
 
     private static readonly (string Tag, string Gesture)[] ReasonItems =
     [
-        ("stop", ""), ("saveAs", ""), ("youtubeDownload", ""), ("youtubeSection", ""), ("youtubeListSave", ""),
+        ("playPause", "Space"), ("stop", ""), ("skipBack", "←"), ("skipForward", "→"), ("repeat", "L"), ("rotate", "R"), ("chapters", ""), ("saveAs", ""), ("youtubeDownload", ""), ("youtubeSection", ""), ("youtubeListSave", ""),
         ("prev", ""), ("next", ""), ("autoNext", ""),
         ("subtitles", ""), ("captions", "V"), ("sidebar", "P"),
         ("rangeStart", "I"), ("rangeEnd", "O"), ("loopRange", "L"), ("clearRange", "Delete"), ("clip", ""), ("capture", "Ctrl+Shift+C"), ("summary", "")
@@ -38,6 +38,7 @@ public partial class MainWindow
                 {
                     "loopRange" => _session.LoopMenuEnabled,
                     "clearRange" => _session.HasRange,
+                    "chapters" => _session.Chapters.Count > 0,
                     _ => item.IsEnabled
                 };
                 var reason = enabled ? null : DisabledReason(tag);
@@ -65,6 +66,7 @@ public partial class MainWindow
             "sidebar" => "전체화면에서는 불가",
             "loopRange" => "시작·끝을 먼저 표시",
             "clearRange" => "지울 구간 없음",
+            "chapters" => none ? OpenVideoFirst : "챕터 없음",
             "clip" or "capture" => none ? OpenVideoFirst : FileVideoOnly,
             "summary" => none ? OpenVideoFirst : "파일·유튜브 영상에서만",
             _ => OpenVideoFirst

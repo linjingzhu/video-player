@@ -432,16 +432,16 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Slider">
-            <!-- The hit area is the whole 16 px; the visible track stays 2 px thin and square at the top. -->
+            <!-- The hit area is the whole 16 px; the visible track is 4 px and square, in the middle. -->
             <Grid VerticalAlignment="Stretch" Background="Transparent" MinHeight="16">
-              <Border Height="2" VerticalAlignment="Center" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
+              <Border Height="4" VerticalAlignment="Center" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
               <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
                   <local:SliderHelperButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False">
                     <local:SliderHelperButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Border Background="Transparent">
-                          <Border Height="2" VerticalAlignment="Center" Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}" CornerRadius="0"/>
+                          <Border Height="4" VerticalAlignment="Center" Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}" CornerRadius="0"/>
                         </Border>
                       </ControlTemplate>
                     </local:SliderHelperButton.Template>
