@@ -189,6 +189,12 @@ public sealed partial class PlaybackSession
     public bool CanSaveAs => UrlSaveAs.CanSave(SourceKind, Current?.Path);
     public IReadOnlyList<MediaChapter> Chapters { get; private set; } = [];
     public IReadOnlyList<MediaSubtitleTrack> EmbeddedSubtitleTracks { get; private set; } = [];
+    public IReadOnlyList<MediaAudioTrack> AudioTracks { get; private set; } = [];
+    public int? SelectedAudioTrack => Engine.IsOpen ? Engine.SelectedAudioTrack : null;
+    public bool CanChooseAudioTrack => AudioTracks.Count > 1;
+
+    public bool SelectAudioTrack(int id) => Engine.IsOpen && Engine.SelectAudioTrack(id);
+
     public string? UserSubtitlePath { get; private set; }
     public bool CanChapterSkip => UrlSkipPolicy.CanChapterSkip(Chapters);
     public bool UsesIntroDb => UrlSkipPolicy.UsesIntroDb;
@@ -442,6 +448,16 @@ public sealed partial class PlaybackSession
             fault.AudioCodec ?? Engine.AudioCodec).StatusText);
     }
 
+    private void ForgetCurrent()
+    {
+        Current = null;
+        Chapters = [];
+        EmbeddedSubtitleTracks = [];
+        AudioTracks = [];
+        UserSubtitlePath = null;
+        SyncFileOnlyFeatures();
+    }
+
     private OpenMediaResult PlayOpened(
         string enginePath,
         MediaIdentity identity,
@@ -463,6 +479,8 @@ public sealed partial class PlaybackSession
         if (!opened.Success)
         {
             LastUnsupportedCodec = opened.UnsupportedCodecName;
+            // The video before is gone from the engine, so its name must not stay on the window.
+            ForgetCurrent();
             var message = opened.UnsupportedCodecName is not null
                 ? opened.Status
                 : ytdlpPath is not null
@@ -479,11 +497,7 @@ public sealed partial class PlaybackSession
         {
             LastUnsupportedCodec = SupportedFormats.DisplayCodecName(opened.VideoCodec);
             Engine.Close();
-            Current = null;
-            Chapters = [];
-            EmbeddedSubtitleTracks = [];
-            UserSubtitlePath = null;
-            SyncFileOnlyFeatures();
+            ForgetCurrent();
             Shell.Status.Fail(StatusText.Unsupported(opened.VideoCodec));
             return OpenMediaResult.Unsupported(enginePath, opened.VideoCodec);
         }

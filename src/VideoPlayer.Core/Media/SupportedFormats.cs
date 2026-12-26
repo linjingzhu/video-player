@@ -12,14 +12,19 @@ public static class SupportedFormats
     public static readonly IReadOnlySet<string> VideoCodecs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "h264", "avc", "avc1", "hevc", "h265", "hev1", "hvc1",
-        "vp8", "vp08", "vp9", "vp09", "av1", "av01", "mpeg4", "mpeg-4", "xvid", "divx"
+        "vp8", "vp08", "vp9", "vp09", "av1", "av01", "mpeg4", "mpeg-4", "xvid", "divx",
+        // What a WMV file holds, and the older DivX 3 found in AVI files.
+        "wmv1", "wmv2", "wmv3", "vc1", "msmpeg4v1", "msmpeg4v2", "msmpeg4v3",
+        // Old recordings, digital cameras and early phones.
+        "mpeg2video", "mjpeg", "h263"
     };
 
     public static readonly IReadOnlySet<string> AudioCodecs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "aac", "mp4a", "ac3", "ac-3", "eac3", "eac-3", "ec-3",
         "mp3", "mpga", "flac", "opus", "vorbis", "libvorbis",
-        "pcm", "pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_bluray"
+        "pcm", "pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_bluray",
+        "wmav1", "wmav2", "wmapro"
     };
 
     public static readonly IReadOnlySet<string> SubtitleExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -117,6 +122,16 @@ public static class SupportedFormats
             "vp9" => "VP9",
             "av1" => "AV1",
             "mpeg4" => "MPEG-4 ASP",
+            "wmv1" => "WMV 7",
+            "wmv2" => "WMV 8",
+            "wmv3" => "WMV 9",
+            "vc1" => "VC-1",
+            "msmpeg4v1" or "msmpeg4v2" or "msmpeg4v3" => "DivX 3",
+            "mpeg2video" => "MPEG-2",
+            "mjpeg" => "Motion JPEG",
+            "h263" => "H.263",
+            "wmav1" or "wmav2" => "WMA",
+            "wmapro" => "WMA Pro",
             "aac" => "AAC",
             "ac3" => "AC-3",
             "eac3" => "E-AC-3",

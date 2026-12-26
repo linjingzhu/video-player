@@ -13,14 +13,15 @@ public class HdrPassThroughTests
         Assert.True(HdrPassThrough.IsPassThrough(HdrMode.Auto));
         Assert.False(HdrPassThrough.IsPassThrough(HdrMode.Off));
         Assert.Equal("d3d11", HdrPassThrough.GpuApi);
-        Assert.Equal("gpu", HdrPassThrough.Vo);
+        // The hint below does nothing with vo=gpu, which stays as the fallback.
+        Assert.Equal("gpu-next,gpu", HdrPassThrough.Vo);
         Assert.Equal("d3d11va", HdrPassThrough.Hwdec);
         Assert.Equal(HardwareDecodeAttempt.D3D11VA, new HardwareDecodePolicy().Attempts[0]);
 
         var auto = HdrPassThrough.Options(HdrMode.Auto);
         Assert.Contains(auto, option => option is { Name: "gpu-api", Value: "d3d11" });
-        Assert.Contains(auto, option => option is { Name: "vo", Value: "gpu" });
-        Assert.Contains(auto, option => option is { Name: "target-colorspace-hint", Value: "yes" });
+        Assert.Contains(auto, option => option is { Name: "vo", Value: "gpu-next,gpu" });
+        Assert.Contains(auto, option => option is { Name: "target-colorspace-hint", Value: "auto" });
         Assert.Contains(auto, option => option is { Name: "target-trc", Value: "auto" });
         Assert.Contains(auto, option => option is { Name: "target-prim", Value: "auto" });
 

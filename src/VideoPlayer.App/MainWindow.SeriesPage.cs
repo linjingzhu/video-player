@@ -35,6 +35,24 @@ public partial class MainWindow
         }
     }
 
+    // Files and folders that arrive from outside (drop, command line) end on the page that shows them, as the menu rows do.
+    private void OpenPaths(IEnumerable<string> paths)
+    {
+        var opened = _session.Drop(paths);
+        if (opened.Count == 0)
+        {
+            RefreshShell();
+        }
+        else if (opened.All(result => result.Success && Directory.Exists(result.Path)))
+        {
+            ShowSeriesPage();
+        }
+        else
+        {
+            ShowMainPage();
+        }
+    }
+
     private void SeriesBack_Click(object sender, RoutedEventArgs e) => ShowMainPage();
 
     private void ShowSeriesPage()

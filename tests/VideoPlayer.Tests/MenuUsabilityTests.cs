@@ -16,8 +16,8 @@ public class MenuUsabilityTests
     [Fact]
     public void The_top_level_stays_short_and_every_leaf_acts()
     {
-        Assert.InRange(Menu().Elements(Wpf + "MenuItem").Count(), 1, 28);
-        string[] filledInCode = ["recent", "youtubeSaved", "chapters"];
+        Assert.InRange(Menu().Elements(Wpf + "MenuItem").Count(), 1, 29);
+        string[] filledInCode = ["recent", "youtubeSaved", "chapters", "audio"];
         var dead = Menu().Descendants(Wpf + "MenuItem")
             .Where(item => !item.Elements(Wpf + "MenuItem").Any()
                            && item.Attribute("Click") is null

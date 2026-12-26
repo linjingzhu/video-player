@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using VideoPlayer.Core.Library;
+using VideoPlayer.Core.Clip;
 
 namespace VideoPlayer.App;
 
@@ -64,6 +65,7 @@ public partial class MainWindow
         if (!File.Exists(path))
         {
             _session.RemoveRecentFile(path);
+            _session.Shell.ClipBanner.Show(ClipBannerKind.Info, RecentFilesMenu.MissingRemoved);
         }
         else
         {
