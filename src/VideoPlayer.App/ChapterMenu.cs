@@ -29,7 +29,7 @@ public partial class MainWindow
             }
 
             parent.Header = ChapterMenu.MenuHeader;
-            parent.IsEnabled = true;
+            parent.IsEnabled = _session.Chapters.Count > 0;
             ShellMenuHooks.Style(parent, muted: false);
             parent.Items.Clear();
             foreach (var entry in entries)

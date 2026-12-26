@@ -16,12 +16,32 @@ public partial class MainWindow
 {
     private ContextMenu? _quickActionMenu;
     private string _quickAspectRatio = "-1";
+    private Point _quickActionAt;
+    private DateTimeOffset _quickMenuDismissedByButton = DateTimeOffset.MinValue;
+
+    private bool QuickMenuIsUp => QuickMenuPopup.IsOpen || _quickActionMenu is { IsOpen: true };
+
+    // A press outside closes the panel by itself. When that press is on the quick-menu button, the click that follows must not open it again.
+    private void QuickMenuPopup_Closed(object? sender, EventArgs e)
+    {
+        if (QuickMenuButton.IsMouseOver && Mouse.LeftButton == MouseButtonState.Pressed)
+        {
+            _quickMenuDismissedByButton = DateTimeOffset.UtcNow;
+        }
+    }
 
     private void ToggleQuickMenu()
     {
         if (QuickMenuPopup.IsOpen)
         {
             CloseQuickMenu();
+            return;
+        }
+
+        var dismissed = DateTimeOffset.UtcNow - _quickMenuDismissedByButton < TimeSpan.FromSeconds(0.6);
+        _quickMenuDismissedByButton = DateTimeOffset.MinValue;
+        if (dismissed)
+        {
             return;
         }
 
@@ -54,7 +74,7 @@ public partial class MainWindow
         QuickMenuPopup.HorizontalOffset = Math.Max(0, (PlayerRoot.ActualWidth - rendered) / 2);
         var header = CaptionBar.Visibility == Visibility.Visible ? CaptionHeight * Ui : 0;
         QuickMenuPopup.VerticalOffset = header + 8;
-        QuickMenuPanelControl.SetMediaState(hasMedia, _session.CanCapture, EditableQuickSubtitlePath() is not null);
+        QuickMenuPanelControl.SetMediaState(hasMedia, _session.CanCapture, EditableQuickSubtitlePath() is not null, _session.IsYouTube);
     }
 
     private void QuickMenuPanel_CloseRequested(object? sender, EventArgs e)
@@ -65,6 +85,11 @@ public partial class MainWindow
 
     private void QuickMenuPanel_ActionRequested(object? sender, QuickMenuActionEventArgs e)
     {
+        // The follow-up menu opens where the panel was, under the tile that was pressed. The title bar's button is no anchor: that bar is a
+        // popup which hides while a video plays, and a menu tied to a hidden element has no place of its own.
+        _quickActionAt = new Point(
+            QuickMenuPopup.HorizontalOffset + (QuickMenuPanelControl.Width * Ui * (int)e.Action / QuickMenuPanel.TileCount),
+            QuickMenuPopup.VerticalOffset);
         CloseQuickMenu();
         switch (e.Action)
         {
@@ -97,14 +122,22 @@ public partial class MainWindow
         var menu = new ContextMenu
         {
             LayoutTransform = UiScaleTransform,
-            PlacementTarget = QuickMenuButton,
-            Placement = PlacementMode.Bottom,
+            PlacementTarget = PlayerRoot,
+            Placement = PlacementMode.Relative,
+            HorizontalOffset = _quickActionAt.X,
+            VerticalOffset = _quickActionAt.Y,
             Background = Tokens.Brush("SkinASurfaceBrush"),
             Foreground = Tokens.Brush("SkinATextBrush"),
             MinWidth = 220,
             MaxHeight = Math.Max(160, SystemParameters.WorkArea.Height - 80)
         };
         _quickActionMenu = menu;
+        menu.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_quickActionMenu, menu)) _quickActionMenu = null;
+            ApplyChromeVisibility();
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(FocusStage));
+        };
         return menu;
     }
 
@@ -195,6 +228,7 @@ public partial class MainWindow
             ReportFailure("자막을 변경할 수 없습니다.");
             return;
         }
+        if (path is not null) ShowCaptionsForChoice(secondary);
         RefreshShell();
     }
 
@@ -208,7 +242,14 @@ public partial class MainWindow
             ReportFailure("내장 자막을 변경할 수 없습니다.");
             return;
         }
+        ShowCaptionsForChoice(secondary);
         RefreshShell();
+    }
+
+    // Picking a subtitle while 자막 표시 is off would change nothing on the picture, so the choice turns it on.
+    private void ShowCaptionsForChoice(bool secondary)
+    {
+        if (!secondary && !_session.Shell.Transport.CaptionsOn) TogglePrimaryCaptions();
     }
 
     private string? EditableQuickSubtitlePath()
@@ -303,6 +344,7 @@ public partial class MainWindow
         var menu = CreateQuickActionMenu();
         var autoNext = QuickChoice("다음 화 자동 재생", () => _session.AutoNext = !_session.AutoNext, _session.AutoNext);
         autoNext.IsEnabled = !_session.IsUrlSource || _session.IsYouTube;
+        if (!autoNext.IsEnabled) autoNext.InputGestureText = DisabledReason("autoNext");
         menu.Items.Add(autoNext);
         var jump = QuickChoice($"이동 간격 ({_session.JumpSeconds}초)", () => { });
         foreach (var seconds in new[] { 5, 10, 15, 30, 60 })

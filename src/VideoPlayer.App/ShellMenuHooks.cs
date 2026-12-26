@@ -41,7 +41,7 @@ public partial class MainWindow
             .OfType<ContextMenu>()
             .ToArray();
 
-    internal bool SharedMenusAreOpen => ChromeMenus.Any(menu => menu.IsOpen);
+    internal bool SharedMenusAreOpen => ChromeMenus.Any(menu => menu.IsOpen) || _quickActionMenu is { IsOpen: true };
 
     internal void ArrangeSharedMenus()
     {

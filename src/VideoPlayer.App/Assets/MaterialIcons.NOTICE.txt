@@ -151,3 +151,11 @@ SHA-256: 61670a92ee0a991ca785d8313dfcc3b471d21b47e2aa9430ac39f02ede296ed7
 ViewModule
 https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/action/view_module/materialiconsround/24px.svg
 SHA-256: 5e7bca1cafc9647d2602aab969eadcb009016ca2d95eb53d13ae9308351006c5
+
+Repeat
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/repeat/materialiconsround/24px.svg
+SHA-256: b790be312ba3ebd4c87f91881a644fbf60e71c5235ce4b243202f5846a61febf
+
+RepeatOn
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/repeat_on/materialiconsround/24px.svg
+SHA-256: fac2322d19cd8aa9fa9194c800871c89481e29959670d26ab6bbd01e124eadee

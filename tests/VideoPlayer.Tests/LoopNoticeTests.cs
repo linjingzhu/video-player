@@ -4,7 +4,7 @@ using VideoPlayer.Core.Shell;
 namespace VideoPlayer.Tests;
 
 // Answers: does switching repeat on or off say so? (P4, e4 D-2: loop-on showed only as a menu check and a faint band, and the
-// floating controller has no 시작/끝/반복 buttons, so nothing on the picture told the person the switch had taken.)
+// floating controller had no 시작/끝/반복 buttons then, so nothing on the picture told the person the switch had taken.)
 public class LoopNoticeTests
 {
     private static (PlaybackSession Session, FakeMediaEngine Engine, TempWorkspace Workspace) Open()

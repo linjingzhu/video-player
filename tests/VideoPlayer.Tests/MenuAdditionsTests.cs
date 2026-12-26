@@ -8,10 +8,12 @@ namespace VideoPlayer.Tests;
 public class MenuAdditionsTests
 {
     [Fact]
-    public void Stop_is_the_first_row_of_the_menu_and_follows_the_order_table()
+    public void Play_and_stop_are_the_first_rows_of_the_menu_and_follow_the_order_table()
     {
         var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
         var first = xaml.IndexOf("<MenuItem", xaml.IndexOf("<ContextMenu ", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.StartsWith("<MenuItem Tag=\"playPause\" Header=\"재생\"", xaml[first..], StringComparison.Ordinal);
+        first = xaml.IndexOf("<MenuItem", first + 1, StringComparison.Ordinal);
         Assert.StartsWith("<MenuItem Tag=\"stop\" Header=\"정지\" Click=\"Stop_Click\"", xaml[first..], StringComparison.Ordinal);
         Assert.True(MenuOrder.Rank("stop", 0) < MenuOrder.Rank("파일 열기…", 0));
         Assert.True(MenuOrder.Rank("sep:stop", 0) < MenuOrder.Rank("파일 열기…", 0));

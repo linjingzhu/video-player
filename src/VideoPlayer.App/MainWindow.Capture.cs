@@ -35,6 +35,8 @@ public partial class MainWindow
         CaptureIntervalRow.Opacity = intervalIdle ? 0.45 : 1;
         CaptureIntervalRow.ToolTip = intervalIdle ? UiCopy.CaptureIntervalIdle : null;
         ApplyFormatSelection(sheet.Format);
+        StyleFormat(CaptureUnitFrames, sheet.Unit == CaptureIntervalUnit.Frames);
+        StyleFormat(CaptureUnitSeconds, sheet.Unit == CaptureIntervalUnit.Seconds);
 
         var banner = _session.Shell.CaptureBanner;
         CaptureBanner.Visibility = banner.Visible ? Visibility.Visible : Visibility.Collapsed;
@@ -73,7 +75,7 @@ public partial class MainWindow
 
     private void OpenCaptureSheet()
     {
-        if (_session.IsUrlSource)
+        if (_session.IsUrlSource && !_session.CanCapture)
         {
             return;
         }
@@ -258,6 +260,15 @@ public partial class MainWindow
         if (sender is System.Windows.Controls.Button button && button.Tag is string tag)
         {
             _session.SetCaptureFormat(CaptureFormats.Parse(tag));
+            RefreshShell();
+        }
+    }
+
+    private void CaptureUnit_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button { Tag: string tag } && Enum.TryParse<CaptureIntervalUnit>(tag, out var unit))
+        {
+            _session.Shell.Capture.ChosenUnit = unit;
             RefreshShell();
         }
     }

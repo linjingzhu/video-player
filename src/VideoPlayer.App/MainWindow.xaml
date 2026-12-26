@@ -23,6 +23,7 @@
   <Window.Resources>
     <ContextMenu x:Key="MainContextMenu" x:Shared="False" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"
                  PreviewMouseLeftButtonDown="IgnoreChromeDoubleClick">
+      <MenuItem Tag="playPause" Header="재생" InputGestureText="Space" Click="PlayPause_Click" IsEnabled="False" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="stop" Header="정지" Click="Stop_Click" IsEnabled="False" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <Separator Tag="sep:stop" Background="{StaticResource SkinABorderBrush}"/>
       <MenuItem Header="파일 열기…" InputGestureText="Ctrl+O" Click="OpenFile_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
@@ -44,35 +45,46 @@
       <Separator Tag="sep:file" Background="{StaticResource SkinABorderBrush}"/>
       <MenuItem Tag="prev" Header="이전 화" Click="Prev_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="next" Header="다음 화" Click="Next_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <MenuItem Tag="skipBack" Header="-10초" InputGestureText="←" Click="SkipBack_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <MenuItem Tag="skipForward" Header="+10초" InputGestureText="→" Click="SkipForward_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <MenuItem Header="이동 간격(초)" Click="JumpSecondsMenu_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+      <MenuItem Tag="move" Header="앞뒤로 이동" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
+        <MenuItem StaysOpenOnClick="True" Tag="skipBack" Header="-10초" InputGestureText="←" Click="SkipBack_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+        <MenuItem StaysOpenOnClick="True" Tag="skipForward" Header="+10초" InputGestureText="→" Click="SkipForward_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+        <Separator Background="{StaticResource SkinABorderBrush}"/>
+        <MenuItem Header="이동 간격(초)" Click="JumpSecondsMenu_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+      </MenuItem>
       <MenuItem Tag="speed" Header="배속 1.0x" InputGestureText="X · C · Z" ToolTip="X 느리게 · C 빠르게 · Z 원래 속도" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
-        <MenuItem Tag="speed:0.5" Header="0.5x" IsCheckable="True" Click="SpeedPreset_Click"
+        <MenuItem StaysOpenOnClick="True" Tag="speed:0.5" Header="0.5x" IsCheckable="True" Click="SpeedPreset_Click"
                   Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-        <MenuItem Tag="speed:1" Header="1.0x" IsCheckable="True" Click="SpeedPreset_Click"
+        <MenuItem StaysOpenOnClick="True" Tag="speed:1" Header="1.0x" IsCheckable="True" Click="SpeedPreset_Click"
                   Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-        <MenuItem Tag="speed:1.25" Header="1.25x" IsCheckable="True" Click="SpeedPreset_Click"
+        <MenuItem StaysOpenOnClick="True" Tag="speed:1.25" Header="1.25x" IsCheckable="True" Click="SpeedPreset_Click"
                   Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-        <MenuItem Tag="speed:1.5" Header="1.5x" IsCheckable="True" Click="SpeedPreset_Click"
+        <MenuItem StaysOpenOnClick="True" Tag="speed:1.5" Header="1.5x" IsCheckable="True" Click="SpeedPreset_Click"
                   Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-        <MenuItem Tag="speed:2" Header="2.0x" IsCheckable="True" Click="SpeedPreset_Click"
+        <MenuItem StaysOpenOnClick="True" Tag="speed:2" Header="2.0x" IsCheckable="True" Click="SpeedPreset_Click"
                   Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       </MenuItem>
+      <MenuItem Tag="repeat" Header="반복 재생" InputGestureText="L" IsCheckable="True" Click="LoopPlayback_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="autoNext" Header="다음 화 자동 재생" IsCheckable="True" IsChecked="True"
                 Click="AutoNext_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <Separator Tag="sep:play" Background="{StaticResource SkinABorderBrush}"/>
       <MenuItem Header="전체화면" InputGestureText="Enter / F11" Click="Fullscreen_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <MenuItem Tag="fit" Header="화면 맞춤" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
-        <MenuItem Tag="fit:contain" Header="전체 보이게" IsCheckable="True" IsChecked="True"
-                  Click="FitMode_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-        <MenuItem Tag="fit:crop" Header="짧은 면 맞춤" IsCheckable="True" IsChecked="False"
-                  Click="FitMode_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-        <MenuItem Tag="fit:cover" Header="채우기" IsCheckable="True" IsChecked="False"
-                  Click="FitMode_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+      <MenuItem Tag="adjust" Header="화면 조정" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
+        <MenuItem Tag="fit" Header="화면 맞춤" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
+          <MenuItem Tag="fit:contain" Header="전체 보이게" IsCheckable="True" IsChecked="True"
+                    Click="FitMode_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+          <MenuItem Tag="fit:crop" Header="짧은 면 맞춤" IsCheckable="True" IsChecked="False"
+                    Click="FitMode_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+          <MenuItem Tag="fit:cover" Header="채우기" IsCheckable="True" IsChecked="False"
+                    Click="FitMode_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+        </MenuItem>
+        <MenuItem Tag="rotate" Header="90도 회전" InputGestureText="R" Click="Rotate_Click"
+                  Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+        <Separator Background="{StaticResource SkinABorderBrush}"/>
+        <MenuItem Tag="hdrAuto" Header="HDR 자동" IsCheckable="True" IsChecked="True"
+                  Click="HdrAuto_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+        <MenuItem Tag="hdrOff" Header="HDR 끄기" IsCheckable="True" IsChecked="False"
+                  Click="HdrOff_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       </MenuItem>
-      <MenuItem Header="90도 회전" InputGestureText="R" Click="Rotate_Click"
-                Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="sidebar" Header="재생목록" InputGestureText="P" Click="ToggleSidebar_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="chapters" Header="챕터" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="playTo" Header="연결 장치로 재생" Click="PlayTo_Click"
@@ -84,26 +96,24 @@
       <MenuItem Tag="captions" Header="자막 표시" InputGestureText="V" IsCheckable="True" IsChecked="True"
                 Click="Captions_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <Separator Tag="sep:text" Background="{StaticResource SkinABorderBrush}"/>
-      <MenuItem Tag="rangeStart" Header="구간 시작 표시" InputGestureText="I" Click="RangeStart_Click"
-                Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <MenuItem Tag="rangeEnd" Header="구간 끝 표시" InputGestureText="O" Click="RangeEnd_Click"
-                Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <MenuItem Tag="loopRange" Header="구간 반복" InputGestureText="L" IsCheckable="True"
-                Click="LoopRange_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <MenuItem Tag="clearRange" Header="구간 지우기" InputGestureText="Delete" Click="ClearRange_Click"
-                Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <MenuItem Tag="clip" Header="구간 저장" Click="ClipSaveMenu_Click"
-                Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+      <MenuItem Tag="range" Header="구간" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
+        <MenuItem Tag="rangeStart" Header="구간 시작 표시" InputGestureText="I" Click="RangeStart_Click"
+                  Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+        <MenuItem Tag="rangeEnd" Header="구간 끝 표시" InputGestureText="O" Click="RangeEnd_Click"
+                  Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+        <MenuItem Tag="loopRange" Header="구간 반복" InputGestureText="L" IsCheckable="True"
+                  Click="LoopRange_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+        <MenuItem Tag="clearRange" Header="구간 지우기" InputGestureText="Delete" Click="ClearRange_Click"
+                  Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+        <Separator Background="{StaticResource SkinABorderBrush}"/>
+        <MenuItem Tag="clip" Header="구간 저장" Click="ClipSaveMenu_Click"
+                  Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+      </MenuItem>
       <MenuItem Tag="capture" Header="캡처" InputGestureText="Ctrl+Shift+C" Click="CaptureMenu_Click"
                 Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="summary" Header="요약 HTML 만들기" Click="SummaryMenu_Click"
                 Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <Separator Tag="sep:range" Background="{StaticResource SkinABorderBrush}"/>
-      <MenuItem Tag="hdrAuto" Header="HDR 자동" IsCheckable="True" IsChecked="True"
-                Click="HdrAuto_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <MenuItem Tag="hdrOff" Header="HDR 끄기" IsCheckable="True" IsChecked="False"
-                Click="HdrOff_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <Separator Tag="sep:hdr" Background="{StaticResource SkinABorderBrush}"/>
       <MenuItem Tag="shortcuts" Header="단축키 보기" InputGestureText="F1" Click="Shortcuts_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Header="프로그램 종료" Click="Exit_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
     </ContextMenu>
@@ -231,12 +241,13 @@
           <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid x:Name="SeekHost" Grid.Row="0" Height="16" VerticalAlignment="Center" Margin="4,0,4,0"
-              SizeChanged="SeekHost_SizeChanged">
+              SizeChanged="SeekHost_SizeChanged" PreviewMouseMove="SeekHost_PreviewMouseMove" MouseLeave="SeekHost_MouseLeave">
           <local:GaugeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0" Height="16" AutomationProperties.Name="재생 위치"
                   VerticalAlignment="Center" Style="{StaticResource SeriesOnSeekSlider}"
                   ValueCommitted="SeekSlider_Committed"/>
-          <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="6" VerticalAlignment="Center">
-            <Rectangle x:Name="LoopBand" Height="6" Opacity="0.25" Fill="{StaticResource SeriesOnAccentBrush}"
+          <Canvas x:Name="ChapterCanvas" IsHitTestVisible="False" Height="4" VerticalAlignment="Center"/>
+          <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="8" VerticalAlignment="Center">
+            <Rectangle x:Name="LoopBand" Height="8" Opacity="0.25" Fill="{StaticResource SeriesOnAccentBrush}"
                        Visibility="Collapsed" IsHitTestVisible="False"/>
             <Rectangle x:Name="InTick" Width="2" Height="8" Fill="{StaticResource SkinATextBrush}" Visibility="Collapsed"/>
             <Rectangle x:Name="OutTick" Width="2" Height="8" Fill="{StaticResource SkinATextBrush}" Visibility="Collapsed"/>
@@ -290,7 +301,7 @@
                        FontFamily="{StaticResource UiFont}"
                        FontSize="11" FontWeight="Regular"/>
           </Grid>
-          <Rectangle Style="{StaticResource SeriesOnDivider}"/>
+          <Rectangle Tag="FullOnly" Style="{StaticResource SeriesOnDivider}"/>
           <TextBlock x:Name="OverlayTime" Text="00:00:00 / 00:00:00"
                      VerticalAlignment="Center" Margin="6,0"
                      Foreground="{StaticResource SeriesOnAccentBrush}"
@@ -309,12 +320,15 @@
                   AutomationProperties.Name="구간 끝" Style="{StaticResource SeriesOnIconButton}">
             <TextBlock x:Name="RangeEndLabel" Text="끝" FontSize="11" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
-          <Button Tag="FullOnly" x:Name="LoopPlaybackButton" Width="Auto" MinWidth="30" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)"
-                  AutomationProperties.Name="반복 재생" Style="{StaticResource SeriesOnIconButton}">
-            <TextBlock x:Name="LoopPlaybackLabel" Text="반복" FontSize="11" Foreground="{StaticResource SkinATextBrush}"/>
-          </Button>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="LoopPlaybackButton" Click="LoopPlayback_Click" ToolTip="반복 재생 (L)" AutomationProperties.Name="반복 재생"
+                  ToolTipService.ShowOnDisabled="True" Style="{StaticResource SeriesOnIconButton}">
+            <Grid Width="16" Height="16">
+              <local:MaterialIcon x:Name="LoopOffIcon" Data="{StaticResource Material.Repeat}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
+              <local:MaterialIcon x:Name="LoopOnIcon" Visibility="Collapsed" Data="{StaticResource Material.RepeatOn}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
+            </Grid>
+          </Button>
           <Button x:Name="SnapshotButton" Click="Snapshot_Click" ToolTip="스크린샷 (저장 + 클립보드 복사)" AutomationProperties.Name="스크린샷"
                   ToolTipService.ShowOnDisabled="True" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.PhotoCamera}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
@@ -476,6 +490,8 @@
                         <TextBlock x:Name="CaptureIntervalText" Text="1프레임" MinWidth="64" TextAlignment="Center"
                                    VerticalAlignment="Center" FontFamily="{StaticResource UiFont}" FontSize="13"/>
                         <Button x:Name="CaptureIntervalPlusButton" Click="CaptureIntervalPlus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 간격 늘리기" AutomationProperties.Name="캡처 간격 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
+                        <Button x:Name="CaptureUnitFrames" Content="프레임" Tag="Frames" Margin="8,0,0,0" AutomationProperties.Name="간격을 프레임으로" Click="CaptureUnit_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="CaptureUnitSeconds" Content="초" Tag="Seconds" AutomationProperties.Name="간격을 초로" Click="CaptureUnit_Click" Style="{StaticResource CaptureFormatButton}"/>
                       </StackPanel>
                     </Grid>
                     <Grid Margin="0,0,0,10">
@@ -754,7 +770,7 @@
       </Grid>
     </Popup>
     <Popup x:Name="QuickMenuPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
-           AllowsTransparency="True" StaysOpen="False" Focusable="False">
+           AllowsTransparency="True" StaysOpen="False" Focusable="False" Closed="QuickMenuPopup_Closed">
       <local:QuickMenuPanel x:Name="QuickMenuPanelControl"
                             ActionRequested="QuickMenuPanel_ActionRequested" CloseRequested="QuickMenuPanel_CloseRequested"/>
     </Popup>
