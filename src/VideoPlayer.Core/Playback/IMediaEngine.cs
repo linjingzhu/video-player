@@ -20,6 +20,8 @@ public interface IMediaEngine
     bool YouTubeLoadFailed { get; }
     IReadOnlyList<MediaChapter> Chapters { get; }
     IReadOnlyList<MediaSubtitleTrack> SubtitleTracks { get; }
+    IReadOnlyList<MediaAudioTrack> AudioTracks { get; }
+    int? SelectedAudioTrack { get; }
     HdrMode HdrMode { get; }
 
     OpenMediaResult Open(string path, bool preferHardware, string? ytdlpPath = null);
@@ -39,6 +41,8 @@ public interface IMediaEngine
     void SetFitMode(string mode);
     void SetVideoRotation(int degrees);
     void SetHdrMode(HdrMode mode);
+    /// <summary>Plays this sound track. The next video starts with its own default, or with the same language when it has one.</summary>
+    bool SelectAudioTrack(int id);
     void Close();
 
     event EventHandler<PlaybackFault>? PlaybackFaulted;
@@ -74,6 +78,20 @@ public sealed class FakeMediaEngine : IMediaEngine
     public List<MediaChapter> Chapters { get; set; } = [];
     IReadOnlyList<MediaChapter> IMediaEngine.Chapters => Chapters;
     public IReadOnlyList<MediaSubtitleTrack> SubtitleTracks { get; set; } = [];
+    public IReadOnlyList<MediaAudioTrack> AudioTracks { get; set; } = [];
+    public int? SelectedAudioTrack { get; private set; }
+
+    public bool SelectAudioTrack(int id)
+    {
+        if (!IsOpen || AudioTracks.All(track => track.Id != id))
+        {
+            return false;
+        }
+
+        SelectedAudioTrack = id;
+        return true;
+    }
+
     public HdrMode HdrMode { get; private set; } = HdrPassThrough.Default;
 
     public OpenMediaResult Open(string path, bool preferHardware, string? ytdlpPath = null)

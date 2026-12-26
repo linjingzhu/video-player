@@ -287,7 +287,8 @@ public sealed partial class PlaybackSession
             Shell.Clip.EndSeconds,
             Shell.Clip.Format,
             ClipSave.EffectiveFps(Shell.Clip.Format, Shell.Clip.Fps),
-            ClipSave.EffectivePingPong(Shell.Clip.Format, Shell.Clip.PingPong));
+            ClipSave.EffectivePingPong(Shell.Clip.Format, Shell.Clip.PingPong),
+            Math.Max(0, AudioTracks.ToList().FindIndex(track => track.Id == SelectedAudioTrack)));
     }
 
     public void FinishClipSave(ClipJob job, ClipRunResult result) => ApplyClipResult(result, job);

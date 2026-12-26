@@ -189,6 +189,12 @@ public sealed partial class PlaybackSession
     public bool CanSaveAs => UrlSaveAs.CanSave(SourceKind, Current?.Path);
     public IReadOnlyList<MediaChapter> Chapters { get; private set; } = [];
     public IReadOnlyList<MediaSubtitleTrack> EmbeddedSubtitleTracks { get; private set; } = [];
+    public IReadOnlyList<MediaAudioTrack> AudioTracks { get; private set; } = [];
+    public int? SelectedAudioTrack => Engine.IsOpen ? Engine.SelectedAudioTrack : null;
+    public bool CanChooseAudioTrack => AudioTracks.Count > 1;
+
+    public bool SelectAudioTrack(int id) => Engine.IsOpen && Engine.SelectAudioTrack(id);
+
     public string? UserSubtitlePath { get; private set; }
     public bool CanChapterSkip => UrlSkipPolicy.CanChapterSkip(Chapters);
     public bool UsesIntroDb => UrlSkipPolicy.UsesIntroDb;
@@ -447,6 +453,7 @@ public sealed partial class PlaybackSession
         Current = null;
         Chapters = [];
         EmbeddedSubtitleTracks = [];
+        AudioTracks = [];
         UserSubtitlePath = null;
         SyncFileOnlyFeatures();
     }

@@ -73,6 +73,7 @@ public sealed partial class PlaybackSession
         Current = null;
         Chapters = [];
         EmbeddedSubtitleTracks = [];
+        AudioTracks = [];
         UserSubtitlePath = null;
         Cues = [];
         SecondaryCues = [];

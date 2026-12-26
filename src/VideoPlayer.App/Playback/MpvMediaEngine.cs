@@ -42,6 +42,8 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     // Kept until the picture is there, because a step to the next decoder loads the file again and starts it from 0.
     private double? _pendingSeek;
     private readonly bool _headless;
+    // The sound track picked for this video. A step to the next decoder loads the file again and would go back to the default.
+    private int? _audioTrack;
     // When the last seek was sent, until mpv answers with playback-restart. eof-reached keeps its old yes for a moment after a seek.
     private long? _seekSent;
     private static readonly TimeSpan SeekAnswerWait = TimeSpan.FromSeconds(1);
@@ -108,6 +110,12 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     public event EventHandler<PlaybackFault>? PlaybackFaulted;
     public IReadOnlyList<MediaChapter> Chapters => ReadChapters();
     public IReadOnlyList<MediaSubtitleTrack> SubtitleTracks => ReadSubtitleTracks();
+    public IReadOnlyList<MediaAudioTrack> AudioTracks => ReadAudioTracks();
+    public int? SelectedAudioTrack
+        => int.TryParse(MpvNative.ReadString(_mpv, "aid"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null;
+
+    /// <summary>The video output mpv started: gpu-next, or gpu when that one did not start.</summary>
+    public string? VideoOutput => _available ? MpvNative.ReadString(_mpv, "current-vo") : null;
     public HdrMode HdrMode { get; private set; } = HdrPassThrough.Default;
 
     public OpenMediaResult Open(string path, bool preferHardware, string? ytdlpPath = null)
@@ -150,13 +158,14 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         _watch = OpenWatchState.Begin(preferHardware, oneLoad: _youtube);
         _restoreAfterRetry = false;
         _pendingSeek = null;
+        _audioTrack = null;
         if (preferHardware)
         {
             MpvNative.Set(_mpv, "hwdec", OpenFailureWatch.FirstHwdecOption(_watch));
         }
 
         BindToHost();
-        var code = MpvNative.Command(_mpv, "loadfile", path, "replace");
+        var code = LoadFile(path);
         if (code < 0)
         {
             LastError = _httpOpen ? StatusText.PlaybackFailed() : "파일을 열 수 없습니다.";
@@ -427,6 +436,20 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
             id = ExternalSubtitleTrackId(path);
         }
         return id is not null && SelectSubtitleTrack(id, secondary);
+    }
+
+    public bool SelectAudioTrack(int id)
+    {
+        var known = AudioTracks;
+        if (known.All(track => track.Id != id) || MpvNative.Set(_mpv, "aid", id.ToString(CultureInfo.InvariantCulture)) < 0)
+        {
+            return false;
+        }
+
+        _audioTrack = id;
+        // The next episode starts in the same language when it has it.
+        MpvNative.Set(_mpv, "alang", known.First(track => track.Id == id).Language ?? "");
+        return true;
     }
 
     private int? ExternalSubtitleTrackId(string path)
@@ -720,6 +743,10 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         }
     }
 
+    // aid is given for this one file: set as a player-wide option, track 2 of one video would also be asked of the next.
+    private int LoadFile(string path)
+        => MpvNative.Command(_mpv, "loadfile", path, "replace", "-1", "aid=" + (_audioTrack?.ToString(CultureInfo.InvariantCulture) ?? "auto"));
+
     private void Reload(HardwareDecodeAttempt attempt)
     {
         if (!_opening && IsOpen)
@@ -735,7 +762,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         }
 
         BindToHost();
-        var code = MpvNative.Command(_mpv, "loadfile", _openPath, "replace");
+        var code = LoadFile(_openPath);
         if (code >= 0)
         {
             return;
@@ -886,6 +913,32 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
                 MpvNative.ReadString(_mpv, $"track-list/{i}/lang"),
                 MpvNative.ReadString(_mpv, $"track-list/{i}/title"),
                 Embedded: !external));
+        }
+
+        return tracks;
+    }
+
+    private IReadOnlyList<MediaAudioTrack> ReadAudioTracks()
+    {
+        if (!_available || !IsOpen
+            || !int.TryParse(MpvNative.ReadString(_mpv, "track-list/count"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count))
+        {
+            return [];
+        }
+
+        var tracks = new List<MediaAudioTrack>();
+        for (var i = 0; i < count; i++)
+        {
+            if (MpvNative.ReadString(_mpv, $"track-list/{i}/type") == "audio"
+                && int.TryParse(MpvNative.ReadString(_mpv, $"track-list/{i}/id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id))
+            {
+                tracks.Add(new MediaAudioTrack(
+                    id,
+                    MpvNative.ReadString(_mpv, $"track-list/{i}/lang"),
+                    MpvNative.ReadString(_mpv, $"track-list/{i}/title"),
+                    MpvNative.ReadString(_mpv, $"track-list/{i}/codec"),
+                    (int)ReadDouble($"track-list/{i}/demux-channel-count")));
+            }
         }
 
         return tracks;

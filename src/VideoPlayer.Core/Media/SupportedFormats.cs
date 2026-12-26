@@ -14,7 +14,9 @@ public static class SupportedFormats
         "h264", "avc", "avc1", "hevc", "h265", "hev1", "hvc1",
         "vp8", "vp08", "vp9", "vp09", "av1", "av01", "mpeg4", "mpeg-4", "xvid", "divx",
         // What a WMV file holds, and the older DivX 3 found in AVI files.
-        "wmv1", "wmv2", "wmv3", "vc1", "msmpeg4v1", "msmpeg4v2", "msmpeg4v3"
+        "wmv1", "wmv2", "wmv3", "vc1", "msmpeg4v1", "msmpeg4v2", "msmpeg4v3",
+        // Old recordings, digital cameras and early phones.
+        "mpeg2video", "mjpeg", "h263"
     };
 
     public static readonly IReadOnlySet<string> AudioCodecs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -125,6 +127,9 @@ public static class SupportedFormats
             "wmv3" => "WMV 9",
             "vc1" => "VC-1",
             "msmpeg4v1" or "msmpeg4v2" or "msmpeg4v3" => "DivX 3",
+            "mpeg2video" => "MPEG-2",
+            "mjpeg" => "Motion JPEG",
+            "h263" => "H.263",
             "wmav1" or "wmav2" => "WMA",
             "wmapro" => "WMA Pro",
             "aac" => "AAC",

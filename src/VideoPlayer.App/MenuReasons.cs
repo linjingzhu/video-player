@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Windows.Controls;
 using VideoPlayer.Core.Clip;
+using VideoPlayer.Core.Playback;
 
 namespace VideoPlayer.App;
 
@@ -15,7 +16,7 @@ public partial class MainWindow
     [
         ("playPause", "Space"), ("stop", ""), ("skipBack", "←"), ("skipForward", "→"), ("repeat", "L"), ("rotate", "R"), ("chapters", ""), ("saveAs", ""), ("youtubeDownload", ""), ("youtubeSection", ""), ("youtubeListSave", ""),
         ("prev", ""), ("next", ""), ("autoNext", ""),
-        ("subtitles", ""), ("captions", "V"), ("sidebar", "P"),
+        ("audio", ""), ("subtitles", ""), ("captions", "V"), ("sidebar", "P"),
         ("rangeStart", "I"), ("rangeEnd", "O"), ("loopRange", "L"), ("clearRange", "Delete"), ("clip", ""), ("capture", "Ctrl+Shift+C"), ("summary", "")
     ];
 
@@ -40,6 +41,7 @@ public partial class MainWindow
                     "loopRange" => _session.LoopMenuEnabled,
                     "clearRange" => _session.HasRange,
                     "chapters" => _session.Chapters.Count > 0,
+                    "audio" => _session.CanChooseAudioTrack,
                     _ => item.IsEnabled
                 };
                 var reason = enabled ? null : DisabledReason(tag);
@@ -67,6 +69,7 @@ public partial class MainWindow
             "sidebar" => "전체화면에서는 불가",
             "loopRange" => "시작·끝을 먼저 표시",
             "clearRange" => "지울 구간 없음",
+            "audio" => none ? OpenVideoFirst : AudioTrackMenu.DisabledReason(_session.AudioTracks.Count) ?? "불러온 뒤 사용",
             "chapters" => none ? OpenVideoFirst : "챕터 없음",
             "clip" => none ? OpenVideoFirst : FileVideoOnly,
             "capture" => none ? OpenVideoFirst : _session.IsYouTube ? "불러온 뒤 사용" : "파일·유튜브 영상에서만",

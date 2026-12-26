@@ -15,6 +15,9 @@ public class PlaybackEndAndResumeTests
     [InlineData("wmv3")]
     [InlineData("vc1")]
     [InlineData("msmpeg4v3")]
+    [InlineData("mpeg2video")]
+    [InlineData("mjpeg")]
+    [InlineData("h263")]
     public void Codecs_inside_wmv_and_old_avi_files_open(string codec)
     {
         using var workspace = new TempWorkspace();
