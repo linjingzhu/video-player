@@ -35,6 +35,15 @@ public sealed class RecentSeriesStore
     public int Remove(string folderPath)
         => _items.RemoveAll(item => string.Equals(item.FolderPath, folderPath, PathValidator.PathComparison));
 
+    /// <summary>Puts a removed series back where it stood, unless it was opened again since.</summary>
+    public void Restore(RecentSeriesItem item, int index)
+    {
+        if (!_items.Any(i => string.Equals(i.FolderPath, item.FolderPath, PathValidator.PathComparison)))
+        {
+            _items.Insert(Math.Clamp(index, 0, _items.Count), item);
+        }
+    }
+
     public void Clear() => _items.Clear();
 
     public string ToJson() => JsonSerializer.Serialize(_items, JsonOptions);

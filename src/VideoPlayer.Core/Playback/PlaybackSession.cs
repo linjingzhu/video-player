@@ -215,6 +215,7 @@ public sealed partial class PlaybackSession
         // A file opened on its own still gets 이전 화 / 다음 화 from the videos beside it, unless a series it belongs to is already loaded.
         if (!_flatEpisodes.Any(episode => string.Equals(episode.Path, check.FullPath, PathValidator.PathComparison)))
         {
+            _undoRemoval = null;
             _removedEpisodes.Remove(check.FullPath);
             _flatEpisodes = EpisodesAround(check.FullPath);
         }

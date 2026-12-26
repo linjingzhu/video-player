@@ -181,7 +181,7 @@
                     <Button x:Name="EmptyOpenFileButton" Click="OpenFile_Click" Style="{StaticResource SeriesOnStartTile}"
                             ToolTip="재생할 영상 파일 열기" AutomationProperties.Name="파일 열기">
                       <StackPanel>
-                        <local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="32" Height="32" Foreground="{StaticResource SkinATextBrush}"/>
+                        <local:MaterialIcon Data="{StaticResource Material.Description}" Width="32" Height="32" Foreground="{StaticResource SkinATextBrush}"/>
                         <TextBlock Text="파일 열기" HorizontalAlignment="Center" Margin="0,8,0,0"/>
                       </StackPanel>
                     </Button>
@@ -329,7 +329,7 @@
           </Button>
           <Button Click="OpenFile_Click" ToolTip="파일 열기 (Ctrl+O)" AutomationProperties.Name="파일 열기"
                   Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.FolderOpen}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
+            <local:MaterialIcon Data="{StaticResource Material.Description}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
           <Button x:Name="SidebarToggle" Click="ToggleSidebar_Click" ToolTip="재생목록 열기 / 닫기 (P)"
                   AutomationProperties.Name="재생목록 열기 / 닫기" Style="{StaticResource SeriesOnIconButton}">
@@ -792,6 +792,15 @@
           </Border>
           <TextBlock x:Name="PlaylistHeading" DockPanel.Dock="Top" Text="최근 / 시리즈" Margin="12,10,12,6"
                      Foreground="{StaticResource SeriesOnSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+          <Border x:Name="PlaylistUndoBar" DockPanel.Dock="Bottom" Visibility="Collapsed" Padding="14,4,6,4"
+                  BorderBrush="{StaticResource SeriesOnDividerBrush}" BorderThickness="0,1,0,0">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="실행 취소" Click="UndoRemoval_Click" ToolTip="제거한 항목 되돌리기 (Ctrl+Z)"
+                      Style="{StaticResource SkinATextButton}" FontSize="11" FontWeight="SemiBold"/>
+              <TextBlock x:Name="PlaylistUndoText" Text="재생목록에서 제거했습니다." VerticalAlignment="Center" FontSize="11"
+                         TextTrimming="CharacterEllipsis" Foreground="{StaticResource SeriesOnTextBrush}" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+          </Border>
           <Grid x:Name="PlaylistDropHost">
           <ListBox x:Name="SidebarList" AutomationProperties.Name="재생목록" AllowDrop="True" PreviewMouseLeftButtonDown="Sidebar_PreviewMouseDown" PreviewMouseMove="Sidebar_PreviewMouseMove" DragOver="Sidebar_DragOver" DragLeave="Sidebar_DragLeave" Drop="Sidebar_Drop" MouseDoubleClick="Sidebar_Activate" KeyDown="Sidebar_KeyDown"
                    Background="Transparent" Foreground="{StaticResource SeriesOnTextBrush}" BorderThickness="0" Margin="0,0,0,6"

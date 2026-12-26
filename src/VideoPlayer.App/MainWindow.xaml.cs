@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private bool _syncingVolumeUi;
     private string? _sidebarKey;
     private string? _sidebarLabels;
+    private ListBoxItem? _playingRow;
     private bool _transportInPopup;
     private WindowChrome? _windowedChrome;
     private WindowState _windowedState = WindowState.Normal;
@@ -175,7 +176,14 @@ public partial class MainWindow : Window
     {
         if (!_session.Shell.Sidebar.Open)
         {
+            _revealedPath = null;
+            HideUndoBar();
             return;
+        }
+
+        if (!_session.CanUndoRemoval)
+        {
+            HideUndoBar();
         }
 
         var currentPath = _session.Current is { Kind: MediaSourceKind.LocalFile } current ? current.Path : null;
@@ -207,20 +215,24 @@ public partial class MainWindow : Window
         }
 
         folderEpisodes = _session.OrderEpisodes(folderEpisodes.Where(episode => !_session.IsEpisodeRemoved(episode.Path)));
-        var resume = _session.Shell.Sidebar.Resume;
+        // The video that is playing already has its row.
+        var resume = _session.Current is { } playingNow && _session.Resume.Continue?.Key == playingNow.Key ? null : _session.Shell.Sidebar.Resume;
         var recent = _session.Shell.Sidebar.RecentSeries;
         ApplyPlaylistViewToggle();
         var currentLabel = _session.Current is { } shown
-            ? shown.Kind == MediaSourceKind.LocalFile ? Path.GetFileName(shown.Path) : _session.UrlLabel(shown.Path)
+            ? shown.Kind == MediaSourceKind.LocalFile ? PlaylistText.Title(Path.GetFileName(shown.Path)) : _session.UrlLabel(shown.Path)
             : null;
         // Asked again on every refresh: the title of the video that is playing arrives a few seconds after the row.
-        var resumeLabel = resume is null ? null : OpenUrlRules.IsAcceptedHttpUrl(resume.Path) ? _session.UrlLabel(resume.Path) : resume.Label;
+        var resumeLabel = resume is null ? null : OpenUrlRules.IsAcceptedHttpUrl(resume.Path) ? _session.UrlLabel(resume.Path) : PlaylistText.Title(resume.Label);
         var key = string.Join('\n', new[] { _session.PlaylistThumbnails ? "thumbs" : "list", currentRemoved ? "removed" : "", _session.Current?.Path, season?.FolderPath, resume?.Path }
             .Concat(folderEpisodes.Select(episode => episode.Path))
             .Concat(recent.Select(series => series.FolderPath)));
         var labels = $"{currentLabel}\n{resumeLabel}";
+        var inUse = SidebarList.IsMouseOver || SidebarList.IsKeyboardFocusWithin;
         if (key == _sidebarKey && labels == _sidebarLabels)
         {
+            RefreshWatchedMarks(force: false);
+            RevealPlayingRow(_playingRow, _session.Current?.Path, inUse);
             return;
         }
 
@@ -232,17 +244,26 @@ public partial class MainWindow : Window
 
         _sidebarKey = key;
         _sidebarLabels = labels;
+        var scrolled = FindVisualChild<ScrollViewer>(SidebarList)?.VerticalOffset ?? 0;
         SidebarList.Items.Clear();
-        PlaylistHeading.Text = (folderEpisodes.Count > 0 ? season?.Name ?? Path.GetFileName(Path.GetDirectoryName(currentPath)) : null)
-            ?? UiCopy.SidebarTitle;
+        _watchedSlots.Clear();
+        _playingRow = null;
+        PlaylistHeading.Text = PlaylistHeadingFor(folderEpisodes.Count > 0, season, currentPath);
+        if (resume is not null)
+        {
+            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {resumeLabel}", resume, removable: true, mediaPath: resume.Path));
+        }
+
         var hasEpisodes = folderEpisodes.Count > 0;
         if (hasEpisodes)
         {
             foreach (var episode in folderEpisodes)
             {
                 var playing = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
-                var row = SidebarRow(episode.FileName, episode, removable: true, playing: playing, mediaPath: episode.Path);
+                var row = SidebarRow(PlaylistText.Title(episode.FileName), episode, removable: true, playing: playing, mediaPath: episode.Path);
+                row.ToolTip = episode.FileName;
                 row.IsSelected = playing;
+                _playingRow = playing ? row : _playingRow;
                 SidebarList.Items.Add(row);
             }
         }
@@ -250,14 +271,11 @@ public partial class MainWindow : Window
         {
             var row = SidebarRow(currentLabel!, source, removable: true, playing: true, mediaPath: source.Path);
             row.IsSelected = true;
+            _playingRow = row;
             SidebarList.Items.Add(row);
         }
 
-        if (resume is not null)
-        {
-            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {resumeLabel}", resume, removable: true, mediaPath: resume.Path));
-        }
-        else if (SidebarList.Items.Count == 0 && recent.Count == 0)
+        if (SidebarList.Items.Count == 0 && recent.Count == 0)
         {
             SidebarList.Items.Add(new ListBoxItem
             {
@@ -277,6 +295,24 @@ public partial class MainWindow : Window
         }
 
         ClearPlaylistButton.IsEnabled = SidebarList.Items.OfType<ListBoxItem>().Any(item => item.IsEnabled);
+        RefreshWatchedMarks(force: true);
+        KeepPlaylistScroll(scrolled);
+        RevealPlayingRow(_playingRow, _session.Current?.Path, inUse);
+    }
+
+    private string PlaylistHeadingFor(bool hasEpisodes, SeriesSeason? season, string? currentPath)
+    {
+        if (!hasEpisodes)
+        {
+            return UiCopy.SidebarTitle;
+        }
+
+        if (season is not null && _session.Series.Shows.FirstOrDefault(show => show.Seasons.Contains(season)) is { } owner)
+        {
+            return PlaylistText.SeasonHeading(owner, season);
+        }
+
+        return Path.GetDirectoryName(currentPath) is { Length: > 0 } folder ? PlaylistText.FolderHeading(folder) : UiCopy.SidebarTitle;
     }
 
     // A section title in the list: smaller, muted, not selectable, so it cannot be mistaken for a file.
@@ -321,6 +357,7 @@ public partial class MainWindow : Window
         }
 
         object content = title;
+        var watched = WatchedSlot();
         if (removable)
         {
             // The remove button sits at the right end and appears on hover and on the selected row (App.xaml PlaylistRemoveButton).
@@ -342,8 +379,11 @@ public partial class MainWindow : Window
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(remove, 1);
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(watched, 1);
+            Grid.SetColumn(remove, 2);
             grid.Children.Add(title);
+            grid.Children.Add(watched);
             grid.Children.Add(remove);
             content = grid;
         }
@@ -359,10 +399,17 @@ public partial class MainWindow : Window
             Grid.SetColumn((FrameworkElement)content, 1);
             row.Children.Add(cell);
             row.Children.Add((FrameworkElement)content);
-            return NamedRow(new ListBoxItem { Content = row, ToolTip = label, Tag = tag, Padding = new Thickness(10, 6, 6, 6) }, label, playing);
+            content = row;
         }
 
-        return NamedRow(new ListBoxItem { Content = content, ToolTip = label, Tag = tag }, label, playing);
+        var item = new ListBoxItem { Content = content, ToolTip = label, Tag = tag };
+        if (thumbs)
+        {
+            item.Padding = new Thickness(10, 6, 6, 6);
+        }
+
+        _watchedSlots.Add((watched, item, tag));
+        return NamedRow(item, label, playing);
     }
 
     /// <summary>
@@ -510,6 +557,7 @@ public partial class MainWindow : Window
 
         _sidebarKey = null;
         RefreshShell();
+        ShowUndoBar();
     }
 
     private void ClearPlaylist_Click(object sender, RoutedEventArgs e)
@@ -1409,6 +1457,13 @@ public partial class MainWindow : Window
                 OpenUrl_Click(this, new RoutedEventArgs());
             }
 
+            e.Handled = true;
+            return;
+        }
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Z
+            && _session.CanUndoRemoval && _session.Shell.Sidebar.Open && _session.Shell.SidebarAvailable)
+        {
+            UndoPlaylistRemoval();
             e.Handled = true;
             return;
         }

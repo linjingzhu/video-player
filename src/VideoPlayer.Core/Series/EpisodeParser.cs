@@ -86,6 +86,12 @@ public static partial class EpisodeParser
         return fallback;
     }
 
+    /// <summary>Where SxxExx stands in a name and which episode it says, or null when the name has none.</summary>
+    public static (int Index, int Episode)? FindEpisodeCode(string name)
+        => SeasonEpisodeRegex().Match(name) is { Success: true } match
+            ? (match.Index, int.Parse(match.Groups["episode"].Value, System.Globalization.CultureInfo.InvariantCulture))
+            : null;
+
     public static string EpisodeLabel(EpisodeSortKey key)
         => key.Episode == int.MaxValue ? "-" : $"E{key.Episode:00}";
 

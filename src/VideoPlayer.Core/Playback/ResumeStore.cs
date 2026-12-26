@@ -23,10 +23,24 @@ public sealed class ResumeStore
 
     public void AllowContinue() => _dismissedKey = null;
 
+    /// <summary>Brings a dismissed 이어보기 row back, unless another video has taken its place or it was watched to the end since.</summary>
+    public void RestoreContinue(ContinueWatching removed)
+    {
+        _dismissedKey = null;
+        if (FindKey(removed.Key) is { Completed: false })
+        {
+            _continue ??= removed;
+        }
+    }
+
+    /// <summary>Goes up with every saved position, so a view knows when to read the entries again.</summary>
+    public int Revision { get; private set; }
+
     /// <param name="title">The name to show for an address that does not name its video. Null keeps the one already known.</param>
     public void Apply(CheckpointResult result, string? title = null)
     {
         _entries[result.Current.Key] = result.Current;
+        Revision++;
         if (!result.CurrentCompleted)
         {
             if (result.Current.Key == _dismissedKey)
