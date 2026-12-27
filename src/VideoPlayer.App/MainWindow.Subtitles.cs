@@ -22,10 +22,30 @@ namespace VideoPlayer.App;
 
 public partial class MainWindow
 {
+    private string? _subtitleRowsKey;
+
+    // The refresh runs four times a second. Building the rows again each time threw away the button under the pointer between press
+    // and release, and with it the click, and the keyboard focus.
     private void BindSubtitleRows()
     {
+        var sheet = _session.Shell.Subtitles;
+        var key = string.Join('\n', sheet.SecondaryRows.Concat(sheet.PrimaryRows).Select(row => $"{row.Path}\t{row.Label}\t{row.Selected}"));
+        if (key == _subtitleRowsKey)
+        {
+            return;
+        }
+
+        _subtitleRowsKey = key;
+        var hosts = new[] { SecondarySubtitleRows, PrimarySubtitleRows };
+        var focused = hosts.FirstOrDefault(host => host.IsKeyboardFocusWithin);
+        var place = focused?.Children.OfType<Button>().ToList().FindIndex(button => button.IsKeyboardFocused) ?? -1;
         FillSubtitleRows(SecondarySubtitleRows, _session.Shell.Subtitles.SecondaryRows, secondary: true);
         FillSubtitleRows(PrimarySubtitleRows, _session.Shell.Subtitles.PrimaryRows, secondary: false);
+        if (focused is not null && place >= 0 && place < focused.Children.Count)
+        {
+            focused.UpdateLayout();
+            focused.Children[place].Focus();
+        }
     }
 
     private void FillSubtitleRows(StackPanel host, IReadOnlyList<SubtitleTrackRow> rows, bool secondary)

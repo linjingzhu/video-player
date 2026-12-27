@@ -45,7 +45,7 @@ internal static class NativeWirelessDisplay
     private const uint DisplayConfigPathActive = 0x1;
     private const uint SdcApply = 0x00000080;
     private const uint SdcUseSuppliedDisplayConfig = 0x00000020;
-    private const uint SdcSaveToDatabase = 0x00000100;
+    private const uint SdcSaveToDatabase = 0x00000200;
     private const uint SdcAllowChanges = 0x00000400;
 
     public static bool TryOpenOsPicker()

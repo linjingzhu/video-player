@@ -219,6 +219,8 @@ public class MiracastProjectionTests
         var mainXaml = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
         var codeBehind = RepoSources.MainWindowCode();
         var host = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "Projection", "WindowsProjectionHost.cs"));
+        // winuser.h: 0x100 is SDC_NO_OPTIMIZATION, so the disconnected layout was applied but never saved.
+        Assert.Contains("SdcSaveToDatabase = 0x00000200;", host, StringComparison.Ordinal);
         var appProject = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "VideoPlayer.App.csproj"));
 
         Assert.Equal(1, CountOccurrences(mainXaml, "Header=\"연결 장치로 재생\""));

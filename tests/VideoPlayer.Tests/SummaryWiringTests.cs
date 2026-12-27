@@ -56,10 +56,26 @@ public class SummaryWiringTests
     }
 
     [Fact]
+    public void Closing_ends_a_clip_a_download_and_a_summary_and_waits_for_their_unfinished_files_to_go()
+    {
+        var code = RepoSources.MainWindowCode();
+        var closing = code[code.IndexOf("private void OnClosing", StringComparison.Ordinal)..];
+        var stop = closing.IndexOf("_clipRunner.Stop();", StringComparison.Ordinal);
+        var wait = closing.IndexOf("Task.WhenAll(ending)", StringComparison.Ordinal);
+        Assert.True(stop > 0 && stop < wait && wait < closing.IndexOf("_engine.Dispose();", StringComparison.Ordinal));
+        Assert.Contains("_clipRun = run;", code, StringComparison.Ordinal);
+        Assert.Contains("_downloadRun = run;", code, StringComparison.Ordinal);
+        Assert.Contains("_summaryRun = run;", code, StringComparison.Ordinal);
+
+        var runner = Read("src", "VideoPlayer.App", "Clip", "FfmpegClipRunner.cs");
+        Assert.Contains("_stop.Token.Register(() => Kill(process))", runner, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_summary_runs_off_the_ui_thread_asks_before_the_download_and_saves_in_the_capture_folder()
     {
         var code = Read("src", "VideoPlayer.App", "MainWindow.Summary.cs");
-        Assert.Contains("await Task.Run(() => new VideoSummaryJob(environment)", code, StringComparison.Ordinal);
+        Assert.Contains("var run = Task.Run(() => new VideoSummaryJob(environment)", code, StringComparison.Ordinal);
         Assert.Contains("MessageBoxButton.YesNo", code, StringComparison.Ordinal);
         Assert.Contains("StillFrameCapture.ResolveFolder(_session.Settings.CaptureFolder)", code, StringComparison.Ordinal);
         Assert.Contains("WhisperModel.ModelPath(_session.DataDirectory)", code, StringComparison.Ordinal);

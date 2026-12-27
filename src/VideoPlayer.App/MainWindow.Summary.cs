@@ -25,6 +25,8 @@ public partial class MainWindow
 
     private async void SummaryMenu_Click(object sender, RoutedEventArgs e) => await StartSummaryAsync();
 
+    private Task? _summaryRun;
+
     private void CancelSummary() => _summaryCts?.Cancel();
 
     private async Task StartSummaryAsync()
@@ -81,11 +83,18 @@ public partial class MainWindow
         SummaryRunResult result;
         try
         {
-            result = await Task.Run(() => new VideoSummaryJob(environment).RunAsync(source, folder, Show, cancel.Token));
+            var run = Task.Run(() => new VideoSummaryJob(environment).RunAsync(source, folder, Show, cancel.Token));
+            _summaryRun = run;
+            result = await run;
         }
         finally
         {
             _summaryCts = null;
+        }
+
+        if (_closing)
+        {
+            return;
         }
 
         if (result.Success && result.Path is not null)
