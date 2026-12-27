@@ -576,6 +576,9 @@ public partial class MainWindow : Window
 
     private void ApplyWindowMemory(WindowBounds bounds)
     {
+        bounds = bounds.KeepOn(new WindowBounds(
+            SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight));
         Left = bounds.X;
         Top = bounds.Y;
         Width = bounds.Width;
@@ -700,6 +703,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        _recentMenuKey = null;
         ApplyChromeMenus(_session.Shell);
         ScaleMenu(menu);
         menu.Closed -= ChromeMenuClosed;
@@ -724,6 +728,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        _recentMenuKey = null;
         ApplyChromeMenus(_session.Shell);
         ScaleMenu(menu);
         FrameworkElement target = VideoHostBorder.IsVisible ? VideoHostBorder : this;
@@ -766,6 +771,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        _recentMenuKey = null;
         ApplyChromeMenus(_session.Shell);
         ScaleMenu(menu);
         // The native video host raises no WPF mouse events, so PlacementMode.MousePoint would use a stale position.
@@ -945,18 +951,48 @@ public partial class MainWindow : Window
         await SaveCurrentUrlAsync(dialog.FileName);
     }
 
-    private void YouTubeListSave_Click(object sender, RoutedEventArgs e)
+    private bool _savingYouTubeList;
+
+    // yt-dlp reads the playlist on a worker thread (it can take a minute); the list itself is only changed on this one.
+    private async void YouTubeListSave_Click(object sender, RoutedEventArgs e)
     {
         var path = _session.Current?.Path;
-        if (!YouTubeListSave.CanSave(path))
+        if (_savingYouTubeList || !YouTubeListSave.CanSave(path))
         {
             return;
         }
 
-        var saved = _session.SaveYouTubeList(path, _session.TitleCaption, YtDlpLocator.ResolveFromEnvironment());
+        var title = _session.TitleCaption;
+        var ytdlp = YtDlpLocator.ResolveFromEnvironment();
+        var answers = new RecordingYouTubeProcess(YouTubeListSave.Process);
+        _savingYouTubeList = true;
+        try
+        {
+            if (YouTubeUrl.TryGetPlaylistId(path) is not null)
+            {
+                _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.YouTubeListLoading);
+                RefreshShell();
+                await Task.Run(() => YouTubeListSave.Save(new YouTubeListStore(), path, title, ytdlp, answers));
+            }
+        }
+        finally
+        {
+            _savingYouTubeList = false;
+        }
+
+        if (_closing)
+        {
+            return;
+        }
+
+        var saved = _session.SaveYouTubeList(path, title, ytdlp, answers);
         if (!saved.Success)
         {
             _session.Shell.Status.Fail(saved.Status);
+        }
+        else
+        {
+            _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.YouTubeListSaved);
         }
 
         RefreshShell();
@@ -1016,8 +1052,7 @@ public partial class MainWindow : Window
         using var dialog = new System.Windows.Forms.FolderBrowserDialog();
         if (dialog.ShowDialog(DialogOwner) == System.Windows.Forms.DialogResult.OK)
         {
-            _session.OpenSeriesFolder(dialog.SelectedPath);
-            ShowSeriesPage();
+            OpenFolderPage(dialog.SelectedPath);
         }
     }
 
@@ -1201,7 +1236,7 @@ public partial class MainWindow : Window
             // Scanning the folder again would bring removed rows back and forget a dragged order.
             if (owner is not null && !_session.FolderEpisodes.Any(listed => string.Equals(listed.Path, episode.Path, PathValidator.PathComparison)))
             {
-                _session.OpenSeriesFolder(owner.RootPath);
+                _session.TryOpenSeriesFolder(owner.RootPath);
             }
             _session.Open(episode.Path);
             ShowMainPage();
@@ -1213,9 +1248,21 @@ public partial class MainWindow : Window
         }
         else if (item.Tag is SidebarSeriesItem series)
         {
-            _session.OpenSeriesFolder(series.FolderPath);
-            ShowSeriesPage();
+            OpenFolderPage(series.FolderPath);
         }
+    }
+
+    // The series page only for a folder that opened; otherwise the reason is in the status line of the page that is showing.
+    private void OpenFolderPage(string folder)
+    {
+        if (_session.TryOpenSeriesFolder(folder))
+        {
+            ShowSeriesPage();
+            return;
+        }
+
+        _sidebarKey = null;
+        ShowMainPage();
     }
 
     /// <summary>
@@ -1703,11 +1750,11 @@ public partial class MainWindow : Window
         CancelDownload();
         _closing = true;
         _session.CancelCapture();
-        // A cancelled save removes its temporary file on its own thread; give it a moment before the process ends.
-        if (_session.SaveTransfer is { IsCompleted: false } transfer)
-        {
-            Task.WhenAny(transfer, Task.Delay(TimeSpan.FromSeconds(2))).Wait();
-        }
+        // ffmpeg writes a clip under its final name, so an unfinished one left behind would pass for a saved clip.
+        _clipRunner.Stop();
+        // What was cancelled removes its unfinished files on its own thread; give it a moment before the process ends.
+        Task[] ending = [_session.SaveTransfer ?? Task.CompletedTask, _downloadRun ?? Task.CompletedTask, _summaryRun ?? Task.CompletedTask, _clipRun ?? Task.CompletedTask];
+        Task.WhenAny(Task.WhenAll(ending), Task.Delay(TimeSpan.FromSeconds(2))).Wait();
 
         FullscreenTransportPopup.IsOpen = false;
         CaptionPopup.IsOpen = false;

@@ -57,6 +57,7 @@ public sealed partial class PlaybackSession
         }
 
         EnforceLoopRange();
+        CheckpointWhilePlaying(now);
 
         if (PlaybackLoopOn && AutoNextOffer.Pending)
         {

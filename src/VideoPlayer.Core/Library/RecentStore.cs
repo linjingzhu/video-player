@@ -81,7 +81,7 @@ public sealed class RecentStore
 
             foreach (var item in items)
             {
-                if (item is null || PathValidator.IsRemoteUri(item.Path) || PathValidator.LooksLikeUnc(item.Path))
+                if (string.IsNullOrWhiteSpace(item?.Path) || PathValidator.IsRemoteUri(item.Path) || PathValidator.LooksLikeUnc(item.Path))
                 {
                     continue;
                 }

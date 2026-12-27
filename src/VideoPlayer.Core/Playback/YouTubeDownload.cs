@@ -94,7 +94,7 @@ public static partial class YouTubeDownload
     public static IReadOnlyList<string> BuildArguments(YouTubeDownloadRequest request)
     {
         var extension = Extension(request.DestinationPath);
-        var arguments = new List<string> { "-f", "bv*+ba/b", "--no-playlist", "--force-overwrites", "--newline", "--progress-template", ProgressTemplate };
+        var arguments = new List<string> { "--ignore-config", "-f", "bv*+ba/b", "--no-playlist", "--force-overwrites", "--newline", "--progress-template", ProgressTemplate };
         if (extension is not null)
         {
             arguments.Add("--merge-output-format");
@@ -214,7 +214,7 @@ public static partial class YouTubeDownload
             return Refused;
         }
 
-        return Failed;
+        return Transcripts.YtDlpErrors.IsBotCheck(text) ? Transcripts.YtDlpErrors.BotCheck : Failed;
     }
 
     private static async Task<bool> HasAudioAsync(IToolProcess process, string ffmpegPath, string file, CancellationToken cancel)

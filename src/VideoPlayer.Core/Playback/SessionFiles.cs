@@ -6,6 +6,8 @@ namespace VideoPlayer.Core.Playback;
 /// </summary>
 public static class SessionFiles
 {
+    private const string PartialSuffix = ".tmp";
+
     public static bool IsStorageFailure(Exception ex)
         => ex is IOException or UnauthorizedAccessException or NotSupportedException;
 
@@ -55,7 +57,11 @@ public static class SessionFiles
         try
         {
             Directory.CreateDirectory(directory);
-            File.WriteAllText(Path.Combine(directory, name), contents);
+            // Written beside the file and then put in its place: a power cut or a full disk half way through leaves the old file whole,
+            // instead of a cut-off one that reads as "nothing was ever watched".
+            var path = Path.Combine(directory, name);
+            File.WriteAllText(path + PartialSuffix, contents);
+            File.Move(path + PartialSuffix, path, overwrite: true);
             return true;
         }
         catch (Exception ex) when (IsStorageFailure(ex))

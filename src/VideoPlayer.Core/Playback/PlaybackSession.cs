@@ -367,9 +367,14 @@ public sealed partial class PlaybackSession
         return true;
     }
 
+    /// <summary>
+    /// Opens what was chosen or dropped. Of several videos the first episode plays; opening one after the other left the last one
+    /// playing and put all of them through the engine.
+    /// </summary>
     public IReadOnlyList<OpenMediaResult> Drop(IEnumerable<string> paths)
     {
         var results = new List<OpenMediaResult>();
+        var videos = new List<string>();
         foreach (var path in paths)
         {
             var check = PathValidator.ValidateLocalFilePath(path);
@@ -380,7 +385,18 @@ public sealed partial class PlaybackSession
                 continue;
             }
 
+            if (check.Success && SupportedFormats.IsSupportedContainer(check.FullPath) && File.Exists(check.FullPath))
+            {
+                videos.Add(path);
+                continue;
+            }
+
             results.Add(Open(path));
+        }
+
+        if (videos.OrderBy(video => EpisodeParser.Parse(Path.GetFileName(video))).FirstOrDefault() is { } first)
+        {
+            results.Add(Open(first));
         }
 
         return results;
@@ -503,6 +519,7 @@ public sealed partial class PlaybackSession
         }
 
         Current = identity;
+        _nextPlayingCheckpoint = default;
         // What is opened again is wanted in the list again.
         _removedEpisodes.Remove(identity.Path);
         _flatEpisodes = _flatEpisodes.Where(episode => !IsEpisodeRemoved(episode.Path)).ToList();

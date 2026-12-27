@@ -112,6 +112,9 @@ public static class WhisperModel
 /// <summary>Turns a video's sound into timed lines with a local whisper.cpp. The sound never leaves this computer.</summary>
 public sealed partial class WhisperTranscriber(IToolProcess tools, string ffmpeg, string? ytdlp, WhisperPaths whisper)
 {
+    /// <summary>Speech recognition on the CPU can take as long as the film itself, and Esc stops it; the usual 30 minutes cut long films off.</summary>
+    public static readonly TimeSpan SpeechTimeout = TimeSpan.FromHours(12);
+
     public static IReadOnlyList<string> AudioArguments(string input, string wav)
         => ["-hide_banner", "-loglevel", "error", "-y", "-i", input, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav];
 
@@ -188,7 +191,8 @@ public sealed partial class WhisperTranscriber(IToolProcess tools, string ffmpeg
                     {
                         progress(SummaryCopy.StageWhisper, fraction);
                     }
-                }).ConfigureAwait(false);
+                },
+                SpeechTimeout).ConfigureAwait(false);
             if (run.Cancelled)
             {
                 throw new OperationCanceledException(cancel);

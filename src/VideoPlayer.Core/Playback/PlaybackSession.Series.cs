@@ -163,6 +163,36 @@ public sealed partial class PlaybackSession
             : OrderEpisodes(SeriesScanner.Siblings(path).Where(episode => !IsEpisodeRemoved(episode.Path)));
     }
 
+    /// <summary>
+    /// Opens a folder the person picked. A folder that is gone or on the network says so in the status line; a folder that is gone
+    /// also leaves the recent list.
+    /// </summary>
+    public bool TryOpenSeriesFolder(string folder)
+    {
+        var check = PathValidator.ValidateLocalFilePath(folder);
+        if (!check.Success || check.FullPath is null)
+        {
+            Shell.Status.Fail(check.Error ?? UiCopy.FolderMissing);
+            return false;
+        }
+
+        if (!Directory.Exists(check.FullPath))
+        {
+            Shell.Status.Fail(UiCopy.FolderMissing);
+            if (RecentSeries.Remove(folder) > 0)
+            {
+                _undoRemoval = null;
+                RefreshSidebar();
+                Persist();
+            }
+
+            return false;
+        }
+
+        OpenSeriesFolder(check.FullPath);
+        return true;
+    }
+
     public SeriesShow OpenSeriesFolder(string folder)
     {
         var show = SeriesScanner.Scan(folder);

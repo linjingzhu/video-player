@@ -64,6 +64,7 @@ public partial class MainWindow
     }
 
     private bool _clipSaving;
+    private Task? _clipRun;
 
     // ffmpeg runs on a worker thread so the window keeps repainting (a re-encode can take minutes).
     // The session is only touched on this thread: the job is taken before, the result handed back after.
@@ -87,7 +88,14 @@ public partial class MainWindow
         try
         {
             var runner = _clipRunner;
-            var result = await Task.Run(() => ClipSave.Run(job, runner));
+            var run = Task.Run(() => ClipSave.Run(job, runner));
+            _clipRun = run;
+            var result = await run;
+            if (_closing)
+            {
+                return;
+            }
+
             _session.FinishClipSave(job, result);
         }
         finally
