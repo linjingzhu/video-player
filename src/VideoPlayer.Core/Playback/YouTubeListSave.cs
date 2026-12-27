@@ -33,7 +33,7 @@ public sealed class YouTubeListStore
     {
         Title = string.IsNullOrWhiteSpace(title) ? DefaultTitle : title.Trim();
         _items.Clear();
-        foreach (var item in items)
+        foreach (var item in items.Where(item => item?.Id is not null))
         {
             Add(item.Id, item.Title, front: false);
             if (_items.Count >= MaxItems)
@@ -143,7 +143,7 @@ public static class YouTubeListSave
         => YouTubeUrl.IsYouTube(pageUrl) || YouTubeUrl.TryGetPlaylistId(pageUrl) is not null;
 
     public static IReadOnlyList<string> PlaylistArguments(string pageUrl)
-        => ["--flat-playlist", "--no-warnings", "--encoding", "utf-8", "--print", "%(playlist_title)s\t%(id)s\t%(title)s", pageUrl];
+        => ["--ignore-config", "--flat-playlist", "--no-warnings", "--encoding", "utf-8", "--print", "%(playlist_title)s\t%(id)s\t%(title)s", pageUrl];
 
     public static YouTubeListSaveResult Save(
         YouTubeListStore store,

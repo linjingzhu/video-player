@@ -25,7 +25,48 @@ public sealed record EpisodeSortKey(int Season, int Episode, string FileName)
             return episode;
         }
 
-        return string.Compare(FileName, other.FileName, StringComparison.OrdinalIgnoreCase);
+        return CompareNatural(FileName, other.FileName);
+    }
+
+    /// <summary>Compares names with their numbers as numbers, so "2" stands before "10".</summary>
+    public static int CompareNatural(string left, string right)
+    {
+        int i = 0, j = 0;
+        while (i < left.Length && j < right.Length)
+        {
+            if (char.IsAsciiDigit(left[i]) && char.IsAsciiDigit(right[j]))
+            {
+                var a = Digits(left, ref i);
+                var b = Digits(right, ref j);
+                var number = a.Length != b.Length ? a.Length.CompareTo(b.Length) : string.CompareOrdinal(a, b);
+                if (number != 0)
+                {
+                    return number;
+                }
+
+                continue;
+            }
+
+            var letter = char.ToUpperInvariant(left[i++]).CompareTo(char.ToUpperInvariant(right[j++]));
+            if (letter != 0)
+            {
+                return letter;
+            }
+        }
+
+        var rest = (left.Length - i).CompareTo(right.Length - j);
+        return rest != 0 ? rest : string.Compare(left, right, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string Digits(string text, ref int at)
+    {
+        var from = at;
+        while (at < text.Length && char.IsAsciiDigit(text[at]))
+        {
+            at++;
+        }
+
+        return text[from..at].TrimStart('0');
     }
 }
 
@@ -33,6 +74,10 @@ public static partial class EpisodeParser
 {
     [GeneratedRegex(@"[Ss](?<season>\d{1,2})[Ee](?<episode>\d{1,3})", RegexOptions.CultureInvariant)]
     private static partial Regex SeasonEpisodeRegex();
+
+    /// <summary>A number that says it is an episode: "12화", "제3회", "EP07", "E07". It wins over a year or a number in the title ("응답하라 1988 3화").</summary>
+    [GeneratedRegex(@"(?<!\d)(?<episode>\d{1,4})\s*(?:화(?!질)|회)|(?<![A-Za-z])(?:E|(?:EP|Episode)[ ._-]*)(?<episode>\d{1,4})(?!\d)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex MarkedEpisodeRegex();
 
     [GeneratedRegex(@"(?:^|[^\d])(?<episode>\d{1,4})(?:[^\d]|$)", RegexOptions.CultureInvariant)]
     private static partial Regex NumericRegex();
@@ -54,7 +99,9 @@ public static partial class EpisodeParser
             return new EpisodeSortKey(season, episode, safeName);
         }
 
-        var numeric = NumericRegex().Match(Path.GetFileNameWithoutExtension(fileName));
+        var stem = Path.GetFileNameWithoutExtension(fileName);
+        var marked = MarkedEpisodeRegex().Match(stem);
+        var numeric = marked.Success ? marked : NumericRegex().Match(stem);
         if (numeric.Success && int.TryParse(numeric.Groups["episode"].Value, out var onlyEpisode))
         {
             return new EpisodeSortKey(fallbackSeason, onlyEpisode, safeName);

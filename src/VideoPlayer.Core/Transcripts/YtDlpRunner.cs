@@ -72,11 +72,16 @@ public static class YtDlpErrors
     public const string MembersOnly = "멤버십 전용 영상은 지원하지 않습니다.";
     public const string Paid = "유료 영상은 지원하지 않습니다.";
     public const string AgeRestricted = "연령 제한 영상은 지원하지 않습니다.";
+    public const string BotCheck = "유튜브가 자동 접속으로 보고 막았습니다. 잠시 뒤 다시 시도하세요.";
     public const string Region = "이 지역에서는 볼 수 없는 영상입니다.";
     public const string Unavailable = "영상을 찾을 수 없거나 주소가 잘못되었습니다.";
     public const string Removed = "삭제된 영상입니다.";
     public const string Generic = "영상 정보를 가져오지 못했습니다.";
     public const string TimedOut = "시간이 너무 오래 걸려 중단했습니다.";
+
+    /// <summary>"Sign in to confirm you're not a bot": the address was limited for a while, the video itself is open to everyone.</summary>
+    public static bool IsBotCheck(string? stderr)
+        => stderr?.Contains("not a bot", StringComparison.OrdinalIgnoreCase) == true;
 
     public static string Describe(string? stderr)
     {
@@ -97,6 +102,11 @@ public static class YtDlpErrors
             return MembersOnly;
         }
 
+        if (IsBotCheck(text))
+        {
+            return BotCheck;
+        }
+
         if (text.Contains("confirm your age") || text.Contains("age-restricted")
             || text.Contains("age restricted") || text.Contains("sign in to confirm"))
         {
@@ -113,11 +123,16 @@ public static class YtDlpErrors
             return Private;
         }
 
+        if (text.Contains("removed"))
+        {
+            return Removed;
+        }
+
         if (text.Contains("unavailable") || text.Contains("not available"))
         {
             return Unavailable;
         }
 
-        return text.Contains("removed") ? Removed : Generic;
+        return Generic;
     }
 }

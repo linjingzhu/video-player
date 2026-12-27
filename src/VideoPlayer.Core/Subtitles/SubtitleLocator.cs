@@ -45,7 +45,7 @@ public static class SubtitleLocator
 
         var directory = Path.GetDirectoryName(media.FullPath);
         var stem = Path.GetFileNameWithoutExtension(media.FullPath);
-        if (directory is null || string.IsNullOrEmpty(stem) || FileNameSanitizer.LooksMalicious(stem + ".srt"))
+        if (directory is null || string.IsNullOrEmpty(stem))
         {
             return [];
         }
@@ -53,11 +53,6 @@ public static class SubtitleLocator
         var found = new List<string>();
         foreach (var name in SidecarFileNames(stem))
         {
-            if (FileNameSanitizer.LooksMalicious(name))
-            {
-                continue;
-            }
-
             var candidate = Path.Combine(directory, name);
             var resolved = PathValidator.ValidateLocalFilePath(candidate);
             if (!resolved.Success || resolved.FullPath is null)
@@ -144,7 +139,7 @@ public static class SubtitleLocator
         foreach (var file in files)
         {
             var name = Path.GetFileName(file);
-            if (FileNameSanitizer.LooksMalicious(name) || !IsLanguageSidecar(stem, name))
+            if (!IsLanguageSidecar(stem, name))
             {
                 continue;
             }
