@@ -79,7 +79,7 @@ public class YouTubeDownloadTests
 
         Assert.Equal(
             [
-                "-f", "bv*+ba/b", "--no-playlist", "--force-overwrites",
+                "--ignore-config", "-f", "bv*+ba/b", "--no-playlist", "--force-overwrites",
                 "--newline", "--progress-template", YouTubeDownload.ProgressTemplate,
                 "--merge-output-format", "mp4",
                 "-S", "vcodec:h264,res,acodec:m4a",

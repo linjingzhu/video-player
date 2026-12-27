@@ -457,7 +457,8 @@ public static partial class ClipSave
 
         if (job.Format == ClipFormat.StreamCopy)
         {
-            args.AddRange(["-c", "copy", "-map", "0", "-avoid_negative_ts", "make_zero", outputPath]);
+            // Phones and cameras add data tracks (timecode, motion) that no container takes back, and one of them made the whole copy fail.
+            args.AddRange(["-c", "copy", "-map", "0", "-dn", "-ignore_unknown", "-avoid_negative_ts", "make_zero", outputPath]);
             return args;
         }
 

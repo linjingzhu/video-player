@@ -33,6 +33,42 @@ public sealed partial class PlaybackSession
         _ = reason;
     }
 
+    public static readonly TimeSpan PlayingCheckpointEvery = TimeSpan.FromSeconds(15);
+    private DateTimeOffset _nextPlayingCheckpoint;
+
+    /// <summary>
+    /// The place is also saved while the video simply plays. Pause, stop, the next video and closing the window save it too,
+    /// but a crash or a power cut does none of those and used to lose the whole evening.
+    /// </summary>
+    private void CheckpointWhilePlaying(DateTimeOffset now)
+    {
+        if (Current is not { } current || !Engine.IsOpen || Engine.IsPaused || Engine.HasEnded || Engine.IsSeeking || Engine.Position <= 0)
+        {
+            return;
+        }
+
+        if (now < _nextPlayingCheckpoint)
+        {
+            return;
+        }
+
+        var first = _nextPlayingCheckpoint == default;
+        _nextPlayingCheckpoint = now + PlayingCheckpointEvery;
+        if (first)
+        {
+            return;
+        }
+
+        Resume.Apply(CompletionPolicy.Checkpoint(current, Engine.Position, Engine.Duration), ResolvedYouTubeTitle);
+        if (_canWriteResume)
+        {
+            SessionFiles.TryWrite(DataDirectory, "resume.json", Resume.ToJson());
+        }
+
+        RefreshSidebar();
+        RefreshSeriesPanel();
+    }
+
     /// <summary>Still loading, or on the way to the saved place: 0 is not where the viewer is, and must not replace that place.</summary>
     private bool NothingPlayedYet => Engine.Position <= 0 && (Engine.Duration <= 0 || Engine.IsSeeking);
 

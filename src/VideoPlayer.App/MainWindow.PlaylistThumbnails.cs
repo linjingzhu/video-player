@@ -25,8 +25,11 @@ public partial class MainWindow
         FfmpegClipRunner.Find() is { } ffmpeg ? new FfmpegFrames(ToolProcess.Instance, ffmpeg, Path.GetTempPath()) : null,
         async (url, cancel) =>
         {
-            using var response = await SummaryHttp.GetAsync(url, cancel);
-            return response.IsSuccessStatusCode ? await response.Content.ReadAsByteArrayAsync(cancel) : null;
+            // The shared client never times out; two answers that never come would stop every later picture.
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            limit.CancelAfter(TimeSpan.FromSeconds(20));
+            using var response = await SummaryHttp.GetAsync(url, limit.Token);
+            return response.IsSuccessStatusCode ? await response.Content.ReadAsByteArrayAsync(limit.Token) : null;
         });
 
     private void PlaylistView_Click(object sender, RoutedEventArgs e)

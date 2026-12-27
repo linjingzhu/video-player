@@ -61,7 +61,7 @@ public sealed class RecentSeriesStore
             var items = JsonSerializer.Deserialize<List<RecentSeriesItem>>(json, JsonOptions) ?? [];
             foreach (var item in items)
             {
-                if (item is null || PathValidator.IsRemoteUri(item.FolderPath) || PathValidator.LooksLikeUnc(item.FolderPath))
+                if (string.IsNullOrWhiteSpace(item?.FolderPath) || PathValidator.IsRemoteUri(item.FolderPath) || PathValidator.LooksLikeUnc(item.FolderPath))
                 {
                     continue;
                 }

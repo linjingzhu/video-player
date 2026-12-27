@@ -12,7 +12,15 @@ public sealed class FfmpegClipRunner : IClipProcessRunner
         Executable = executable ?? Find();
     }
 
+    /// <summary>Re-encoding a film takes longer than ten minutes, and cutting it off threw the finished part away.</summary>
+    private static readonly TimeSpan Timeout = TimeSpan.FromHours(6);
+
+    private readonly CancellationTokenSource _stop = new();
+
     public string? Executable { get; }
+
+    /// <summary>The window is closing: ends ffmpeg now and refuses another run. Left alone it went on for hours without its window.</summary>
+    public void Stop() => _stop.Cancel();
 
     public ClipProcessResult Run(string executable, IReadOnlyList<string> arguments)
     {
@@ -31,6 +39,11 @@ public sealed class FfmpegClipRunner : IClipProcessRunner
                 start.ArgumentList.Add(argument);
             }
 
+            if (_stop.IsCancellationRequested)
+            {
+                return new ClipProcessResult(false, -1, "stopped");
+            }
+
             using var process = Process.Start(start);
             if (process is null)
             {
@@ -41,16 +54,10 @@ public sealed class FfmpegClipRunner : IClipProcessRunner
             // image fill the pipe, stop ffmpeg on its next write and hold the caller until the timeout.
             var errorTask = process.StandardError.ReadToEndAsync();
             var outputTask = process.StandardOutput.ReadToEndAsync();
-            if (!process.WaitForExit(10 * 60 * 1000))
+            using var stopped = _stop.Token.Register(() => Kill(process));
+            if (!process.WaitForExit(Timeout))
             {
-                try
-                {
-                    process.Kill(entireProcessTree: true);
-                }
-                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
-                {
-                }
-
+                Kill(process);
                 return new ClipProcessResult(false, -1, "ffmpeg timed out");
             }
 
@@ -62,6 +69,17 @@ public sealed class FfmpegClipRunner : IClipProcessRunner
         catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             return new ClipProcessResult(false, -1, ex.Message);
+        }
+    }
+
+    private static void Kill(Process process)
+    {
+        try
+        {
+            process.Kill(entireProcessTree: true);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
         }
     }
 

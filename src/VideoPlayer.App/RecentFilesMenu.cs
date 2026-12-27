@@ -13,6 +13,10 @@ public partial class MainWindow
     internal static void RegisterRecentFilesMenu()
         => ShellMenuHooks.Register(window => window.ApplyRecentMenu());
 
+    // Set back to null when a menu opens. The refresh runs four times a second, and asking the disk about ten files each time
+    // stalled the window on a drive that has to wake up.
+    private string? _recentMenuKey;
+
     private void ApplyRecentMenu()
     {
         if (SharedMenusAreOpen)
@@ -20,6 +24,13 @@ public partial class MainWindow
             return;
         }
 
+        var key = string.Join('\n', _session.Recent.Items.Select(item => item.Path));
+        if (key == _recentMenuKey)
+        {
+            return;
+        }
+
+        _recentMenuKey = key;
         var entries = RecentFilesMenu.Build(_session.Recent.Items, File.Exists);
         foreach (var menu in ChromeMenus)
         {

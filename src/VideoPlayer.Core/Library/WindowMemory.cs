@@ -14,6 +14,22 @@ public sealed record WindowBounds(double X, double Y, double Width, double Heigh
         var y = double.IsFinite(Y) && Y is > -5000 and < 20000 ? Y : Default.Y;
         return new WindowBounds(x, y, width, height);
     }
+
+    /// <summary>
+    /// The same window where a person can reach it: on a desktop that has lost the screen it was closed on, it would open out of sight.
+    /// The desktop is the rectangle around every screen. A window whose title bar can still be grabbed stays where it is.
+    /// </summary>
+    public WindowBounds KeepOn(WindowBounds desktop)
+    {
+        const double reach = 120;
+        var visible = X + Width >= desktop.X + reach && X <= desktop.X + desktop.Width - reach
+            && Y >= desktop.Y - 20 && Y <= desktop.Y + desktop.Height - reach;
+        return visible ? this : this with
+        {
+            X = desktop.X + Math.Max(0, (desktop.Width - Width) / 2),
+            Y = desktop.Y + Math.Max(0, (desktop.Height - Height) / 2)
+        };
+    }
 }
 
 public sealed class WindowMemory

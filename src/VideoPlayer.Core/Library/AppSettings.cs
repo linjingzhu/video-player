@@ -132,6 +132,7 @@ public sealed class AppSettings
             }
 
             if (document.RootElement.TryGetProperty(JumpSecondsKey, out var jump)
+                && jump.ValueKind == JsonValueKind.Number
                 && jump.TryGetInt32(out var seconds))
             {
                 settings.JumpSeconds = JumpInterval.Clamp(seconds);
@@ -164,6 +165,7 @@ public sealed class AppSettings
             }
 
             if (document.RootElement.TryGetProperty(VolumeKey, out var volume)
+                && volume.ValueKind == JsonValueKind.Number
                 && volume.TryGetDouble(out var level))
             {
                 settings.Volume = ClampVolume(level);

@@ -982,7 +982,8 @@ public class ClipSaveSafetyTests
     public void The_window_runs_ffmpeg_off_the_ui_thread_and_drains_its_pipes()
     {
         var window = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.Clip.cs"));
-        Assert.Contains("await Task.Run(() => ClipSave.Run(job, runner))", window, StringComparison.Ordinal);
+        Assert.Contains("var run = Task.Run(() => ClipSave.Run(job, runner));", window, StringComparison.Ordinal);
+        Assert.Contains("var result = await run;", window, StringComparison.Ordinal);
         Assert.Contains("PrepareClipSave", window, StringComparison.Ordinal);
 
         var runner = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Clip", "FfmpegClipRunner.cs"));

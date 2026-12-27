@@ -11,6 +11,9 @@ public static class CrashLog
 {
     public const string FolderName = "VideoPlayer";
     public const string FileName = "crash.log";
+    /// <summary>At this size the log becomes <c>crash.old.log</c> and starts again: a fault that repeats on every tick must not fill the disk.</summary>
+    public const long MaxBytes = 1024 * 1024;
+    public const string OldFileName = "crash.old.log";
     public const string BannerText = "예기치 않은 오류";
 
     /// <summary>Names a folder that replaces the AppData one, so a test run never reads or writes the user's saved state.</summary>
@@ -58,7 +61,13 @@ public static class CrashLog
         try
         {
             Directory.CreateDirectory(directory);
-            File.AppendAllText(Path.Combine(directory, FileName), entry);
+            var path = Path.Combine(directory, FileName);
+            if (new FileInfo(path) is { Exists: true, Length: >= MaxBytes })
+            {
+                File.Move(path, Path.Combine(directory, OldFileName), overwrite: true);
+            }
+
+            File.AppendAllText(path, entry);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)

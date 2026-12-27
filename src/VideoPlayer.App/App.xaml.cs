@@ -36,7 +36,7 @@ public partial class App : System.Windows.Application
 
         if (!createdNew)
         {
-            SingleInstance.SendToExisting(args);
+            SingleInstance.SendToExisting(args.Select(SingleInstance.FromHere));
             Shutdown();
             return;
         }
@@ -54,7 +54,7 @@ public partial class App : System.Windows.Application
         _main.OpenYouTubeListAtStartIfWanted(args.Length > 0);
 
         _ = SingleInstance.ListenAsync(paths =>
-            Dispatcher.Invoke(() => BringForwardAndOpen(paths)));
+            Dispatcher.BeginInvoke(() => BringForwardAndOpen(paths)));
         base.OnStartup(e);
     }
 
@@ -147,6 +147,19 @@ internal static class SingleInstance
             ? name + "." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(dir)))[..12]
             : name;
 
+    /// <summary>A file named relative to this process' folder, written out in full: the running window has another current folder.</summary>
+    public static string FromHere(string argument)
+    {
+        try
+        {
+            return File.Exists(argument) || Directory.Exists(argument) ? Path.GetFullPath(argument) : argument;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
+        {
+            return argument;
+        }
+    }
+
     public static void SendToExisting(IEnumerable<string> paths)
     {
         try
@@ -199,7 +212,7 @@ internal static class SingleInstance
                     onPaths(lines.ToArray());
                 }
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
             {
                 await Task.Delay(400).ConfigureAwait(false);
             }

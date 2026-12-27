@@ -21,6 +21,7 @@ public partial class MainWindow
 
     private CancellationTokenSource? _downloadCts;
     private double? _downloadPercent;
+    private Task? _downloadRun;
 
     internal static string DownloadProgressText(double percent) => $"{DownloadRunningText} · {percent:0}%";
 
@@ -120,12 +121,19 @@ public partial class MainWindow
         YouTubeDownloadResult result;
         try
         {
-            result = await YouTubeDownload.DownloadAsync(request, ToolProcess.Instance, cancel.Token);
+            var run = YouTubeDownload.DownloadAsync(request, ToolProcess.Instance, cancel.Token);
+            _downloadRun = run;
+            result = await run;
         }
         finally
         {
             _downloadCts = null;
             _downloadPercent = null;
+        }
+
+        if (_closing)
+        {
+            return;
         }
 
         if (result.Success && result.Path is not null)

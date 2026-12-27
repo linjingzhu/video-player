@@ -85,13 +85,15 @@ public static class SeriesScanner
                 SortEpisodes(episodes)));
         }
 
-        if (seasons.Count == 0)
+        // Videos beside season folders are trailers and the like. When no folder is named as a season it is the other way round:
+        // the episodes are here, and a folder with an opening or an interview must not hide them.
+        if (!seasons.Any(season => EpisodeParser.ParseSeasonFolder(Path.GetFileName(season.FolderPath), fallback: -1) >= 0))
         {
             var rootSeasonNumber = EpisodeParser.ParseSeasonFolder(Path.GetFileName(root));
             var rootVideos = EnumerateVideos(root, sizeProvider, rootSeasonNumber);
             if (rootVideos.Count > 0)
             {
-                seasons.Add(new SeriesSeason(
+                seasons.Insert(0, new SeriesSeason(
                     root,
                     SeasonLabel(rootSeasonNumber),
                     rootSeasonNumber,
@@ -99,7 +101,7 @@ public static class SeriesScanner
             }
         }
 
-        seasons = [.. seasons.OrderBy(s => s.SeasonNumber).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)];
+        seasons = [.. seasons.OrderBy(s => s.SeasonNumber)];
         return new SeriesShow(root, rootName, seasons);
     }
 

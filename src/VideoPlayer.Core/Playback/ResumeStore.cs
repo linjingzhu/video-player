@@ -143,7 +143,7 @@ public sealed class ResumeStore
             store._entries[entry.Key] = entry;
         }
 
-        if (state.Continue is { } pointer && store._entries.ContainsKey(pointer.Key))
+        if (state.Continue is { Key: not null, Path: not null } pointer && store._entries.ContainsKey(pointer.Key))
         {
             store._continue = pointer;
         }

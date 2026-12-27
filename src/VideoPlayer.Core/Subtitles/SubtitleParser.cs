@@ -192,15 +192,7 @@ public static class SubtitleParser
     {
         var noScript = Regex.Replace(html, @"<(script|style)[^>]*>.*?</\1>", "", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         var noTags = Regex.Replace(noScript, @"<[^>]+>", " ");
-        return Regex.Replace(noTags, @"&nbsp;|&amp;|&lt;|&gt;|&quot;", match => match.Value switch
-        {
-            "&nbsp;" => " ",
-            "&amp;" => "&",
-            "&lt;" => "<",
-            "&gt;" => ">",
-            "&quot;" => "\"",
-            _ => ""
-        }, RegexOptions.IgnoreCase);
+        return System.Net.WebUtility.HtmlDecode(noTags).Replace('\u00a0', ' ');
     }
 
     private static string SanitizeCueText(string text)
@@ -227,17 +219,36 @@ public static class SubtitleParser
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         var length = (int)Math.Min(stream.Length, maxBytes);
         var buffer = new byte[length];
-        var read = stream.Read(buffer, 0, length);
-        if (buffer.Length >= 3 && buffer[0] == 0xEF && buffer[1] == 0xBB && buffer[2] == 0xBF)
+        var read = stream.ReadAtLeast(buffer, length, throwOnEndOfStream: false);
+        return Decode(buffer.AsSpan(0, read));
+    }
+
+    /// <summary>
+    /// UTF-8 or UTF-16 by its mark, otherwise UTF-8 when the bytes are valid UTF-8, otherwise Korean Windows (CP949), which most SMI
+    /// files on the net are written in. Reading those as UTF-8 turned every line into replacement characters.
+    /// </summary>
+    public static string Decode(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]))
         {
-            return Encoding.UTF8.GetString(buffer, 3, read - 3);
+            return Encoding.UTF8.GetString(bytes[3..]);
         }
 
-        if (buffer.Length >= 2 && buffer[0] == 0xFF && buffer[1] == 0xFE)
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xFE]))
         {
-            return Encoding.Unicode.GetString(buffer, 2, read - 2);
+            return Encoding.Unicode.GetString(bytes[2..]);
         }
 
-        return Encoding.UTF8.GetString(buffer, 0, read);
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xFE, 0xFF]))
+        {
+            return Encoding.BigEndianUnicode.GetString(bytes[2..]);
+        }
+
+        // A UTF-8 file with a damaged letter is still UTF-8; in a CP949 file nearly every Korean letter is invalid as UTF-8.
+        var text = Encoding.UTF8.GetString(bytes);
+        var broken = text.Count(ch => ch == '\uFFFD');
+        return broken * 10 <= text.Count(ch => ch > 0x7F)
+            ? text
+            : CodePagesEncodingProvider.Instance.GetEncoding(949)!.GetString(bytes);
     }
 }
