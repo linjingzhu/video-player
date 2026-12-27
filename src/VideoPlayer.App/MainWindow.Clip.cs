@@ -64,7 +64,18 @@ public partial class MainWindow
     }
 
     private bool _clipSaving;
+    private bool _clipCancelled;
     private Task? _clipRun;
+
+    private bool ClipSaveTakesEsc()
+        => _clipSaving && (_session.Shell.ClipBanner.Text == UiCopy.ClipSaving || !(SummaryRunning || DownloadRunning));
+
+    /// <summary>Ends ffmpeg; <see cref="ClipSave.Run"/> then deletes the unfinished file and the save reports itself as cancelled.</summary>
+    private void CancelClipSave()
+    {
+        _clipCancelled = true;
+        _clipRunner.Stop();
+    }
 
     // ffmpeg runs on a worker thread so the window keeps repainting (a re-encode can take minutes).
     // The session is only touched on this thread: the job is taken before, the result handed back after.
@@ -83,6 +94,9 @@ public partial class MainWindow
         }
 
         _clipSaving = true;
+        _clipCancelled = false;
+        // A stopped runner stays stopped, so the save after a cancelled one needs a new one.
+        _clipRunner = new FfmpegClipRunner(_clipRunner.Executable);
         _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.ClipSaving);
         RefreshShell();
         try
@@ -96,7 +110,7 @@ public partial class MainWindow
                 return;
             }
 
-            _session.FinishClipSave(job, result);
+            _session.FinishClipSave(job, result, _clipCancelled);
         }
         finally
         {

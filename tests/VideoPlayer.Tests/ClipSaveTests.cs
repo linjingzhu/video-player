@@ -358,6 +358,18 @@ public class ClipSaveTests
     }
 
     [Fact]
+    public void Esc_cancels_a_clip_save_before_a_sheet_or_the_controller_takes_the_key()
+    {
+        var code = RepoSources.MainWindowCode();
+        var clip = code.IndexOf("if (e.Key == Key.Escape && ClipSaveTakesEsc())", StringComparison.Ordinal);
+        Assert.True(clip > 0);
+        Assert.True(clip < code.IndexOf("if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning))", StringComparison.Ordinal));
+        Assert.True(clip < code.IndexOf("e.Key == Key.Escape && FloatingChromeHasKeyboardFocus()", StringComparison.Ordinal));
+        Assert.Contains("_clipRunner = new FfmpegClipRunner(_clipRunner.Executable);", code, StringComparison.Ordinal);
+        Assert.Contains("취소는 Esc", UiCopy.ClipSaving, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_save_that_ends_after_another_file_was_opened_reports_itself_and_leaves_the_new_sheet_open()
     {
         using var workspace = new TempWorkspace();
@@ -961,6 +973,28 @@ public class ClipSaveSafetyTests
         Assert.False(result.Saved);
         Assert.NotNull(runner.Written);
         Assert.False(File.Exists(runner.Written), "the truncated file must not stay in the clip folder");
+    }
+
+    [Fact]
+    public void A_cancelled_save_says_so_removes_its_file_and_keeps_the_sheet_open()
+    {
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine { Duration = 100 }, workspace.Data);
+        session.Open(workspace.File("show.mkv", [1]));
+        session.SetClipFolder(Path.Combine(workspace.Root, "clips"));
+        session.OpenClipSheet();
+        var job = session.PrepareClipSave(out _)!;
+        var runner = new HalfWritingRunner();
+        session.FinishClipSave(job, ClipSave.Run(job, runner), cancelled: true);
+
+        Assert.False(File.Exists(runner.Written));
+        Assert.Equal(UiCopy.ClipSaveCancelled, session.Shell.ClipBanner.Text);
+        Assert.Equal(ClipBannerKind.Info, session.Shell.ClipBanner.Kind);
+        Assert.True(session.Shell.Clip.Open);
+
+        // Esc a moment too late: the file is complete, so it is reported as saved.
+        session.FinishClipSave(job, ClipSave.Run(job, new FakeClipProcessRunner()), cancelled: true);
+        Assert.Contains("저장됨", session.Shell.ClipBanner.Text, StringComparison.Ordinal);
     }
 
     private sealed class HalfWritingRunner : IClipProcessRunner
