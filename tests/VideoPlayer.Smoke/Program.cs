@@ -21,6 +21,17 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Not an argument: the application would take one for a file to open.
+        if (Environment.GetEnvironmentVariable("IESEO_SHOTS") is { Length: > 0 } shots)
+        {
+            if (FindNative("libmpv-2.dll") is { } dll)
+            {
+                NativeMethods.SetDllDirectory(Path.GetDirectoryName(dll)!);
+            }
+
+            return ScreenProbe.Run(shots);
+        }
+
         if (args.Any(static arg => string.Equals(arg, "--window", StringComparison.Ordinal)))
         {
             return RunWindow();
