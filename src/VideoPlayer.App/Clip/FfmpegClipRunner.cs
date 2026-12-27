@@ -19,7 +19,7 @@ public sealed class FfmpegClipRunner : IClipProcessRunner
 
     public string? Executable { get; }
 
-    /// <summary>The window is closing: ends ffmpeg now and refuses another run. Left alone it went on for hours without its window.</summary>
+    /// <summary>Esc, or the window is closing: ends ffmpeg now and refuses another run, so each save gets its own runner. Left alone it went on for hours without its window.</summary>
     public void Stop() => _stop.Cancel();
 
     public ClipProcessResult Run(string executable, IReadOnlyList<string> arguments)

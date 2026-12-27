@@ -29,7 +29,7 @@ public partial class MainWindow : Window
     private readonly PlaybackSession _session;
     private readonly DispatcherTimer _timer;
     private readonly MpvMediaEngine _engine;
-    private readonly FfmpegClipRunner _clipRunner = new();
+    private FfmpegClipRunner _clipRunner = new();
     private bool _fullscreen;
     private bool _syncingVolumeUi;
     private string? _sidebarKey;
@@ -1438,6 +1438,13 @@ public partial class MainWindow : Window
         if (e.Key == Key.Escape && _session.IsCapturing)
         {
             _session.CancelCapture();
+            e.Handled = true;
+            return;
+        }
+        // A clip save shares the banner with a summary or download: Esc cancels the one whose text is showing and leaves the other running.
+        if (e.Key == Key.Escape && ClipSaveTakesEsc())
+        {
+            CancelClipSave();
             e.Handled = true;
             return;
         }

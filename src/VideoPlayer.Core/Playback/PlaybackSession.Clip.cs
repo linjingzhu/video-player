@@ -291,7 +291,11 @@ public sealed partial class PlaybackSession
             Math.Max(0, AudioTracks.ToList().FindIndex(track => track.Id == SelectedAudioTrack)));
     }
 
-    public void FinishClipSave(ClipJob job, ClipRunResult result) => ApplyClipResult(result, job);
+    /// <param name="cancelled">Esc was pressed: ffmpeg ended without a file because it was told to, which is not a failure. A file that was finished before the key counts as saved.</param>
+    public void FinishClipSave(ClipJob job, ClipRunResult result, bool cancelled = false)
+        => ApplyClipResult(
+            cancelled && !result.Saved ? result with { BannerKind = ClipBannerKind.Info, Banner = UiCopy.ClipSaveCancelled } : result,
+            job);
 
     /// <summary>
     /// The sheet stays editable while ffmpeg runs, so what was saved is read from the job taken at the start, never from the sheet as it is now.

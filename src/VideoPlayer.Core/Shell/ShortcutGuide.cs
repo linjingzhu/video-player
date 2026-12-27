@@ -13,7 +13,7 @@ public static class ShortcutGuide
         new("M", "음소거"),
         new("X · C · Z", "느리게 / 빠르게 / 보통 속도"),
         new("Enter / F11", "전체화면"),
-        new("Esc", "시트 닫기 · 전체화면 나가기"),
+        new("Esc", "시트 닫기 · 전체화면 나가기 · 진행 중인 작업 취소"),
         new("I / O", "구간 시작 / 끝 표시"),
         new("L", "반복 (구간 또는 파일)"),
         new("Delete", "구간 지우기"),
