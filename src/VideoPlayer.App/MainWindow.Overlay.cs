@@ -163,6 +163,9 @@ public partial class MainWindow
             }
         }
 
+        // What was just made visible inside a closed popup is not measured yet. Opened like that the popup starts at the size of
+        // its margins, grows at once and paints only the first size: seen in the running app, 다음 화 was open and not on the screen.
+        UpdateLayout();
         PlaceOverlays();
         SetOverlayOpen(OverlayTopPopup, host && Shown(CaptureBanner, ClipBanner));
         SetOverlayOpen(OverlayTopLeftPopup, host && Shown(StatusBar, OverlaySkip));

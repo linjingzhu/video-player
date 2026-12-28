@@ -167,6 +167,7 @@ internal static class ScreenProbe
         {
             Click("ClipSaveMenu_Click");
             await Shot("20-clip-sheet");
+            RequireDrawn("ClipSheet");
             _session.SetClipFormat(VideoPlayer.Core.Clip.ClipFormat.Gif);
             Call("RefreshShell");
             await Shot("21-clip-sheet-gif");
@@ -176,6 +177,7 @@ internal static class ScreenProbe
         {
             Click("CaptureMenu_Click");
             await Shot("22-capture-sheet");
+            RequireDrawn("CaptureSheet");
             Click("CaptureCountPlus_Click");
             await Shot("22-capture-sheet-2");
             Click("CaptureCancel_Click");
@@ -205,6 +207,7 @@ internal static class ScreenProbe
             Click("Snapshot_Click");
             await Wait(900);
             await Shot("40-banner-snapshot");
+            RequireDrawn("CaptureBanner");
             _session.ToggleMute();
             Call("RefreshShell");
             await Shot("41-muted");
@@ -222,6 +225,7 @@ internal static class ScreenProbe
                 Problems.Add($"다음 화 is not offered at {_session.Engine.Position:0.0} of {_session.Engine.Duration:0.0} s (another episode: {_session.Shell.Transport.HasNext})");
             }
 
+            RequireDrawn("NextCtaButton");
             await PointerOn(Find("NextCtaButton"));
             await Shot("42-next-episode-hover");
             Click("PlayButton");
@@ -502,6 +506,41 @@ internal static class ScreenProbe
         ReportCutPopups(name);
     }
 
+    // The panels are nearly black and the sample videos are not: a panel that is open but was never painted lets the picture through.
+    private static void RequireDrawn(string name)
+    {
+        var element = Find(name);
+        if (!element.IsVisible)
+        {
+            Problems.Add(name + " is not showing");
+            return;
+        }
+
+        var at = element.PointToScreen(new System.Windows.Point(0, 0));
+        using var picture = new System.Drawing.Bitmap((int)element.ActualWidth, (int)element.ActualHeight);
+        using (var graphics = System.Drawing.Graphics.FromImage(picture))
+        {
+            graphics.CopyFromScreen((int)at.X, (int)at.Y, 0, 0, picture.Size);
+        }
+
+        var dark = 0;
+        var all = 0;
+        for (var y = 2; y < picture.Height; y += 4)
+        {
+            for (var x = 2; x < picture.Width; x += 4)
+            {
+                var pixel = picture.GetPixel(x, y);
+                all++;
+                dark += Math.Max(pixel.R, Math.Max(pixel.G, pixel.B)) < 60 ? 1 : 0;
+            }
+        }
+
+        if (dark < all * 0.6)
+        {
+            Problems.Add($"{name} is open and not drawn: {dark} of {all} points are panel, at {at.X:0},{at.Y:0} {picture.Width}x{picture.Height}");
+        }
+    }
+
     // A popup window that stayed smaller than its content shows only a part of it.
     private static void ReportCutPopups(string name)
     {
@@ -515,6 +554,7 @@ internal static class ScreenProbe
                 continue;
             }
 
+            Console.WriteLine($"         {name}: {popup.Name} {rect.Left},{rect.Top} {rect.Right - rect.Left}x{rect.Bottom - rect.Top}");
             var scale = source.CompositionTarget?.TransformToDevice.M11 ?? 1;
             var needs = new System.Windows.Size(child.DesiredSize.Width * scale, child.DesiredSize.Height * scale);
             var cut = rect.Right - rect.Left < needs.Width - 1.5 || rect.Bottom - rect.Top < needs.Height - 1.5;

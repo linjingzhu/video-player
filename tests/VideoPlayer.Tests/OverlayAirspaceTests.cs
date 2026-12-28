@@ -117,6 +117,9 @@ public class OverlayAirspaceTests
             Assert.Contains($"({popup}, ", code, StringComparison.Ordinal);
         }
 
+        // Seen in the running app: 다음 화 was open but not painted, because the popup opened before its new content was measured.
+        Assert.Matches(@"UpdateLayout\(\);\s+PlaceOverlays\(\);\s+SetOverlayOpen\(", code);
+
         // The offsets are set before the popups open.
         Assert.True(code.IndexOf("PlaceOverlays();", code.IndexOf("private void UpdateOverlayPopup", StringComparison.Ordinal), StringComparison.Ordinal)
                     < code.IndexOf("SetOverlayOpen(OverlayTopPopup", StringComparison.Ordinal));
