@@ -17,6 +17,7 @@ namespace VideoPlayer.Smoke;
 internal static class ScreenProbe
 {
     private static readonly List<string> Problems = [];
+    private static readonly Stopwatch Clock = Stopwatch.StartNew();
     private static string _out = "";
     private static string _media = "";
     private static System.Windows.Window _window = null!;
@@ -61,18 +62,34 @@ internal static class ScreenProbe
     private static async Task Tour()
     {
         var first = Path.Combine(_media, "봄날의 기록 S01E01 첫 만남.mp4");
+        var bright = Path.Combine(_media, "봄날의 기록 S01E03 돌아오는 길.mp4");
         await Front();
-        await Shot("01-start");
-        await Step("start, smallest window", async () => { Size(960, 600); await Shot("02-start-small"); Size(1280, 800); });
+        await Step("start", async () =>
+        {
+            await Shot("01-start");
+            await PointerOn(Find("EmptyOpenFileButton"));
+            await Shot("02-start-hover");
+            Size(960, 600);
+            await Shot("03-start-small");
+            Size(1280, 800);
+        });
 
         await Step("playing", async () =>
         {
             Open(first);
             await Wait(2500);
             await Pointer(0.5, 0.5);
-            await Shot("03-playing");
-            await Pointer(0.35, 0.965);
-            await Shot("04-hover-seek");
+            await Shot("04-playing");
+            await PointerOn(Find("SeekSlider"), 0.4);
+            await Shot("05-hover-seek");
+        });
+        await Step("dragging the seek bar", async () =>
+        {
+            Native.mouse_event(2, 0, 0, 0, 0);
+            await PointerOn(Find("SeekSlider"), 0.7);
+            await Shot("06-drag-seek");
+            Native.mouse_event(4, 0, 0, 0, 0);
+            await Wait(300);
         });
         await Step("paused", async () =>
         {
@@ -82,7 +99,7 @@ internal static class ScreenProbe
             }
 
             await Pointer(0.5, 0.5);
-            await Shot("05-paused");
+            await Shot("07-paused");
         });
         await Step("marks, repeat, speed", async () =>
         {
@@ -92,17 +109,21 @@ internal static class ScreenProbe
             Click("RangeEndButton");
             Click("LoopPlaybackButton");
             _session.SetSpeed(1.25);
-            await Shot("06-range-repeat-speed");
+            await Shot("08-range-repeat-speed");
         });
         await Step("keyboard focus", async () =>
         {
-            for (var i = 0; i < 4; i++)
+            foreach (var name in new[] { "09-focus-1", "09-focus-2" })
             {
-                Key(0x09);
-                await Wait(120);
+                for (var i = 0; i < 6; i++)
+                {
+                    Key(0x09);
+                    await Wait(120);
+                }
+
+                await Shot(name);
             }
 
-            await Shot("07-keyboard-focus");
             Key(0x1B);
         });
 
@@ -112,23 +133,25 @@ internal static class ScreenProbe
             await Shot("10-quick-menu");
             Key(0x1B);
             await Wait(300);
-            foreach (var (name, call) in new[] { ("11-quick-subtitles", "ShowQuickSubtitleMenu"), ("12-quick-aspect", "ShowQuickAspectMenu"), ("13-quick-adjust", "ShowQuickAdjustmentMenu"), ("14-quick-settings", "ShowQuickSettingsMenu") })
+        });
+        foreach (var (name, tile) in new[] { ("11-quick-subtitles", "SubtitleLanguageTile"), ("12-quick-aspect", "AspectRatioTile"), ("13-quick-adjust", "VideoAdjustmentTile"), ("14-quick-settings", "SettingsTile") })
+        {
+            await Step(name, async () =>
             {
                 Click("QuickMenuButton");
-                await Wait(200);
-                Call(call);
+                await Wait(400);
+                Press((Controls.Button)((Controls.UserControl)Find("QuickMenuPanelControl")).FindName(tile));
                 await Shot(name);
                 Key(0x1B);
-                await Wait(200);
-                Key(0x1B);
-                await Wait(200);
-            }
-        });
+                await Wait(300);
+            });
+        }
+
         await Step("menu", async () =>
         {
             Call("OpenStageMenuFromKeyboard");
             await Shot("15-menu");
-            var menu = ((Controls.Button)_window.FindName("QuickMenuButton")).ContextMenu!;
+            var menu = ((Controls.Button)Find("QuickMenuButton")).ContextMenu!;
             foreach (var item in menu.Items.OfType<Controls.MenuItem>().Where(static item => item.HasItems && item.IsEnabled).ToList())
             {
                 item.IsSubmenuOpen = true;
@@ -149,49 +172,35 @@ internal static class ScreenProbe
             await Shot("21-clip-sheet-gif");
             Click("ClipCancel_Click");
         });
-        await Step("capture sheet", async () => { Click("CaptureMenu_Click"); await Shot("22-capture-sheet"); Click("CaptureCancel_Click"); });
+        await Step("capture sheet", async () =>
+        {
+            Click("CaptureMenu_Click");
+            await Shot("22-capture-sheet");
+            Click("CaptureCountPlus_Click");
+            await Shot("22-capture-sheet-2");
+            Click("CaptureCancel_Click");
+        });
         await Step("subtitle sheet", async () => { Click("SubtitlesMenu_Click"); await Shot("23-subtitle-sheet"); Key(0x1B); await Wait(300); });
         await Step("skip seconds sheet", async () => { Click("JumpSecondsMenu_Click"); await Shot("24-jump-sheet"); Click("JumpSecondsCancel_Click"); });
-        await Step("small window sheets", async () =>
-        {
-            Size(700, 420);
-            await Wait(500);
-            await Shot("25-small-paused");
-            Click("ClipSaveMenu_Click");
-            await Shot("26-small-clip-sheet");
-            Click("ClipCancel_Click");
-            Click("CaptureMenu_Click");
-            await Shot("27-small-capture-sheet");
-            Click("CaptureCancel_Click");
-            Click("JumpSecondsMenu_Click");
-            await Shot("28-small-jump-sheet");
-            Click("JumpSecondsCancel_Click");
-            Click("SubtitlesMenu_Click");
-            await Shot("29-small-subtitle-sheet");
-            Key(0x1B);
-            Size(1280, 800);
-            await Wait(300);
-        });
 
         await Step("playlist", async () =>
         {
             Click("ToggleSidebar_Click");
             await Wait(600);
-            await Pointer(0.9, 0.3);
+            await PointerOn(Find("SidebarList"), 0.5, 0.14);
             await Shot("30-playlist");
             Click("PlaylistView_Click");
             await Wait(2500);
             await Shot("31-playlist-thumbnails");
             Click("PlaylistView_Click");
-            var list = (Controls.ListBox)_window.FindName("SidebarList");
+            var list = (Controls.ListBox)Find("SidebarList");
             Call("RemoveSidebarItem", list.Items.OfType<Controls.ListBoxItem>().Last(static row => row.IsEnabled).Tag);
             await Shot("32-playlist-undo");
-            Click("ClearPlaylist_Click");
-            await Shot("33-playlist-clear");
+            await Modal("33-playlist-clear", () => Click("ClearPlaylist_Click"));
             Click("ToggleSidebar_Click");
         });
 
-        await Step("messages", async () =>
+        await Step("notices", async () =>
         {
             Click("Snapshot_Click");
             await Wait(900);
@@ -200,13 +209,32 @@ internal static class ScreenProbe
             Call("RefreshShell");
             await Shot("41-muted");
             _session.ToggleMute();
-            _session.SeekAbsolute(35);
+        });
+        await Step("next episode", async () =>
+        {
+            Click("LoopPlaybackButton");
+            _session.SetSpeed(1);
+            _session.SeekAbsolute(33);
             Click("PlayButton");
             await Shot("42-next-episode");
             Click("PlayButton");
-            Open(Path.Combine(_media, "없는 영상.mp4"));
-            await Shot("43-open-failed");
         });
+        await Step("bright picture", async () =>
+        {
+            Open(bright);
+            await Wait(2000);
+            await Pointer(0.5, 0.5);
+            await Shot("43-bright-playing");
+            Click("PlayButton");
+            _session.SkipForward();
+            Call("RefreshShell");
+            await Shot("44-bright-paused");
+            await PointerOn(Find("VolumeSlider"), 0.5);
+            Native.mouse_event(0x800, 0, 0, unchecked((uint)-120), 0);
+            await Shot("45-bright-volume");
+        });
+        await Step("a file that is not there", async () => { Open(Path.Combine(_media, "없는 영상.mp4")); await Shot("46-open-failed"); });
+        await Step("an address without yt-dlp", async () => { _session.OpenUrl("https://youtu.be/AAAAAAAAAAA"); await Shot("47-youtube-missing", 1200); });
 
         await Step("fullscreen", async () =>
         {
@@ -223,11 +251,22 @@ internal static class ScreenProbe
             Open(Path.Combine(_media, "기타", "세로 영상.mp4"));
             await Wait(2500);
             await Pointer(0.5, 0.5);
-            await Shot("51-upright");
-            _session.SeekAbsolute(3);
+            _session.SetSpeed(1.25);
             Click("PlayButton");
+            await Shot("51-upright");
+            _session.SetSpeed(1);
             Click("SubtitlesMenu_Click");
             await Shot("52-upright-subtitles");
+            Key(0x1B);
+            await Wait(200);
+            Click("ClipSaveMenu_Click");
+            await Shot("53-upright-clip-sheet");
+            Click("ClipCancel_Click");
+            Click("CaptureMenu_Click");
+            await Shot("54-upright-capture-sheet");
+            Click("CaptureCancel_Click");
+            Click("QuickMenuButton");
+            await Shot("55-upright-quick-menu");
             Key(0x1B);
         });
 
@@ -239,8 +278,17 @@ internal static class ScreenProbe
         _session.AddYouTubeLinks("https://youtu.be/AAAAAAAAAAA https://youtu.be/BBBBBBBBBBB https://youtu.be/CCCCCCCCCCC", null);
         await Dialog("63-youtube-list", "YouTubeListSheet_Click");
 
-        await Step("series page", async () => { Call("OpenFolderPage", _media); await Wait(1200); await Shot("70-series"); Size(960, 600); await Shot("71-series-small"); });
-        await Step("fullscreen dialogs", async () => { Size(1280, 800); Click("SeriesBack_Click"); await Shot("72-back"); });
+        await Step("series page", async () =>
+        {
+            Size(1280, 800);
+            Call("OpenFolderPage", _media);
+            await Wait(1200);
+            await Shot("70-series");
+            Size(960, 600);
+            await Shot("71-series-small");
+            Call("OpenFolderPage", Directory.CreateDirectory(Path.Combine(_media, "빈 폴더")).FullName);
+            await Shot("72-series-empty");
+        });
     }
 
     // Esc has to stop ffmpeg, remove the unfinished file and say so.
@@ -258,12 +306,12 @@ internal static class ScreenProbe
         _session.SetClipFormat(VideoPlayer.Core.Clip.ClipFormat.Exact);
         Call("RefreshShell");
         Click("ClipSave_Click");
-        await Shot("44-clip-saving", 1200);
+        await Shot("56-clip-saving", 1200);
         var running = _session.Shell.ClipBanner.Text;
         var writing = Directory.GetFiles(folder).Length;
         Key(0x1B);
         await Wait(1500);
-        await Shot("45-clip-cancelled");
+        await Shot("57-clip-cancelled");
         var after = _session.Shell.ClipBanner.Text;
         if (writing != 1 || !running.Contains("Esc", StringComparison.Ordinal) || Directory.GetFiles(folder).Length != 0 || !after.Contains("취소", StringComparison.Ordinal))
         {
@@ -275,9 +323,19 @@ internal static class ScreenProbe
 
     private static async Task Step(string name, Func<Task> body)
     {
+        Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0}s {name}");
         try
         {
-            await body();
+            var run = body();
+            if (await Task.WhenAny(run, Wait(25_000)) != run)
+            {
+                Problems.Add($"{name}: did not finish in 25 seconds");
+                CloseDialogs();
+                Key(0x1B);
+                return;
+            }
+
+            await run;
         }
         catch (Exception ex)
         {
@@ -287,18 +345,25 @@ internal static class ScreenProbe
         await Wait(250);
     }
 
-    // ShowDialog pumps its own loop; the picture is taken from inside it.
-    private static Task Dialog(string name, string handler) => Step(name, async () =>
+    // ShowDialog and MessageBox.Show pump their own loop; the picture is taken from inside it.
+    private static async Task Modal(string name, Action open, int settle = 900)
     {
-        var shown = _window.Dispatcher.BeginInvoke(new Action(() => Click(handler)));
-        await Shot(name, 900);
+        var shown = _window.Dispatcher.BeginInvoke(open);
+        await Shot(name, settle);
+        CloseDialogs();
+        Key(0x1B);
+        await shown;
+    }
+
+    private static Task Dialog(string name, string handler) => Step(name, () => Modal(name, () => Click(handler)));
+
+    private static void CloseDialogs()
+    {
         foreach (var dialog in System.Windows.Application.Current.Windows.OfType<System.Windows.Window>().Where(static window => window != _window && window.IsVisible).ToList())
         {
             dialog.Close();
         }
-
-        await shown;
-    });
+    }
 
     private static void Open(string path) => Call("OpenPaths", (IEnumerable<string>)[path]);
 
@@ -310,6 +375,9 @@ internal static class ScreenProbe
         _window.Top = 20;
     }
 
+    private static System.Windows.FrameworkElement Find(string name)
+        => _window.FindName(name) as System.Windows.FrameworkElement ?? throw new MissingMemberException(name);
+
     // A button of the window by name, or a handler of the window by name.
     private static void Click(string name)
     {
@@ -319,8 +387,11 @@ internal static class ScreenProbe
             return;
         }
 
-        button.RaiseEvent(new System.Windows.RoutedEventArgs(Controls.Primitives.ButtonBase.ClickEvent, button));
+        Press(button);
     }
+
+    private static void Press(Controls.Primitives.ButtonBase button)
+        => button.RaiseEvent(new System.Windows.RoutedEventArgs(Controls.Primitives.ButtonBase.ClickEvent, button));
 
     private static void Call(string method, params object[] arguments)
     {
@@ -332,9 +403,11 @@ internal static class ScreenProbe
 
     private static Task Wait(int milliseconds) => Task.Delay(milliseconds);
 
-    private static async Task Pointer(double x, double y)
+    private static Task Pointer(double x, double y) => PointerOn(_window, x, y);
+
+    private static async Task PointerOn(System.Windows.FrameworkElement element, double x = 0.5, double y = 0.5)
     {
-        var at = _window.PointToScreen(new System.Windows.Point(_window.ActualWidth * x, _window.ActualHeight * y));
+        var at = element.PointToScreen(new System.Windows.Point(element.ActualWidth * x, element.ActualHeight * y));
         Native.SetCursorPos((int)at.X - 3, (int)at.Y);
         await Wait(60);
         Native.SetCursorPos((int)at.X, (int)at.Y);
@@ -378,7 +451,7 @@ internal static class ScreenProbe
             var title = new StringBuilder(64);
             Native.GetClassNameW(handle, title, 64);
             if (Native.GetWindowThreadProcessId(handle, out var owner) != 0 && owner == self && Native.IsWindowVisible(handle)
-                && title.ToString().StartsWith("HwndWrapper", StringComparison.Ordinal)
+                && (title.ToString().StartsWith("HwndWrapper", StringComparison.Ordinal) || title.ToString() == "#32770")
                 && Native.GetWindowRect(handle, out var rect) && rect.Right > rect.Left && rect.Bottom > rect.Top)
             {
                 left = Math.Min(left, rect.Left);
@@ -407,6 +480,30 @@ internal static class ScreenProbe
         }
 
         picture.Save(Path.Combine(_out, name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+        ReportCutPopups(name);
+    }
+
+    // A popup window that stayed smaller than its content shows only a part of it.
+    private static void ReportCutPopups(string name)
+    {
+        foreach (var popup in _window.GetType().GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+                     .Select(static field => field.GetValue(_window)).OfType<Controls.Primitives.Popup>().Where(static popup => popup.IsOpen))
+        {
+            if (popup.Child is not System.Windows.FrameworkElement child
+                || System.Windows.PresentationSource.FromVisual(child) is not System.Windows.Interop.HwndSource source
+                || !Native.GetWindowRect(source.Handle, out var rect))
+            {
+                continue;
+            }
+
+            var scale = source.CompositionTarget?.TransformToDevice.M11 ?? 1;
+            var needs = new System.Windows.Size(child.DesiredSize.Width * scale, child.DesiredSize.Height * scale);
+            var cut = rect.Right - rect.Left < needs.Width - 1.5 || rect.Bottom - rect.Top < needs.Height - 1.5;
+            if (cut)
+            {
+                Problems.Add($"{name}: {popup.Name} is {rect.Right - rect.Left}x{rect.Bottom - rect.Top} but holds {needs.Width:0}x{needs.Height:0}");
+            }
+        }
     }
 
     private static class Native
@@ -442,6 +539,9 @@ internal static class ScreenProbe
 
         [DllImport("user32.dll")]
         public static extern bool SetCursorPos(int x, int y);
+
+        [DllImport("user32.dll")]
+        public static extern void mouse_event(uint flags, uint x, uint y, uint data, nuint extra);
 
         [DllImport("user32.dll")]
         public static extern void keybd_event(byte key, byte scan, uint flags, nuint extra);
