@@ -104,7 +104,7 @@ public class OpenFailureWatchTests
         Assert.Equal(OpenWatchAction.Failed, local.Action);
         Assert.Equal(HardwareDecodeAttempt.D3D11VA, local.State.Attempt);
         Assert.Contains("재생 실패", local.State.FailureStatus, StringComparison.Ordinal);
-        Assert.Contains("불러오지 못했습니다", local.State.FailureStatus, StringComparison.Ordinal);
+        Assert.Contains("파일을 열 수 없습니다.", local.State.FailureStatus, StringComparison.Ordinal);
 
         var http = OpenFailureWatch.Reduce(
             state,

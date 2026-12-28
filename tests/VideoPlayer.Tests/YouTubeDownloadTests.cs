@@ -38,7 +38,8 @@ public class YouTubeDownloadTests
 
         Assert.False(result.Success);
         Assert.Equal(UiCopy.YtDlpRequired, result.Status);
-        Assert.Equal("yt-dlp 필요", result.Status);
+        Assert.Contains("yt-dlp.exe", result.Status, StringComparison.Ordinal);
+        Assert.Contains("다시 풀어 주세요", result.Status, StringComparison.Ordinal);
         Assert.Empty(process.Calls);
     }
 

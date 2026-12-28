@@ -73,7 +73,7 @@ public class CrashResilienceTests
         var log = File.ReadAllText(Path.Combine(workspace.Data, CrashLog.FileName));
         Assert.Contains("disk", log, StringComparison.Ordinal);
         Assert.Contains("[Task]", log, StringComparison.Ordinal);
-        Assert.Equal("예기치 않은 오류", CrashLog.BannerText);
+        Assert.Equal("문제가 생겼지만 계속 쓸 수 있습니다. 이상하면 앱을 껐다 켜 주세요.", CrashLog.BannerText);
         Assert.Equal("VideoPlayer", CrashLog.FolderName);
 
         var blocked = workspace.File("not-a-folder", [1]);

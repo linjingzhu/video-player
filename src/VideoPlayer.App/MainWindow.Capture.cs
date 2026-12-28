@@ -77,7 +77,7 @@ public partial class MainWindow
     {
         if (!_session.CanCapture)
         {
-            ShowUnavailable("연속 캡처", "capture");
+            ShowUnavailable("캡처", "capture");
             return;
         }
 

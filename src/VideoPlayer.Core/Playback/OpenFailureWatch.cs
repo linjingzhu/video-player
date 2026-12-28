@@ -111,10 +111,10 @@ public static class OpenFailureWatch
 
         var detail = mpvError switch
         {
-            OpenSignal.ErrorLoadingFailed => "불러오지 못했습니다",
-            OpenSignal.ErrorNothingToPlay => "재생할 내용이 없습니다",
-            OpenSignal.ErrorUnknownFormat => "형식을 알 수 없습니다",
-            OpenSignal.ErrorUnsupported => "지원하지 않습니다",
+            OpenSignal.ErrorLoadingFailed => "파일을 열 수 없습니다. 옮기거나 지운 파일인지 확인하세요.",
+            OpenSignal.ErrorNothingToPlay => "재생할 영상이나 소리가 없습니다.",
+            OpenSignal.ErrorUnknownFormat => "손상되었거나 지원하지 않는 형식입니다.",
+            OpenSignal.ErrorUnsupported => "지원하지 않는 형식입니다.",
             _ => null
         };
 

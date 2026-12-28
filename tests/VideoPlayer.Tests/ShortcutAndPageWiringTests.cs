@@ -29,7 +29,7 @@ public class ShortcutAndPageWiringTests
     {
         var open = Between(App("MainWindow.Capture.cs"), "private void OpenCaptureSheet()", "_session.OpenCaptureSheet()");
         Assert.Contains("if (!_session.CanCapture)", open, StringComparison.Ordinal);
-        Assert.Contains("ShowUnavailable(\"연속 캡처\", \"capture\")", open, StringComparison.Ordinal);
+        Assert.Contains("ShowUnavailable(\"캡처\", \"capture\")", open, StringComparison.Ordinal);
         Assert.Contains("SetMenuEnabled(menu, \"capture\", _session.CanCapture)", App("MainWindow.xaml.cs"), StringComparison.Ordinal);
     }
 

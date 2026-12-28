@@ -127,12 +127,20 @@ public sealed class PlainHttpGetClient(TimeSpan? stallLimit = null) : IUrlGetCli
             }
 
             cancel.ThrowIfCancellationRequested();
-            File.Move(partial, destinationPath, overwrite: true);
+            await OnDisk(() =>
+            {
+                File.Move(partial, destinationPath, overwrite: true);
+                return ValueTask.CompletedTask;
+            }).ConfigureAwait(false);
             return new UrlGetResult(true, code, false, null);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
             return new UrlGetResult(false, null, false, UiCopy.SaveAsCancelled, Cancelled: true);
+        }
+        catch (FileWriteException)
+        {
+            return new UrlGetResult(false, null, false, UiCopy.SaveAsCannotWrite);
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -144,13 +152,35 @@ public sealed class PlainHttpGetClient(TimeSpan? stallLimit = null) : IUrlGetCli
         }
     }
 
+    /// <summary>A full disk or a folder without permission. A connection that breaks is an IOException too, and only the place where it happened tells them apart.</summary>
+    private sealed class FileWriteException(Exception inner) : Exception(inner.Message, inner);
+
+    private static async Task OnDisk(Func<ValueTask> write)
+    {
+        try
+        {
+            await write().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new FileWriteException(ex);
+        }
+    }
+
     // HttpClient.Timeout ends with the headers, so a server that stops sending would otherwise hold the save forever.
     private async Task CopyAsync(HttpResponseMessage response, string path, Action<UrlGetProgress>? onProgress, CancellationToken cancel)
     {
         using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         var total = response.Content.Headers.ContentLength;
         await using var input = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
-        await using var output = File.Create(path);
+        FileStream? file = null;
+        await OnDisk(() =>
+        {
+            // No buffer: what a full disk refuses is refused here, not again when the file closes.
+            file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, bufferSize: 1);
+            return ValueTask.CompletedTask;
+        }).ConfigureAwait(false);
+        await using var output = file!;
         var buffer = new byte[128 * 1024];
         var received = 0L;
         var reported = System.Diagnostics.Stopwatch.StartNew();
@@ -163,7 +193,7 @@ public sealed class PlainHttpGetClient(TimeSpan? stallLimit = null) : IUrlGetCli
                 return;
             }
 
-            await output.WriteAsync(buffer.AsMemory(0, read), cancel).ConfigureAwait(false);
+            await OnDisk(() => output.WriteAsync(buffer.AsMemory(0, read), cancel)).ConfigureAwait(false);
             received += read;
             if (reported.Elapsed >= ReportEvery)
             {

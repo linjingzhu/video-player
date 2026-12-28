@@ -125,7 +125,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         _youtube = false;
         if (!_available)
         {
-            LastError = "libmpv를 찾을 수 없습니다. Windows 빌드에 libmpv-2.dll을 함께 두세요.";
+            LastError = "재생에 필요한 libmpv-2.dll이 없습니다. 받은 압축 파일을 다시 풀어 주세요.";
             return new OpenMediaResult { Success = false, Path = path, Error = LastError, Status = LastError };
         }
 

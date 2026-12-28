@@ -30,6 +30,6 @@ public static class StageVolume
     public static string Osd(double volume)
     {
         var level = double.IsFinite(volume) ? Math.Clamp(volume, 0, 1) : 0;
-        return $"볼륨 {VolumeChrome.ToPercent(level)}";
+        return $"음량 {VolumeChrome.ToPercent(level)}";
     }
 }

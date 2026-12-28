@@ -62,7 +62,8 @@ public static class UiCopy
     public const string OpenUrlAction = "열기";
     public const string SaveAs = "다른 이름으로 저장";
     public const string SaveFailed = "저장 실패";
-    public const string SaveAsNeedsSecrets = "쿠키·키·헤더는 지원하지 않습니다.";
+    public const string SaveAsNeedsSecrets = "로그인이 필요하거나 보호된 영상이라 저장할 수 없습니다.";
+    public const string SaveAsCannotWrite = "파일을 쓸 수 없습니다. 남은 공간과 폴더 권한을 확인하거나 다른 폴더에 저장하세요.";
     public const string Exit = "프로그램 종료";
     public const string SeriesPanel = "시리즈";
     public const string ToggleSidebar = "재생목록";
@@ -78,9 +79,9 @@ public static class UiCopy
     public const string SoftwareFallback = "소프트웨어 재생";
     public const string PlaybackFailed = "재생 실패";
     public const string NetworkFailed = "연결할 수 없습니다. 주소와 인터넷 연결을 확인하세요.";
-    public const string YtDlpRequired = "yt-dlp 필요";
+    public const string YtDlpRequired = "유튜브를 열 때 쓰는 yt-dlp.exe가 없습니다. 받은 압축 파일을 다시 풀어 주세요.";
     public const string YouTubeOpening = "유튜브 영상을 불러오는 중… 몇 초 걸릴 수 있습니다.";
-    public const string YouTubeLoadFailed = "유튜브를 열 수 없습니다.";
+    public const string YouTubeLoadFailed = "유튜브 영상을 열 수 없습니다. 인터넷 연결을 확인하세요. 비공개·연령 제한·삭제된 영상은 열 수 없습니다.";
     public const string YouTubeUnknownTitle = "유튜브 영상";
     public const string YouTubeLoadingTitle = "불러오는 중…";
 
@@ -88,7 +89,7 @@ public static class UiCopy
     public const string CaptureSheetTitle = Capture;
     public const string CaptureCount = "장수";
     public const string CaptureInterval = "간격";
-    public const string CaptureFormatLabel = "포맷";
+    public const string CaptureFormatLabel = "형식";
     public const string CaptureFolder = "폴더";
     public const string CaptureCountRange = "1-999";
     public const string CaptureChangeFolder = "변경";
@@ -147,7 +148,7 @@ public static class UiCopy
     public const string CaptionsNotOnYouTube = "유튜브 영상에서는 자막을 쓸 수 없습니다.";
     public const string PlaybackEnded = "영상이 끝났습니다.";
     public const string StreamCutOff = "연결이 끊겨 중간에 멈췄습니다. 재생을 누르면 이어서 시도합니다.";
-    public const string RangeClearHint = " (지우기: Delete 키 · 보기 메뉴 > 구간 지우기)";
+    public const string RangeClearHint = " (지우기: Delete 키 · 보기 > 구간 > 구간 지우기)";
     public const string RangeClearHeader = "구간 지우기";
     public const string RangeLabelStart = "시작";
     public const string RangeLabelEnd = "끝";
@@ -178,7 +179,7 @@ public static class UiCopy
     public const string ClipNoMedia = "재생 중인 영상이 없습니다.";
     public const string ClipTooShort = "구간은 1초 이상이어야 합니다.";
     public const string ClipSaveFailed = "저장할 수 없습니다.";
-    public const string ClipFfmpegMissing = "ffmpeg를 찾을 수 없습니다.";
+    public const string ClipFfmpegMissing = "구간 저장에 쓰는 ffmpeg.exe가 없습니다. 받은 압축 파일을 다시 풀어 주세요.";
 
     public const string Hdr = "HDR";
     public const string HdrAuto = "HDR 자동";
