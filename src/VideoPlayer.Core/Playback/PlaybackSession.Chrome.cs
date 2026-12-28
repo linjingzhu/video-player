@@ -16,7 +16,11 @@ public sealed partial class PlaybackSession
         Engine.Pump();
         if (IsYouTube && Engine.YouTubeLoadFailed)
         {
-            Shell.Status.Fail(StatusText.PlaybackFailed(UiCopy.YouTubeLoadFailed));
+            Shell.Status.Fail(StatusText.PlaybackFailed(UiCopy.YouTubeLoadFailed), pictureLost: true);
+        }
+        else if (!Shell.StageEmpty)
+        {
+            Shell.Status.Expire(now);
         }
 
         FlushVolume(now);

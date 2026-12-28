@@ -130,6 +130,36 @@ public class PlayerShellLayoutTests
     }
 
     [Fact]
+    public void A_notice_leaves_the_playing_picture_once_it_has_been_read_and_a_lost_picture_keeps_its_reason()
+    {
+        using var workspace = new TempWorkspace();
+        var engine = new FakeMediaEngine { FailHardware = true };
+        var session = new PlaybackSession(engine, workspace.Data);
+        var later = DateTimeOffset.UtcNow + StatusBarState.ReadingTime + TimeSpan.FromSeconds(1);
+
+        session.Open(workspace.File("disc.iso", [1]));
+        session.Tick(later);
+        Assert.True(session.Shell.Status.Visible);
+
+        session.Open(workspace.File("ok.mkv", [1]));
+        session.Tick(DateTimeOffset.UtcNow);
+        Assert.StartsWith(UiCopy.SoftwareFallback, session.Shell.Status.Text, StringComparison.Ordinal);
+        session.Tick(later);
+        Assert.False(session.Shell.Status.Visible);
+
+        engine.RaisePlaybackFault(new PlaybackFault(true, false, "재생 실패 · 파일을 열 수 없습니다.", null, null));
+        session.Tick(later);
+        Assert.StartsWith(UiCopy.PlaybackFailed, session.Shell.Status.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_codec_that_is_not_known_yet_is_not_named()
+    {
+        Assert.Equal("소프트웨어 재생 · H.264", StatusText.SoftwareFallback("h264", null));
+        Assert.Equal("소프트웨어 재생", StatusText.SoftwareFallback(null, ""));
+    }
+
+    [Fact]
     public void Successful_open_clears_prior_failure_so_the_idle_bar_stays_hidden()
     {
         using var workspace = new TempWorkspace();

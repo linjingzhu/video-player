@@ -19,7 +19,7 @@ public class FloatingTransportTests
     {
         Assert.Equal(64, FloatingTransport.Reach(1));
         var overlay = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.Overlay.cs"));
-        Assert.Contains("VideoOverlayStack.Margin = new Thickness(0, 0, NoticeGap, _transportInPopup ? (FloatingTransport.Reach(Ui) / Ui) + NoticeGap : NoticeGap);", overlay, StringComparison.Ordinal);
+        Assert.Contains("area.Height - size.Height - (_transportInPopup ? FloatingTransport.Reach(Ui) : 0)", overlay, StringComparison.Ordinal);
         var chrome = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.FloatingChrome.cs"));
         Assert.Contains("ActualHeight - FloatingTransport.Reach(Ui)", chrome, StringComparison.Ordinal);
         Assert.Contains("ActualHeight - inset * 2 - FloatingTransport.Reach(Ui)", chrome, StringComparison.Ordinal);

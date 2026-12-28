@@ -120,7 +120,7 @@
     <SolidColorBrush x:Key="PackTextBrush" Color="{StaticResource SkinATextColor}"/>
     <SolidColorBrush x:Key="PackMutedBrush" Color="{StaticResource SkinASecondaryColor}"/>
     <SolidColorBrush x:Key="PackHairlineBrush" Color="{StaticResource SkinABorderColor}"/>
-    <DropShadowEffect x:Key="OverlayShadow" Color="#FF000000" BlurRadius="8" ShadowDepth="0" Opacity="0.85"/>
+    <DropShadowEffect x:Key="OverlayShadow" Color="#FF000000" BlurRadius="4" ShadowDepth="0" Opacity="1"/>
     <DropShadowEffect x:Key="PackSheetShadow" Color="#FF000000" BlurRadius="18" ShadowDepth="0" Opacity="0.45"/>
     <SolidColorBrush x:Key="CaptureSheetBrush" Color="{StaticResource SkinAPanelColor}"/>
     <SolidColorBrush x:Key="CaptureAccentBrush" Color="{StaticResource SkinAAccentColor}"/>
@@ -793,9 +793,10 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <!-- Lies on the picture, which may be white: it brings its own backing. -->
     <Style x:Key="NextCtaButton" TargetType="Button">
       <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
-      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Background" Value="{StaticResource SkinAOverlayBrush}"/>
       <Setter Property="BorderBrush" Value="{StaticResource SkinATextBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="16,8"/>
@@ -814,7 +815,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
+                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAFocusFillBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>

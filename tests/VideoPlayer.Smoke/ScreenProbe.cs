@@ -103,9 +103,9 @@ internal static class ScreenProbe
         });
         await Step("marks, repeat, speed", async () =>
         {
-            _session.SeekAbsolute(6);
+            await Seek(6);
             Click("RangeStartButton");
-            _session.SeekAbsolute(20);
+            await Seek(20);
             Click("RangeEndButton");
             Click("LoopPlaybackButton");
             _session.SetSpeed(1.25);
@@ -214,9 +214,16 @@ internal static class ScreenProbe
         {
             Click("LoopPlaybackButton");
             _session.SetSpeed(1);
-            _session.SeekAbsolute(33);
+            await Seek(33);
             Click("PlayButton");
-            await Shot("42-next-episode");
+            await Shot("42-next-episode", 900);
+            if (!_session.Shell.NextEpisode.ShowCta || Find("NextCtaButton") is not { IsVisible: true })
+            {
+                Problems.Add($"다음 화 is not offered at {_session.Engine.Position:0.0} of {_session.Engine.Duration:0.0} s (another episode: {_session.Shell.Transport.HasNext})");
+            }
+
+            await PointerOn(Find("NextCtaButton"));
+            await Shot("42-next-episode-hover");
             Click("PlayButton");
         });
         await Step("bright picture", async () =>
@@ -255,6 +262,11 @@ internal static class ScreenProbe
             Click("PlayButton");
             await Shot("51-upright");
             _session.SetSpeed(1);
+            Click("Snapshot_Click");
+            await Wait(900);
+            Click("LoopPlaybackButton");
+            await Shot("51-upright-notices");
+            Click("LoopPlaybackButton");
             Click("SubtitlesMenu_Click");
             await Shot("52-upright-subtitles");
             Key(0x1B);
@@ -297,9 +309,9 @@ internal static class ScreenProbe
         var folder = Directory.CreateTempSubdirectory("ieseo-clips-").FullName;
         Open(Path.Combine(_media, "기타", "긴 영상.mp4"));
         await Wait(1500);
-        _session.SeekAbsolute(1);
+        await Seek(1);
         Click("RangeStart_Click");
-        _session.SeekAbsolute(_session.Engine.Duration - 2);
+        await Seek(_session.Engine.Duration - 2);
         Click("RangeEnd_Click");
         _session.SetClipFolder(folder);
         Click("ClipSaveMenu_Click");
@@ -402,6 +414,13 @@ internal static class ScreenProbe
     }
 
     private static Task Wait(int milliseconds) => Task.Delay(milliseconds);
+
+    // The engine answers a seek a moment later; a mark set before that would still be the old place.
+    private static Task Seek(double seconds)
+    {
+        _session.SeekAbsolute(seconds);
+        return Wait(700);
+    }
 
     private static Task Pointer(double x, double y) => PointerOn(_window, x, y);
 

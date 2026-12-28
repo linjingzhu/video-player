@@ -221,10 +221,30 @@ public sealed class StatusBarState
     public bool HideWhenIdle { get; } = true;
     public bool Visible => !string.IsNullOrWhiteSpace(Text);
 
+    /// <summary>Long enough to read the longest of them.</summary>
+    public static readonly TimeSpan ReadingTime = TimeSpan.FromSeconds(8);
+
+    private DateTimeOffset _since;
+    private bool _pictureLost;
+
     public void Clear() => Text = "";
 
-    public void Fail(string message)
-        => Text = string.IsNullOrWhiteSpace(message) ? "" : message.Trim();
+    /// <param name="pictureLost">Nothing plays any more because of this: the text stays until something is opened, it is the only thing that says why.</param>
+    public void Fail(string message, bool pictureLost = false)
+    {
+        Text = string.IsNullOrWhiteSpace(message) ? "" : message.Trim();
+        _since = DateTimeOffset.UtcNow;
+        _pictureLost = pictureLost;
+    }
+
+    /// <summary>Over a picture that goes on playing a notice is read once and is in the way after that.</summary>
+    public void Expire(DateTimeOffset now)
+    {
+        if (!_pictureLost && now - _since >= ReadingTime)
+        {
+            Clear();
+        }
+    }
 }
 
 public sealed class FullscreenChrome

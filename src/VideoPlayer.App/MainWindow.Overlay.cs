@@ -21,6 +21,7 @@ namespace VideoPlayer.App;
 public partial class MainWindow
 {
     private const double NoticeGap = 16;
+    private const double SheetGap = 24;
 
     private (Popup Popup, FrameworkElement Layer, Func<Size, Size, Point> At)[] _overlayParts = [];
 
@@ -28,10 +29,12 @@ public partial class MainWindow
     {
         _overlayParts =
         [
-            (OverlayTopPopup, OverlayTopLayer, (size, area) => new Point((area.Width - size.Width) / 2, 0)),
-            (OverlayBottomRightPopup, OverlayBottomRightLayer, (size, area) => new Point(area.Width - size.Width, area.Height - size.Height)),
-            (OverlayTopLeftPopup, OverlayTopLeftLayer, (size, area) => new Point(0, 0)),
-            (OverlayTopRightPopup, OverlayTopRightLayer, (size, area) => new Point(area.Width - size.Width, 0)),
+            (OverlayTopPopup, OverlayTopLayer, (size, area) => new Point((area.Width - size.Width) / 2, BelowCaption(NoticeGap))),
+            // In a narrow window the controller reaches the corner, so 다음 화 in the bottom right corner has to sit above it.
+            (OverlayBottomRightPopup, OverlayBottomRightLayer, (size, area) => new Point(area.Width - size.Width, area.Height - size.Height - (_transportInPopup ? FloatingTransport.Reach(Ui) : 0))),
+            (OverlayTopLeftPopup, OverlayTopLeftLayer, (size, area) => new Point(0, BelowCaption(NoticeGap) + BannerInTheWay(size, area))),
+            // The capture sheet hangs from the top right, where the caption bar keeps 퀵메뉴 and the window buttons: start below them.
+            (OverlayTopRightPopup, OverlayTopRightLayer, (size, area) => new Point(area.Width - size.Width, BelowCaption(SheetGap))),
             (OverlayRightPopup, OverlayRightLayer, (size, area) => new Point(area.Width - size.Width, (area.Height - size.Height) / 2)),
             (OverlayCenterPopup, OverlayCenterLayer, (size, area) => new Point((area.Width - size.Width) / 2, (area.Height - size.Height) / 2)),
         ];
@@ -64,6 +67,25 @@ public partial class MainWindow
         {
             layer.LayoutTransform = new ScaleTransform(factor, factor);
         }
+    }
+
+    /// <summary>
+    /// The floating title bar sits over the top of the picture while paused or hovered; what hangs from the top starts below it.
+    /// The popup is moved, its content keeps the same margin: seen on a real screen, a popup that grew just after it opened
+    /// went on drawing at its first size, and the status text stayed cut in half for the whole video.
+    /// </summary>
+    private double BelowCaption(double margin) => _captionInPopup ? Math.Max(0, (CaptionHeight * Ui) + 8 - (margin * Ui)) : 0;
+
+    /// <summary>A long notice reaches the corner in a narrow window; the status text then goes below it instead of behind it.</summary>
+    private double BannerInTheWay(Size text, Size area)
+    {
+        if (!Shown(CaptureBanner, ClipBanner))
+        {
+            return 0;
+        }
+
+        var banner = ContentSize(OverlayTopLayer);
+        return (area.Width - banner.Width) / 2 < text.Width ? banner.Height : 0;
     }
 
     private static Size ContentSize(FrameworkElement layer)
@@ -120,20 +142,15 @@ public partial class MainWindow
     /// <summary>Opens each overlay popup while something in it is showing and closes it otherwise.</summary>
     private void UpdateOverlayPopup()
     {
-        // The floating title bar sits over the top of the picture while paused or hovered; the notices start below it.
-        var top = _captionInPopup ? (CaptionHeight * Ui + 8) / Ui : NoticeGap;
-        ClipBanner.Margin = new Thickness(0, top, 0, 0);
-        CaptureBanner.Margin = new Thickness(0, top, 0, 0);
-        TopLeftStack.Margin = new Thickness(NoticeGap, top, 0, 0);
-        // The capture sheet hangs from the top right, where the caption bar keeps 퀵메뉴 and the window buttons: start below them.
-        CaptureSheet.Margin = new Thickness(0, Math.Max(24, top), 24, 0);
-        // In a narrow window the controller reaches the corner, so 다음 화 in the bottom right corner has to sit above it.
-        VideoOverlayStack.Margin = new Thickness(0, 0, NoticeGap, _transportInPopup ? (FloatingTransport.Reach(Ui) / Ui) + NoticeGap : NoticeGap);
-
         if (_overlayParts.Length == 0)
         {
             return;
         }
+
+        // A popup is not cut at the window's edge, it hangs out of it: a long file name wraps inside the picture instead.
+        var room = Math.Max(240, (VideoHostBorder.ActualWidth / Ui) - (NoticeGap * 2));
+        CaptureBanner.MaxWidth = ClipBanner.MaxWidth = Math.Min(720, room);
+        StatusBar.MaxWidth = Math.Min(640, room);
 
         var hadKeyboardFocus = _overlayParts.Any(part => part.Layer.IsKeyboardFocusWithin);
         var host = IsActive && WindowState != WindowState.Minimized && VideoHostBorder.IsVisible;

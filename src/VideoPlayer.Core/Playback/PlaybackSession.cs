@@ -432,19 +432,19 @@ public sealed partial class PlaybackSession
         {
             if (IsYouTube)
             {
-                Shell.Status.Fail(StatusText.PlaybackFailed(UiCopy.YouTubeLoadFailed));
+                Shell.Status.Fail(StatusText.PlaybackFailed(UiCopy.YouTubeLoadFailed), pictureLost: true);
                 return;
             }
 
             if (IsUrlSource)
             {
-                Shell.Status.Fail(StatusText.PlaybackFailed());
+                Shell.Status.Fail(StatusText.PlaybackFailed(), pictureLost: true);
                 return;
             }
 
-            Shell.Status.Fail(string.IsNullOrWhiteSpace(fault.Status)
-                ? StatusText.PlaybackFailed("파일을 열 수 없습니다.")
-                : fault.Status);
+            Shell.Status.Fail(
+                string.IsNullOrWhiteSpace(fault.Status) ? StatusText.PlaybackFailed("파일을 열 수 없습니다.") : fault.Status,
+                pictureLost: true);
             return;
         }
 

@@ -367,28 +367,30 @@
     <Popup x:Name="OverlayTopPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
            AllowsTransparency="True" StaysOpen="True" Focusable="False">
       <Grid x:Name="OverlayTopLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
-              <Border x:Name="CaptureBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
-                      Margin="0,16,0,0" Padding="16,8" CornerRadius="8"
-                      Background="{StaticResource SkinAOverlayBrush}" Visibility="Collapsed" IsHitTestVisible="False">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock x:Name="CaptureBannerText" FontSize="13" Foreground="{StaticResource SkinATextBrush}"
-                             VerticalAlignment="Center" FontFamily="{StaticResource UiFont}"/>
-                  <Button x:Name="CaptureBannerFolderButton" Content="폴더 열기" Click="CaptureBannerFolder_Click"
-                          Style="{StaticResource CaptureSheetButton}" Padding="10,3" Margin="12,0,0,0"
-                          FontSize="13" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
-                </StackPanel>
-              </Border>
+        <!-- One under the other: a screenshot notice stays while a short one (반복을 껐습니다.) comes and goes. -->
+        <StackPanel Margin="0,16,0,0">
+        <Border x:Name="CaptureBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
+                Margin="0,0,0,8" Padding="16,8" CornerRadius="8"
+                Background="{StaticResource SkinAOverlayBrush}" Visibility="Collapsed" IsHitTestVisible="False">
+          <DockPanel>
+            <Button x:Name="CaptureBannerFolderButton" DockPanel.Dock="Right" Content="폴더 열기" Click="CaptureBannerFolder_Click"
+                    Style="{StaticResource CaptureSheetButton}" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center"
+                    FontSize="13" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
+            <TextBlock x:Name="CaptureBannerText" FontSize="13" Foreground="{StaticResource SkinATextBrush}" TextWrapping="Wrap"
+                       VerticalAlignment="Center" FontFamily="{StaticResource UiFont}"/>
+          </DockPanel>
+        </Border>
         <Border x:Name="ClipBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
-                Margin="0,16,0,0" Padding="16,8" CornerRadius="8"
+                Margin="0,0,0,8" Padding="16,8" CornerRadius="8"
                 Background="{StaticResource SkinAOverlayBrush}" Visibility="Collapsed" IsHitTestVisible="False">
           <StackPanel>
-            <StackPanel Orientation="Horizontal">
-              <TextBlock x:Name="ClipBannerText" FontSize="13" Foreground="{StaticResource SkinATextBrush}"
-                         VerticalAlignment="Center" FontFamily="{StaticResource UiFont}"/>
-              <Button x:Name="ClipBannerFolderButton" Content="폴더 열기" Click="ClipBannerFolder_Click"
-                      Style="{StaticResource ClipSheetButton}" Padding="10,3" Margin="12,0,0,0"
+            <DockPanel>
+              <Button x:Name="ClipBannerFolderButton" DockPanel.Dock="Right" Content="폴더 열기" Click="ClipBannerFolder_Click"
+                      Style="{StaticResource ClipSheetButton}" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center"
                       FontSize="13" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
-            </StackPanel>
+              <TextBlock x:Name="ClipBannerText" FontSize="13" Foreground="{StaticResource SkinATextBrush}" TextWrapping="Wrap"
+                         VerticalAlignment="Center" FontFamily="{StaticResource UiFont}"/>
+            </DockPanel>
             <!-- Download progress: a square-cornered track and fill, split by star widths so no code has to measure. -->
             <Grid x:Name="ClipBannerProgress" Height="4" Margin="0,8,0,0" Visibility="Collapsed"
                   Background="{StaticResource SkinABorderBrush}" AutomationProperties.Name="다운로드 진행률">
@@ -400,14 +402,17 @@
             </Grid>
           </StackPanel>
         </Border>
+        </StackPanel>
       </Grid>
     </Popup>
     <Popup x:Name="OverlayTopLeftPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
            AllowsTransparency="True" StaysOpen="True" Focusable="False">
       <Grid x:Name="OverlayTopLeftLayer">
         <!-- Everything that used to appear in the middle of the picture (+10초, 볼륨, 배속, 이어서 재생) and the status notice stack here. -->
-        <StackPanel x:Name="TopLeftStack" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,16,0,0">
-          <!-- No panel behind the notice: white text with a soft shadow, like the +10초 text below it. -->
+        <!-- The shadow lies twice under every letter (on the text and on the stack): one soft shadow left white text at about 2:1 on a
+             bright picture, two give about 6:1. The margin on the far sides is room for it, a popup cuts what sticks out. -->
+        <StackPanel x:Name="TopLeftStack" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,16,8,8" Effect="{StaticResource OverlayShadow}">
+          <!-- No panel behind the notice: white text with a shadow, like the +10초 text below it. -->
           <Border x:Name="StatusBar" HorizontalAlignment="Left" MaxWidth="640" Margin="0,0,0,8"
                   Visibility="Collapsed" IsHitTestVisible="False">
             <TextBlock x:Name="StatusText" Style="{StaticResource SkinAMetaText}" TextWrapping="Wrap"
@@ -428,8 +433,8 @@
                      so a button with a Transparent fill would pass the click on to the video. Alpha 1 is invisible and catches it. -->
                 <StackPanel x:Name="NextCtaPanel" HorizontalAlignment="Right" Visibility="Collapsed" Background="{StaticResource SkinAHitTestBrush}">
                   <Button x:Name="NextCtaButton" Content="다음 화 >" Click="Next_Click" Style="{StaticResource NextCtaButton}"/>
-                  <Button x:Name="CancelAutoNextButton" Content="취소" Click="CancelAutoNext_Click" Margin="0,6,0,0"
-                          Style="{StaticResource SkinATextButton}" Visibility="Collapsed"/>
+                  <Button x:Name="CancelAutoNextButton" Content="취소" Click="CancelAutoNext_Click" Margin="0,8,0,0"
+                          Style="{StaticResource NextCtaButton}" BorderBrush="Transparent" Visibility="Collapsed"/>
                 </StackPanel>
               </StackPanel>
       </Grid>
@@ -500,7 +505,7 @@
                         <ColumnDefinition Width="56"/>
                         <ColumnDefinition Width="*"/>
                       </Grid.ColumnDefinitions>
-                      <TextBlock Text="포맷" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource UiFont}"/>
+                      <TextBlock Text="형식" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource UiFont}"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button x:Name="FormatPng" Content="png" Tag="png" AutomationProperties.Name="png 형식" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
                         <Button x:Name="FormatJpg" Content="jpg" Tag="jpg" AutomationProperties.Name="jpg 형식" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
