@@ -237,6 +237,9 @@ internal static class ScreenProbe
                 Problems.Add("the last row of a submenu longer than the screen cannot be reached with the keyboard");
             }
 
+            await PointerOn(last);
+            Native.mouse_event(0x800, 0, 0, 360, 0);
+            await Shot("17-submenu-long-wheel");
             menu.IsOpen = false;
             await Wait(300);
 
