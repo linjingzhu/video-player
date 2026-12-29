@@ -366,10 +366,21 @@ internal static partial class ScreenProbe
             await Shot("30-playlist");
             Click("PlaylistView_Click");
             await Wait(2500);
+            var list = (Controls.ListBox)Find("SidebarList");
+            await PointerOn(list, 0.5, 0.9);
             await Shot("31-playlist-thumbnails");
+            // The long name fills both lines beside its picture: it is not cut in the first one above an empty second.
+            var longest = list.Items.OfType<Controls.ListBoxItem>()
+                .Select(static row => row.Content is Controls.Grid { Children: [_, Controls.Grid { Children: [Controls.TextBlock name, ..] }] } ? name : null)
+                .MaxBy(static name => name?.Text.Length ?? 0);
+            var ink = longest is null ? 0 : System.Windows.Media.VisualTreeHelper.GetDrawing(longest)?.Bounds.Bottom ?? 0;
+            if (ink < 20)
+            {
+                Problems.Add($"the name '{longest?.Text}' beside its picture ends {ink:0} px down, so only one of its two lines is drawn");
+            }
+
             Click("PlaylistView_Click");
             // The empty space below the rows is no request to play the chosen one again.
-            var list = (Controls.ListBox)Find("SidebarList");
             await PointerOn(list, 0.5, 0.9);
             foreach (var button in new uint[] { 2, 4, 2, 4 })
             {
