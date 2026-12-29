@@ -13,8 +13,8 @@ namespace VideoPlayer.Smoke;
 
 /// <summary>
 /// Opens the real application, puts it in each state a person meets and saves what the screen shows as PNG files, for a design review.
-/// It answers "what does this screen look like" on an SDR runner at 100% scale. The pictures are looked at, not compared; the run fails
-/// only when a step throws or one of its few behaviour checks does. Started by IESEO_SHOTS=&lt;folder&gt;; IESEO_SHOTS_MEDIA holds the clips.
+/// It answers "what does this screen look like" on an SDR runner at 100% and 150% scale. The pictures are looked at, not compared; the run
+/// fails only when a step throws or one of its few behaviour checks does. Started by IESEO_SHOTS=&lt;folder&gt;; IESEO_SHOTS_MEDIA holds the clips.
 /// </summary>
 internal static class ScreenProbe
 {
@@ -433,12 +433,14 @@ internal static class ScreenProbe
 
     private static void Open(string path) => Call("OpenPaths", (IEnumerable<string>)[path]);
 
+    // On an enlarged screen the window gets what fits, as it would by hand.
     private static void Size(double width, double height)
     {
-        _window.Width = width;
-        _window.Height = height;
-        _window.Left = 40;
-        _window.Top = 20;
+        var work = System.Windows.SystemParameters.WorkArea;
+        _window.Width = Math.Min(width, work.Width);
+        _window.Height = Math.Min(height, work.Height);
+        _window.Left = Math.Max(work.Left, Math.Min(40, work.Right - _window.Width));
+        _window.Top = Math.Max(work.Top, Math.Min(20, work.Bottom - _window.Height));
     }
 
     private static System.Windows.FrameworkElement Find(string name)
@@ -503,7 +505,13 @@ internal static class ScreenProbe
         _window.Activate();
         Size(1280, 800);
         await Wait(1200);
-        Console.WriteLine($"active={_window.IsActive} screen={System.Windows.SystemParameters.PrimaryScreenWidth}x{System.Windows.SystemParameters.PrimaryScreenHeight}");
+        var scale = System.Windows.Media.VisualTreeHelper.GetDpi(_window).DpiScaleX * 100;
+        Console.WriteLine($"active={_window.IsActive} screen={System.Windows.SystemParameters.PrimaryScreenWidth:0}x{System.Windows.SystemParameters.PrimaryScreenHeight:0} scale={scale:0}% work area={System.Windows.SystemParameters.WorkArea}");
+        if (Environment.GetEnvironmentVariable("IESEO_SHOTS_SCALE") is { Length: > 0 } wanted && wanted != scale.ToString("0"))
+        {
+            Problems.Add($"the screen is at {scale:0}%, not at the {wanted}% asked for");
+        }
+
         if (!_window.IsActive)
         {
             Problems.Add("the window did not become active, so the panels over the picture are missing");
@@ -567,7 +575,8 @@ internal static class ScreenProbe
         }
 
         var at = element.PointToScreen(new System.Windows.Point(0, 0));
-        using var picture = new System.Drawing.Bitmap((int)element.ActualWidth, (int)element.ActualHeight);
+        var end = element.PointToScreen(new System.Windows.Point(element.ActualWidth, element.ActualHeight));
+        using var picture = new System.Drawing.Bitmap((int)(end.X - at.X), (int)(end.Y - at.Y));
         using (var graphics = System.Drawing.Graphics.FromImage(picture))
         {
             graphics.CopyFromScreen((int)at.X, (int)at.Y, 0, 0, picture.Size);

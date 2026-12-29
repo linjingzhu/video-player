@@ -5,12 +5,14 @@
 
 .DESCRIPTION
   Uses the pinned libmpv and ffmpeg. ffmpeg also draws the sample videos, so none are committed.
-  Pictures are for a design review; nothing compares them.
+  Pictures are for a design review; nothing compares them. -Scale sets the size of text and apps in Windows first,
+  because most laptops run at 125 or 150 percent.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$App,
-    [Parameter(Mandatory = $true)][string]$Output
+    [Parameter(Mandatory = $true)][string]$Output,
+    [ValidateSet(100, 125, 150, 175)][int]$Scale = 100
 )
 
 Set-StrictMode -Version Latest
@@ -59,6 +61,47 @@ if ($LASTEXITCODE -ne 0) { throw "ffmpeg could not make the long clip" }
 
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "Screen size unchanged: $($_.Exception.Message)" }
 
+# The setting behind Settings > Display > Scale. Windows has no documented call for it; the values are steps from the recommended one.
+if ($Scale -ne 100) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class ScreenScale
+{
+    [StructLayout(LayoutKind.Sequential)] private struct Current { public int Type, Size; public long Adapter; public uint Source; public int Lowest, Now, Highest; }
+    [StructLayout(LayoutKind.Sequential)] private struct Wanted { public int Type, Size; public long Adapter; public uint Source; public int Step; }
+
+    [DllImport("user32.dll")] private static extern int GetDisplayConfigBufferSizes(uint flags, out uint paths, out uint modes);
+    [DllImport("user32.dll")] private static extern int QueryDisplayConfig(uint flags, ref uint paths, byte[] pathInfo, ref uint modes, byte[] modeInfo, IntPtr topology);
+    [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref Current packet);
+    [DllImport("user32.dll")] private static extern int DisplayConfigSetDeviceInfo(ref Wanted packet);
+
+    public static string Set(int percent)
+    {
+        uint paths, modes;
+        Check(GetDisplayConfigBufferSizes(2, out paths, out modes), "sizes");
+        var pathInfo = new byte[paths * 72];
+        Check(QueryDisplayConfig(2, ref paths, pathInfo, ref modes, new byte[modes * 64], IntPtr.Zero), "query");
+        var now = new Current { Type = -3, Size = Marshal.SizeOf<Current>(), Adapter = BitConverter.ToInt64(pathInfo, 0), Source = BitConverter.ToUInt32(pathInfo, 8) };
+        Check(DisplayConfigGetDeviceInfo(ref now), "read");
+        var step = Array.IndexOf(new[] { 100, 125, 150, 175 }, percent) + now.Lowest;
+        var wanted = new Wanted { Type = -4, Size = Marshal.SizeOf<Wanted>(), Adapter = now.Adapter, Source = now.Source, Step = step };
+        Check(DisplayConfigSetDeviceInfo(ref wanted), "write step " + step + " of " + now.Lowest + ".." + now.Highest);
+        return "Screen scale " + percent + "% (step " + step + " of " + now.Lowest + ".." + now.Highest + ")";
+    }
+
+    private static void Check(int result, string what)
+    {
+        if (result != 0) throw new InvalidOperationException("The screen scale could not be set: " + what + " gave " + result);
+    }
+}
+'@
+    [ScreenScale]::Set($Scale)
+    Start-Sleep -Seconds 2
+}
+
+$env:IESEO_SHOTS_SCALE = $Scale
 $env:IESEO_SHOTS = $Output
 $env:IESEO_SHOTS_MEDIA = $media
 $process = Start-Process -FilePath (Join-Path $App "VideoPlayer.Smoke.exe") -PassThru -RedirectStandardOutput (Join-Path $Output "log.txt") -RedirectStandardError (Join-Path $Output "errors.txt")

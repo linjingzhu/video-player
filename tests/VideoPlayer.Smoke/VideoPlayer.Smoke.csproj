@@ -9,6 +9,8 @@
     <RootNamespace>VideoPlayer.Smoke</RootNamespace>
     <AssemblyName>VideoPlayer.Smoke</AssemblyName>
     <StartupObject>VideoPlayer.Smoke.Program</StartupObject>
+    <!-- The same answer to an enlarged screen as the player itself. -->
+    <ApplicationManifest>..\..\src\VideoPlayer.App\app.manifest</ApplicationManifest>
     <Description>Headless libmpv and main-window probe for 이어서. Not a product surface.</Description>
   </PropertyGroup>
   <ItemGroup>

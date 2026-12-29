@@ -61,9 +61,19 @@ jobs:
         run: dotnet run --project tests/VideoPlayer.Smoke/VideoPlayer.Smoke.csproj -c Release --no-build
 
   # Pictures of every screen of the real app, for a design review. They are looked at, not compared.
+  # Once at the size a desktop has, once enlarged to 150 percent like most laptops.
   screens:
+    name: ${{ matrix.name }}
     runs-on: windows-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: screens
+            scale: 100
+          - name: screens-150
+            scale: 150
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -82,12 +92,12 @@ jobs:
 
       - name: Take pictures
         shell: pwsh
-        run: ./scripts/take-screens.ps1 -App artifacts/screens-app -Output artifacts/screens
+        run: ./scripts/take-screens.ps1 -App artifacts/screens-app -Output artifacts/screens -Scale ${{ matrix.scale }}
 
       - name: Upload pictures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screens
+          name: ${{ matrix.name }}
           path: artifacts/screens
           retention-days: 14
