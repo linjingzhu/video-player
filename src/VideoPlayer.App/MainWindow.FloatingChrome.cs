@@ -528,11 +528,13 @@ public partial class MainWindow
             }
             else
             {
+                // Below the title bar: on top of it the panel would hide 퀵메뉴 and the window buttons of a maximized window.
                 const double inset = 8;
+                const double top = (CaptionHeight * Ui) + inset;
                 SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, ActualWidth - inset * 2));
-                SidebarPopup.Height = Math.Max(0, ActualHeight - inset * 2 - FloatingTransport.Reach(Ui));
+                SidebarPopup.Height = Math.Max(0, ActualHeight - top - inset - FloatingTransport.Reach(Ui));
                 SidebarPopup.HorizontalOffset = ActualWidth - SidebarPopup.Width - inset;
-                SidebarPopup.VerticalOffset = inset;
+                SidebarPopup.VerticalOffset = top;
             }
         }
 

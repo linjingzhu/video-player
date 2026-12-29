@@ -203,6 +203,23 @@ internal static class ScreenProbe
             await Modal("33-playlist-clear", () => Click("ClearPlaylist_Click"));
             Click("ToggleSidebar_Click");
         });
+        await Step("playlist in a maximized window", async () =>
+        {
+            _window.WindowState = System.Windows.WindowState.Maximized;
+            await Wait(700);
+            Click("ToggleSidebar_Click");
+            await Pointer(0.3, 0.01);
+            await Shot("34-playlist-maximized", 700);
+            var panel = OnScreen("SidebarPanel");
+            if (panel.IntersectsWith(OnScreen("QuickMenuButton")) || panel.IntersectsWith(OnScreen("SeekSlider")))
+            {
+                Problems.Add($"the playlist at {panel} covers the title bar or the seek bar");
+            }
+
+            Click("ToggleSidebar_Click");
+            _window.WindowState = System.Windows.WindowState.Normal;
+            await Wait(500);
+        });
 
         await Step("notices", async () =>
         {
@@ -448,6 +465,12 @@ internal static class ScreenProbe
 
     private static System.Windows.FrameworkElement Find(string name)
         => _window.FindName(name) as System.Windows.FrameworkElement ?? throw new MissingMemberException(name);
+
+    private static System.Windows.Rect OnScreen(string name)
+    {
+        var element = Find(name);
+        return new System.Windows.Rect(element.PointToScreen(default), element.PointToScreen(new System.Windows.Point(element.ActualWidth, element.ActualHeight)));
+    }
 
     // A button of the window by name, or a handler of the window by name.
     private static void Click(string name)
