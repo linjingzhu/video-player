@@ -2,6 +2,7 @@ using VideoPlayer.Core.Clip;
 using VideoPlayer.Core.Library;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Summary;
 
 namespace VideoPlayer.Tests;
 
@@ -1031,6 +1032,18 @@ public class ClipSaveSafetyTests
         Assert.True(
             runner.IndexOf("ReadToEndAsync", StringComparison.Ordinal) < runner.IndexOf("WaitForExit", StringComparison.Ordinal),
             "the pipes must be read before waiting for the process");
+    }
+
+    // Answers: do the timers of the app come in time while a program runs? Measured with four cores: a wait of 1.2 seconds took 12 to 23 seconds.
+    [Fact]
+    public void A_running_program_leaves_threads_for_everything_else()
+    {
+        ToolProcess.MakeRoom();
+        ThreadPool.GetMinThreads(out var workers, out _);
+        Assert.True(workers >= ToolProcess.PoolThreads);
+
+        var start = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "App.xaml.cs"));
+        Assert.Contains("        ToolProcess.MakeRoom();", start, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Threading;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Summary;
 
 namespace VideoPlayer.App;
 
@@ -42,6 +43,7 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        ToolProcess.MakeRoom();
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         _main = new MainWindow();
         MainWindow = _main;

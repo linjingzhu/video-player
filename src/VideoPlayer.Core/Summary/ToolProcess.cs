@@ -120,6 +120,19 @@ public sealed class ToolProcess : IToolProcess
         }
     }
 
+    /// <summary>A program that runs keeps three threads of the pool: one for each of its pipes and one that waits for its end.</summary>
+    public const int PoolThreads = 16;
+
+    /// <summary>
+    /// The pool starts with one thread for each core. On a PC with four of them a clip that was being saved used them up, and with the processor
+    /// at its limit .NET adds the next one only after about ten seconds: every timer and every answer the app waited for came that much later.
+    /// </summary>
+    public static void MakeRoom()
+    {
+        ThreadPool.GetMinThreads(out var workers, out var completions);
+        ThreadPool.SetMinThreads(Math.Max(workers, PoolThreads), completions);
+    }
+
     /// <summary>Encoding and speech recognition take every core there is. The player goes first, so that the picture does not stutter meanwhile.</summary>
     public static void BehindThePlayer(Process process)
     {
