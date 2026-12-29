@@ -78,6 +78,7 @@ internal static partial class ScreenProbe
         var bright = Path.Combine(_media, "봄날의 기록 S01E03 돌아오는 길.mp4");
         FirstWindow();
         await Front();
+        WatchTheClock();
         await Step("start", async () =>
         {
             await Shot("01-start");

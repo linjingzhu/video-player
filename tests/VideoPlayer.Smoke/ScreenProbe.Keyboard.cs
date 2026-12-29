@@ -225,6 +225,8 @@ internal static partial class ScreenProbe
             await Wait(1200);
             Expect("after a key on the volume gauge", Heard(), volume);
 
+            // An earlier step cancelled the countdown of this title, which holds until another one is opened.
+            _session.AutoNextOffer.ResetForNewTitle();
             _session.SeekAbsolute(_session.Engine.Duration - 0.6);
             if (_session.Shell.IsPaused)
             {
