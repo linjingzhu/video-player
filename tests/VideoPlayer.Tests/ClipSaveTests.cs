@@ -1032,4 +1032,15 @@ public class ClipSaveSafetyTests
             runner.IndexOf("ReadToEndAsync", StringComparison.Ordinal) < runner.IndexOf("WaitForExit", StringComparison.Ordinal),
             "the pipes must be read before waiting for the process");
     }
+
+    [Fact]
+    public void Encoding_and_speech_recognition_let_the_player_go_first()
+    {
+        // They take every core there is, and the video goes on meanwhile.
+        var clip = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Clip", "FfmpegClipRunner.cs"));
+        Assert.Contains("ToolProcess.BehindThePlayer(process);", clip, StringComparison.Ordinal);
+        var tools = RepoSources.Read(Path.Combine("src", "VideoPlayer.Core", "Summary", "ToolProcess.cs"));
+        Assert.Contains("        BehindThePlayer(process);", tools, StringComparison.Ordinal);
+        Assert.Contains("process.PriorityClass = ProcessPriorityClass.BelowNormal;", tools, StringComparison.Ordinal);
+    }
 }

@@ -100,6 +100,7 @@ public sealed class ToolProcess : IToolProcess
             return new ToolResult(-1, "", ex.Message);
         }
 
+        BehindThePlayer(process);
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -116,6 +117,19 @@ public sealed class ToolProcess : IToolProcess
             return cancel.IsCancellationRequested
                 ? new ToolResult(-1, "", "", Cancelled: true)
                 : new ToolResult(-1, "", "", TimedOut: true);
+        }
+    }
+
+    /// <summary>Encoding and speech recognition take every core there is. The player goes first, so that the picture does not stutter meanwhile.</summary>
+    public static void BehindThePlayer(Process process)
+    {
+        try
+        {
+            process.PriorityClass = ProcessPriorityClass.BelowNormal;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        {
+            // It has ended already.
         }
     }
 

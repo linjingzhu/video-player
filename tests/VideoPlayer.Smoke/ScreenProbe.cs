@@ -486,7 +486,8 @@ internal static partial class ScreenProbe
         });
 
         await Step("subtitles inside the video", SubtitlesInsideTheVideo);
-        await Step("cancel a clip save", CancelClip);
+        // Two re-encodes beside a playing video: at 150 percent the machine of the tour needed 17 to 46 seconds for it.
+        await Step("cancel a clip save", CancelClip, 50);
 
         await Dialog("60-shortcuts", "ShowShortcuts");
         await Dialog("61-open-url", "OpenUrl_Click");
@@ -836,15 +837,15 @@ internal static partial class ScreenProbe
         await shown;
     }
 
-    private static async Task Step(string name, Func<Task> body)
+    private static async Task Step(string name, Func<Task> body, int seconds = 25)
     {
         Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0}s {name}");
         try
         {
             var run = body();
-            if (await Task.WhenAny(run, Wait(25_000)) != run)
+            if (await Task.WhenAny(run, Wait(seconds * 1000)) != run)
             {
-                Problems.Add($"{name}: did not finish in 25 seconds");
+                Problems.Add($"{name}: did not finish in {seconds} seconds");
                 CloseDialogs();
                 Key(0x1B);
                 return;
