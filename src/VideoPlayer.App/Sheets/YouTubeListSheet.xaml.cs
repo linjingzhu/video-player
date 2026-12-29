@@ -62,6 +62,11 @@ public partial class YouTubeListSheet : Window
     /// <summary>The video the user chose to play, or null when the sheet was just closed.</summary>
     public string? PlayId { get; private set; }
 
+    /// <summary>The last text export, null when there was none. Cancelled, it is over once its yt-dlp programs and their files are gone.</summary>
+    internal Task? ExportRun { get; private set; }
+
+    internal void CancelExport() => _cancel.Cancel();
+
     /// <summary>
     /// The line under the list; everything the sheet says goes through here. A new message takes the place of the question of 목록 비우기,
     /// so the next press asks again: the list is only emptied while the question can be read.
@@ -383,7 +388,7 @@ public partial class YouTubeListSheet : Window
         try
         {
             var exporter = new SubtitleExporter(YtDlpProcessRunner.Instance, _ytdlpPath);
-            var results = await SubtitleBatch.RunAsync(
+            var run = SubtitleBatch.RunAsync(
                 ids,
                 exporter,
                 picker.SelectedPath,
@@ -396,6 +401,8 @@ public partial class YouTubeListSheet : Window
                     }
                 }),
                 _cancel.Token);
+            ExportRun = run;
+            var results = await run;
             var saved = results.Count(item => item.Result.Success);
             var failed = results.Where(item => !item.Result.Success).ToList();
             var folderName = System.IO.Path.GetFileName(picker.SelectedPath.TrimEnd('\\', '/'));
@@ -426,7 +433,7 @@ public partial class YouTubeListSheet : Window
         }
         catch (OperationCanceledException)
         {
-            // The sheet was closed while videos were still queued.
+            // The sheet or the player was closed. What was saved until then stays, of the other videos nothing is left.
         }
         finally
         {
@@ -499,9 +506,9 @@ public partial class YouTubeListSheet : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        // A key that is held down repeats, and a button takes every repeated Enter for a press. That would answer the questions of this sheet
-        // or take one row after the other off the list.
-        if (e.IsRepeat && (e.Key == Key.Escape || (e.Key == Key.Enter && e.OriginalSource is Button)))
+        // A key that is held down repeats; Windows closes for every repeated Alt+F4, and a button takes every repeated Enter for a press.
+        // That would answer the questions of this sheet or take one row after the other off the list.
+        if (e.IsRepeat && (e.Key == Key.Escape || e.SystemKey == Key.F4 || (e.Key == Key.Enter && e.OriginalSource is Button)))
         {
             e.Handled = true;
         }

@@ -63,12 +63,27 @@ public class YouTubeListSheetRulesTests
         Assert.Contains("_closeAsked = true;", closing, StringComparison.Ordinal);
         Assert.Contains("e.Cancel = true;", closing, StringComparison.Ordinal);
 
-        // An IsCancel button closes twice for one press and would answer the question itself; a held Esc or Enter would, too.
+        // An IsCancel button closes twice for one press and would answer the question itself; a held Esc, Alt+F4 or Enter would, too.
         Assert.DoesNotContain("IsCancel", Sheet(), StringComparison.Ordinal);
         Assert.Contains("private void Close_Click(object sender, RoutedEventArgs e) => Close();", code, StringComparison.Ordinal);
         var keys = Between(code, "protected override void OnPreviewKeyDown(", "protected override void OnClosing(");
-        var held = keys.IndexOf("if (e.IsRepeat && (e.Key == Key.Escape || (e.Key == Key.Enter && e.OriginalSource is Button)))", StringComparison.Ordinal);
+        var held = keys.IndexOf("if (e.IsRepeat && (e.Key == Key.Escape || e.SystemKey == Key.F4 || (e.Key == Key.Enter && e.OriginalSource is Button)))", StringComparison.Ordinal);
         Assert.True(held > 0 && held < keys.IndexOf("Close();", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Closing_the_player_ends_a_running_export_and_waits_for_its_files_to_go()
+    {
+        var code = Code();
+        Assert.Contains("internal void CancelExport() => _cancel.Cancel();", code, StringComparison.Ordinal);
+        Assert.Contains("ExportRun = run;", Between(code, "private async void Export_Click(", "private string ExportText("), StringComparison.Ordinal);
+
+        // WPF closes the sheet only after the player's own closing is through; what the sheet itself cancels then comes too late for the wait.
+        var player = RepoSources.MainWindowCode();
+        Assert.Contains("_youTubeListSheet = sheet;", Between(player, "private void YouTubeListSheet_Click(", "sheet.ShowDialog()"), StringComparison.Ordinal);
+        var closing = Between(player, "private void OnClosing(", "Task.WhenAll(ending)");
+        Assert.Contains("_youTubeListSheet?.CancelExport();", closing, StringComparison.Ordinal);
+        Assert.Contains("_youTubeListSheet?.ExportRun ?? Task.CompletedTask", closing, StringComparison.Ordinal);
     }
 
     [Fact]

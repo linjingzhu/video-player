@@ -40,20 +40,22 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
             YouTubeUrl.WatchUrl(id)
         ];
 
-    public TranscriptExportResult Export(string videoId, string outputFolder)
+    /// <exception cref="OperationCanceledException">Cancelled: the running yt-dlp was ended and nothing is left of this video.</exception>
+    public TranscriptExportResult Export(string videoId, string outputFolder, CancellationToken cancel = default)
     {
-        var fetched = FetchTranscript(videoId);
+        var fetched = FetchTranscript(videoId, cancel);
         if (!fetched.Success)
         {
             return TranscriptExportResult.Fail(fetched.Status);
         }
 
         var content = TranscriptDocument.Render(fetched.SourceLabel!, fetched.Lines, timestamps: false);
+        cancel.ThrowIfCancellationRequested();
         return Write(outputFolder, videoId, fetched.Title, content, fetched.Kind!);
     }
 
     /// <summary>The video's original-language subtitles as timed lines, manual before automatic. Nothing is written.</summary>
-    public TranscriptFetch FetchTranscript(string videoId)
+    public TranscriptFetch FetchTranscript(string videoId, CancellationToken cancel = default)
     {
         if (YouTubeUrl.TryGetVideoId(YouTubeUrl.WatchUrl(videoId)) != videoId)
         {
@@ -67,7 +69,7 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
 
         try
         {
-            var info = runner.Run(ytdlpPath, InfoArguments(videoId));
+            var info = runner.Run(ytdlpPath, InfoArguments(videoId), cancel);
             if (info.ExitCode != 0)
             {
                 return TranscriptFetch.Fail(YtDlpErrors.Describe(info.StdErr));
@@ -96,7 +98,7 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
 
             foreach (var choice in choices)
             {
-                var lines = Fetch(videoId, choice);
+                var lines = Fetch(videoId, choice, cancel);
                 if (lines.Count == 0)
                 {
                     continue;
@@ -143,13 +145,13 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
         };
     }
 
-    private IReadOnlyList<SubtitleLine> Fetch(string videoId, SubtitleChoice choice)
+    private IReadOnlyList<SubtitleLine> Fetch(string videoId, SubtitleChoice choice, CancellationToken cancel)
     {
         var folder = Path.Combine(tempRoot ?? Path.GetTempPath(), "ieseo-sub-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try
         {
-            var run = runner.Run(ytdlpPath!, SubtitleArguments(videoId, choice, folder));
+            var run = runner.Run(ytdlpPath!, SubtitleArguments(videoId, choice, folder), cancel);
             if (run.ExitCode != 0)
             {
                 return [];
@@ -179,15 +181,22 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
         }
         finally
         {
+            DeleteFolder(folder);
+        }
+    }
+
+    // A program that was just ended lets go of its files a moment later. The player that closes waits two seconds in all, so this gives up after one.
+    private static void DeleteFolder(string folder)
+    {
+        for (var tries = 0; tries < 10 && Directory.Exists(folder); tries++)
+        {
             try
             {
                 Directory.Delete(folder, recursive: true);
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-            }
-            catch (UnauthorizedAccessException)
-            {
+                Thread.Sleep(100);
             }
         }
     }
@@ -208,7 +217,10 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
     }
 }
 
-/// <summary>Exports several videos with at most three yt-dlp jobs running at once.</summary>
+/// <summary>
+/// Exports several videos with at most three yt-dlp jobs running at once. A cancelled batch ends them and is over only when their
+/// temporary files are gone; the texts that were already saved stay.
+/// </summary>
 public static class SubtitleBatch
 {
     public const int MaxAtOnce = 3;
@@ -230,7 +242,7 @@ public static class SubtitleBatch
                 TranscriptExportResult result;
                 try
                 {
-                    result = await Task.Run(() => exporter.Export(id, outputFolder), cancel).ConfigureAwait(false);
+                    result = await Task.Run(() => exporter.Export(id, outputFolder, cancel), cancel).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

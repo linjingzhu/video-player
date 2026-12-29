@@ -46,20 +46,20 @@ public partial class MainWindow
                 continue;
             }
 
-            foreach (var item in _session.YouTubeList.Items.Take(YouTubeListSave.MenuRows))
+            if (_session.YouTubeList.Items.Count > YouTubeListSave.MenuRows)
+            {
+                var more = new MenuItem { Header = YouTubeListSave.MoreLabel(_session.YouTubeList.Items.Count), IsEnabled = false };
+                ShellMenuHooks.Style(more, muted: true);
+                parent.Items.Add(more);
+            }
+
+            foreach (var item in YouTubeListSave.MenuItems(_session.YouTubeList.Items))
             {
                 var entry = new MenuItem { Tag = "youtube-saved", Uid = item.Id };
                 ShellMenuHooks.Style(entry, muted: false);
                 ShellMenuHooks.ListName(entry, YouTubeListSave.DisplayTitle(item));
                 entry.Click += YouTubeSaved_Click;
                 parent.Items.Add(entry);
-            }
-
-            if (_session.YouTubeList.Items.Count > YouTubeListSave.MenuRows)
-            {
-                var more = new MenuItem { Header = YouTubeListSave.MoreLabel(_session.YouTubeList.Items.Count), IsEnabled = false };
-                ShellMenuHooks.Style(more, muted: true);
-                parent.Items.Add(more);
             }
         }
     }

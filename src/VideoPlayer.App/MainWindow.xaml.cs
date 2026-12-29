@@ -1070,9 +1070,13 @@ public partial class MainWindow : Window
             new Action(() => YouTubeListSheet_Click(this, new RoutedEventArgs())));
     }
 
+    // The one opened last, also after it was closed: OnClosing waits for the export that ended with it.
+    private YouTubeListSheet? _youTubeListSheet;
+
     private void YouTubeListSheet_Click(object sender, RoutedEventArgs e)
     {
         var sheet = new YouTubeListSheet(_session, YtDlpLocator.ResolveFromEnvironment()) { Owner = this, MaxHeight = WorkArea().Height };
+        _youTubeListSheet = sheet;
         if (sheet.ShowDialog() == true && sheet.PlayId is { } id)
         {
             OpenUrlWithNotice(YouTubeUrl.WatchUrl(id));
@@ -1907,6 +1911,7 @@ public partial class MainWindow : Window
         CloseQuickMenu();
         CancelSummary();
         CancelDownload();
+        _youTubeListSheet?.CancelExport();
         _closing = true;
         DropPictureClick();
         SetPointerHidden(false);
@@ -1914,7 +1919,7 @@ public partial class MainWindow : Window
         // ffmpeg writes a clip under its final name, so an unfinished one left behind would pass for a saved clip.
         _clipRunner.Stop();
         // What was cancelled removes its unfinished files on its own thread; give it a moment before the process ends.
-        Task[] ending = [_session.SaveTransfer ?? Task.CompletedTask, _downloadRun ?? Task.CompletedTask, _summaryRun ?? Task.CompletedTask, _clipRun ?? Task.CompletedTask];
+        Task[] ending = [_session.SaveTransfer ?? Task.CompletedTask, _downloadRun ?? Task.CompletedTask, _summaryRun ?? Task.CompletedTask, _clipRun ?? Task.CompletedTask, _youTubeListSheet?.ExportRun ?? Task.CompletedTask];
         Task.WhenAny(Task.WhenAll(ending), Task.Delay(TimeSpan.FromSeconds(2))).Wait();
 
         FullscreenTransportPopup.IsOpen = false;

@@ -133,7 +133,8 @@ public sealed class ToolProcess : IToolProcess
         }
     }
 
-    private static void Kill(Process process)
+    /// <summary>Ends a program and everything it started: yt-dlp.exe only starts the program that does the work.</summary>
+    internal static void Kill(Process process)
     {
         try
         {
@@ -142,7 +143,7 @@ public sealed class ToolProcess : IToolProcess
                 process.Kill(entireProcessTree: true);
             }
         }
-        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or AggregateException)
         {
         }
     }

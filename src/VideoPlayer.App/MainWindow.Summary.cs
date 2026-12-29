@@ -131,7 +131,7 @@ public partial class MainWindow
             WhisperProgram = WhisperModel.FindProgram(AppContext.BaseDirectory),
             ModelPath = modelPath,
             TempRoot = temp,
-            FetchYouTube = id => new SubtitleExporter(YtDlpProcessRunner.Instance, ytdlp).FetchTranscript(id),
+            FetchYouTube = (id, cancel) => new SubtitleExporter(YtDlpProcessRunner.Instance, ytdlp).FetchTranscript(id, cancel),
             ResolveModel = cancel => SummaryModelResolver.ResolveAsync(SummaryHttp, settings.OllamaUrl, settings.SummaryModel, cancel),
             // It comes up in the middle of watching, so a key meant for the video must not start a large download.
             ConfirmModelDownload = _ => Dispatcher.InvokeAsync(() => ConfirmDialog.Ask(
