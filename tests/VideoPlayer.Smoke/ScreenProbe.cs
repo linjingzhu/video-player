@@ -133,8 +133,41 @@ internal static class ScreenProbe
         {
             Click("QuickMenuButton");
             await Shot("10-quick-menu");
+            var close = QuickButton("CloseButton");
+            await PointerOn(close);
+            await Shot("10-quick-menu-close");
+            await Pointer(0.5, 0.5);
+            for (var i = 0; i < 10 && !close.IsKeyboardFocused; i++)
+            {
+                Key(0x09);
+                await Wait(80);
+            }
+
+            await Shot("10-quick-menu-close-focus");
+            if (!close.IsKeyboardFocused)
+            {
+                Problems.Add("Tab does not reach the close button of the quick menu");
+            }
+
             Key(0x1B);
             await Wait(300);
+
+            // The panel opens over the folder page and leaves it there. A ratio goes back to the picture and ends 채우기, which has none.
+            Call("ShowSeriesPage");
+            Click("QuickMenuButton");
+            await Shot("10-quick-menu-folder-page");
+            var kept = Find("SeriesPage").IsVisible;
+            _session.SetFitMode(FitModes.Cover);
+            Press(QuickButton("AspectRatioTile"));
+            await Shot("10-quick-menu-stretched");
+            Key(0x28);
+            Key(0x0D);
+            await Wait(300);
+            if (!kept || Find("SeriesPage").IsVisible || _session.FitMode != FitModes.Contain)
+            {
+                Problems.Add($"화면 비율 from the folder page: page kept {kept}, page still there {Find("SeriesPage").IsVisible}, fit {_session.FitMode}");
+                _session.SetFitMode(FitModes.Contain);
+            }
         });
         foreach (var (name, tile) in new[] { ("11-quick-subtitles", "SubtitleLanguageTile"), ("12-quick-aspect", "AspectRatioTile"), ("13-quick-adjust", "VideoAdjustmentTile"), ("14-quick-settings", "SettingsTile") })
         {
@@ -142,8 +175,16 @@ internal static class ScreenProbe
             {
                 Click("QuickMenuButton");
                 await Wait(400);
-                Press((Controls.Button)((Controls.UserControl)Find("QuickMenuPanelControl")).FindName(tile));
+                Press(QuickButton(tile));
                 await Shot(name);
+                if (tile == "SubtitleLanguageTile")
+                {
+                    Key(0x28);
+                    Key(0x27);
+                    await Shot(name + "-list");
+                    Key(0x1B);
+                }
+
                 Key(0x1B);
                 await Wait(300);
             });
@@ -151,16 +192,62 @@ internal static class ScreenProbe
 
         await Step("menu", async () =>
         {
+            // 최근 파일 also gets a file that is gone and a name too long for a row.
+            foreach (var path in new[] { Path.Combine(_media, "지운_영상 S01E04.mp4"), Directory.GetFiles(_media, "*S01E02*")[0] })
+            {
+                _session.Recent.TryAdd(path, 1, "h264", "aac");
+            }
+
             Call("OpenStageMenuFromKeyboard");
             await Shot("15-menu");
             var menu = ((Controls.Button)Find("QuickMenuButton")).ContextMenu!;
+            CheckDividers(menu, "the menu");
+            var files = menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "recent");
+            files.IsSubmenuOpen = true;
+            await Wait(300);
+            await PointerOn((Controls.MenuItem)files.Items[0]);
+            await Shot("15-menu-path", 1500);
+            files.IsSubmenuOpen = false;
+            await PointerOn(menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "saveAs"), 0.3);
+            await Shot("15-menu-reason", 1500);
+            // Over a row without a tooltip first: a jump onto the video gives the menu no mouse move, and the tooltip stayed in the next pictures.
+            await PointerOn(menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "stop"));
+            await Pointer(0.05, 0.5);
             foreach (var item in menu.Items.OfType<Controls.MenuItem>().Where(static item => item.HasItems && item.IsEnabled).ToList())
             {
                 item.IsSubmenuOpen = true;
                 await Shot($"16-submenu-{menu.Items.IndexOf(item):00}");
+                CheckDividers(item, $"{item.Tag}");
                 item.IsSubmenuOpen = false;
             }
 
+            // More chapters than the screen has room for: Right opens them and Up goes round to the last one, which has to be on the screen.
+            var chapters = menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "chapters");
+            while (chapters.Items.Count < 80)
+            {
+                chapters.Items.Add(new Controls.MenuItem { Header = $"챕터 {chapters.Items.Count + 1}" });
+            }
+
+            chapters.Focus();
+            Key(0x27);
+            await Wait(300);
+            Key(0x26);
+            await Shot("17-submenu-long");
+            var last = (Controls.MenuItem)chapters.Items[^1];
+            if (!last.IsVisible || last.PointToScreen(new System.Windows.Point(0, last.ActualHeight)).Y > System.Windows.Forms.SystemInformation.VirtualScreen.Bottom)
+            {
+                Problems.Add("the last row of a submenu longer than the screen cannot be reached with the keyboard");
+            }
+
+            menu.IsOpen = false;
+            await Wait(300);
+
+            // With no recent files the list says so and has nothing to empty.
+            _session.ClearRecentFiles();
+            Call("OpenStageMenuFromKeyboard");
+            await Wait(300);
+            files.IsSubmenuOpen = true;
+            await Shot("16-submenu-recent-empty");
             menu.IsOpen = false;
             await Wait(300);
         });
@@ -520,6 +607,25 @@ internal static class ScreenProbe
 
         Press(button);
     }
+
+    // The line of a divider starts where the names of its own menu start, whether or not a row there has a check mark.
+    private static void CheckDividers(Controls.ItemsControl menu, string name)
+    {
+        static double Left(Controls.Control row, string part)
+            => ((System.Windows.FrameworkElement)row.Template.FindName(part, row)).PointToScreen(new System.Windows.Point()).X;
+
+        var names = Left(menu.Items.OfType<Controls.MenuItem>().First(static row => row.IsVisible), "Label");
+        foreach (var divider in menu.Items.OfType<Controls.Separator>().Where(static line => line.IsVisible))
+        {
+            if (Math.Abs(Left(divider, "Line") - names) > 1)
+            {
+                Problems.Add($"a divider in {name} starts at {Left(divider, "Line")}, the names at {names}");
+            }
+        }
+    }
+
+    private static Controls.Button QuickButton(string name)
+        => (Controls.Button)((Controls.UserControl)Find("QuickMenuPanelControl")).FindName(name);
 
     private static void Press(Controls.Primitives.ButtonBase button)
         => button.RaiseEvent(new System.Windows.RoutedEventArgs(Controls.Primitives.ButtonBase.ClickEvent, button));

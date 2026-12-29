@@ -41,15 +41,22 @@ public partial class MainWindow
             }
 
             parent.Items.Clear();
+            if (entries.Count == 0)
+            {
+                var empty = new MenuItem { Header = RecentFilesMenu.EmptyLabel, IsEnabled = false };
+                ShellMenuHooks.Style(empty, muted: false);
+                parent.Items.Add(empty);
+            }
+
             foreach (var entry in entries)
             {
                 var item = new MenuItem
                 {
-                    Header = entry.Label,
                     Tag = "recent-file",
                     Uid = entry.Path
                 };
                 ShellMenuHooks.Style(item, entry.Missing);
+                ShellMenuHooks.ListName(item, entry.Label, entry.Path);
                 item.Click += RecentFile_Click;
                 parent.Items.Add(item);
             }
@@ -58,6 +65,7 @@ public partial class MainWindow
             var clear = new MenuItem
             {
                 Header = RecentFilesMenu.ClearLabel,
+                IsEnabled = entries.Count > 0,
                 Tag = "recentClear"
             };
             ShellMenuHooks.Style(clear, muted: false);

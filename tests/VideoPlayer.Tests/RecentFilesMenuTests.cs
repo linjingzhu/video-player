@@ -26,11 +26,12 @@ public class RecentFilesMenuTests
         Assert.Equal(10, menu.Count);
         Assert.Equal("Show", menu[0].Label);
         Assert.False(menu[0].Missing);
-        Assert.Equal(RecentFilesMenu.MissingLabel, menu[1].Label);
+        Assert.Equal("gone (없음)", menu[1].Label);
         Assert.True(menu[1].Missing);
         Assert.DoesNotContain(menu, entry => entry.Path.StartsWith("https:", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(menu, entry => entry.Path.StartsWith(@"\\", StringComparison.Ordinal));
         Assert.Equal("목록 비우기", RecentFilesMenu.ClearLabel);
+        Assert.Equal("최근 파일이 없습니다.", RecentFilesMenu.EmptyLabel);
     }
 
     [Fact]
