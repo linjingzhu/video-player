@@ -42,6 +42,9 @@ public sealed class AutoNextOffer
         NextPath = null;
     }
 
+    /// <summary>Somebody is still busy with the video that ended (a sheet, a menu or a dialog is open): the seconds start again when that closes.</summary>
+    public void Hold(DateTimeOffset now) => StartedAt = now;
+
     public bool ShouldAdvance(DateTimeOffset now)
         => Pending && !Cancelled && NextPath is not null && now - StartedAt >= CancelWindow;
 

@@ -110,6 +110,41 @@ public class AutoNextCountdownTests
     }
 
     [Fact]
+    public void The_countdown_waits_while_somebody_is_busy_with_the_video_that_ended()
+    {
+        var (session, engine, first, workspace) = Episodes();
+        using (workspace)
+        {
+            var t0 = DateTimeOffset.UtcNow;
+            engine.Seek(40);
+            session.Tick(t0);
+            for (var second = 1; second <= 60; second++)
+            {
+                session.AutoNextOffer.Hold(t0.AddSeconds(second));
+                session.Tick(t0.AddSeconds(second));
+            }
+
+            Assert.Equal(first, session.Current?.Path);
+            Assert.EndsWith("(5)", session.Shell.NextEpisode.Label, StringComparison.Ordinal);
+
+            session.Tick(t0.AddSeconds(64));
+            Assert.Equal(first, session.Current?.Path);
+            session.Tick(t0.AddSeconds(65));
+            Assert.NotEqual(first, session.Current?.Path);
+        }
+    }
+
+    [Fact]
+    public void The_window_holds_the_countdown_for_a_sheet_a_menu_and_a_dialog()
+    {
+        var code = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml.cs");
+        var tick = code[code.IndexOf("private void OnTick()", StringComparison.Ordinal)..code.IndexOf("private void RefreshShell()", StringComparison.Ordinal)];
+        var busy = tick.IndexOf("if (AnySheetOpen() || QuickMenuPopup.IsOpen || SharedMenusAreOpen || System.Windows.Interop.ComponentDispatcher.IsThreadModal)", StringComparison.Ordinal);
+        var hold = tick.IndexOf("_session.AutoNextOffer.Hold(", StringComparison.Ordinal);
+        Assert.True(busy > 0 && busy < hold && hold < tick.IndexOf("_session.Tick(", StringComparison.Ordinal), $"{busy} {hold}");
+    }
+
+    [Fact]
     public void A_cancel_the_person_made_survives_a_seek()
     {
         var (session, engine, first, workspace) = Episodes();
