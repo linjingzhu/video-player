@@ -32,8 +32,8 @@ public class StillFrameCaptureTests
         Assert.Equal("#D1D1D6", sheet.StartColor);
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
         Assert.Equal(SkinA.Accent, sheet.StartColor);
-        Assert.Equal(10, sheet.PanelRadius);
-        Assert.Equal(6, sheet.StartRadius);
+        Assert.Equal(8, sheet.PanelRadius);
+        Assert.Equal(4, sheet.StartRadius);
         Assert.True(sheet.StillFramesOnly);
         Assert.True(SkinA.NoEmoji);
         Assert.Equal("캡처", UiCopy.Capture);

@@ -27,11 +27,9 @@ public class IconAndGaugeContractTests
     }
 
     [Theory]
-    [InlineData("SeriesOnSeekSlider", false)]
-    [InlineData("SeriesOnVolumeSlider", false)]
-    [InlineData("ChromeSlider", false)]
-    [InlineData("VerticalChromeSlider", true)]
-    public void Slider_tracks_have_no_visible_handle_or_endpoint_gap(string styleKey, bool vertical)
+    [InlineData("SeriesOnSeekSlider")]
+    [InlineData("SeriesOnVolumeSlider")]
+    public void Slider_tracks_have_no_visible_handle_or_endpoint_gap(string styleKey)
     {
         var document = XDocument.Parse(RepoSources.Read("src/VideoPlayer.App/App.xaml"));
         var style = Assert.Single(document.Descendants(Wpf + "Style"),
@@ -39,7 +37,7 @@ public class IconAndGaugeContractTests
         var template = Assert.Single(style.Descendants(Wpf + "ControlTemplate"),
             candidate => (string?)candidate.Attribute("TargetType") == "Slider");
         var thumb = Assert.Single(template.Descendants(Wpf + "Thumb"));
-        Assert.Equal("0", (string?)thumb.Attribute(vertical ? "Height" : "Width"));
+        Assert.Equal("0", (string?)thumb.Attribute("Width"));
         Assert.Equal("False", (string?)thumb.Attribute("IsHitTestVisible"));
 
         var thumbTemplate = Assert.Single(thumb.Descendants(Wpf + "ControlTemplate"));

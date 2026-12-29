@@ -29,7 +29,7 @@ public class DualSubtitleSheetTests
         Assert.Equal("#000000", sheet.BackgroundColor);
         Assert.Equal("#D1D1D6", sheet.AccentColor);
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
-        Assert.Equal(10, sheet.PanelRadius);
+        Assert.Equal(8, sheet.PanelRadius);
         Assert.True(SkinA.NoMockCaptionSentences);
         Assert.Equal("자막 표시", UiCopy.Captions);
     }

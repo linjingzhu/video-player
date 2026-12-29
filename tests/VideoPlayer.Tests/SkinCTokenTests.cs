@@ -30,8 +30,8 @@ public class SkinCTokenTests
         Assert.Equal("#8E8E93", SkinC.Secondary);
         Assert.Equal("#D1D1D6", SkinC.Accent);
         Assert.Equal(SkinA.Accent, SkinC.Accent);
-        Assert.Equal(6, SkinC.RadiusControl);
-        Assert.Equal(10, SkinC.RadiusPanel);
+        Assert.Equal(4, SkinC.RadiusControl);
+        Assert.Equal(8, SkinC.RadiusPanel);
         Assert.Equal(10, SkinC.RadiusWindow);
         Assert.Equal("Segoe UI", SkinC.FontFamily);
         Assert.True(SkinC.SelectionIsPanelPlusHairline);

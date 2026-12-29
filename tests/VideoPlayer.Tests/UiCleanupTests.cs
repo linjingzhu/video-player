@@ -89,10 +89,11 @@ public class UiCleanupTests
     }
 }
 
-// Answers: do the chrome files stay inside the agreed type, icon and corner steps? The YouTube list sheet keeps its own theme.
+// Answers: do the files that draw the interface stay inside the agreed type, icon and corner steps, and is every style in them still used?
 public class DesignTokenTests
 {
-    private static readonly string[] Files = ["App.xaml", "MainWindow.xaml", "QuickMenuPanel.xaml", "SeriesPage.xaml", "OpenUrlDialog.xaml", "ShortcutsDialog.xaml", "ConfirmDialog.xaml"];
+    private static readonly string[] Files = ["App.xaml", "MainWindow.xaml", "QuickMenuPanel.xaml", "SeriesPage.xaml", "OpenUrlDialog.xaml", "ShortcutsDialog.xaml", "ConfirmDialog.xaml",
+        "Sheets/YouTubeListSheet.xaml", "Sheets/YouTubeSheetTheme.xaml"];
 
     private static IEnumerable<string> Sources()
         => Files.Select(file => RepoSources.Read(Path.Combine("src", "VideoPlayer.App", file)));
@@ -137,5 +138,19 @@ public class DesignTokenTests
             .OrderBy(int.Parse)
             .ToList();
         Assert.Equal(["0", "4", "8"], radii);
+    }
+
+    [Fact]
+    public void No_colour_style_or_icon_is_kept_that_nothing_uses()
+    {
+        var folder = RepoSources.AppDirectory();
+        var texts = Directory.EnumerateFiles(folder, "*.*", SearchOption.AllDirectories)
+            .Where(path => Path.GetExtension(path) is ".xaml" or ".cs" && !Path.GetRelativePath(folder, path).StartsWith("obj", StringComparison.Ordinal))
+            .ToDictionary(path => path, File.ReadAllText);
+        var all = string.Join('\n', texts.Values);
+        var unused = texts.Where(file => file.Key.EndsWith(".xaml", StringComparison.Ordinal))
+            .SelectMany(file => Regex.Matches(file.Value, "x:Key=\"([^\"{]+)\"").Select(match => match.Groups[1].Value))
+            .Where(key => Regex.Count(all, $@"(?<![\w.]){Regex.Escape(key)}(?![\w.])") < 2);
+        Assert.Empty(unused);
     }
 }

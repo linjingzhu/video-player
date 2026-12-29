@@ -234,7 +234,6 @@ public class SeriesOnTokenTests
         Assert.DoesNotContain("TrafficLightButton", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("<Ellipse x:Name=\"InTick\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("E10600", mainXaml, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("SkinAPlayTriangleBrush", mainXaml, StringComparison.Ordinal);
         Assert.Contains("ToolTip=\"보기\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Header=\"파일 열기…\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"MainMenu\"", mainXaml, StringComparison.Ordinal);
@@ -259,7 +258,6 @@ public class SeriesOnTokenTests
         Assert.Contains("x:Name=\"CaptionBar\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"TransportBar\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("VolumePopover", mainXaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("VerticalChromeSlider", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Orientation=\"Vertical\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("SpaceX", mainXaml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("xAI", mainXaml, StringComparison.OrdinalIgnoreCase);

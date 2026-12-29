@@ -26,15 +26,9 @@
     <SolidColorBrush x:Key="SkinATextBrush" Color="{StaticResource SkinATextColor}"/>
     <SolidColorBrush x:Key="SkinASecondaryBrush" Color="{StaticResource SkinASecondaryColor}"/>
     <SolidColorBrush x:Key="SkinAAccentBrush" Color="{StaticResource SkinAAccentColor}"/>
-    <SolidColorBrush x:Key="SkinAOnAccentBrush" Color="{StaticResource SkinAPanelColor}"/>
-    <SolidColorBrush x:Key="SkinAPlayTriangleBrush" Color="{StaticResource SkinATextColor}"/>
-    <SolidColorBrush x:Key="SkinAThumbBrush" Color="{StaticResource SkinATextColor}"/>
     <SolidColorBrush x:Key="SkinAHoverBrush" Color="{StaticResource SkinAHoverColor}"/>
-    <SolidColorBrush x:Key="SkinAChromeFillBrush" Color="{StaticResource SkinAPanelColor}"/>
-    <SolidColorBrush x:Key="SkinATrackRestBrush" Color="#FF3A3A3E"/>
     <SolidColorBrush x:Key="SkinASurfaceBrush" Color="{StaticResource SkinASurfaceColor}"/>
     <SolidColorBrush x:Key="SeriesOnAccentBrush" Color="{StaticResource SkinAAccentColor}"/>
-    <SolidColorBrush x:Key="SeriesOnOnAccentBrush" Color="{StaticResource SkinAPanelColor}"/>
     <SolidColorBrush x:Key="SeriesOnFocusFillBrush" Color="{StaticResource SkinATextColor}"/>
     <!-- Notice, outline, selection and state fills: every colour the interface uses is a token here, none is written inline. -->
     <SolidColorBrush x:Key="SkinAOverlayBrush" Color="{StaticResource SkinAOverlayColor}"/>
@@ -49,9 +43,8 @@
     <SolidColorBrush x:Key="SkinACloseHoverBrush" Color="#FFE81123"/>
     <SolidColorBrush x:Key="SkinAHitTestBrush" Color="#01000000"/>
     <SolidColorBrush x:Key="SkinAYouTubeRedBrush" Color="#FFFF0000"/>
-    <!-- Two corner radii: controls 4, panels 8. -->
+    <!-- One of two corner radii: controls 4, panels 8. -->
     <CornerRadius x:Key="RadiusControl">4</CornerRadius>
-    <CornerRadius x:Key="RadiusPanel">8</CornerRadius>
     <Style x:Key="PlayerKeyboardFocus" TargetType="Control">
       <Setter Property="Template">
         <Setter.Value>
@@ -106,19 +99,14 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <SolidColorBrush x:Key="BgBrush" Color="{StaticResource SkinABgColor}"/>
     <SolidColorBrush x:Key="PanelBrush" Color="{StaticResource SkinAPanelColor}"/>
     <SolidColorBrush x:Key="ChromeBrush" Color="{StaticResource SkinAPanelColor}"/>
     <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource SkinABorderColor}"/>
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource SkinATextColor}"/>
-    <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource SkinASecondaryColor}"/>
-    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource SkinAAccentColor}"/>
-    <SolidColorBrush x:Key="HoverBrush" Color="{StaticResource SkinAHoverColor}"/>
     <SolidColorBrush x:Key="PackPanelBrush" Color="{StaticResource SkinAOverlayColor}"/>
     <SolidColorBrush x:Key="PackAccentBrush" Color="{StaticResource SkinAAccentColor}"/>
     <SolidColorBrush x:Key="PackTextBrush" Color="{StaticResource SkinATextColor}"/>
     <SolidColorBrush x:Key="PackMutedBrush" Color="{StaticResource SkinASecondaryColor}"/>
-    <SolidColorBrush x:Key="PackHairlineBrush" Color="{StaticResource SkinABorderColor}"/>
     <DropShadowEffect x:Key="OverlayShadow" Color="#FF000000" BlurRadius="4" ShadowDepth="0" Opacity="1"/>
     <DropShadowEffect x:Key="PackSheetShadow" Color="#FF000000" BlurRadius="18" ShadowDepth="0" Opacity="0.45"/>
     <SolidColorBrush x:Key="CaptureSheetBrush" Color="{StaticResource SkinAPanelColor}"/>
@@ -126,7 +114,6 @@
     <SolidColorBrush x:Key="CaptureTextBrush" Color="{StaticResource SkinATextColor}"/>
     <SolidColorBrush x:Key="CaptureMutedBrush" Color="{StaticResource SkinASecondaryColor}"/>
     <SolidColorBrush x:Key="CaptureOnAccentBrush" Color="{StaticResource SkinAPanelColor}"/>
-    <SolidColorBrush x:Key="CaptureHoverBrush" Color="{StaticResource SkinAHoverColor}"/>
     <DropShadowEffect x:Key="CaptureSheetShadow" Color="#FF000000" BlurRadius="24" ShadowDepth="0" Opacity="0.45"/>
     <Style TargetType="Button">
       <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
@@ -382,7 +369,6 @@
       <Setter Property="Background" Value="{StaticResource SkinAPanelBrush}"/>
     </Style>
     <SolidColorBrush x:Key="SeriesOnTrackRestBrush" Color="#FF5A5A5E"/>
-    <BlurEffect x:Key="SkinAChromeBlur" Radius="20" KernelType="Gaussian"/>
     <Style x:Key="SeriesOnDivider" TargetType="Rectangle">
       <Setter Property="Width" Value="1"/>
       <Setter Property="Height" Value="12"/>
@@ -733,34 +719,6 @@
       <Setter Property="FontSize" Value="11"/>
       <Setter Property="FontWeight" Value="Regular"/>
     </Style>
-    <Style x:Key="IconButton" TargetType="Button">
-      <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
-      <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Width" Value="32"/>
-      <Setter Property="Height" Value="32"/>
-      <Setter Property="Padding" Value="8,4"/>
-      <Setter Property="Margin" Value="4,0"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="4"
-                    Width="32" Height="32">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
-              </Trigger>
-              <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.55"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
     <Style x:Key="SkinATextButton" TargetType="Button">
       <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
       <Setter Property="Background" Value="Transparent"/>
@@ -783,23 +741,6 @@
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-    <Style x:Key="SkinAPlayButton" TargetType="Button">
-      <Setter Property="Width" Value="40"/>
-      <Setter Property="Height" Value="40"/>
-      <Setter Property="Margin" Value="8,0"/>
-      <Setter Property="Padding" Value="0"/>
-      <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="bd" Width="40" Height="40" CornerRadius="4" Background="Transparent">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -986,99 +927,6 @@
       <Setter Property="Margin" Value="0"/>
       <Setter Property="FontSize" Value="13"/>
     </Style>
-    <Style x:Key="VerticalChromeSlider" TargetType="Slider">
-      <Setter Property="Orientation" Value="Vertical"/>
-      <Setter Property="Minimum" Value="0"/>
-      <Setter Property="IsMoveToPointEnabled" Value="True"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Slider">
-            <Grid HorizontalAlignment="Center" Background="Transparent" MinWidth="16">
-              <Border Width="4" Background="{StaticResource SkinATrackRestBrush}" CornerRadius="0"/>
-              <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
-                <Track.DecreaseRepeatButton>
-                  <local:SliderHelperButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False">
-                    <local:SliderHelperButton.Template>
-                      <ControlTemplate TargetType="RepeatButton">
-                        <Border Width="4" Background="{StaticResource SkinAAccentBrush}" CornerRadius="0"
-                                HorizontalAlignment="Center"/>
-                      </ControlTemplate>
-                    </local:SliderHelperButton.Template>
-                  </local:SliderHelperButton>
-                </Track.DecreaseRepeatButton>
-                <Track.Thumb>
-                  <!-- Track requires a Thumb for value layout; this one renders nothing. -->
-                  <Thumb Width="16" Height="0"
-                         Focusable="False" IsHitTestVisible="False">
-                    <Thumb.Template>
-                      <ControlTemplate TargetType="Thumb">
-                        <Grid/>
-                      </ControlTemplate>
-                    </Thumb.Template>
-                  </Thumb>
-                </Track.Thumb>
-                <Track.IncreaseRepeatButton>
-                  <local:SliderHelperButton Command="Slider.IncreaseLarge" Focusable="False" IsTabStop="False">
-                    <local:SliderHelperButton.Template>
-                      <ControlTemplate TargetType="RepeatButton">
-                        <Border Background="Transparent" Width="16"/>
-                      </ControlTemplate>
-                    </local:SliderHelperButton.Template>
-                  </local:SliderHelperButton>
-                </Track.IncreaseRepeatButton>
-              </Track>
-            </Grid>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-    <Style x:Key="ChromeSlider" TargetType="Slider">
-      <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
-      <Setter Property="Minimum" Value="0"/>
-      <Setter Property="IsMoveToPointEnabled" Value="True"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Slider">
-            <Grid VerticalAlignment="Center" Background="Transparent" MinHeight="16">
-              <Border Height="4" Background="{StaticResource SkinATrackRestBrush}" CornerRadius="0"/>
-              <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
-                <Track.DecreaseRepeatButton>
-                  <local:SliderHelperButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False">
-                    <local:SliderHelperButton.Template>
-                      <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" Background="{StaticResource SkinAAccentBrush}" CornerRadius="0"/>
-                      </ControlTemplate>
-                    </local:SliderHelperButton.Template>
-                  </local:SliderHelperButton>
-                </Track.DecreaseRepeatButton>
-                <Track.Thumb>
-                  <!-- Track requires a Thumb for value layout; this one renders nothing. -->
-                  <Thumb Width="0" Height="16"
-                         Focusable="False" IsHitTestVisible="False">
-                    <Thumb.Template>
-                      <ControlTemplate TargetType="Thumb">
-                        <Grid/>
-                      </ControlTemplate>
-                    </Thumb.Template>
-                  </Thumb>
-                </Track.Thumb>
-                <Track.IncreaseRepeatButton>
-                  <local:SliderHelperButton Command="Slider.IncreaseLarge" Focusable="False" IsTabStop="False">
-                    <local:SliderHelperButton.Template>
-                      <ControlTemplate TargetType="RepeatButton">
-                        <Border Background="Transparent" Height="16"/>
-                      </ControlTemplate>
-                    </local:SliderHelperButton.Template>
-                  </local:SliderHelperButton>
-                </Track.IncreaseRepeatButton>
-              </Track>
-            </Grid>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
     <Style x:Key="SubtitleRowButton" TargetType="Button">
       <Setter Property="Background" Value="{StaticResource SkinASurfaceBrush}"/>
       <Setter Property="BorderBrush" Value="{StaticResource SkinABorderBrush}"/>
@@ -1107,10 +955,6 @@
           </ControlTemplate>
         </Setter.Value>
       </Setter>
-    </Style>
-    <Style x:Key="CcOnButton" TargetType="Button" BasedOn="{StaticResource SkinATextButton}">
-      <Setter Property="Foreground" Value="{StaticResource PackAccentBrush}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource PackAccentBrush}"/>
     </Style>
     <Style TargetType="ScrollBar">
       <Setter Property="Background" Value="Transparent"/>
