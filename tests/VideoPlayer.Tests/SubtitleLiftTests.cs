@@ -15,4 +15,18 @@ public class SubtitleLiftTests
         var digits = new string(engine[(at + "SubtitleMarginY = \"".Length)..].TakeWhile(char.IsDigit).ToArray());
         Assert.True(int.Parse(digits) >= 60);
     }
+
+    [Fact]
+    public void The_second_subtitle_stands_below_the_title_bar_that_shows_while_paused()
+    {
+        var engine = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Playback", "MpvMediaEngine.cs"));
+        Assert.Contains("MpvNative.Option(_mpv, \"secondary-sub-pos\", SecondSubtitlePosition);", engine, StringComparison.Ordinal);
+        var at = engine.IndexOf("SecondSubtitlePosition = \"", StringComparison.Ordinal);
+        Assert.True(at > 0);
+        var position = int.Parse(new string(engine[(at + "SecondSubtitlePosition = \"".Length)..].TakeWhile(char.IsDigit).ToArray()));
+
+        // Two lines (38 of 720 high, with their spacing about 50 each) end there, in a picture 720 high whose last 70 stay free; the bar is 36 high.
+        var firstLineTop = (720 - 70) * position / 100.0 - 2 * 50;
+        Assert.InRange(firstLineTop, 28, 60);
+    }
 }
