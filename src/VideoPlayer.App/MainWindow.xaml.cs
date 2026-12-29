@@ -377,8 +377,11 @@ public partial class MainWindow : Window
 
         if (thumbs)
         {
+            // Two lines of whole pixels. Natural ones (14.6) round down as a pair at 100 %, and WPF then cut a name longer than two in the first.
             text.TextWrapping = TextWrapping.Wrap;
-            text.MaxHeight = 36;
+            text.LineHeight = 16;
+            text.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+            text.MaxHeight = 32;
         }
 
         object content = title;

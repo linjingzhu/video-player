@@ -59,6 +59,16 @@ public class PlaylistPanelTests
     }
 
     [Fact]
+    public void A_long_name_beside_its_picture_has_two_lines_of_whole_pixels()
+    {
+        // Every scale Windows offers is a multiple of 25 %, and 16 stays whole at each: a height that is rounded down loses the second line.
+        var row = Between(App("MainWindow.xaml.cs"), "private ListBoxItem SidebarRow(", "private static ListBoxItem NamedRow(");
+        Assert.Contains("text.LineHeight = 16;", row, StringComparison.Ordinal);
+        Assert.Contains("text.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;", row, StringComparison.Ordinal);
+        Assert.Contains("text.MaxHeight = 32;", row, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_picture_is_loaded_for_a_row_in_view_and_kept_for_the_next_list()
     {
         Assert.Contains("x:Name=\"SidebarList\" AutomationProperties.Name=\"재생목록\" VirtualizingPanel.IsVirtualizing=\"True\" ScrollViewer.CanContentScroll=\"True\"",
