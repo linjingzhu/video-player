@@ -808,7 +808,8 @@
     <Style x:Key="NextCtaButton" TargetType="Button">
       <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
       <Setter Property="Background" Value="{StaticResource SkinAOverlayBrush}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource SkinATextBrush}"/>
+      <!-- Not white: that is how a button looks that has the keyboard. -->
+      <Setter Property="BorderBrush" Value="{StaticResource SkinAOutlineBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="16,8"/>
       <Setter Property="FontSize" Value="13"/>

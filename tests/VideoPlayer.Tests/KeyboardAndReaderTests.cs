@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.Tests;
@@ -77,8 +78,13 @@ public class KeyboardAndReaderTests
         var held = handler.IndexOf("if (e.Key == Key.Escape && e.IsRepeat)", StringComparison.Ordinal);
         Assert.InRange(held, 0, handler.IndexOf("if (QuickMenuPopup.IsOpen)", StringComparison.Ordinal));
 
-        var cancel = Named(XDocument.Parse(Read("src/VideoPlayer.App/MainWindow.xaml")), "CancelAutoNextButton");
-        Assert.Equal("취소 (Esc)", (string?)cancel.Attribute("ToolTip"));
+        var window = XDocument.Parse(Read("src/VideoPlayer.App/MainWindow.xaml"));
+        Assert.Equal("취소 (Esc)", (string?)Named(window, "CancelAutoNextButton").Attribute("ToolTip"));
+
+        // It starts by itself, so a screen reader says it once, with the way out of it; not every second of it.
+        Assert.Equal("Assertive", (string?)Named(window, "NextCtaButton").Attribute("AutomationProperties.LiveSetting"));
+        Assert.StartsWith($"{AutoNextOffer.CancelWindow.TotalSeconds:0}초 뒤 다음 화", UiCopy.NextEpisodeSoon);
+        Assert.Contains("CancelAutoNextButton.IsVisibleChanged += (_, _) => announce();", Read("src/VideoPlayer.App/MainWindow.Announce.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

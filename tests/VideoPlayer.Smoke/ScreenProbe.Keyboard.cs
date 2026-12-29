@@ -225,6 +225,23 @@ internal static partial class ScreenProbe
             await Wait(1200);
             Expect("after a key on the volume gauge", Heard(), volume);
 
+            _session.SeekAbsolute(_session.Engine.Duration - 0.6);
+            if (_session.Shell.IsPaused)
+            {
+                Click("PlayButton");
+            }
+
+            for (var i = 0; i < 40 && !_session.Shell.NextEpisode.AutoNextPending; i++)
+            {
+                await Wait(100);
+            }
+
+            await Wait(1600);
+            Expect("when the countdown to the next title starts", Heard(), UiCopy.NextEpisodeSoon);
+            Key(0x1B);
+            await Wait(300);
+            Heard();
+
             _session.SeekAbsolute(8);
             Click("PlayButton");
             await Wait(1800);

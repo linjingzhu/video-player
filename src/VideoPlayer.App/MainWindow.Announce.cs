@@ -23,6 +23,7 @@ public partial class MainWindow
             AnnounceChanges(value);
         }
 
+        AnnounceCountdown();
         foreach (var gauge in new[] { SeekSlider, VolumeSlider })
         {
             // Half a second: the readable time follows the playback, which answers a moment after the key.
@@ -36,6 +37,19 @@ public partial class MainWindow
             });
             gauge.ValueCommitted += (_, _) => announce();
         }
+    }
+
+    // The countdown to the next title starts by itself and is over in seconds.
+    private void AnnounceCountdown()
+    {
+        var announce = WhenQuiet(300, () =>
+        {
+            if (CancelAutoNextButton.IsVisible)
+            {
+                Announce(NextCtaButton);
+            }
+        });
+        CancelAutoNextButton.IsVisibleChanged += (_, _) => announce();
     }
 
     /// <summary>Reads a line out when its words change while it shows. Returns the reading itself, for another reason to start it.</summary>
@@ -66,7 +80,7 @@ public partial class MainWindow
     private bool CountsUp(TextBlock line)
         => line == CaptureBannerText ? _session.IsCapturing : line == ClipBannerText && (_clipSaving || SummaryRunning || DownloadRunning);
 
-    internal static void Announce(TextBlock line)
+    internal static void Announce(System.Windows.FrameworkElement line)
     {
         if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
         {

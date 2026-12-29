@@ -40,6 +40,8 @@ public static class UiCopy
     public const string JumpSecondsPlus = "+";
     public const string NextEpisode = "다음 화";
     public const string NextEpisodeCta = "다음 화 >";
+    // What a screen reader says for the button that counts down; the number on it is for the eyes.
+    public const string NextEpisodeSoon = "5초 뒤 다음 화를 재생합니다. 취소는 Esc";
     public const string NextEpisodeCancel = "취소";
     public const string PreviousEpisodeIcon = "⏮";
     public const string NextEpisodeIcon = "⏭";

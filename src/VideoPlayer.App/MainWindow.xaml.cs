@@ -94,8 +94,8 @@ public partial class MainWindow : Window
             _session.Shell.Status.Hold(DateTimeOffset.UtcNow);
         }
 
-        // 구간 저장 and 캡처 are about the video that ended: the next one must not take their place while they are open.
-        if (AnySheetOpen() || QuickMenuPopup.IsOpen || SharedMenusAreOpen || System.Windows.Interop.ComponentDispatcher.IsThreadModal)
+        // 구간 저장 and 캡처 are about the video that ended: the next one must not take their place while they are open or at work.
+        if (_session.IsCapturing || AnySheetOpen() || QuickMenuPopup.IsOpen || SharedMenusAreOpen || System.Windows.Interop.ComponentDispatcher.IsThreadModal)
         {
             _session.AutoNextOffer.Hold(DateTimeOffset.UtcNow);
         }
@@ -151,6 +151,7 @@ public partial class MainWindow : Window
             BindSubtitleRows();
         }
         NextCtaButton.Content = shell.NextEpisode.Label;
+        System.Windows.Automation.AutomationProperties.SetName(NextCtaButton, shell.NextEpisode.AutoNextPending ? UiCopy.NextEpisodeSoon : UiCopy.NextEpisode);
         NextCtaPanel.Visibility = shell.NextEpisode.ShowCta ? Visibility.Visible : Visibility.Collapsed;
         CancelAutoNextButton.Visibility = shell.NextEpisode.AutoNextPending ? Visibility.Visible : Visibility.Collapsed;
         if (shell.StageEmpty || shell.Transport.Duration <= 0)
