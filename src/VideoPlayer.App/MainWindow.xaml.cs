@@ -56,7 +56,7 @@ public partial class MainWindow : Window
 
         _engine = new MpvMediaEngine();
         _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
-        ApplyWindowMemory(_session.Window.Bounds);
+        ApplyWindowMemory(_session.Window);
         InitTopmost();
         PlayerHost.Child = _engine.Host;
         _engine.Host.MouseDoubleClick += (_, _) => Dispatcher.BeginInvoke(new Action(ToggleFullscreen));
@@ -70,6 +70,7 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) => OnTick();
         _timer.Start();
         RefreshShell();
+        InitAnnouncements();
     }
 
     public void OpenFromCommandLine(IEnumerable<string> paths)
@@ -88,6 +89,11 @@ public partial class MainWindow : Window
     {
         ExpireBanners();
         TrackPointerActivity();
+        if (!OverlayTopLeftPopup.IsOpen)
+        {
+            _session.Shell.Status.Hold(DateTimeOffset.UtcNow);
+        }
+
         _session.Tick(DateTimeOffset.UtcNow);
         RefreshShell();
         FitWindowToVideo();
@@ -583,16 +589,37 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ApplyWindowMemory(WindowBounds bounds)
+    private void ApplyWindowMemory(WindowMemory memory)
     {
-        bounds = bounds.KeepOn(new WindowBounds(
+        PlaceWindow(memory.Bounds.KeepOn(new WindowBounds(
             SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight));
+            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight)));
+        WindowState = WindowState.Normal;
+        // The screen it lands on and the scale of that screen are known once the window exists; it is not shown yet.
+        SourceInitialized += (_, _) =>
+        {
+            var work = WorkArea();
+            LimitMinimumSize(work);
+            PlaceWindow(memory.Bounds == WindowBounds.Default
+                ? WindowBounds.FirstStart(work)
+                : new WindowBounds(Left, Top, Width, Height).FitTo(work, work == memory.WorkArea));
+        };
+    }
+
+    private void PlaceWindow(WindowBounds bounds)
+    {
         Left = bounds.X;
         Top = bounds.Y;
         Width = bounds.Width;
         Height = bounds.Height;
-        WindowState = WindowState.Normal;
+    }
+
+    /// <summary>What the taskbar leaves free of the screen this window is on, in the units of Left and Width.</summary>
+    private WindowBounds WorkArea()
+    {
+        var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1;
+        var work = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).WorkingArea;
+        return new WindowBounds(work.Left / scale, work.Top / scale, work.Width / scale, work.Height / scale);
     }
 
     private void ApplySidebar()
@@ -772,7 +799,7 @@ public partial class MainWindow : Window
     private void ShowShortcuts()
     {
         CloseQuickMenu();
-        new ShortcutsDialog { Owner = this }.ShowDialog();
+        new ShortcutsDialog { Owner = this, MaxHeight = WorkArea().Height }.ShowDialog();
     }
 
     private void OpenStageMenuAtCursor()
@@ -1038,7 +1065,7 @@ public partial class MainWindow : Window
 
     private void YouTubeListSheet_Click(object sender, RoutedEventArgs e)
     {
-        var sheet = new YouTubeListSheet(_session, YtDlpLocator.ResolveFromEnvironment()) { Owner = this };
+        var sheet = new YouTubeListSheet(_session, YtDlpLocator.ResolveFromEnvironment()) { Owner = this, MaxHeight = WorkArea().Height };
         if (sheet.ShowDialog() == true && sheet.PlayId is { } id)
         {
             OpenUrlWithNotice(YouTubeUrl.WatchUrl(id));
@@ -1080,7 +1107,17 @@ public partial class MainWindow : Window
 
     private void Next_Click(object sender, RoutedEventArgs e) => _session.PlayNextEpisode();
 
-    private void CancelAutoNext_Click(object sender, RoutedEventArgs e) => _session.CancelAutoNext();
+    private void CancelAutoNext_Click(object sender, RoutedEventArgs e) => CancelAutoNext();
+
+    private void CancelAutoNext()
+    {
+        _session.CancelAutoNext();
+        if (CancelAutoNextButton.IsKeyboardFocused)
+        {
+            // 취소 goes away with the countdown.
+            FocusStage();
+        }
+    }
 
     private void SkipBack_Click(object sender, RoutedEventArgs e) => _session.SkipBack();
 
@@ -1182,8 +1219,21 @@ public partial class MainWindow : Window
 
     private void ToggleSidebar_Click(object sender, RoutedEventArgs e)
     {
-        _session.ToggleSidebar();
-        RefreshShell();
+        // The menu closes before its row is run and keeps nothing about how the row was chosen.
+        var byMouse = sender is MenuItem ? InputManager.Current.MostRecentInputDevice is MouseDevice : _mouseDrivenChromeClick;
+        if (byMouse)
+        {
+            _session.ToggleSidebar();
+            RefreshShell();
+        }
+        else if (_session.Shell.Sidebar.Open)
+        {
+            CloseSidebarToStage();
+        }
+        else
+        {
+            OpenSidebarWithFocus();
+        }
     }
 
     // A double-click leaves focus on the list row; the player takes it back so Space and the arrow keys act on playback again.
@@ -1504,6 +1554,13 @@ public partial class MainWindow : Window
         if (e.Key == Key.Escape && _session.IsCapturing)
         {
             _session.CancelCapture();
+            e.Handled = true;
+            return;
+        }
+        // The countdown runs out in seconds and says 취소 (Esc); a job behind it, or fullscreen, waits for the next Esc.
+        if (e.Key == Key.Escape && _session.AutoNextOffer.Pending && !AnySheetOpen())
+        {
+            CancelAutoNext();
             e.Handled = true;
             return;
         }
@@ -1853,7 +1910,9 @@ public partial class MainWindow : Window
         _session.Checkpoint("exit");
         _session.RememberVolume();
         // A very wide or tall video changed the height for itself only; the next start uses the one the person chose.
-        _session.RememberWindow(new WindowBounds(Left, Top, Width, CanDragWindow && _chosenHeight > 0 ? _chosenHeight : Height));
+        var work = WorkArea();
+        _session.Window.WorkArea = work;
+        _session.RememberWindow(new WindowBounds(Left, Top, Width, Height).WithHeight(CanDragWindow && _chosenHeight > 0 ? _chosenHeight : Height, work));
         _engine.Dispose();
     }
 

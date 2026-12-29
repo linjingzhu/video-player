@@ -27,20 +27,22 @@
                 FocusVisualStyle="{StaticResource PlayerKeyboardFocus}"/>
         <TextBlock x:Name="MenuHintText" DockPanel.Dock="Left" Style="{StaticResource SkinAMetaText}" VerticalAlignment="Center"/>
       </DockPanel>
-      <ItemsControl x:Name="ShortcutList" AutomationProperties.Name="단축키 목록" Focusable="False">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <Grid Margin="0,3">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="128"/>
-                <ColumnDefinition Width="*"/>
-              </Grid.ColumnDefinitions>
-              <TextBlock Text="{Binding Keys}" Foreground="{StaticResource JumpTextBrush}" FontWeight="SemiBold"/>
-              <TextBlock Grid.Column="1" Text="{Binding Action}" Foreground="{StaticResource JumpTextBrush}" TextWrapping="Wrap"/>
-            </Grid>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+      <ScrollViewer x:Name="ShortcutScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ItemsControl x:Name="ShortcutList" AutomationProperties.Name="단축키 목록" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="128"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Keys}" Foreground="{StaticResource JumpTextBrush}" FontWeight="SemiBold"/>
+                <TextBlock Grid.Column="1" Text="{Binding Action}" Foreground="{StaticResource JumpTextBrush}" TextWrapping="Wrap"/>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
     </DockPanel>
   </Border>
 </Window>

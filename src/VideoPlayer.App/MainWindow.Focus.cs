@@ -77,17 +77,17 @@ public partial class MainWindow
         RefreshShell();
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {
-            if (SidebarList.Items.Count == 0)
+            // Headings and the hint of an empty list are rows that cannot be chosen; focus on one of them would be nowhere.
+            var row = SidebarList.Items.OfType<ListBoxItem>().Skip(Math.Max(0, SidebarList.SelectedIndex)).FirstOrDefault(static item => item.IsEnabled);
+            if (row is not null)
             {
-                return;
+                row.IsSelected = true;
             }
 
-            if (SidebarList.SelectedIndex < 0)
+            if (row?.Focus() != true)
             {
-                SidebarList.SelectedIndex = 0;
+                SidebarList.Focus();
             }
-
-            (SidebarList.ItemContainerGenerator.ContainerFromIndex(Math.Max(0, SidebarList.SelectedIndex)) as IInputElement ?? SidebarList).Focus();
         }));
     }
 

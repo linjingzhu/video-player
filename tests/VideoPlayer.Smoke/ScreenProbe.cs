@@ -16,7 +16,7 @@ namespace VideoPlayer.Smoke;
 /// It answers "what does this screen look like" on an SDR runner at 100% and 150% scale. The pictures are looked at, not compared; the run
 /// fails only when a step throws or one of its few behaviour checks does. Started by IESEO_SHOTS=&lt;folder&gt;; IESEO_SHOTS_MEDIA holds the clips.
 /// </summary>
-internal static class ScreenProbe
+internal static partial class ScreenProbe
 {
     private static readonly List<string> Problems = [];
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
@@ -65,6 +65,7 @@ internal static class ScreenProbe
     {
         var first = Path.Combine(_media, "봄날의 기록 S01E01 첫 만남.mp4");
         var bright = Path.Combine(_media, "봄날의 기록 S01E03 돌아오는 길.mp4");
+        FirstWindow();
         await Front();
         await Step("start", async () =>
         {
@@ -416,6 +417,13 @@ internal static class ScreenProbe
         });
         await Step("a file that is not there", async () => { Open(Path.Combine(_media, "없는 영상.mp4")); await Shot("46-open-failed"); });
         await Step("an address without yt-dlp", async () => { _session.OpenUrl("https://youtu.be/AAAAAAAAAAA"); await Shot("47-youtube-missing", 1200); });
+
+        await Step("keyboard only", () => KeyboardOnly(first));
+        await Step("keyboard only: playlist", PlaylistByKeyboard);
+        await Step("keyboard only: fullscreen", () => FullscreenByKeyboard(first));
+        await Step("a notice behind another window", NoticeBehindAnotherWindow);
+        await Step("what a screen reader hears", ScreenReader);
+        await Step("a low screen", LowScreen);
 
         await Step("fullscreen", async () =>
         {

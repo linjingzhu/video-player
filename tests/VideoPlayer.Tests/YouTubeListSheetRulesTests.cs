@@ -41,7 +41,7 @@ public class YouTubeListSheetRulesTests
         Assert.True(clear.IndexOf("return;", asked, StringComparison.Ordinal) < clear.IndexOf("_session.ClearYouTubeList();", StringComparison.Ordinal));
 
         // One writer: whatever is said next disarms. The count of a running export is the exception, and the button is grey then.
-        var say = Between(code, "private void Say(", "private void FitToScreen()");
+        var say = Between(code, "private void Say(", "private void PrefillFromClipboard()");
         Assert.True(say.IndexOf("_clearArmed = false;", StringComparison.Ordinal) < say.IndexOf("StatusText.Text = text;", StringComparison.Ordinal));
         Assert.Equal(
             ["StatusText.Text = text;", "StatusText.Text = ExportText(done, total);"],
@@ -157,13 +157,9 @@ public class YouTubeListSheetRulesTests
     }
 
     [Fact]
-    public void The_sheet_is_made_smaller_when_the_screen_is_and_reads_its_messages_out()
+    public void The_sheet_reads_its_messages_out()
     {
         var code = Code();
-        Assert.Contains("FitToScreen();", Between(code, "Loaded += (_, _) =>", "};"), StringComparison.Ordinal);
-        var fit = Between(code, "private void FitToScreen()", "private void PrefillFromClipboard()");
-        Assert.Contains("WorkingArea", fit, StringComparison.Ordinal);
-        Assert.Contains("Height = work.Height / dpi;", fit, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.LiveSetting=\"Polite\"", Tag("StatusText"), StringComparison.Ordinal);
         Assert.Contains("AutomationEvents.LiveRegionChanged", code, StringComparison.Ordinal);
     }

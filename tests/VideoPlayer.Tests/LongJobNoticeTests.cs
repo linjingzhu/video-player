@@ -38,11 +38,15 @@ public class LongJobNoticeTests
     [Fact]
     public void A_notice_over_a_running_job_ends_and_the_jobs_text_comes_back()
     {
-        var expire = Between(Read("MainWindow.Capture.cs"), "private void ExpireBanners()", "private void CaptureBannerFolder_Click");
-        var ends = expire.IndexOf("&& clip.Text != RunningJobText", StringComparison.Ordinal);
-        var cleared = expire.IndexOf("clip.Clear();", StringComparison.Ordinal);
-        var back = expire.IndexOf("if (!clip.Visible && RunningJobText is { } job)", StringComparison.Ordinal);
-        Assert.True(ends > 0 && ends < cleared && cleared < back, $"{ends} {cleared} {back}");
+        var code = Read("MainWindow.Capture.cs");
+        var seen = Between(code, "private void ExpireSeenBanners()", "private void CaptureBannerFolder_Click");
+        var ends = seen.IndexOf("&& clip.Text != RunningJobText", StringComparison.Ordinal);
+        Assert.True(ends > 0 && ends < seen.IndexOf("clip.Clear();", StringComparison.Ordinal), $"{ends}");
+
+        // In the method of its own: opening another video clears the banner and with it closes the popup, where the other one ends early.
+        var expire = Between(code, "private void ExpireBanners()", "private void ExpireSeenBanners()");
+        var back = expire.IndexOf("if (!_session.Shell.ClipBanner.Visible && RunningJobText is { } job)", StringComparison.Ordinal);
+        Assert.True(back > expire.IndexOf("ExpireSeenBanners();", StringComparison.Ordinal), $"{back}");
         Assert.Contains("ShowSummaryBanner(ClipBannerKind.Info, job);", expire[back..], StringComparison.Ordinal);
 
         // Progress does not wipe the notice either: it only takes the line back when its own text stands there.

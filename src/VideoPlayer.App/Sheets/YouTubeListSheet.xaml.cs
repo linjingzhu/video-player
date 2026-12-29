@@ -39,7 +39,6 @@ public partial class YouTubeListSheet : Window
         InitializeComponent();
         Loaded += (_, _) =>
         {
-            FitToScreen();
             PrefillFromClipboard();
             LinkBox.Focus();
             _ = FillTitlesAsync();
@@ -81,19 +80,6 @@ public partial class YouTubeListSheet : Window
         {
             AutomationPeer? peer = UIElementAutomationPeer.CreatePeerForElement(StatusText);
             peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
-        }
-    }
-
-    // WPF centres the sheet over the player and keeps it on the screen, but it cannot help a sheet that is taller than the screen
-    // (1366 x 768 at 125 %): the footer with its buttons would hang below the edge.
-    private void FitToScreen()
-    {
-        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleY;
-        var work = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).WorkingArea;
-        if (Height * dpi > work.Height)
-        {
-            Height = work.Height / dpi;
-            Top = work.Top / dpi;
         }
     }
 

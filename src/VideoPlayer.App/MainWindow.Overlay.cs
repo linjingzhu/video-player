@@ -230,7 +230,7 @@ public partial class MainWindow
     /// </summary>
     private bool EnterOverlayWithTab(bool backwards)
     {
-        if (OpenSheet() is not { IsVisible: true } sheet || _overlayParts.Any(part => part.Layer.IsKeyboardFocusWithin))
+        if (OpenSheet() is not { IsVisible: true } sheet || sheet.IsKeyboardFocusWithin)
         {
             return false;
         }

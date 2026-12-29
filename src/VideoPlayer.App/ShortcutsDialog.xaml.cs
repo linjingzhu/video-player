@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.App;
@@ -16,12 +17,36 @@ public partial class ShortcutsDialog : Window
         Loaded += (_, _) => CloseButton.Focus();
     }
 
-    private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key is System.Windows.Input.Key.Escape or System.Windows.Input.Key.F1)
+        e.Handled = true;
+        switch (e.Key)
         {
-            e.Handled = true;
-            Close();
+            case Key.Escape or Key.F1:
+                Close();
+                break;
+            // On a low screen the list is longer than the window. Nothing in it takes the focus, so these keys scroll it from 닫기.
+            case Key.Up:
+                ShortcutScroll.LineUp();
+                break;
+            case Key.Down:
+                ShortcutScroll.LineDown();
+                break;
+            case Key.PageUp:
+                ShortcutScroll.PageUp();
+                break;
+            case Key.PageDown:
+                ShortcutScroll.PageDown();
+                break;
+            case Key.Home:
+                ShortcutScroll.ScrollToHome();
+                break;
+            case Key.End:
+                ShortcutScroll.ScrollToEnd();
+                break;
+            default:
+                e.Handled = false;
+                break;
         }
     }
 

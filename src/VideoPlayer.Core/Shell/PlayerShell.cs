@@ -241,6 +241,9 @@ public sealed class StatusBarState
         _pictureLost = pictureLost;
     }
 
+    /// <summary>The notice cannot be seen now (another app is in front): its reading time starts again.</summary>
+    public void Hold(DateTimeOffset now) => _since = now;
+
     /// <summary>Over a picture that goes on playing a notice is read once and is in the way after that.</summary>
     public void Expire(DateTimeOffset now)
     {

@@ -312,7 +312,7 @@
                      IsHitTestVisible="False"/>
           <TextBlock x:Name="SpeedBadge" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,6,0"
                      Foreground="{StaticResource SeriesOnAccentBrush}" FontFamily="{StaticResource UiFont}" FontSize="11"
-                     AutomationProperties.Name="재생 속도" IsHitTestVisible="False"/>
+                     AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat=재생 속도 {0}}" IsHitTestVisible="False"/>
           <Rectangle Tag="FullOnly" Style="{StaticResource SeriesOnDivider}"/>
           <Button Tag="FullOnly" x:Name="RangeStartButton" Width="Auto" MinWidth="30" Click="RangeStart_Click" ToolTip="구간 시작 (I)"
                   AutomationProperties.Name="구간 시작" Style="{StaticResource SeriesOnIconButton}">
@@ -378,7 +378,7 @@
                     Style="{StaticResource CaptureSheetButton}" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center"
                     FontSize="13" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
             <TextBlock x:Name="CaptureBannerText" FontSize="13" Foreground="{StaticResource SkinATextBrush}" TextWrapping="Wrap"
-                       VerticalAlignment="Center" FontFamily="{StaticResource UiFont}"/>
+                       VerticalAlignment="Center" FontFamily="{StaticResource UiFont}" AutomationProperties.LiveSetting="Polite"/>
           </DockPanel>
         </Border>
         <Border x:Name="ClipBanner" HorizontalAlignment="Center" VerticalAlignment="Top"
@@ -390,7 +390,7 @@
                       Style="{StaticResource ClipSheetButton}" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center"
                       FontSize="13" Visibility="Collapsed" AutomationProperties.Name="저장 폴더 열기"/>
               <TextBlock x:Name="ClipBannerText" FontSize="13" Foreground="{StaticResource SkinATextBrush}" TextWrapping="Wrap"
-                         VerticalAlignment="Center" FontFamily="{StaticResource UiFont}"/>
+                         VerticalAlignment="Center" FontFamily="{StaticResource UiFont}" AutomationProperties.LiveSetting="Polite"/>
             </DockPanel>
             <!-- Download progress: a square-cornered track and fill, split by star widths so no code has to measure. -->
             <Grid x:Name="ClipBannerProgress" Height="4" Margin="0,8,0,0" Visibility="Collapsed"
@@ -417,12 +417,13 @@
           <Border x:Name="StatusBar" HorizontalAlignment="Left" MaxWidth="640" Margin="0,0,0,8"
                   Visibility="Collapsed" IsHitTestVisible="False">
             <TextBlock x:Name="StatusText" Style="{StaticResource SkinAMetaText}" TextWrapping="Wrap"
-                       FontSize="13" Foreground="{StaticResource SkinATextBrush}" Effect="{StaticResource OverlayShadow}"/>
+                       FontSize="13" Foreground="{StaticResource SkinATextBrush}" Effect="{StaticResource OverlayShadow}"
+                       AutomationProperties.LiveSetting="Assertive"/>
           </Border>
           <TextBlock x:Name="OverlaySkip" Text="" HorizontalAlignment="Left"
                      FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource SkinATextBrush}"
                      Effect="{StaticResource OverlayShadow}" IsHitTestVisible="False"
-                     Visibility="Collapsed"/>
+                     Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
       </Grid>
     </Popup>
@@ -435,6 +436,7 @@
                 <StackPanel x:Name="NextCtaPanel" HorizontalAlignment="Right" Visibility="Collapsed" Background="{StaticResource SkinAHitTestBrush}">
                   <Button x:Name="NextCtaButton" Content="다음 화 >" Click="Next_Click" Style="{StaticResource NextCtaButton}"/>
                   <Button x:Name="CancelAutoNextButton" Content="취소" Click="CancelAutoNext_Click" Margin="0,8,0,0"
+                          ToolTip="취소 (Esc)" AutomationProperties.Name="다음 화 취소"
                           Style="{StaticResource NextCtaButton}" BorderBrush="Transparent" Visibility="Collapsed"/>
                 </StackPanel>
               </StackPanel>

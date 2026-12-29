@@ -1,0 +1,155 @@
+using System.Xml.Linq;
+using VideoPlayer.Core.Shell;
+
+namespace VideoPlayer.Tests;
+
+// Answers: can the player be used without a mouse and without seeing it? How long a notice stays and which words are news is decided in
+// Core and tested here; that Tab, Esc and the notices are wired to it is read from the source. The picture tour presses the real keys
+// and listens as a screen reader would; how a screen reader pronounces it is for people to judge.
+public class KeyboardAndReaderTests
+{
+    private static readonly string[] Notices = ["StatusText", "OverlaySkip", "CaptureBannerText", "ClipBannerText"];
+
+    [Theory]
+    [InlineData(10, 4)]
+    [InlineData(32, 4)]
+    [InlineData(60, 7.5)]
+    [InlineData(200, 10)]
+    public void A_notice_stays_as_long_as_its_length_takes_to_read(int length, double seconds)
+        => Assert.Equal(seconds, NoticeText.ReadingSeconds(new string('가', length)));
+
+    [Fact]
+    public void The_notice_after_marking_a_range_no_longer_leaves_after_four_seconds()
+        => Assert.True(NoticeText.ReadingSeconds(string.Format(UiCopy.RangeStartSet, "00:00:12") + UiCopy.RangeClearHint) > 6);
+
+    [Theory]
+    [InlineData("캡처 중 · 120장 중 3장 · 취소는 Esc", "캡처 중 · 120장 중 4장 · 취소는 Esc", true)]
+    [InlineData("유튜브 영상을 받는 중 · 취소는 Esc", "유튜브 영상을 받는 중 · 취소는 Esc · 5%", true)]
+    [InlineData("유튜브 영상을 받는 중 · 취소는 Esc · 99%", "유튜브 영상을 저장했습니다.", false)]
+    [InlineData("", "캡처 중 · 120장 중 1장 · 취소는 Esc", false)]
+    public void Another_number_in_the_same_sentence_is_not_news(string before, string after, bool same)
+        => Assert.Equal(same, NoticeText.SameWording(before, after));
+
+    [Fact]
+    public void Every_line_that_appears_by_itself_is_a_live_region_and_is_announced()
+    {
+        var window = XDocument.Parse(Read("src/VideoPlayer.App/MainWindow.xaml"));
+        var announce = Read("src/VideoPlayer.App/MainWindow.Announce.cs");
+        foreach (var name in Notices)
+        {
+            Assert.Equal(name == "StatusText" ? "Assertive" : "Polite", (string?)Named(window, name).Attribute("AutomationProperties.LiveSetting"));
+        }
+
+        foreach (var name in Notices.Concat(["CaptureCountText", "CaptureIntervalText", "ClipFpsText", "JumpSecondsValue"]))
+        {
+            Named(window, name);
+            Assert.Contains(name, announce, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("AddValueChanged(line,", announce, StringComparison.Ordinal);
+        Assert.Contains("RaiseAutomationEvent(AutomationEvents.LiveRegionChanged)", announce, StringComparison.Ordinal);
+        Assert.Contains("InitAnnouncements();", Read("src/VideoPlayer.App/MainWindow.xaml.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_reason_an_address_cannot_be_opened_is_announced_and_a_closed_dialog_is_not_kept()
+    {
+        var hint = Named(XDocument.Parse(Read("src/VideoPlayer.App/OpenUrlDialog.xaml")), "HintText");
+        Assert.Equal("Polite", (string?)hint.Attribute("AutomationProperties.LiveSetting"));
+        var code = Read("src/VideoPlayer.App/OpenUrlDialog.xaml.cs");
+        Assert.Contains("MainWindow.Announce(HintText)", code, StringComparison.Ordinal);
+        // A property descriptor holds on to the control for as long as the app runs.
+        Assert.DoesNotContain("DependencyPropertyDescriptor", code, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Esc_cancels_the_countdown_after_a_menu_or_sheet_and_before_a_job_or_fullscreen()
+    {
+        var handler = KeyHandler();
+        var rule = handler.IndexOf("e.Key == Key.Escape && _session.AutoNextOffer.Pending && !AnySheetOpen()", StringComparison.Ordinal);
+        Assert.True(rule > handler.IndexOf("QuickMenuPopup.IsOpen", StringComparison.Ordinal));
+        Assert.True(rule > handler.IndexOf("_session.CancelCapture();", StringComparison.Ordinal));
+        Assert.True(rule < handler.IndexOf("ClipSaveTakesEsc()", StringComparison.Ordinal));
+        Assert.True(rule < handler.IndexOf("SummaryRunning || DownloadRunning", StringComparison.Ordinal));
+        Assert.DoesNotContain("ToggleFullscreen()", handler[..rule], StringComparison.Ordinal);
+
+        var cancel = Named(XDocument.Parse(Read("src/VideoPlayer.App/MainWindow.xaml")), "CancelAutoNextButton");
+        Assert.Equal("취소 (Esc)", (string?)cancel.Attribute("ToolTip"));
+    }
+
+    [Fact]
+    public void Tab_visits_the_buttons_of_the_notices_before_the_floating_chrome_and_also_with_the_docked_bar()
+    {
+        var chrome = Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs");
+        var stops = Method(chrome, "FloatingChromeStops()");
+        var next = stops.IndexOf("CollectTabStops(OverlayBottomRightLayer, stops);", StringComparison.Ordinal);
+        var folder = stops.IndexOf("CollectTabStops(OverlayTopLayer, stops);", StringComparison.Ordinal);
+        Assert.True(next > 0 && next < folder && folder < stops.IndexOf("CollectTabStops(CaptionBar, stops);", StringComparison.Ordinal));
+
+        Assert.Contains("CollectTabStops(PlayerRoot, stops);", Method(chrome, "TabThroughFloatingChrome(bool backwards"), StringComparison.Ordinal);
+        // Esc on one of these buttons gives the keyboard back to the window, as it does in the controller.
+        Assert.Contains("OverlayBottomRightLayer.IsKeyboardFocusWithin || OverlayTopLayer.IsKeyboardFocusWithin", Method(chrome, "private bool FloatingChromeHasKeyboardFocus()"), StringComparison.Ordinal);
+        // With the keyboard on a notice, Tab still goes into a sheet that opens.
+        Assert.Contains("|| sheet.IsKeyboardFocusWithin)", Read("src/VideoPlayer.App/MainWindow.Overlay.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_notice_waits_for_the_keyboard_and_for_somebody_who_can_see_it()
+    {
+        var expire = Method(Read("src/VideoPlayer.App/MainWindow.Capture.cs"), "void ExpireSeenBanners()");
+        Assert.Contains("!CaptureBanner.IsKeyboardFocusWithin", expire, StringComparison.Ordinal);
+        Assert.Contains("!ClipBanner.IsKeyboardFocusWithin", expire, StringComparison.Ordinal);
+        Assert.Contains("NoticeText.ReadingSeconds(capture.Text)", expire, StringComparison.Ordinal);
+        Assert.Contains("NoticeText.ReadingSeconds(clip.Text)", expire, StringComparison.Ordinal);
+        var hidden = expire.IndexOf("if (!OverlayTopPopup.IsOpen)", StringComparison.Ordinal);
+        Assert.True(hidden > 0 && hidden < expire.IndexOf("_session.DismissCaptureBanner();", StringComparison.Ordinal));
+
+        var tick = Method(Read("src/VideoPlayer.App/MainWindow.xaml.cs"), "void OnTick()");
+        var hold = tick.IndexOf("_session.Shell.Status.Hold(", StringComparison.Ordinal);
+        Assert.True(hold > tick.IndexOf("if (!OverlayTopLeftPopup.IsOpen)", StringComparison.Ordinal));
+        Assert.True(hold < tick.IndexOf("_session.Tick(", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_playlist_opened_by_keyboard_takes_the_keyboard_into_its_list()
+    {
+        var toggle = Method(Read("src/VideoPlayer.App/MainWindow.xaml.cs"), "void ToggleSidebar_Click(");
+        Assert.Contains("MostRecentInputDevice is MouseDevice : _mouseDrivenChromeClick", toggle, StringComparison.Ordinal);
+        Assert.Contains("OpenSidebarWithFocus();", toggle, StringComparison.Ordinal);
+        Assert.Contains("CloseSidebarToStage();", toggle, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_gauge_tells_a_screen_reader_the_text_beside_it_and_the_speed_badge_its_speed()
+    {
+        Assert.Contains("OnCreateAutomationPeer() => new GaugeSliderAutomationPeer(this)", Read("src/VideoPlayer.App/GaugeSlider.cs"), StringComparison.Ordinal);
+        var peer = Read("src/VideoPlayer.App/GaugeSliderAutomationPeer.cs");
+        Assert.Contains("string IValueProvider.Value => AutomationProperties.GetItemStatus(Gauge);", peer, StringComparison.Ordinal);
+        // WPF reports every change of the number for a peer of this family, four times a second while a video plays.
+        Assert.DoesNotContain(": SliderAutomationPeer(", peer, StringComparison.Ordinal);
+        Assert.DoesNotContain(": RangeBaseAutomationPeer(", peer, StringComparison.Ordinal);
+
+        var badge = Named(XDocument.Parse(Read("src/VideoPlayer.App/MainWindow.xaml")), "SpeedBadge");
+        Assert.Contains("StringFormat=재생 속도 {0}", badge.Attribute("AutomationProperties.Name")!.Value, StringComparison.Ordinal);
+    }
+
+    // A Windows checkout may end its lines with CR LF.
+    private static string Read(string path) => RepoSources.Read(path).Replace("\r\n", "\n");
+
+    private static string KeyHandler()
+    {
+        var code = Read("src/VideoPlayer.App/MainWindow.xaml.cs");
+        var handler = code[code.IndexOf("private void OnPreviewKeyDown", StringComparison.Ordinal)..];
+        return handler[..handler.IndexOf("switch (e.Key)", StringComparison.Ordinal)];
+    }
+
+    // From the signature to the brace that closes a member of the class.
+    private static string Method(string code, string signature)
+    {
+        var body = code[code.IndexOf(signature, StringComparison.Ordinal)..];
+        return body[..body.IndexOf("\n    }", StringComparison.Ordinal)];
+    }
+
+    private static XElement Named(XDocument xaml, string name)
+        => Assert.Single(xaml.Descendants(), element => element.Attributes().Any(attribute => attribute.Name.LocalName == "Name" && attribute.Value == name));
+}

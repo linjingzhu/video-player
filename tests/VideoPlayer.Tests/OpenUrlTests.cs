@@ -198,7 +198,7 @@ public class OpenUrlTests
         session.Tick(t0);
         Assert.False(session.AutoNextOffer.Pending);
         Assert.False(session.Shell.NextEpisode.ShowCta);
-        session.Tick(t0.AddSeconds(4));
+        session.Tick(t0.AddSeconds(6));
         Assert.Equal(url, session.Current!.Value.Path);
 
         session.PlayNextEpisode();
