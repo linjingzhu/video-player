@@ -29,7 +29,10 @@ public class MenuRowTests
         Assert.Contains("TextTrimming = TextTrimming.CharacterEllipsis", helper, StringComparison.Ordinal);
         Assert.Contains("StringInfo.ParseCombiningCharacters(name)", helper, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.SetName(item, name);", helper, StringComparison.Ordinal);
-        Assert.Contains("Tip(item, path ?? (cut < name.Length ? name : null));", helper, StringComparison.Ordinal);
+        // In one line a long path found no room beside the menu: it lay over the menu, and its end was cut.
+        Assert.Contains("(path ?? (cut < name.Length ? name : null)) is { } whole", helper, StringComparison.Ordinal);
+        Assert.Contains("Text = whole, Foreground = MenuForeground, TextWrapping = TextWrapping.Wrap, MaxWidth = 420", helper, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.SetHelpText(item, whole);", helper, StringComparison.Ordinal);
         Assert.Contains("ToolTipService.SetPlacement(item, PlacementMode.Right);", Method("ShellMenuHooks.cs", "Tip"), StringComparison.Ordinal);
 
         Assert.Contains("ShellMenuHooks.ListName(item, entry.Label, entry.Path);", App("RecentFilesMenu.cs"), StringComparison.Ordinal);
