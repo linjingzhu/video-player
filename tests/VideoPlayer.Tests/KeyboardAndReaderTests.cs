@@ -63,6 +63,16 @@ public class KeyboardAndReaderTests
         Assert.DoesNotContain("DependencyPropertyDescriptor", code, StringComparison.Ordinal);
     }
 
+    // Answers: do M, L, I, O and the other letters work while the Korean keyboard is in 한글 mode? The tour presses one of them that way.
+    [Fact]
+    public void A_letter_that_went_to_the_input_method_first_is_the_same_shortcut()
+    {
+        var handler = KeyHandler();
+        var typed = handler.IndexOf("if (e.Key == Key.ImeProcessed && e.ImeProcessedKey is not (Key.ImeProcessed or Key.None))", StringComparison.Ordinal);
+        Assert.InRange(typed, 0, handler.IndexOf("_session.NoteActivity(", StringComparison.Ordinal));
+        Assert.Contains("e.Handled = typed.Handled;", handler, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Esc_cancels_the_countdown_after_a_menu_or_sheet_and_before_a_job_or_fullscreen()
     {

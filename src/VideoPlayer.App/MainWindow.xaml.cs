@@ -1577,6 +1577,16 @@ public partial class MainWindow : Window
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // In 한글 mode Windows offers every letter to the input method first, and WPF then calls the key ImeProcessed. Nothing is typed in this
+        // window, so the letter is a shortcut all the same; a key that is handled here does not reach the input method.
+        if (e.Key == Key.ImeProcessed && e.ImeProcessedKey is not (Key.ImeProcessed or Key.None))
+        {
+            var typed = new KeyEventArgs(e.KeyboardDevice, e.InputSource, e.Timestamp, e.ImeProcessedKey) { RoutedEvent = e.RoutedEvent };
+            OnPreviewKeyDown(sender, typed);
+            e.Handled = typed.Handled;
+            return;
+        }
+
         // Arrow-key seeking must not wake the floating player; every other key still counts as activity.
         if (e.Key is not (Key.Left or Key.Right))
         {

@@ -466,6 +466,7 @@ internal static partial class ScreenProbe
         await Step("what a screen reader hears", ScreenReader);
         await Step("a low screen", LowScreen);
         await Step("the clock of the window after an error", ClockAfterAnError);
+        await Step("a letter in Korean typing mode", LetterInKoreanMode);
 
         await Step("fullscreen", async () =>
         {

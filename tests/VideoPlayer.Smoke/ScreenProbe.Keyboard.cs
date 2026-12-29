@@ -337,6 +337,27 @@ internal static partial class ScreenProbe
                || Enumerable.Range(0, System.Windows.Media.VisualTreeHelper.GetChildrenCount(at)).Any(i => Has(System.Windows.Media.VisualTreeHelper.GetChild(at, i)));
     }
 
+    // On a Korean PC the keyboard mostly stands on 한글. A letter then goes to the input method first, and WPF calls its key ImeProcessed. The PC of
+    // the tour has no Korean keyboard, so the event gets that name by hand, the way WPF gives it.
+    private static async Task LetterInKoreanMode()
+    {
+        var before = _session.Shell.Volume.Muted;
+        for (var press = 1; press <= 2; press++)
+        {
+            var key = new System.Windows.Input.KeyEventArgs(Keyboard.PrimaryDevice, System.Windows.PresentationSource.FromVisual(_window)!, Environment.TickCount, System.Windows.Input.Key.M)
+            {
+                RoutedEvent = Keyboard.PreviewKeyDownEvent
+            };
+            typeof(System.Windows.Input.KeyEventArgs).GetMethod("MarkImeProcessed", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(key, null);
+            _window.RaiseEvent(key);
+            await Wait(300);
+            if (key.Key != System.Windows.Input.Key.ImeProcessed || !key.Handled || _session.Shell.Volume.Muted != (press == 1 ? !before : before))
+            {
+                Problems.Add($"M in Korean typing mode, press {press}: {key.Key}, handled {key.Handled}, sound off {_session.Shell.Volume.Muted}, at first {before}");
+            }
+        }
+    }
+
     private static bool _errorsWanted;
 
     // WPF forgets a timer whose tick failed. With one thing missing from the window its ticks fail; once it is back the time on the bar has to go on.
