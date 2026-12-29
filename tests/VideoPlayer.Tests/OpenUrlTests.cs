@@ -29,7 +29,7 @@ public class OpenUrlTests
     [InlineData("rtmps://live.example/app/stream", "rtmp")]
     [InlineData("https://example.com/video.mp4\nCookie: secret=1", "쿠키")]
     [InlineData("https://example.com/video.mp4 --http-header Referer: https://evil", "쿠키")]
-    [InlineData("https://user:pass@example.com/video.mp4", "로그인")]
+    [InlineData("https://user:pass@example.com/video.mp4", "아이디와 비밀번호")]
     public void Rejects_file_rtmp_cookies_headers_and_login(string url, string expected)
     {
         var result = OpenUrlRules.Validate(url);

@@ -84,16 +84,17 @@ public class ShortcutGuideTests
     }
 
     [Theory]
-    [InlineData("", false)]
-    [InlineData("   ", false)]
-    [InlineData("abc", true)]
-    [InlineData("ftp://example.com/a.mp4", true)]
-    [InlineData("https://example.com/a.mp4", false)]
-    public void Url_dialog_gives_a_reason_only_for_a_typed_address_it_cannot_open(string text, bool reason)
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData("abc", UiCopy.OpenUrlNotHttp)]
+    [InlineData("ftp://example.com/a.mp4", UiCopy.OpenUrlNotHttp)]
+    [InlineData("https://user:pass@example.com/a.mp4", UiCopy.OpenUrlNoLogin)]
+    [InlineData("https://example.com/a.mp4", null)]
+    public void Url_dialog_gives_the_real_reason_and_only_for_a_typed_address_it_cannot_open(string text, string? reason)
     {
         var state = new OpenUrlDialogState();
         state.SetText(text);
-        Assert.Equal(reason, state.ShowsNotHttpReason);
+        Assert.Equal(reason ?? state.Example, state.Hint);
     }
 
     private static string ReadRepoFile(string relative)

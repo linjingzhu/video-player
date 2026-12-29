@@ -248,8 +248,8 @@ public class SeriesOnTokenTests
         Assert.Contains("Header=\"+10초\"", mainXaml, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(mainXaml, "Header=\"이동 간격(초)\""));
         Assert.Contains("x:Name=\"JumpSecondsSheet\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"앞뒤 같은 값\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"1–60 정수\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("Text=\"앞뒤로 이동\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("Text=\"1–60초\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"기본 10초 · 모든 영상에 적용\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Content=\"확인\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Content=\"이동 간격(초)\"", mainXaml, StringComparison.Ordinal);
