@@ -119,7 +119,7 @@ public class SeriesOnTokenTests
             "캡처",
             "구간 저장"
         });
-        Assert.Equal(new[] { "파일 열기…", "주소로 열기", "폴더 열기", "다른 이름으로 저장", "프로그램 종료" }, UiCopy.FileMenuItems);
+        Assert.Equal(new[] { "파일 열기", "주소로 열기", "폴더 열기", "다른 이름으로 저장", "프로그램 종료" }, UiCopy.FileMenuItems);
     }
 
     [Fact]
@@ -235,7 +235,7 @@ public class SeriesOnTokenTests
         Assert.DoesNotContain("<Ellipse x:Name=\"InTick\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("E10600", mainXaml, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("ToolTip=\"보기\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("Header=\"파일 열기…\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("Header=\"파일 열기\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"MainMenu\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Header=\"파일\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Header=\"보기\"", mainXaml, StringComparison.Ordinal);

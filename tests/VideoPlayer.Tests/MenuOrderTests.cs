@@ -23,7 +23,7 @@ public class MenuOrderTests
             "주소로 열기",
             "sep:file",
             "loopRange",
-            "파일 열기…",
+            "파일 열기",
             "clearRange",
             "sep:range",
             "next",
@@ -37,7 +37,7 @@ public class MenuOrderTests
 
         Assert.Equal(
             [
-                "파일 열기…",
+                "파일 열기",
                 "주소로 열기",
                 "폴더 열기",
                 "recent",

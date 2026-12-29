@@ -238,7 +238,7 @@ public class OpenUrlTests
     [Fact]
     public void File_menu_has_open_url_and_transport_does_not()
     {
-        Assert.Equal(new[] { "파일 열기…", "주소로 열기", "폴더 열기", "다른 이름으로 저장", "프로그램 종료" }, UiCopy.FileMenuItems);
+        Assert.Equal(new[] { "파일 열기", "주소로 열기", "폴더 열기", "다른 이름으로 저장", "프로그램 종료" }, UiCopy.FileMenuItems);
         Assert.Equal("주소로 열기", UiCopy.OpenUrl);
         Assert.Equal("파일 주소 또는 유튜브 링크", UiCopy.OpenUrlPlaceholder);
         Assert.Equal("예: https://youtu.be/… 또는 .mp4 주소", UiCopy.OpenUrlExample);

@@ -71,7 +71,7 @@ public class ShortcutGuideTests
         Assert.Contains("e.Key is Key.O or Key.U", code, StringComparison.Ordinal);
 
         var xaml = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
-        Assert.Contains("Header=\"파일 열기…\" InputGestureText=\"Ctrl+O\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("Header=\"파일 열기\" InputGestureText=\"Ctrl+O\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Header=\"주소로 열기\" InputGestureText=\"Ctrl+U\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Header=\"단축키 보기\" InputGestureText=\"F1\"", xaml, StringComparison.Ordinal);
         Assert.Contains(UiCopy.FullMenuHint.Replace("전체 메뉴: ", ""), xaml, StringComparison.Ordinal);

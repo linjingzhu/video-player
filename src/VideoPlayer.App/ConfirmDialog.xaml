@@ -11,7 +11,7 @@
         AllowsTransparency="True"
         FontFamily="{StaticResource UiFont}"
         FontSize="13">
-  <Border Margin="24" Background="{StaticResource JumpSheetBrush}" CornerRadius="8" Padding="24,16"
+  <Border x:Name="Sheet" Margin="24" Background="{StaticResource JumpSheetBrush}" CornerRadius="8" Padding="24,16"
           BorderBrush="{StaticResource JumpSheetBorderBrush}" BorderThickness="1"
           Effect="{StaticResource JumpSheetShadow}">
     <StackPanel>

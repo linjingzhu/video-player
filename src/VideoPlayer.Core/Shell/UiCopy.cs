@@ -50,7 +50,7 @@ public static class UiCopy
     public const string SpeedDefault = "1.0x";
 
     public const string OpenFolder = "폴더 열기";
-    public const string OpenFile = "파일 열기…";
+    public const string OpenFile = "파일 열기";
     public const string OpenUrl = "주소로 열기";
     public const string OpenUrlPlaceholder = "파일 주소 또는 유튜브 링크";
     public const string OpenUrlExample = "예: https://youtu.be/… 또는 .mp4 주소";

@@ -325,17 +325,17 @@ public partial class MainWindow
 
     private void AddQuickFitChoices(ContextMenu menu)
     {
-        menu.Items.Add(QuickChoice("전체 보이게 (영상 전체)", () =>
+        menu.Items.Add(QuickChoice(FitModes.ContainChoice, () =>
         {
             _session.SetFitMode("contain");
             RefreshShell();
         }, _session.FitMode == "contain"));
-        menu.Items.Add(QuickChoice("짧은 면 맞춤 (비율 유지)", () =>
+        menu.Items.Add(QuickChoice(FitModes.CropChoice, () =>
         {
             _session.SetFitMode("crop");
             RefreshShell();
         }, _session.FitMode == "crop"));
-        menu.Items.Add(QuickChoice("채우기 (화면 가득)", () =>
+        menu.Items.Add(QuickChoice(FitModes.CoverChoice, () =>
         {
             _session.SetFitMode("cover");
             RefreshShell();

@@ -15,8 +15,8 @@ public class MenuAdditionsTests
         Assert.StartsWith("<MenuItem Tag=\"playPause\" Header=\"재생\"", xaml[first..], StringComparison.Ordinal);
         first = xaml.IndexOf("<MenuItem", first + 1, StringComparison.Ordinal);
         Assert.StartsWith("<MenuItem Tag=\"stop\" Header=\"정지\" Click=\"Stop_Click\"", xaml[first..], StringComparison.Ordinal);
-        Assert.True(MenuOrder.Rank("stop", 0) < MenuOrder.Rank("파일 열기…", 0));
-        Assert.True(MenuOrder.Rank("sep:stop", 0) < MenuOrder.Rank("파일 열기…", 0));
+        Assert.True(MenuOrder.Rank("stop", 0) < MenuOrder.Rank("파일 열기", 0));
+        Assert.True(MenuOrder.Rank("sep:stop", 0) < MenuOrder.Rank("파일 열기", 0));
 
         var code = RepoSources.MainWindowCode();
         Assert.Contains("SetMenuEnabled(menu, \"stop\", _session.Current is not null);", code, StringComparison.Ordinal);
@@ -29,7 +29,7 @@ public class MenuAdditionsTests
     public void The_YouTube_list_has_a_top_level_row_and_no_second_copy_in_the_submenu()
     {
         var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
-        Assert.Contains("<MenuItem Tag=\"youtubeList\" Header=\"유튜브 목록 열기…\" Click=\"YouTubeListSheet_Click\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<MenuItem Tag=\"youtubeList\" Header=\"유튜브 목록 열기\" Click=\"YouTubeListSheet_Click\"", xaml, StringComparison.Ordinal);
         Assert.True(MenuOrder.Rank("youtubeList", 0) > MenuOrder.Rank("폴더 열기", 0));
         Assert.True(MenuOrder.Rank("youtubeList", 0) < MenuOrder.Rank("youtube", 0));
 

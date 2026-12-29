@@ -27,10 +27,10 @@
       <MenuItem Tag="playPause" Header="재생" InputGestureText="Space" Click="PlayPause_Click" IsEnabled="False" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="stop" Header="정지" Click="Stop_Click" IsEnabled="False" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <Separator Tag="sep:stop" Background="{StaticResource SkinABorderBrush}"/>
-      <MenuItem Header="파일 열기…" InputGestureText="Ctrl+O" Click="OpenFile_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+      <MenuItem Header="파일 열기" InputGestureText="Ctrl+O" Click="OpenFile_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Header="주소로 열기" InputGestureText="Ctrl+U" Click="OpenUrl_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Header="폴더 열기" Click="OpenFolder_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-      <MenuItem Tag="youtubeList" Header="유튜브 목록 열기…" Click="YouTubeListSheet_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+      <MenuItem Tag="youtubeList" Header="유튜브 목록 열기" Click="YouTubeListSheet_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="recent" Header="최근 파일" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="saveAs" Header="다른 이름으로 저장" Click="SaveAs_Click" IsEnabled="False"
                 Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
@@ -52,7 +52,7 @@
         <Separator Background="{StaticResource SkinABorderBrush}"/>
         <MenuItem Header="이동 간격(초)" Click="JumpSecondsMenu_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       </MenuItem>
-      <MenuItem Tag="speed" Header="배속 1.0x" InputGestureText="X · C · Z" ToolTip="X 느리게 · C 빠르게 · Z 원래 속도" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
+      <MenuItem Tag="speed" Header="배속 1.0x" InputGestureText="X · C · Z" ToolTip="X 느리게 · C 빠르게 · Z 보통 속도" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
         <MenuItem StaysOpenOnClick="True" Tag="speed:0.5" Header="0.5x" IsCheckable="True" Click="SpeedPreset_Click"
                   Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
         <MenuItem StaysOpenOnClick="True" Tag="speed:1" Header="1.0x" IsCheckable="True" Click="SpeedPreset_Click"
@@ -71,11 +71,11 @@
       <MenuItem Header="전체화면" InputGestureText="Enter / F11" Click="Fullscreen_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="adjust" Header="화면 조정" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
         <MenuItem Tag="fit" Header="화면 맞춤" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
-          <MenuItem Tag="fit:contain" Header="전체 보이게" IsCheckable="True" IsChecked="True"
+          <MenuItem Tag="fit:contain" Header="전체 보이게 (영상 전체)" IsCheckable="True" IsChecked="True"
                     Click="FitMode_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-          <MenuItem Tag="fit:crop" Header="짧은 면 맞춤" IsCheckable="True" IsChecked="False"
+          <MenuItem Tag="fit:crop" Header="짧은 면 맞춤 (비율 유지)" IsCheckable="True" IsChecked="False"
                     Click="FitMode_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
-          <MenuItem Tag="fit:cover" Header="채우기" IsCheckable="True" IsChecked="False"
+          <MenuItem Tag="fit:cover" Header="채우기 (화면 가득)" IsCheckable="True" IsChecked="False"
                     Click="FitMode_Click" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
         </MenuItem>
         <MenuItem Tag="rotate" Header="90도 회전" InputGestureText="R" Click="Rotate_Click"

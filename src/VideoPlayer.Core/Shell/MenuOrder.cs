@@ -24,7 +24,7 @@ public static class MenuOrder
             "playPause" => 4,
             "stop" => 5,
             "sep:stop" => 6,
-            "파일 열기…" => 10,
+            "파일 열기" => 10,
             "주소로 열기" => 20,
             "폴더 열기" => 30,
             "youtubeList" => 35,

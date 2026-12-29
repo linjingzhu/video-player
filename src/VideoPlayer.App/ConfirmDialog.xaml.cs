@@ -14,14 +14,16 @@ public partial class ConfirmDialog : Window
         InitializeComponent();
         var cut = text.IndexOf("\n\n", StringComparison.Ordinal);
         Title = cut < 0 ? text : text[..cut];
-        QuestionText.Text = Title;
-        DetailText.Text = cut < 0 ? "" : text[(cut + 2)..];
+        var detail = cut < 0 ? "" : text[(cut + 2)..];
+        var room = Width - Sheet.Margin.Left - Sheet.Margin.Right - Sheet.Padding.Left - Sheet.Padding.Right - (Sheet.BorderThickness.Left * 2);
+        WholeWordsLine.Show(QuestionText, Title, room);
+        WholeWordsLine.Show(DetailText, detail, room);
         DetailText.Visibility = cut < 0 ? Visibility.Collapsed : Visibility.Visible;
         ConfirmButton.Content = confirm;
         ConfirmButton.IsDefault = !careful;
         var first = careful ? CancelButton : ConfirmButton;
         // A screen reader says the title and the focused button; what is lost or downloaded has to be heard too.
-        AutomationProperties.SetHelpText(first, DetailText.Text);
+        AutomationProperties.SetHelpText(first, detail);
         Loaded += (_, _) => first.Focus();
     }
 

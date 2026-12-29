@@ -34,7 +34,7 @@ public class PlayerShellLayoutTests
         Assert.False(shell.Header.HasFileViewMenuBar);
         Assert.False(shell.Header.QuickMenuIsView);
         Assert.True(shell.Header.FileCommandsInHamburger);
-        Assert.Equal(new[] { "파일 열기…", "주소로 열기", "폴더 열기", "다른 이름으로 저장", "프로그램 종료" }, UiCopy.FileMenuItems);
+        Assert.Equal(new[] { "파일 열기", "주소로 열기", "폴더 열기", "다른 이름으로 저장", "프로그램 종료" }, UiCopy.FileMenuItems);
         Assert.Contains("주소로 열기", UiCopy.FileMenuItems);
         Assert.Contains("다른 이름으로 저장", UiCopy.FileMenuItems);
         Assert.Contains("-10초", UiCopy.ViewMenuItems);
