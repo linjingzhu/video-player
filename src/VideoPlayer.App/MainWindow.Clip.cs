@@ -35,7 +35,7 @@ public partial class MainWindow
 
     private void ClipCancel_Click(object sender, RoutedEventArgs e)
     {
-        if (_clipSaving)
+        if (ClipSheetOfRunningSave)
         {
             CancelClipSave();
             return;
@@ -70,8 +70,16 @@ public partial class MainWindow
     }
 
     private bool _clipSaving;
+    private string? _clipSource;
     private bool _clipCancelled;
     private Task? _clipRun;
+
+    /// <summary>
+    /// The 구간 저장 sheet is open for the very video whose clip is being saved: there 취소 and Esc end the save.
+    /// For another video they only close the sheet.
+    /// </summary>
+    private bool ClipSheetOfRunningSave
+        => _clipSaving && _session.Shell.Clip.Open && _session.Current?.Path == _clipSource;
 
     private bool ClipSaveTakesEsc()
         => _clipSaving && (_session.Shell.ClipBanner.Text == UiCopy.ClipSaving || !(SummaryRunning || DownloadRunning));
@@ -100,6 +108,7 @@ public partial class MainWindow
         }
 
         _clipSaving = true;
+        _clipSource = job.SourcePath;
         _clipCancelled = false;
         // A stopped runner stays stopped, so the save after a cancelled one needs a new one.
         _clipRunner = new FfmpegClipRunner(_clipRunner.Executable);

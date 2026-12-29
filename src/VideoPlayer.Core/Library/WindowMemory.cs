@@ -43,11 +43,12 @@ public sealed record WindowBounds(double X, double Y, double Width, double Heigh
     /// <summary>
     /// A remembered window on the screen it opens on: never larger than the work area.
     /// On the screen and scale it was closed on it may hang over an edge, because the person left it there; on any other it is shown whole.
+    /// So is one that was narrow for an upright video and has to grow to what the empty player needs.
     /// </summary>
-    public WindowBounds FitTo(WindowBounds work, bool sameScreen)
+    public WindowBounds FitTo(WindowBounds work, bool sameScreen, double minWidth = 0, double minHeight = 0)
     {
-        var width = Math.Min(Width, work.Width);
-        var height = Math.Min(Height, work.Height);
+        var width = Math.Min(Math.Max(Width, minWidth), work.Width);
+        var height = Math.Min(Math.Max(Height, minHeight), work.Height);
         return sameScreen && width == Width && height == Height
             ? this
             : new WindowBounds(

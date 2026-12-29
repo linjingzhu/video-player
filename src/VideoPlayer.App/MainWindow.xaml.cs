@@ -608,7 +608,7 @@ public partial class MainWindow : Window
             LimitMinimumSize(work);
             PlaceWindow(memory.Bounds == WindowBounds.Default
                 ? WindowBounds.FirstStart(work)
-                : new WindowBounds(Left, Top, Width, Height).FitTo(work, work == memory.WorkArea));
+                : new WindowBounds(Left, Top, Width, Height).FitTo(work, work == memory.WorkArea, MinWidth, MinHeight));
         };
     }
 
@@ -1538,6 +1538,15 @@ public partial class MainWindow : Window
         RefreshShell();
     }
 
+    private bool PlaylistHasKeyboard
+        => _session.Shell.Sidebar.Open && (SidebarPanel.IsKeyboardFocusWithin || SidebarToggle.IsKeyboardFocused);
+
+    /// <summary>
+    /// Esc closes what lies on top: a sheet, the playlist that has the keyboard, fullscreen. A job can be many minutes of work,
+    /// so it is cancelled only when there is nothing left to close.
+    /// </summary>
+    private bool EscClosesSomething => AnySheetOpen() || PlaylistHasKeyboard || _fullscreen;
+
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         // Arrow-key seeking must not wake the floating player; every other key still counts as activity.
@@ -1555,7 +1564,6 @@ public partial class MainWindow : Window
             }
             return;
         }
-        // The summary banner promises "취소는 Esc": cancel first, wherever keyboard focus is (the floating controller would otherwise take the first Esc).
         // A capture is what the user is looking at: the first Esc stops only that, a summary or download behind it goes on.
         if (e.Key == Key.Escape && _session.IsCapturing)
         {
@@ -1571,13 +1579,14 @@ public partial class MainWindow : Window
             return;
         }
         // A clip save shares the banner with a summary or download: Esc cancels the one whose text is showing and leaves the other running.
-        if (e.Key == Key.Escape && ClipSaveTakesEsc())
+        if (e.Key == Key.Escape && ClipSaveTakesEsc() && (ClipSheetOfRunningSave || !EscClosesSomething))
         {
             CancelClipSave();
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning))
+        // The banner promises "취소는 Esc": before the floating controller, which would otherwise take the first Esc.
+        if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning) && !EscClosesSomething)
         {
             CancelSummary();
             CancelDownload();
@@ -1786,11 +1795,7 @@ public partial class MainWindow : Window
                 RefreshShell();
                 e.Handled = true;
                 break;
-            case Key.Escape when SummaryRunning:
-                CancelSummary();
-                e.Handled = true;
-                break;
-            case Key.Escape when _session.Shell.Sidebar.Open && (SidebarPanel.IsKeyboardFocusWithin || SidebarToggle.IsKeyboardFocused):
+            case Key.Escape when PlaylistHasKeyboard:
                 CloseSidebarToStage();
                 e.Handled = true;
                 break;

@@ -23,6 +23,8 @@ public static class FileNameSanitizer
             return "(이름 없음)";
         }
 
+        // A step up in a path is not part of a name; dots anywhere else are ("이럴 수가... 1화").
+        name = name.Replace("../", "__", StringComparison.Ordinal).Replace("..\\", "__", StringComparison.Ordinal);
         var builder = new StringBuilder(Math.Min(name.Length, MaxDisplayLength + 1));
         foreach (var ch in name)
         {
@@ -47,11 +49,6 @@ public static class FileNameSanitizer
         }
 
         var result = builder.ToString().Trim();
-        while (result.Contains("..", StringComparison.Ordinal))
-        {
-            result = result.Replace("..", "·", StringComparison.Ordinal);
-        }
-
         return result.Length == 0 ? "(이름 없음)" : result;
     }
 
@@ -67,7 +64,7 @@ public static class FileNameSanitizer
             return true;
         }
 
-        if (name.Contains("..", StringComparison.Ordinal))
+        if (name is "..")
         {
             return true;
         }

@@ -114,6 +114,18 @@ public class WindowPlacementTests
     }
 
     [Fact]
+    public void A_window_closed_narrow_over_an_upright_video_opens_whole_at_the_size_of_the_empty_player()
+    {
+        var work = new WindowBounds(0, 0, 1920, 1032);
+        var upright = new WindowBounds(1450, 100, 460, 800);
+        var opened = upright.FitTo(work, sameScreen: true, minWidth: 960, minHeight: 540);
+        Assert.Equal((960d, 800d), (opened.Width, opened.Height));
+        AssertInside(work, opened);
+        Assert.Equal(upright, upright.FitTo(work, sameScreen: true, minWidth: 400, minHeight: 300));
+        Assert.Contains("FitTo(work, work == memory.WorkArea, MinWidth, MinHeight)", RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_shortcut_list_and_the_youtube_sheet_end_at_the_taskbar_and_scroll_inside()
     {
         var main = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml.cs");

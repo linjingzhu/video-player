@@ -120,6 +120,8 @@ public static class UiCopy
     public const string SecondarySubtitles = "보조 자막 (상단)";
     public const string PrimarySubtitles = "주 자막 (하단)";
     public const string SubtitleOff = "꺼짐";
+    public const string SubtitleIsPrimary = "이미 주 자막으로 보이는 자막입니다.";
+    public const string SubtitleIsSecondary = "이미 보조 자막으로 보이는 자막입니다.";
 
     public const string ClipSave = "구간 저장";
     public const string ClipStart = "시작";
