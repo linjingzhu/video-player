@@ -158,9 +158,11 @@ public class OverlayAirspaceTests
     [Fact]
     public void Nothing_in_the_overlay_covers_the_caption_bar_buttons()
     {
-        // Seen on a real screen: the capture sheet hangs from the top right and sat over 퀵메뉴 and the window buttons.
+        // Seen on a real screen: the capture sheet hangs from the top right and sat over 퀵메뉴 and the window buttons. Its shadow
+        // takes clicks as well, so the popup itself starts below them.
         var code = Overlay();
-        Assert.Contains("(OverlayTopRightPopup, OverlayTopRightLayer, (size, area) => new Point(area.Width - size.Width, BelowCaption(SheetGap)))", code, StringComparison.Ordinal);
+        Assert.Contains("new Point(area.Width - size.Width, _captionInPopup ? CaptionHeight * Ui : (SheetGap - 8) * Ui)", code, StringComparison.Ordinal);
+        Assert.Matches("x:Name=\"CaptureSheet\"[^>]*Margin=\"24,8,24,24\"", RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml")));
         Assert.Contains("_captionInPopup ? Math.Max(0, (CaptionHeight * Ui) + 8 - (margin * Ui)) : 0", code, StringComparison.Ordinal);
     }
 

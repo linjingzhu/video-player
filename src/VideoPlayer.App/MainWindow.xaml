@@ -446,7 +446,7 @@
            AllowsTransparency="True" StaysOpen="True" Focusable="False">
       <Grid x:Name="OverlayTopRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <Border x:Name="CaptureSheet" Width="340" HorizontalAlignment="Right" VerticalAlignment="Top"
-                      Margin="24" Padding="16,16" CornerRadius="8"
+                      Margin="24,8,24,24" Padding="16,16" CornerRadius="8"
                       Background="{StaticResource CaptureSheetBrush}"
                       Effect="{StaticResource CaptureSheetShadow}"
                       Visibility="Collapsed">

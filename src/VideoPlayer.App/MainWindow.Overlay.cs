@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Subtitles;
 
 namespace VideoPlayer.App;
 
@@ -33,8 +34,9 @@ public partial class MainWindow
             // In a narrow window the controller reaches the corner, so 다음 화 in the bottom right corner has to sit above it.
             (OverlayBottomRightPopup, OverlayBottomRightLayer, (size, area) => new Point(area.Width - size.Width, area.Height - size.Height - (_transportInPopup ? FloatingTransport.Reach(Ui) : 0))),
             (OverlayTopLeftPopup, OverlayTopLeftLayer, (size, area) => new Point(0, BelowCaption(NoticeGap) + BannerInTheWay(size, area))),
-            // The capture sheet hangs from the top right, where the caption bar keeps 퀵메뉴 and the window buttons: start below them.
-            (OverlayTopRightPopup, OverlayTopRightLayer, (size, area) => new Point(area.Width - size.Width, BelowCaption(SheetGap))),
+            // The capture sheet hangs from the top right, where the caption bar keeps 퀵메뉴 and the window buttons: its popup starts below them,
+            // because its shadow takes clicks as well. The sheet itself has 8 of its gap in the popup.
+            (OverlayTopRightPopup, OverlayTopRightLayer, (size, area) => new Point(area.Width - size.Width, _captionInPopup ? CaptionHeight * Ui : (SheetGap - 8) * Ui)),
             (OverlayRightPopup, OverlayRightLayer, (size, area) => new Point(area.Width - size.Width, (area.Height - size.Height) / 2)),
             (OverlayCenterPopup, OverlayCenterLayer, (size, area) => new Point((area.Width - size.Width) / 2, (area.Height - size.Height) / 2)),
         ];
@@ -50,6 +52,10 @@ public partial class MainWindow
                 PlaceOverlays();
             };
         }
+
+        // The ticked row can stand below the end of a long list, and the sheet would look as if nothing was chosen.
+        OverlayRightPopup.Opened += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            PrimarySubtitleRows.Children.OfType<Button>().FirstOrDefault(row => row.Tag is SubtitleTrackRow { Selected: true })?.BringIntoView()));
     }
 
     /// <summary>

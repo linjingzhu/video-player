@@ -294,6 +294,13 @@ internal static partial class ScreenProbe
             Click("CaptureMenu_Click");
             await Shot("22-capture-sheet");
             RequireDrawn("CaptureSheet");
+            // The shadow of a sheet takes the pointer as well; it lay over the lower half of the window buttons.
+            await PointerOn(Find("MaximizeButton"), 0.5, 0.85);
+            if (!Find("MaximizeButton").IsMouseOver)
+            {
+                Problems.Add("the capture sheet covers the lower part of the maximize button");
+            }
+
             await PointerOn(Find("CaptureIntervalText"));
             await Shot("22-capture-sheet-reason", 1200);
             await MousePress("CaptureUnitSeconds");
