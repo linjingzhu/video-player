@@ -26,6 +26,14 @@ public class PlaylistPanelTests
     }
 
     [Fact]
+    public void The_offer_over_an_emptied_list_is_there_again_when_the_panel_opens_again()
+    {
+        var closed = Between(App("MainWindow.xaml.cs"), "private void BindSidebar()", "if (!_session.CanUndoRemoval)");
+        Assert.Contains("if (!_session.Shell.Sidebar.Open)", closed, StringComparison.Ordinal);
+        Assert.DoesNotContain("HideUndoBar", closed, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_list_made_again_gives_the_keyboard_back_to_its_row()
     {
         var fill = Between(App("MainWindow.xaml.cs"), "private void BindSidebar()", "private string PlaylistHeadingFor(");

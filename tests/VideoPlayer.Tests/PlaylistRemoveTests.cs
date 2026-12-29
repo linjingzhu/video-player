@@ -202,6 +202,33 @@ public class PlaylistRemoveTests
     }
 
     [Fact]
+    public void What_is_removed_and_moved_in_a_folder_opened_after_a_clearing_stays_so_when_an_episode_is_played()
+    {
+        var (session, workspace, files) = ThreeEpisodes();
+        using (workspace)
+        using (var elsewhere = new TempWorkspace())
+        {
+            string[] films = [elsewhere.File("영화.mp4", [7]), elsewhere.File("예고편.mp4", [7])];
+            session.Open(films[0]);
+            session.ClearPlaylist();
+            session.OpenSeriesFolder(workspace.Root);
+            session.RemoveEpisode(files[0]);
+            Assert.True(session.MoveEpisode(files[2], files[1]));
+            Assert.All(films, film => Assert.True(session.IsEpisodeRemoved(film)));
+
+            session.Open(files[1]);
+
+            Assert.Equal([files[2], files[1]], session.FolderEpisodes.Select(episode => episode.Path));
+            Assert.True(session.UndoRemoval());
+            Assert.Equal([files[2], files[0], files[1]], session.FolderEpisodes.Select(episode => episode.Path));
+
+            // What was cleared is whole again once one of it is opened.
+            session.Open(films[0]);
+            Assert.Equal(films, session.FolderEpisodes.Select(episode => episode.Path));
+        }
+    }
+
+    [Fact]
     public void Clearing_during_the_countdown_stops_the_automatic_next()
     {
         var (session, workspace, files) = ThreeEpisodes();

@@ -70,8 +70,8 @@ public sealed record EpisodeSortKey(int Season, int Episode, string FileName)
     }
 }
 
-/// <summary>The part of a name that says which episode it is; WithSeason for SxxExx.</summary>
-public readonly record struct EpisodeCode(int Index, int Length, int Episode, bool WithSeason);
+/// <summary>The part of a name that says which episode it is; the season only for SxxExx.</summary>
+public readonly record struct EpisodeCode(int Index, int Length, int Episode, int? Season);
 
 public static partial class EpisodeParser
 {
@@ -143,8 +143,8 @@ public static partial class EpisodeParser
     public static EpisodeCode? FindEpisodeCode(string name)
     {
         var match = SeasonEpisodeRegex().Match(name);
-        var withSeason = match.Success;
-        if (!withSeason)
+        int? season = match.Success && int.TryParse(match.Groups["season"].Value, out var number) ? number : null;
+        if (!match.Success)
         {
             match = MarkedEpisodeRegex().Match(name);
             var end = match.Index + match.Length;
@@ -155,7 +155,7 @@ public static partial class EpisodeParser
         }
 
         return int.TryParse(match.Groups["episode"].Value, out var episode)
-            ? new EpisodeCode(match.Index, match.Length, episode, withSeason)
+            ? new EpisodeCode(match.Index, match.Length, episode, season)
             : null;
     }
 

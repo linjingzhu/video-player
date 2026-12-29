@@ -220,6 +220,14 @@
     </Style>
 
     <Style TargetType="DataGridRow">
+      <!-- WPF makes the cells of a row a tab group of their own; without that the list is one stop, and Tab comes back to the same row. -->
+      <Setter Property="ItemsPanel">
+        <Setter.Value>
+          <ItemsPanelTemplate>
+            <DataGridCellsPanel KeyboardNavigation.TabNavigation="Continue"/>
+          </ItemsPanelTemplate>
+        </Setter.Value>
+      </Setter>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{StaticResource SkinC.Text}"/>
       <Setter Property="BorderThickness" Value="0"/>
@@ -339,7 +347,7 @@
             <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{StaticResource SkinATextColor}"/>
           </DataGrid.Resources>
           <DataGrid.Columns>
-            <DataGridTemplateColumn Header="회차" Width="80" CanUserSort="False" ClipboardContentBinding="{Binding Episode}">
+            <DataGridTemplateColumn Header="회차" Width="Auto" MinWidth="80" CanUserSort="False" ClipboardContentBinding="{Binding Episode}">
               <DataGridTemplateColumn.CellStyle>
                 <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
                   <Setter Property="AutomationProperties.Name" Value="{Binding Episode}"/>

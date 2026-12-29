@@ -42,8 +42,9 @@ public sealed partial class PlaybackSession
         Persist();
     }
 
-    // Set by ClearPlaylist: the next video opened starts a fresh list, with the videos beside it.
-    private bool _playlistCleared;
+    // What ClearPlaylist took out. It stays away while its video plays on, also when another folder is opened; the next video that is opened
+    // ends that, so that the videos beside it are listed. Only these: a row removed later from another folder's list is a choice of its own.
+    private HashSet<string>? _cleared;
 
     /// <summary>
     /// Empties the panel: videos, 이어보기 and recent series. Files, saved positions and the video that is playing stay. All of it comes
@@ -54,7 +55,7 @@ public sealed partial class PlaybackSession
         var removed = _removedEpisodes.ToList();
         var episodes = _flatEpisodes;
         var order = _episodeOrder;
-        var cleared = _playlistCleared;
+        var cleared = _cleared;
         var recent = RecentSeries.Items.ToList();
         var pointer = Resume.Continue;
 
@@ -68,7 +69,9 @@ public sealed partial class PlaybackSession
             RemoveEpisode(current.Path);
         }
 
-        _playlistCleared = true;
+        _flatEpisodes = [];
+        _episodeOrder = [];
+        _cleared = new HashSet<string>(_removedEpisodes, _removedEpisodes.Comparer);
         AutoNextOffer.Withdraw();
         RecentSeries.Clear();
         Resume.DismissContinue(Current?.Key);
@@ -78,7 +81,7 @@ public sealed partial class PlaybackSession
             _removedEpisodes.UnionWith(removed);
             _flatEpisodes = episodes;
             _episodeOrder = order;
-            _playlistCleared = cleared;
+            _cleared = cleared;
             for (var i = 0; i < recent.Count; i++)
             {
                 RecentSeries.Restore(recent[i], i);
@@ -100,22 +103,19 @@ public sealed partial class PlaybackSession
     /// <summary>Returns what puts the empty list back when the video then fails to open.</summary>
     private Action StartFreshListAfterClear()
     {
-        if (!_playlistCleared)
+        if (_cleared is not { } cleared)
         {
             return () => { };
         }
 
-        var removed = _removedEpisodes.ToList();
         var episodes = _flatEpisodes;
         var undo = _undoRemoval;
-        _playlistCleared = false;
-        _removedEpisodes.Clear();
-        _episodeOrder = [];
-        _flatEpisodes = [];
+        _cleared = null;
+        _removedEpisodes.ExceptWith(cleared);
         return () =>
         {
-            _playlistCleared = true;
-            _removedEpisodes.UnionWith(removed);
+            _cleared = cleared;
+            _removedEpisodes.UnionWith(cleared);
             _flatEpisodes = episodes;
             _undoRemoval = undo;
         };
@@ -241,14 +241,12 @@ public sealed partial class PlaybackSession
             return show;
         }
 
-        if (_playlistCleared)
+        _removedEpisodes.Clear();
+        if (_cleared is not null)
         {
-            // Another folder does not bring back what was cleared while its video plays on.
-            _removedEpisodes.ExceptWith(show.Seasons.SelectMany(season => season.Episodes).Select(episode => episode.Path));
-        }
-        else
-        {
-            _removedEpisodes.Clear();
+            // Another folder does not bring back what was cleared while its video plays on. What it holds itself is wanted.
+            _cleared.ExceptWith(show.Seasons.SelectMany(season => season.Episodes).Select(episode => episode.Path));
+            _removedEpisodes.UnionWith(_cleared);
         }
 
         _undoRemoval = null;

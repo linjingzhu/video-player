@@ -92,9 +92,11 @@ public static class SeriesScanner
             var rootVideos = EnumerateVideos(root, sizeProvider, rootSeasonNumber);
             if (rootVideos.Count > 0)
             {
+                // One folder with two seasons in it is not the first of them.
+                var named = rootVideos.Select(e => EpisodeParser.FindEpisodeCode(EpisodeTitle(e.Path))?.Season).OfType<int>().Distinct().Order().ToList();
                 seasons.Add(new SeriesSeason(
                     root,
-                    SeasonLabel(rootSeasonNumber),
+                    named.Count > 1 ? $"{SeasonLabel(named[0])}–{SeasonLabel(named[^1])}" : SeasonLabel(rootSeasonNumber),
                     rootSeasonNumber,
                     SortEpisodes(rootVideos)));
             }
