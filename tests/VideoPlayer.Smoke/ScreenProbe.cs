@@ -168,22 +168,81 @@ internal static class ScreenProbe
             Click("ClipSaveMenu_Click");
             await Shot("20-clip-sheet");
             RequireDrawn("ClipSheet");
-            _session.SetClipFormat(VideoPlayer.Core.Clip.ClipFormat.Gif);
-            Call("RefreshShell");
+            await MousePress("ClipFormatGif");
+            Key(0x09);
+            await Wait(200);
+            // Tab enters the sheet only from the player: the chip has to have given the keyboard back.
+            if (_session.Shell.Clip.Format != VideoPlayer.Core.Clip.ClipFormat.Gif || !Find("ClipMarkStartButton").IsKeyboardFocused)
+            {
+                Problems.Add($"a press on gif chose {_session.Shell.Clip.Format}, and Tab then went to {KeyboardAt()}");
+            }
+
+            await MousePress("ClipPingPongToggle");
+            await Shot("21-clip-sheet-ping-pong");
+            await MousePress("ClipPingPongToggle");
+            await Pointer(0.05, 0.5);
             await Shot("21-clip-sheet-gif");
-            Click("ClipCancel_Click");
+            await MousePress("ClipCancelButton");
+            RequireClosed("구간 저장", _session.Shell.Clip.Open);
         });
         await Step("capture sheet", async () =>
         {
             Click("CaptureMenu_Click");
             await Shot("22-capture-sheet");
             RequireDrawn("CaptureSheet");
-            Click("CaptureCountPlus_Click");
+            await MousePress("CaptureUnitSeconds");
+            var single = _session.Shell.Capture.Unit;
+            await MousePress("CaptureCountPlusButton");
+            await MousePress("CaptureUnitSeconds");
+            if (single != VideoPlayer.Core.Capture.CaptureIntervalUnit.Frames || _session.Shell.Capture.Unit != VideoPlayer.Core.Capture.CaptureIntervalUnit.Seconds)
+            {
+                Problems.Add($"a press on 초 gave {single} with one picture, where it is off, and {_session.Shell.Capture.Unit} with two");
+            }
+
+            await MousePress("CaptureUnitFrames");
+            await Pointer(0.05, 0.5);
             await Shot("22-capture-sheet-2");
-            Click("CaptureCancel_Click");
+            await MousePress("CaptureCancelButton");
+            RequireClosed("캡처", _session.Shell.Capture.Open);
         });
-        await Step("subtitle sheet", async () => { Click("SubtitlesMenu_Click"); await Shot("23-subtitle-sheet"); Key(0x1B); await Wait(300); });
-        await Step("skip seconds sheet", async () => { Click("JumpSecondsMenu_Click"); await Shot("24-jump-sheet"); Click("JumpSecondsCancel_Click"); });
+        await Step("subtitle sheet", async () =>
+        {
+            Click("SubtitlesMenu_Click");
+            await Shot("23-subtitle-sheet");
+            RequireDrawn("SubtitleSheet");
+            await PressSubtitle("PrimarySubtitleRows", 0, "주 자막 · 꺼짐, 선택됨");
+            await PressSubtitle("PrimarySubtitleRows", 1, "주 자막 · 봄날의 기록 S01E01 첫 만남.srt, 선택됨");
+            Key(0x0D);
+            await Wait(300);
+            if (!SubtitleRows("PrimarySubtitleRows")[0].IsKeyboardFocused)
+            {
+                Problems.Add($"Enter over the open subtitle sheet went to {KeyboardAt()}, not to its first row");
+            }
+
+            await MousePress("SubtitlesCloseButton");
+            RequireClosed("자막", _session.Shell.Subtitles.Open);
+        });
+        await Step("skip seconds sheet", async () =>
+        {
+            Click("JumpSecondsMenu_Click");
+            await Shot("24-jump-sheet");
+            // Held down + goes on counting; let go, it gives the keyboard back, so Enter confirms and does not press + again.
+            await MousePress("JumpSecondsPlusButton", hold: 900);
+            var shown = _session.Shell.Jump.Draft;
+            Key(0x0D);
+            await Wait(300);
+            var kept = _session.JumpSeconds;
+            if (shown < 13 || kept != shown)
+            {
+                Problems.Add($"+ held down for a moment gave {shown} seconds and Enter kept {kept}");
+            }
+
+            RequireClosed("이동 간격", _session.Shell.Jump.Open);
+            _session.OpenJumpSecondsSheet();
+            _session.NudgeJumpSecondsDraft(10 - kept);
+            _session.ConfirmJumpSeconds();
+            Call("RefreshShell");
+        });
 
         await Step("playlist", async () =>
         {
@@ -286,7 +345,8 @@ internal static class ScreenProbe
             Key(0x1B);
         });
 
-        await Step("cancel a clip save with Esc", CancelClip);
+        await Step("subtitles inside the video", SubtitlesInsideTheVideo);
+        await Step("cancel a clip save", CancelClip);
 
         await Dialog("60-shortcuts", "ShowShortcuts");
         await Dialog("61-open-url", "OpenUrl_Click");
@@ -334,7 +394,20 @@ internal static class ScreenProbe
             Problems.Add($"Esc did not cancel the clip save: '{running}', {writing} file while saving; '{after}', {Directory.GetFiles(folder).Length} left");
         }
 
-        Click("ClipCancel_Click");
+        // 취소 in the sheet stops the save as well, and closes the sheet only when nothing runs.
+        await MousePress("ClipSaveButton");
+        await Wait(1200);
+        writing = Directory.GetFiles(folder).Length;
+        await MousePress("ClipCancelButton");
+        await Wait(1200);
+        after = _session.Shell.ClipBanner.Text;
+        if (writing != 1 || !_session.Shell.Clip.Open || Directory.GetFiles(folder).Length != 0 || !after.Contains("취소", StringComparison.Ordinal))
+        {
+            Problems.Add($"취소 did not cancel the clip save: {writing} file while saving; '{after}', {Directory.GetFiles(folder).Length} left, sheet open {_session.Shell.Clip.Open}");
+        }
+
+        await MousePress("ClipCancelButton");
+        RequireClosed("구간 저장", _session.Shell.Clip.Open);
     }
 
     private static async Task Step(string name, Func<Task> body)
@@ -379,6 +452,82 @@ internal static class ScreenProbe
         {
             dialog.Close();
         }
+    }
+
+    // A track inside the video shows without anyone choosing it: it has the tick, not 꺼짐. A list too long for the smallest window scrolls.
+    private static async Task SubtitlesInsideTheVideo()
+    {
+        var video = Path.Combine(_media, "기타", "자막이 든 영상.mkv");
+        Open(video);
+        await Wait(1500);
+        Click("PlayButton");
+        Size(1280, 800);
+        Click("SubtitlesMenu_Click");
+        await Shot("23-subtitle-sheet-embedded");
+        RequireChosen("PrimarySubtitleRows", "주 자막 · 내장 1: 한국어 · 본편, 선택됨");
+        RequireChosen("SecondarySubtitleRows", "보조 자막 · 꺼짐, 선택됨");
+        await PressSubtitle("PrimarySubtitleRows", 2, "주 자막 · 내장 2: 영어, 선택됨");
+        await PressSubtitle("SecondarySubtitleRows", 1, "보조 자막 · 내장 1: 한국어 · 본편, 선택됨");
+        Key(0x1B);
+        await Wait(300);
+
+        var files = new[] { "ko", "en", "ja", "이름이 아주 길어서 두 줄에도 다 들어가지 않는 자막 파일.fr" }.Select(language => Path.ChangeExtension(video, language + ".srt")).ToList();
+        files.ForEach(static file => File.WriteAllText(file, "1\n00:00:01,000 --> 00:00:30,000\n자막\n"));
+        Size(960, 600);
+        await Wait(300);
+        Click("SubtitlesMenu_Click");
+        await Shot("23-subtitle-sheet-long");
+        var sheet = Find("SubtitleSheet");
+        var end = sheet.PointToScreen(new System.Windows.Point(0, sheet.ActualHeight)).Y;
+        var controller = Find("TransportBar").PointToScreen(new System.Windows.Point(0, 0)).Y;
+        if (SubtitleRows("PrimarySubtitleRows").Count != 7 || end > controller)
+        {
+            Problems.Add($"{SubtitleRows("PrimarySubtitleRows").Count} rows in a sheet that ends at {end:0}, the controller begins at {controller:0}");
+        }
+
+        Key(0x1B);
+        files.ForEach(File.Delete);
+        Size(1280, 800);
+        await Wait(300);
+    }
+
+    private static List<Controls.Button> SubtitleRows(string list) => ((Controls.Panel)Find(list)).Children.OfType<Controls.Button>().ToList();
+
+    private static async Task PressSubtitle(string list, int row, string says)
+    {
+        await MousePress(SubtitleRows(list)[row]);
+        RequireChosen(list, says);
+    }
+
+    private static void RequireChosen(string list, string says)
+    {
+        var chosen = string.Join(" + ", SubtitleRows(list).Select(System.Windows.Automation.AutomationProperties.GetName).Where(static name => name.EndsWith("선택됨", StringComparison.Ordinal)));
+        if (chosen != says)
+        {
+            Problems.Add($"{list} has the tick on '{chosen}', not on '{says}'");
+        }
+    }
+
+    private static void RequireClosed(string sheet, bool open)
+    {
+        if (open)
+        {
+            Problems.Add($"the sheet {sheet} did not close");
+        }
+    }
+
+    private static string KeyboardAt() => System.Windows.Input.Keyboard.FocusedElement is System.Windows.FrameworkElement element ? $"{element.GetType().Name} {element.Name}" : "nothing";
+
+    private static Task MousePress(string name, int hold = 60) => MousePress(Find(name), hold);
+
+    // With the real mouse. Click raises the event by itself and so cannot see that something swallows the press on its way to the button.
+    private static async Task MousePress(System.Windows.FrameworkElement element, int hold = 60)
+    {
+        await PointerOn(element);
+        Native.mouse_event(2, 0, 0, 0, 0);
+        await Wait(hold);
+        Native.mouse_event(4, 0, 0, 0, 0);
+        await Wait(300);
     }
 
     private static void Open(string path) => Call("OpenPaths", (IEnumerable<string>)[path]);
