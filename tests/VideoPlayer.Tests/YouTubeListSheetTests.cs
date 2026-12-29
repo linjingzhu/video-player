@@ -59,8 +59,9 @@ public class YouTubeListSheetTests
         var used = Regex.Matches(sheet, "\\{StaticResource ([^}]+)\\}").Select(match => match.Groups[1].Value).Distinct().ToList();
 
         Assert.NotEmpty(used);
-        // Colours and styles stay the sheet's own; only icon geometry comes from the app-wide bundled set.
-        Assert.All(used, key => Assert.True(defined.Contains(key) || bundledIcons.Contains(key), $"{key} is not defined"));
+        // Colours and styles stay the sheet's own; only the font and the icon geometry are the ones of the whole app.
+        Assert.Contains("x:Key=\"UiFont\"", RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "App.xaml")), StringComparison.Ordinal);
+        Assert.All(used, key => Assert.True(defined.Contains(key) || bundledIcons.Contains(key) || key == "UiFont", $"{key} is not defined"));
         Assert.Contains(used, key => key.StartsWith("Material.", StringComparison.Ordinal));
     }
 
