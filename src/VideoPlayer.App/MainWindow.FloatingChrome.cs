@@ -1,9 +1,13 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shell;
+using System.Windows.Threading;
+using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.App;
@@ -64,6 +68,8 @@ public partial class MainWindow
     /// <summary>The pointer over the native video host raises no WPF mouse events, so poll the cursor instead.</summary>
     private void TrackPointerActivity()
     {
+        // A press that brings the window to the front or closes a menu has done that before it reaches the picture; how it was just before tells.
+        _pressHasOtherWork = !IsActive || SharedMenusAreOpen || QuickMenuIsUp;
         if (!GetCursorPos(out var cursor))
         {
             return;
@@ -80,7 +86,8 @@ public partial class MainWindow
         var local = PointFromScreen(new Point(cursor.X, cursor.Y));
         var inside = local.X >= 0 && local.Y >= 0 && local.X <= ActualWidth && local.Y <= ActualHeight;
         _pointerInTopZone = inside && local.Y <= TitleHoverZone;
-        var overChrome = (_transportInPopup && TransportBar.IsMouseOver) || (_captionInPopup && CaptionBar.IsMouseOver);
+        // IsMouseOver stays true during a drag that leaves the bar; the real pointer counts where WPF has not heard of it yet.
+        var overChrome = (_transportInPopup && (TransportBar.IsMouseOver || PointerIsOn(TransportBar, cursor))) || (_captionInPopup && CaptionBar.IsMouseOver);
         if ((moved && inside) || overChrome)
         {
             _session.NoteActivity(DateTimeOffset.UtcNow);
@@ -134,7 +141,9 @@ public partial class MainWindow
         VolumeSlider.Width = floating ? SeriesOn.FloatingVolumeWidthPx : SeriesOn.DockedVolumeWidthPx;
 
         TransportBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        TransportBar.Background = (Brush)FindResource(floating ? "SeriesOnFullscreenTransportBrush" : "SeriesOnTransportBrush");
+        // Glass brings its own dark tint; without it the panel paints a nearly solid fill itself.
+        TransportBar.Background = (Brush)FindResource(!floating ? "SeriesOnTransportBrush"
+            : _transportIsGlass ? "SeriesOnFullscreenTransportBrush" : "SeriesOnSolidTransportBrush");
         TransportBar.CornerRadius = new CornerRadius(floating ? PanelRadius : 0);
         TransportBar.BorderThickness = floating ? new Thickness(1) : new Thickness(0, 1, 0, 0);
         TransportBar.BorderBrush = (Brush)FindResource(floating ? "FloatingEdgeBrush" : "SeriesOnDividerBrush");
@@ -192,6 +201,7 @@ public partial class MainWindow
         ApplyStageEdgeInset();
         PlaceFloatingTransport();
         ApplySidebar();
+        RestPointer();
     }
 
     /// <summary>Compact and centred at the bottom of the window.</summary>
@@ -266,15 +276,30 @@ public partial class MainWindow
 
     private void InitStageDrag()
     {
+        _pictureClick.Tick += (_, _) => PlayPauseFromPicture();
         // The native mpv panel raises WinForms events, not WPF ones, so it gets its own handlers.
         _engine.Host.MouseDown += (_, e) =>
         {
+            WakePointer();
             _hostPressOrigin = e.Button == System.Windows.Forms.MouseButtons.Left ? e.Location : null;
             if (e.Button == System.Windows.Forms.MouseButtons.Left)
             {
+                if (e.Clicks == 1)
+                {
+                    BeginPictureClick();
+                }
+                else
+                {
+                    DropPictureClick(); // the second press of a double click: that is fullscreen and nothing else
+                }
+
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    CloseSheetFromPictureClick();
+                    if (CloseSheetFromPictureClick())
+                    {
+                        DropPictureClick();
+                    }
+
                     if (_session.Shell.IsImmersive && !_fullscreen)
                     {
                         _captionClickUntil = DateTimeOffset.UtcNow.AddSeconds(SeriesOn.FullscreenIdleHideSeconds);
@@ -284,9 +309,17 @@ public partial class MainWindow
                 }));
             }
         };
-        _engine.Host.MouseUp += (_, _) => _hostPressOrigin = null;
+        _engine.Host.MouseUp += (_, e) =>
+        {
+            _hostPressOrigin = null;
+            if (e.Button == System.Windows.Forms.MouseButtons.Left)
+            {
+                FinishPictureClick();
+            }
+        };
         _engine.Host.MouseMove += (_, e) =>
         {
+            FollowPointer();
             if (_hostPressOrigin is not { } origin || e.Button != System.Windows.Forms.MouseButtons.Left)
             {
                 return;
@@ -299,6 +332,7 @@ public partial class MainWindow
             }
 
             _hostPressOrigin = null;
+            DropPictureClick();
             if (CanDragWindow)
             {
                 // Hand the drag to the system move loop; a plain click or double-click never gets here.
@@ -308,7 +342,11 @@ public partial class MainWindow
         };
 
         VideoHostBorder.PreviewMouseLeftButtonDown += (_, e) => _stagePressOrigin = e.GetPosition(this);
-        VideoHostBorder.PreviewMouseLeftButtonUp += (_, _) => _stagePressOrigin = null;
+        VideoHostBorder.PreviewMouseLeftButtonUp += (_, _) =>
+        {
+            _stagePressOrigin = null;
+            FinishPictureClick();
+        };
         VideoHostBorder.MouseMove += (_, e) =>
         {
             if (_stagePressOrigin is not { } origin || e.LeftButton != MouseButtonState.Pressed)
@@ -324,6 +362,7 @@ public partial class MainWindow
             }
 
             _stagePressOrigin = null;
+            DropPictureClick();
             if (CanDragWindow)
             {
                 TryDragMove();
@@ -356,6 +395,18 @@ public partial class MainWindow
                && pid == (uint)Environment.ProcessId;
     }
 
+    /// <summary>Is the real pointer on this element? Holds where WPF does not know yet: it only learns of the pointer from a mouse message, and a popup that opens under a resting pointer may get none.</summary>
+    private static bool PointerIsOn(FrameworkElement element, NativePoint cursor)
+    {
+        if (!element.IsVisible || PresentationSource.FromVisual(element) is not HwndSource source || WindowFromPoint(cursor) != source.Handle)
+        {
+            return false;
+        }
+
+        var local = element.PointFromScreen(new Point(cursor.X, cursor.Y));
+        return local.X >= 0 && local.Y >= 0 && local.X <= element.ActualWidth && local.Y <= element.ActualHeight;
+    }
+
     private void InitChromeRefreshHooks()
     {
         InitOverlayPopups();
@@ -369,6 +420,111 @@ public partial class MainWindow
         // The floating panels are placed from the window size and position: lay them out again the moment either changes.
         SizeChanged += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); ApplySidebar(); };
         LocationChanged += (_, _) => FollowWindowMove();
+    }
+}
+
+// A click on the picture plays or pauses, and the pointer leaves a playing picture it only rests on.
+public partial class MainWindow
+{
+    [DllImport("user32.dll")]
+    private static extern bool IsChild(IntPtr parent, IntPtr window);
+
+    private readonly DispatcherTimer _pictureClick = new();
+    private long? _picturePressedAt;
+    private bool _pressHasOtherWork;
+
+    private NativePoint _pointerAt;
+    private DateTimeOffset _pointerMovedAt = DateTimeOffset.UtcNow;
+    private bool _pointerHidden;
+
+    /// <summary>The left button went down on the picture: the start of a click, unless that press only brought the window to the front or closed a menu.</summary>
+    private void BeginPictureClick()
+    {
+        DropPictureClick();
+        if (!_pressHasOtherWork)
+        {
+            _picturePressedAt = Stopwatch.GetTimestamp();
+        }
+    }
+
+    /// <summary>The button is up again without a drag: play or pause as soon as no second press can make it a double click.</summary>
+    private void FinishPictureClick()
+    {
+        if (_picturePressedAt is not { } pressedAt)
+        {
+            return;
+        }
+
+        _picturePressedAt = null;
+        _pictureClick.Interval = FullscreenChromeController.ClickWait(
+            TimeSpan.FromMilliseconds(System.Windows.Forms.SystemInformation.DoubleClickTime), Stopwatch.GetElapsedTime(pressedAt));
+        _pictureClick.Start();
+    }
+
+    private void DropPictureClick()
+    {
+        _picturePressedAt = null;
+        _pictureClick.Stop();
+    }
+
+    /// <summary>Runs with every refresh: hides the pointer once it has rested on the playing picture long enough, and shows it as soon as that is over.</summary>
+    private void RestPointer()
+    {
+        FollowPointer();
+        var shell = _session.Shell;
+        SetPointerHidden(!_closing && FullscreenChromeController.ShouldHidePointer(
+            playing: !shell.IsPaused && !shell.StageEmpty && !_session.IsLoadingStream,
+            overPicture: PointerIsOverPicture(),
+            windowActive: IsActive,
+            menuOrSheetOpen: AnySheetOpen() || SharedMenusAreOpen || QuickMenuIsUp,
+            DateTimeOffset.UtcNow,
+            _pointerMovedAt));
+    }
+
+    /// <summary>Windows also reports a mouse move when only the window under a resting pointer changed, so the place decides.</summary>
+    private void FollowPointer()
+    {
+        if (GetCursorPos(out var at) && (at.X != _pointerAt.X || at.Y != _pointerAt.Y))
+        {
+            _pointerAt = at;
+            WakePointer();
+        }
+    }
+
+    private void WakePointer()
+    {
+        _pointerMovedAt = DateTimeOffset.UtcNow;
+        SetPointerHidden(false);
+    }
+
+    /// <summary>The only place that hides or shows the pointer: Windows counts those calls, and two in a row would need two back.</summary>
+    private void SetPointerHidden(bool hidden)
+    {
+        if (hidden == _pointerHidden)
+        {
+            return;
+        }
+
+        _pointerHidden = hidden;
+        if (hidden)
+        {
+            System.Windows.Forms.Cursor.Hide();
+        }
+        else
+        {
+            System.Windows.Forms.Cursor.Show();
+        }
+    }
+
+    private bool PointerIsOverPicture()
+    {
+        if (!_engine.Host.IsHandleCreated)
+        {
+            return false;
+        }
+
+        var under = WindowFromPoint(_pointerAt);
+        return under == _engine.Host.Handle || IsChild(_engine.Host.Handle, under);
     }
 }
 

@@ -8,9 +8,10 @@ using VideoPlayer.Core.Shell;
 namespace VideoPlayer.App;
 
 /// <summary>
-/// Frosted-glass look for the floating header and controller. Each popup is its own HWND floating over the native video
-/// window, so the blur is asked of the window manager (acrylic blur-behind) and the window is rounded to the panel's
-/// outline (see DwmCornerRadiusDip). The panel itself only paints a light tint, a soft top highlight and a hairline edge.
+/// Frosted-glass look for the floating controller. It is its own HWND over the native video window, so the blur is asked of the window
+/// manager (acrylic blur-behind), which also rounds the window to the panel's outline (see DwmCornerRadiusDip). The panel itself then
+/// only paints a soft top highlight and a hairline edge. Where Windows does not round the window (<see cref="FloatingTransport.UsesGlass"/>)
+/// there is no blur, and the panel paints a nearly solid fill of the same colour.
 /// </summary>
 public partial class MainWindow
 {
@@ -34,9 +35,8 @@ public partial class MainWindow
     [DllImport("user32.dll")]
     private static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
 
-    // Windows 11 rounds a window by 8 DIP when asked, and clips the acrylic backdrop to that outline. The window region does not clip
-    // the acrylic: its tint stays on the whole rectangle and shows as a dark square outside each rounded corner. Older Windows has no
-    // such attribute and keeps the region.
+    // Windows 11 rounds a window by 8 DIP when asked, and clips the acrylic backdrop to that outline. Nothing else clips it, a window
+    // region neither: the tint stays on the whole rectangle and shows as a dark square outside each rounded corner.
     private const int DwmWindowCornerPreference = 33;
     private const int DwmRoundCorners = 2;
     private const int DwmDoNotRound = 1;
@@ -48,14 +48,14 @@ public partial class MainWindow
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
-    private bool _glassNeedsRegion;
-
     private const int WcaAccentPolicy = 19;
     private const int AccentEnableAcrylicBlurBehind = 4;
-    private const int AccentEnableBlurBehind = 3;
 
-    /// <summary>Tint over the blur, as AABBGGRR: a dark graphite at about 45% so the picture shows through softly.</summary>
-    private const uint GlassTint = 0x73332E2C;
+    /// <summary>Tint over the blur, as AABBGGRR: <c>#262628</c> at 80%, so white icons stay readable over a bright picture.</summary>
+    private const uint GlassTint = 0xCC282626;
+
+    /// <summary>The controller's window is blurred glass now; <see cref="ApplyChromeVisibility"/> paints the panel to match.</summary>
+    private bool _transportIsGlass;
 
     private void InitGlassPopups()
     {
@@ -74,71 +74,31 @@ public partial class MainWindow
         }
 
         var hwnd = source.Handle;
+        var round = popup == CaptionPopup ? DwmDoNotRound : DwmRoundCorners;
+        var rounds = DwmSetWindowAttribute(hwnd, DwmWindowCornerPreference, ref round, sizeof(int)) == 0;
         // The title bar is opaque and rounds only its top corners in its own drawing (see CaptionCornerRadius). The acrylic would
         // paint its tint over the whole window rectangle, the cut-away corners too, and Windows can only round all four corners.
         if (popup != CaptionPopup)
         {
-            EnableBlur(hwnd, AccentEnableAcrylicBlurBehind);
-        }
-
-        var round = popup == CaptionPopup ? DwmDoNotRound : DwmRoundCorners;
-        var applied = DwmSetWindowAttribute(hwnd, DwmWindowCornerPreference, ref round, sizeof(int)) == 0;
-        if (popup != CaptionPopup)
-        {
-            _glassNeedsRegion = !applied;
-            if (_glassNeedsRegion)
-            {
-                RoundGlassRegion(popup, hwnd, source);
-            }
-        }
-
-        child.SizeChanged -= GlassChildSizeChanged;
-        child.SizeChanged += GlassChildSizeChanged;
-    }
-
-    private void GlassChildSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        var popup = sender == TransportBar ? FullscreenTransportPopup : CaptionPopup;
-        if (_glassNeedsRegion && sender == TransportBar && popup.IsOpen && PresentationSource.FromVisual((Visual)sender) is HwndSource source)
-        {
-            RoundGlassRegion(popup, source.Handle, source);
+            _transportIsGlass = FloatingTransport.UsesGlass(rounds, RenderCapability.Tier >> 16) && EnableAcrylic(hwnd);
+            ApplyChromeVisibility();
         }
     }
 
-    private static void EnableBlur(IntPtr hwnd, int state)
+    private static bool EnableAcrylic(IntPtr hwnd)
     {
-        var accent = new AccentPolicy { AccentState = state, AccentFlags = 2, GradientColor = GlassTint };
+        var accent = new AccentPolicy { AccentState = AccentEnableAcrylicBlurBehind, AccentFlags = 2, GradientColor = GlassTint };
         var size = Marshal.SizeOf(accent);
         var pointer = Marshal.AllocHGlobal(size);
         try
         {
             Marshal.StructureToPtr(accent, pointer, false);
             var data = new WindowCompositionAttributeData { Attribute = WcaAccentPolicy, Data = pointer, SizeOfData = size };
-            if (SetWindowCompositionAttribute(hwnd, ref data) == 0 && state == AccentEnableAcrylicBlurBehind)
-            {
-                // Older builds have no acrylic; plain blur-behind is the nearest look.
-                EnableBlur(hwnd, AccentEnableBlurBehind);
-            }
+            return SetWindowCompositionAttribute(hwnd, ref data) != 0;
         }
         finally
         {
             Marshal.FreeHGlobal(pointer);
-        }
-    }
-
-    private void RoundGlassRegion(Popup popup, IntPtr hwnd, HwndSource source)
-    {
-        if (!GetWindowRect(hwnd, out var rect))
-        {
-            return;
-        }
-
-        var scale = source.CompositionTarget?.TransformToDevice.M11 ?? VisualTreeHelper.GetDpi(this).DpiScaleX;
-        var diameter = (int)Math.Round(DwmCornerRadiusDip * 2 * scale);
-        var region = CreateRoundRectRgn(0, 0, rect.Right - rect.Left + 1, rect.Bottom - rect.Top + 1, diameter, diameter);
-        if (SetWindowRgn(hwnd, region, true) == 0)
-        {
-            DeleteObject(region);
         }
     }
 }

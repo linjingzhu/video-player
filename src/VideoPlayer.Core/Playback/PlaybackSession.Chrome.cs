@@ -275,7 +275,7 @@ public sealed partial class PlaybackSession
         Shell.Transport.Speed = Speed;
         Shell.Transport.HasPrevious = PreviousEpisodePath() is not null;
         Shell.Transport.HasNext = NextEpisodePath() is not null;
-        Shell.OverlayTime = $"{Shell.Transport.PositionText} / {Shell.Transport.DurationText}";
+        Shell.OverlayTime = Shell.Transport.ReadoutAt(Shell.Transport.Position);
         Shell.IsPaused = Engine.IsPaused;
     }
 

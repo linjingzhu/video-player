@@ -229,11 +229,11 @@ public sealed partial class PlaybackSession
 
     public void ResetSpeed() => SetSpeed(PlaybackSpeed.Default, showOsd: true);
 
-    public void AdjustVolume(double delta) => SetVolume(Engine.Volume + delta);
+    public void AdjustVolume(double delta, bool showOsd = false) => SetVolume(Engine.Volume + delta, showOsd);
 
-    public void NudgeVolumeFromWheel(double delta)
+    public void NudgeVolumeFromWheel(double delta, bool showOsd = false)
     {
-        AdjustVolume(delta);
+        AdjustVolume(delta, showOsd);
         Shell.Volume.PopoverOpen = false;
     }
 
@@ -244,8 +244,7 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        SetVolume(StageVolume.Nudge(Engine.Volume, direction));
-        ShowSkipOsd(StageVolume.Osd(Engine.Volume));
+        SetVolume(StageVolume.Nudge(Engine.Volume, direction), showOsd: true);
     }
 
     public void SpeakerRightClick()
@@ -253,7 +252,8 @@ public sealed partial class PlaybackSession
         // Locked: right-click does not mute and does not toggle the popover.
     }
 
-    public void SetVolume(double volume)
+    /// <param name="showOsd">Say the level over the picture: the floating controller has no room for the number the docked bar shows.</param>
+    public void SetVolume(double volume, bool showOsd = false)
     {
         var clamped = Math.Clamp(volume, 0, 1);
         Engine.Volume = clamped;
@@ -269,6 +269,10 @@ public sealed partial class PlaybackSession
 
         SyncVolumeChrome();
         MarkVolumeDirty();
+        if (showOsd)
+        {
+            ShowSkipOsd(StageVolume.Osd(Engine.Volume));
+        }
     }
 
     public void ToggleMute()

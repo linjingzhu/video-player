@@ -106,7 +106,7 @@ public partial class MainWindow : Window
         var loading = !shell.Status.Visible && _session.IsLoadingStream;
         StatusText.Text = loading ? UiCopy.YouTubeOpening : shell.Status.Text;
         StatusBar.Visibility = shell.Status.Visible || loading ? Visibility.Visible : Visibility.Collapsed;
-        OverlayTime.Text = shell.OverlayTime;
+        OverlayTime.Text = TimeOnTheBar();
         // A screen reader gets the readable value, not the raw 0..duration number of the slider.
         System.Windows.Automation.AutomationProperties.SetItemStatus(SeekSlider, shell.OverlayTime);
         SpeedBadge.Visibility = Math.Abs(_session.Speed - 1.0) > 0.001 ? Visibility.Visible : Visibility.Collapsed;
@@ -591,8 +591,10 @@ public partial class MainWindow : Window
         var open = _session.Shell.SidebarAvailable && _session.Shell.Sidebar.Open;
         SidebarPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         PlaceSidebarPopup(open);
+        SidebarToggle.IsEnabled = _session.Shell.SidebarAvailable;
         if (!_session.Shell.SidebarAvailable)
         {
+            SidebarToggle.ToolTip = UiCopy.SidebarHiddenInFullscreen;
             return;
         }
 
@@ -1293,6 +1295,7 @@ public partial class MainWindow : Window
         var onTransportOrMenu = OriginatesOnTransportOrMenu(e.OriginalSource as DependencyObject);
         if (e.ClickCount >= 2)
         {
+            DropPictureClick();
             if (FullscreenChromeController.ShouldToggleFromDoubleClick(
                     onVideoStage: !onTransportOrMenu,
                     onTransportOrMenu: onTransportOrMenu))
@@ -1311,8 +1314,16 @@ public partial class MainWindow : Window
                 return;
             }
 
-            _session.PlayPause();
+            BeginPictureClick();
         }
+    }
+
+    /// <summary>A click on the picture that by now cannot be the first half of a double click. A running capture is not disturbed: the session ignores this then.</summary>
+    private void PlayPauseFromPicture()
+    {
+        DropPictureClick();
+        _session.PlayPause();
+        RefreshShell();
     }
 
     private void SeekSlider_Committed(object sender, RoutedEventArgs e)
@@ -1346,8 +1357,18 @@ public partial class MainWindow : Window
             return;
         }
 
-        _session.SetVolume(e.NewValue);
+        _session.SetVolume(e.NewValue, showOsd: _transportInPopup);
         VolumePercent.Text = _session.Shell.Volume.PercentText + "%";
+        ShowFloatingVolume();
+    }
+
+    /// <summary>The floating controller has no room for the number, so the text over the picture says it, as it does for ↑ and ↓. A drag asks for every pixel; only another number is worth a refresh.</summary>
+    private void ShowFloatingVolume()
+    {
+        if (OverlaySkip.Text != _session.Shell.OverlaySkip)
+        {
+            RefreshShell();
+        }
     }
 
     private void VolumeButton_Click(object sender, RoutedEventArgs e)
@@ -1358,8 +1379,9 @@ public partial class MainWindow : Window
 
     private void Volume_MouseWheel(object sender, MouseWheelEventArgs e)
     {
-        _session.NudgeVolumeFromWheel(e.Delta > 0 ? 0.05 : -0.05);
+        _session.NudgeVolumeFromWheel(e.Delta > 0 ? 0.05 : -0.05, showOsd: _transportInPopup);
         SyncVolumeUi();
+        ShowFloatingVolume();
         e.Handled = true;
     }
 
@@ -1756,6 +1778,8 @@ public partial class MainWindow : Window
         CancelSummary();
         CancelDownload();
         _closing = true;
+        DropPictureClick();
+        SetPointerHidden(false);
         _session.CancelCapture();
         // ffmpeg writes a clip under its final name, so an unfinished one left behind would pass for a saved clip.
         _clipRunner.Stop();
