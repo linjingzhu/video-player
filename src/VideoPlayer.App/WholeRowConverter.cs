@@ -11,7 +11,7 @@ namespace VideoPlayer.App;
 /// </summary>
 public sealed class WholeRowConverter : IMultiValueConverter
 {
-    /// <param name="values">The cell with the ring. Whatever else is bound only asks again, when the list becomes wider or narrower.</param>
+    /// <param name="values">The cell with the ring, and the width of the list as far as it can be seen: a row reaches a little beyond it.</param>
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
         if (values[0] is not DataGridCell cell || DataGridRow.GetRowContainingElement(cell) is not { } row)
@@ -20,7 +20,8 @@ public sealed class WholeRowConverter : IMultiValueConverter
         }
 
         var at = cell.TranslatePoint(new Point(), row);
-        return new Thickness(-at.X, -at.Y, at.X + cell.ActualWidth - row.ActualWidth, at.Y + cell.ActualHeight - row.ActualHeight);
+        var width = values[1] is double seen and > 0 ? Math.Min(row.ActualWidth, seen) : row.ActualWidth;
+        return new Thickness(-at.X, -at.Y, at.X + cell.ActualWidth - width, at.Y + cell.ActualHeight - row.ActualHeight);
     }
 
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
