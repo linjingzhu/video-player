@@ -102,8 +102,8 @@ public class YouTubeListTests
     public void Adding_what_is_already_listed_changes_nothing_and_says_so()
     {
         var store = new YouTubeListStore();
-        store.Add(Id, "하나", front: false);
-        store.Add("abcdeFGHI_2", "둘", front: false);
+        store.Add(Id, "하나");
+        store.Add("abcdeFGHI_2", "둘");
         var before = store.Items.ToList();
 
         var video = YouTubeListSave.Save(store, OnlyVideo, "하나", Exe, new RecordingTextProcess());
@@ -206,7 +206,7 @@ public class YouTubeListTests
     public void The_saved_list_submenu_shows_the_end_of_the_list_where_the_video_just_added_is()
     {
         var store = Filled(YouTubeListSave.MenuRows + 3);
-        store.Add(Id, "방금 추가한 영상", front: false);
+        store.Add(Id, "방금 추가한 영상");
 
         var shown = YouTubeListSave.MenuItems(store.Items);
 
@@ -264,7 +264,7 @@ public class YouTubeListTests
         var store = new YouTubeListStore();
         for (var i = 0; i < count; i++)
         {
-            store.Add($"full0000{i:000}", $"영상 {i}", front: false);
+            store.Add($"full0000{i:000}", $"영상 {i}");
         }
 
         Assert.Equal(count, store.Items.Count);

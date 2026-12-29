@@ -35,7 +35,7 @@ public sealed class YouTubeListStore
         _items.Clear();
         foreach (var item in items.Where(item => item?.Id is not null))
         {
-            Add(item.Id, item.Title, front: false);
+            Add(item.Id, item.Title);
             if (_items.Count >= MaxItems)
             {
                 break;
@@ -60,7 +60,7 @@ public sealed class YouTubeListStore
 
     public void Clear() => _items.Clear();
 
-    public void Add(string id, string? title, bool front)
+    public void Add(string id, string? title)
     {
         if (YouTubeUrl.TryGetVideoId(YouTubeUrl.WatchUrl(id)) != id)
         {
@@ -68,19 +68,9 @@ public sealed class YouTubeListStore
         }
 
         _items.RemoveAll(item => item.Id == id);
-        var label = string.IsNullOrWhiteSpace(title) ? id : title.Trim();
-        if (front)
+        if (_items.Count < MaxItems)
         {
-            _items.Insert(0, new YouTubeListItem(id, label));
-        }
-        else
-        {
-            _items.Add(new YouTubeListItem(id, label));
-        }
-
-        if (_items.Count > MaxItems)
-        {
-            _items.RemoveRange(MaxItems, _items.Count - MaxItems);
+            _items.Add(new YouTubeListItem(id, string.IsNullOrWhiteSpace(title) ? id : title.Trim()));
         }
     }
 
@@ -277,7 +267,7 @@ public static class YouTubeListSave
                 continue;
             }
 
-            store.Add(item.Id, item.Title, front: false);
+            store.Add(item.Id, item.Title);
         }
 
         var ids = wanted.Select(item => item.Id).Distinct(StringComparer.Ordinal).ToList();

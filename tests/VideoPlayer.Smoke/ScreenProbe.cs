@@ -592,7 +592,7 @@ internal static partial class ScreenProbe
         // The submenu shows the last 15, so the special titles come after the first three.
         for (var i = 0; i < 18; i++)
         {
-            _session.YouTubeList.Add($"DDDDDDDDD{i:00}", i is >= 3 and < 6 ? names[i - 3] : i == 6 ? null : $"저장한 영상 {i + 1}", front: false);
+            _session.YouTubeList.Add($"DDDDDDDDD{i:00}", i is >= 3 and < 6 ? names[i - 3] : i == 6 ? null : $"저장한 영상 {i + 1}");
         }
 
         Call("OpenStageMenuFromKeyboard");

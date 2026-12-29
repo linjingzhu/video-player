@@ -82,7 +82,7 @@ public class YouTubeListPlaybackTests
     {
         using var workspace = new TempWorkspace();
         var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
-        session.YouTubeList.Add(A, "첫 영상", front: false);
+        session.YouTubeList.Add(A, "첫 영상");
         var process = new ListProcess($"목록\t{C}\t셋째\n목록\t{D}\t넷째\n");
 
         var result = session.AddYouTubeLinks(
