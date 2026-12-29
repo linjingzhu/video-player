@@ -35,6 +35,12 @@ public partial class MainWindow
 
     private void ClipCancel_Click(object sender, RoutedEventArgs e)
     {
+        if (_clipSaving)
+        {
+            CancelClipSave();
+            return;
+        }
+
         _session.CloseClipSheet();
         RefreshShell();
     }
@@ -98,6 +104,13 @@ public partial class MainWindow
         // A stopped runner stays stopped, so the save after a cancelled one needs a new one.
         _clipRunner = new FfmpegClipRunner(_clipRunner.Executable);
         _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.ClipSaving);
+        if (ClipSaveButton.IsKeyboardFocused)
+        {
+            // 저장 goes grey while the save runs; without handing focus back, Esc would reach nothing.
+            Keyboard.ClearFocus();
+            FocusStage();
+        }
+
         RefreshShell();
         try
         {
@@ -167,8 +180,14 @@ public partial class MainWindow
         };
         if (dialog.ShowDialog(DialogOwner) == System.Windows.Forms.DialogResult.OK)
         {
-            _session.SetClipFolder(dialog.SelectedPath);
-            RefreshShell();
+            if (_session.SetClipFolder(dialog.SelectedPath))
+            {
+                RefreshShell();
+            }
+            else
+            {
+                ReportFailure(UiCopy.FolderRefused);
+            }
         }
     }
 
@@ -195,8 +214,8 @@ public partial class MainWindow
         ClipFpsText.Text = clip.FpsText;
         ClipFolderText.Text = clip.FolderLabel;
         ClipPreviewName.Text = clip.PreviewFileName;
-        ClipSaveButton.IsEnabled = clip.CanSave;
-        ClipSaveButton.ToolTip = clip.CanSave ? "구간 저장 (Enter)" : UiCopy.ClipSaveBlocked;
+        ClipSaveButton.IsEnabled = clip.CanSave && !_clipSaving;
+        ClipSaveButton.ToolTip = _clipSaving ? UiCopy.ClipSaveBusy : clip.CanSave ? "구간 저장 (Enter)" : UiCopy.ClipSaveBlocked;
         ClipFolderBorder.ToolTip = clip.FolderPath;
         ClipMarkStartButton.IsEnabled = clip.CanMarkCurrent;
         ClipMarkEndButton.IsEnabled = clip.CanMarkCurrent;
@@ -229,20 +248,20 @@ public partial class MainWindow
         ClipFpsRow.Opacity = clip.FpsEnabled ? 1 : 0.45;
         ClipPingPongToggle.IsEnabled = clip.PingPongEnabled;
         ClipPingPongRow.Opacity = clip.PingPongEnabled ? 1 : 0.45;
-        ClipPingPongToggle.Background = clip.PingPong && clip.PingPongEnabled
-            ? (Brush)FindResource("ClipAccentBrush")
-            : Tokens.Brush("SkinAPanelBrush");
-        ClipPingPongToggle.Content = clip.PingPong && clip.PingPongEnabled ? "켬" : "끔";
-        // On, the toggle is filled with the silver accent, so its label has to be dark.
-        ClipPingPongToggle.Foreground = (Brush)FindResource(clip.PingPong && clip.PingPongEnabled ? "ClipOnAccentBrush" : "ClipTextBrush");
+        ClipPingPongToggle.Content = clip.PingPongValue;
+        StyleChip(ClipPingPongToggle, clip.PingPongSpokenName, clip.PingPongOn);
         ClipPaletteRow.Visibility = clip.PaletteNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
         ClipEncodingHint.Visibility = clip.EncodingLockHintVisible ? Visibility.Visible : Visibility.Collapsed;
         ClipKeyframeNotice.Visibility = clip.KeyframeNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
         ClipExactNotice.Visibility = clip.ExactNoticeVisible ? Visibility.Visible : Visibility.Collapsed;
-        ApplyFormatButton(ClipFormatCopy, clip.Format == ClipFormat.StreamCopy);
-        ApplyFormatButton(ClipFormatExact, clip.Format == ClipFormat.Exact);
-        ApplyFormatButton(ClipFormatWebp, clip.Format == ClipFormat.Webp);
-        ApplyFormatButton(ClipFormatGif, clip.Format == ClipFormat.Gif);
+        foreach (var (chip, format) in new[]
+                 {
+                     (ClipFormatCopy, ClipFormat.StreamCopy), (ClipFormatExact, ClipFormat.Exact), (ClipFormatWebp, ClipFormat.Webp), (ClipFormatGif, ClipFormat.Gif)
+                 })
+        {
+            StyleChip(chip, UiCopy.Choice(ClipFormats.SpokenName(format), clip.Format == format), clip.Format == format);
+        }
+
         var banner = _session.Shell.ClipBanner;
         ClipBanner.Visibility = banner.Visible ? Visibility.Visible : Visibility.Collapsed;
         ClipBannerText.Text = banner.Text;
@@ -254,14 +273,6 @@ public partial class MainWindow
         ClipBannerProgressLeft.Width = new GridLength(100 - (percent ?? 0), GridUnitType.Star);
         PlaceClipTicks();
         PlaceLoopBand();
-    }
-
-    private static void ApplyFormatButton(Button button, bool selected)
-    {
-        button.BorderBrush = selected
-            ? Tokens.Brush("SkinATextBrush")
-            : Tokens.Brush("SkinAClipOffBrush");
-        button.Foreground = Tokens.Brush("SkinATextBrush");
     }
 
     private void PlaceClipTicks()

@@ -443,30 +443,14 @@
            AllowsTransparency="True" StaysOpen="True" Focusable="False">
       <Grid x:Name="OverlayTopRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <Border x:Name="CaptureSheet" Width="340" HorizontalAlignment="Right" VerticalAlignment="Top"
-                      Margin="0,24,24,0" Padding="16,16" CornerRadius="8"
+                      Margin="24" Padding="16,16" CornerRadius="8"
                       Background="{StaticResource CaptureSheetBrush}"
                       Effect="{StaticResource CaptureSheetShadow}"
                       Visibility="Collapsed">
-                <DockPanel>
-                  <TextBlock x:Name="CaptureSheetTitle" DockPanel.Dock="Top" Text="캡처"
+                <StackPanel>
+                  <TextBlock x:Name="CaptureSheetTitle" Text="캡처"
                              FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                              Foreground="{StaticResource CaptureTextBrush}" Margin="0,0,0,14"/>
-                  <Grid DockPanel.Dock="Bottom" Margin="0,16,0,0">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*"/>
-                      <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="현재 위치부터 · 캡처 중 일시정지"
-                               FontFamily="{StaticResource UiFont}" FontSize="11"
-                               Foreground="{StaticResource CaptureMutedBrush}"
-                               VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                      <Button Content="취소" Click="CaptureCancel_Click" Style="{StaticResource CaptureSheetButton}" Margin="0,0,8,0"
-                              ToolTip="취소 (Esc)" AutomationProperties.Name="캡처 취소"/>
-                      <Button Content="시작" Click="CaptureStart_Click" Style="{StaticResource CaptureStartButton}"
-                              ToolTip="캡처 시작 (Enter)" AutomationProperties.Name="캡처 시작"/>
-                    </StackPanel>
-                  </Grid>
                   <StackPanel>
                     <Grid Margin="0,0,0,10">
                       <Grid.ColumnDefinitions>
@@ -477,15 +461,15 @@
                       <TextBlock Text="장수" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource UiFont}"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="CaptureCountMinusButton" Click="CaptureCountMinus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 장수 줄이기" AutomationProperties.Name="캡처 장수 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
-                        <TextBlock x:Name="CaptureCountText" Text="1" Width="40" TextAlignment="Center"
+                        <TextBlock x:Name="CaptureCountText" Text="1" Width="40" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"
                                    VerticalAlignment="Center" FontFamily="{StaticResource UiFont}" FontSize="13"/>
                         <Button x:Name="CaptureCountPlusButton" Click="CaptureCountPlus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 장수 늘리기" AutomationProperties.Name="캡처 장수 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
                       </StackPanel>
-                      <TextBlock Grid.Column="2" Text="1-999" VerticalAlignment="Center"
+                      <TextBlock Grid.Column="2" Text="1–999장" VerticalAlignment="Center"
                                  Foreground="{StaticResource CaptureMutedBrush}" FontSize="11"
                                  FontFamily="{StaticResource UiFont}"/>
                     </Grid>
-                    <Grid x:Name="CaptureIntervalRow" Margin="0,0,0,10">
+                    <Grid x:Name="CaptureIntervalRow" Margin="0,0,0,10" ToolTipService.ShowOnDisabled="True">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="56"/>
                         <ColumnDefinition Width="*"/>
@@ -493,11 +477,11 @@
                       <TextBlock Text="간격" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource UiFont}"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="CaptureIntervalMinusButton" Click="CaptureIntervalMinus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 간격 줄이기" AutomationProperties.Name="캡처 간격 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
-                        <TextBlock x:Name="CaptureIntervalText" Text="1프레임" MinWidth="64" TextAlignment="Center"
+                        <TextBlock x:Name="CaptureIntervalText" Text="1프레임" MinWidth="64" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"
                                    VerticalAlignment="Center" FontFamily="{StaticResource UiFont}" FontSize="13"/>
                         <Button x:Name="CaptureIntervalPlusButton" Click="CaptureIntervalPlus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 간격 늘리기" AutomationProperties.Name="캡처 간격 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
-                        <Button x:Name="CaptureUnitFrames" Content="프레임" Tag="Frames" Margin="8,0,0,0" AutomationProperties.Name="간격을 프레임으로" Click="CaptureUnit_Click" Style="{StaticResource CaptureFormatButton}"/>
-                        <Button x:Name="CaptureUnitSeconds" Content="초" Tag="Seconds" AutomationProperties.Name="간격을 초로" Click="CaptureUnit_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="CaptureUnitFrames" Content="프레임" Tag="Frames" Margin="8,0,6,0" Click="CaptureUnit_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="CaptureUnitSeconds" Content="초" Tag="Seconds" Click="CaptureUnit_Click" Style="{StaticResource CaptureFormatButton}"/>
                       </StackPanel>
                     </Grid>
                     <Grid Margin="0,0,0,10">
@@ -507,29 +491,44 @@
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="형식" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource UiFont}"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Button x:Name="FormatPng" Content="png" Tag="png" AutomationProperties.Name="png 형식" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
-                        <Button x:Name="FormatJpg" Content="jpg" Tag="jpg" AutomationProperties.Name="jpg 형식" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
-                        <Button x:Name="FormatWebp" Content="webp" Tag="webp" AutomationProperties.Name="webp 형식" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="FormatPng" Content="png" Tag="png" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="FormatJpg" Content="jpg" Tag="jpg" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
+                        <Button x:Name="FormatWebp" Content="webp" Tag="webp" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
                       </StackPanel>
                     </Grid>
                     <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="56"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="폴더" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource UiFont}"/>
-                      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <local:MaterialIcon Data="{StaticResource Material.Folder}" Width="16" Height="16" Foreground="{StaticResource CaptureTextBrush}"/>
-                        <TextBlock x:Name="CaptureFolderText" Text="Pictures" VerticalAlignment="Center"
-                                   FontFamily="{StaticResource UiFont}" FontSize="13"
-                                   Foreground="{StaticResource CaptureTextBrush}"/>
-                      </StackPanel>
-                      <Button Grid.Column="2" Content="변경" Click="CaptureChangeFolder_Click" Style="{StaticResource CaptureSheetButton}"
+                      <local:MaterialIcon Grid.Column="1" Data="{StaticResource Material.Folder}" Width="16" Height="16" Foreground="{StaticResource CaptureTextBrush}"/>
+                      <TextBlock x:Name="CaptureFolderText" Grid.Column="2" Text="Pictures" VerticalAlignment="Center" Margin="6,0,8,0"
+                                 FontFamily="{StaticResource UiFont}" FontSize="13" TextTrimming="CharacterEllipsis"
+                                 Foreground="{StaticResource CaptureTextBrush}"/>
+                      <Button Grid.Column="3" Content="변경" Click="CaptureChangeFolder_Click" Style="{StaticResource CaptureSheetButton}"
                               ToolTip="저장 폴더 변경" AutomationProperties.Name="저장 폴더 변경"/>
                     </Grid>
                   </StackPanel>
-                </DockPanel>
+                  <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="현재 위치부터&#10;캡처 중 일시정지"
+                               FontFamily="{StaticResource UiFont}" FontSize="11"
+                               Foreground="{StaticResource CaptureMutedBrush}"
+                               VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                      <Button x:Name="CaptureStartButton" Content="시작" Click="CaptureStart_Click" Margin="0,0,8,0" Style="{StaticResource JumpConfirmButton}"
+                              ToolTip="캡처 시작 (Enter)" AutomationProperties.Name="캡처 시작"/>
+                      <Button x:Name="CaptureCancelButton" Content="취소" Click="CaptureCancel_Click" Style="{StaticResource JumpSheetButton}"
+                              ToolTip="취소 (Esc)" AutomationProperties.Name="캡처 취소"/>
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
               </Border>
       </Grid>
     </Popup>
@@ -537,26 +536,28 @@
            AllowsTransparency="True" StaysOpen="True" Focusable="False">
       <Grid x:Name="OverlayRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <Border x:Name="SubtitleSheet" Width="320" HorizontalAlignment="Right" VerticalAlignment="Center"
-                      Margin="0,24,24,24" Padding="16,16" CornerRadius="8"
+                      Margin="24" Padding="16,16" CornerRadius="8"
                       Background="{StaticResource PackPanelBrush}"
                       Effect="{StaticResource PackSheetShadow}"
-                      PreviewMouseLeftButtonDown="OverlayChrome_MouseDown"
+                      MouseLeftButtonDown="OverlayChrome_MouseDown"
                       Visibility="Collapsed">
                 <DockPanel>
-                  <TextBlock DockPanel.Dock="Top" Text="자막"
-                             FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
-                             Foreground="{StaticResource PackTextBrush}" Margin="0,0,0,12"/>
-                  <TextBlock DockPanel.Dock="Bottom" Text="주 · 상단에 보조"
-                             FontFamily="{StaticResource UiFont}" FontSize="11"
-                             Foreground="{StaticResource PackMutedBrush}" Margin="0,10,0,0"/>
-                  <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Button x:Name="SubtitlesCloseButton" DockPanel.Dock="Right" Click="SubtitlesClose_Click" Style="{StaticResource RailButton}"
+                            ToolTip="닫기 (Esc)" AutomationProperties.Name="자막 닫기"><local:MaterialIcon Data="{StaticResource Material.Close}" Width="16" Height="16"/></Button>
+                    <TextBlock Text="자막" VerticalAlignment="Center"
+                               FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{StaticResource PackTextBrush}"/>
+                  </DockPanel>
+                  <!-- TabIndex: 닫기 stands before the rows, but the first Tab has to land on a subtitle. -->
+                  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="0">
                     <StackPanel>
-                      <TextBlock Text="보조 자막 (상단)" FontSize="11" Foreground="{StaticResource PackMutedBrush}"
-                                 FontFamily="{StaticResource UiFont}" Margin="0,0,0,6"/>
-                      <StackPanel x:Name="SecondarySubtitleRows"/>
                       <TextBlock Text="주 자막 (하단)" FontSize="11" Foreground="{StaticResource PackMutedBrush}"
-                                 FontFamily="{StaticResource UiFont}" Margin="0,8,0,6"/>
+                                 FontFamily="{StaticResource UiFont}" Margin="0,0,0,6"/>
                       <StackPanel x:Name="PrimarySubtitleRows"/>
+                      <TextBlock Text="보조 자막 (상단)" FontSize="11" Foreground="{StaticResource PackMutedBrush}"
+                                 FontFamily="{StaticResource UiFont}" Margin="0,8,0,6"/>
+                      <StackPanel x:Name="SecondarySubtitleRows"/>
                     </StackPanel>
                   </ScrollViewer>
                 </DockPanel>
@@ -573,16 +574,10 @@
                         BorderBrush="{StaticResource JumpSheetBorderBrush}" BorderThickness="1"
                         Effect="{StaticResource JumpSheetShadow}"
                         MouseLeftButtonDown="JumpSecondsSheet_EatClick">
-                  <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="이동 간격(초)"
+                  <StackPanel>
+                    <TextBlock Text="이동 간격(초)"
                                FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                                Foreground="{StaticResource JumpTextBrush}" Margin="0,0,0,14"/>
-                    <Grid DockPanel.Dock="Bottom" Margin="0,16,0,0">
-                      <Button Content="취소" HorizontalAlignment="Left" Click="JumpSecondsCancel_Click"
-                              Style="{StaticResource JumpSheetButton}"/>
-                      <Button Content="확인" HorizontalAlignment="Right" Click="JumpSecondsConfirm_Click"
-                              Style="{StaticResource JumpConfirmButton}"/>
-                    </Grid>
                     <StackPanel>
                       <Grid Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
@@ -590,42 +585,34 @@
                           <ColumnDefinition Width="*"/>
                           <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="앞뒤 같은 값" VerticalAlignment="Center"
+                        <TextBlock Text="앞뒤로 이동" VerticalAlignment="Center"
                                    Foreground="{StaticResource JumpTextBrush}"
                                    FontFamily="{StaticResource UiFont}" FontSize="13"/>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"
                                     VerticalAlignment="Center">
-                          <Button Click="JumpSecondsMinus_Click" Style="{StaticResource JumpStepperButton}" ToolTip="이동 간격(초) 줄이기" AutomationProperties.Name="이동 간격(초) 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
+                          <Button x:Name="JumpSecondsMinusButton" Click="JumpSecondsMinus_Click" Style="{StaticResource JumpStepperButton}" ToolTip="이동 간격(초) 줄이기" AutomationProperties.Name="이동 간격(초) 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
                           <Border Style="{StaticResource JumpValueBorder}">
-                            <TextBlock x:Name="JumpSecondsValue" Text="10" Width="40" TextAlignment="Center"
+                            <TextBlock x:Name="JumpSecondsValue" Text="10" Width="40" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"
                                        VerticalAlignment="Center" FontFamily="{StaticResource UiFont}" FontSize="13"
                                        Foreground="{StaticResource JumpTextBrush}"/>
                           </Border>
-                          <Button Click="JumpSecondsPlus_Click" Style="{StaticResource JumpStepperButton}" ToolTip="이동 간격(초) 늘리기" AutomationProperties.Name="이동 간격(초) 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
+                          <Button x:Name="JumpSecondsPlusButton" Click="JumpSecondsPlus_Click" Style="{StaticResource JumpStepperButton}" ToolTip="이동 간격(초) 늘리기" AutomationProperties.Name="이동 간격(초) 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
                         </StackPanel>
-                        <TextBlock Grid.Column="2" Text="1–60 정수" VerticalAlignment="Center"
+                        <TextBlock Grid.Column="2" Text="1–60초" VerticalAlignment="Center"
                                    Foreground="{StaticResource JumpMutedBrush}" FontSize="11"
                                    FontFamily="{StaticResource UiFont}"/>
                       </Grid>
                       <TextBlock Text="기본 10초 · 모든 영상에 적용"
                                  FontFamily="{StaticResource UiFont}" FontSize="11"
-                                 Foreground="{StaticResource JumpMutedBrush}" Margin="0,0,0,12"/>
-                      <Border BorderBrush="{StaticResource JumpSheetBorderBrush}" BorderThickness="1"
-                              CornerRadius="4" Padding="16,8">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                          <TextBlock x:Name="JumpPreviewQuick" Text="퀵메뉴 ±10"
-                                     FontFamily="{StaticResource UiFont}" FontSize="11"
-                                     Foreground="{StaticResource JumpMutedBrush}" Margin="0,0,16,0"/>
-                          <TextBlock x:Name="JumpPreviewOsd" Text="화면 표시 ±10"
-                                     FontFamily="{StaticResource UiFont}" FontSize="11"
-                                     Foreground="{StaticResource JumpMutedBrush}" Margin="0,0,16,0"/>
-                          <TextBlock x:Name="JumpPreviewArrow" Text="화살표 ±10"
-                                     FontFamily="{StaticResource UiFont}" FontSize="11"
-                                     Foreground="{StaticResource JumpMutedBrush}"/>
-                        </StackPanel>
-                      </Border>
+                                 Foreground="{StaticResource JumpMutedBrush}"/>
                     </StackPanel>
-                  </DockPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                      <Button x:Name="JumpSecondsConfirmButton" Content="확인" Click="JumpSecondsConfirm_Click" Margin="0,0,8,0"
+                              Style="{StaticResource JumpConfirmButton}" ToolTip="확인 (Enter)" AutomationProperties.Name="이동 간격 확인"/>
+                      <Button x:Name="JumpSecondsCancelButton" Content="취소" Click="JumpSecondsCancel_Click"
+                              Style="{StaticResource JumpSheetButton}" ToolTip="취소 (Esc)" AutomationProperties.Name="이동 간격 취소"/>
+                    </StackPanel>
+                  </StackPanel>
                 </Border>
               </Border>
         <Grid x:Name="ClipOverlay" Visibility="Collapsed" Margin="24">
@@ -634,26 +621,10 @@
                   Background="{StaticResource ClipSheetBrush}"
                   Effect="{StaticResource ClipSheetShadow}"
                   MouseLeftButtonDown="ClipSheet_EatClick">
-            <DockPanel>
-              <TextBlock DockPanel.Dock="Top" Text="구간 저장"
+            <StackPanel>
+              <TextBlock Text="구간 저장"
                          FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                          Foreground="{StaticResource ClipTextBrush}" Margin="0,0,0,14"/>
-              <TextBlock x:Name="ClipPreviewName" DockPanel.Dock="Bottom"
-                         FontFamily="{StaticResource UiFont}" FontSize="11"
-                         Foreground="{StaticResource ClipMutedBrush}"
-                         TextWrapping="Wrap" Margin="0,14,0,0"/>
-              <Grid DockPanel.Dock="Bottom" Margin="0,16,0,0">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*"/>
-                  <ColumnDefinition Width="10"/>
-                  <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <Button Content="저장" Click="ClipSave_Click" Style="{StaticResource ClipSaveButton}"
-                        x:Name="ClipSaveButton" ToolTipService.ShowOnDisabled="True"
-                        AutomationProperties.Name="구간 저장"/>
-                <Button Grid.Column="2" Content="취소" Click="ClipCancel_Click" Style="{StaticResource ClipSheetButton}"
-                        ToolTip="취소 (Esc)" AutomationProperties.Name="구간 저장 취소"/>
-              </Grid>
               <StackPanel>
                 <Grid Margin="0,0,0,12">
                   <Grid.ColumnDefinitions>
@@ -666,7 +637,8 @@
                                FontFamily="{StaticResource UiFont}"/>
                     <TextBlock x:Name="ClipStartText" Text="00:00:00" FontSize="13"
                                Foreground="{StaticResource ClipTextBrush}" FontFamily="{StaticResource UiFont}"/>
-                    <Button x:Name="ClipMarkStartButton" Content="현재를 시작" Click="ClipMarkStart_Click"
+                    <Button x:Name="ClipMarkStartButton" Content="현재 위치로" Click="ClipMarkStart_Click"
+                            ToolTip="현재 위치를 구간 시작으로 (I)" AutomationProperties.Name="현재 위치를 구간 시작으로"
                             Style="{StaticResource ClipSheetButton}" Padding="8,4" Margin="0,8,8,0"
                             HorizontalAlignment="Left" FontSize="11"/>
                   </StackPanel>
@@ -675,7 +647,8 @@
                                FontFamily="{StaticResource UiFont}"/>
                     <TextBlock x:Name="ClipEndText" Text="00:00:00" FontSize="13"
                                Foreground="{StaticResource ClipTextBrush}" FontFamily="{StaticResource UiFont}"/>
-                    <Button x:Name="ClipMarkEndButton" Content="현재를 끝" Click="ClipMarkEnd_Click"
+                    <Button x:Name="ClipMarkEndButton" Content="현재 위치로" Click="ClipMarkEnd_Click"
+                            ToolTip="현재 위치를 구간 끝으로 (O)" AutomationProperties.Name="현재 위치를 구간 끝으로"
                             Style="{StaticResource ClipSheetButton}" Padding="8,4" Margin="0,8,8,0"
                             HorizontalAlignment="Left" FontSize="11"/>
                   </StackPanel>
@@ -694,14 +667,14 @@
                   <TextBlock Text="형식" VerticalAlignment="Center"
                              Foreground="{StaticResource ClipTextBrush}" FontFamily="{StaticResource UiFont}"/>
                   <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button x:Name="ClipFormatCopy" Content="원본복사" Tag="copy" AutomationProperties.Name="원본복사 형식" Click="ClipFormat_Click"
-                            Style="{StaticResource ClipFormatButton}"/>
-                    <Button x:Name="ClipFormatExact" Content="정확히" Tag="exact" ToolTip="고른 구간 그대로 자르기 (다시 인코딩)" AutomationProperties.Name="정확히 자르기 형식" Click="ClipFormat_Click"
-                            Style="{StaticResource ClipFormatButton}"/>
-                    <Button x:Name="ClipFormatWebp" Content="webp" Tag="webp" AutomationProperties.Name="webp 형식" Click="ClipFormat_Click"
-                            Style="{StaticResource ClipFormatButton}"/>
-                    <Button x:Name="ClipFormatGif" Content="gif" Tag="gif" AutomationProperties.Name="gif 형식" Click="ClipFormat_Click"
-                            Style="{StaticResource ClipFormatButton}"/>
+                    <Button x:Name="ClipFormatCopy" Content="원본복사" Tag="copy" Click="ClipFormat_Click"
+                            Style="{StaticResource CaptureFormatButton}"/>
+                    <Button x:Name="ClipFormatExact" Content="정확히" Tag="exact" ToolTip="고른 구간 그대로 자르기 (다시 인코딩)" Click="ClipFormat_Click"
+                            Style="{StaticResource CaptureFormatButton}"/>
+                    <Button x:Name="ClipFormatWebp" Content="webp" Tag="webp" Click="ClipFormat_Click"
+                            Style="{StaticResource CaptureFormatButton}"/>
+                    <Button x:Name="ClipFormatGif" Content="gif" Tag="gif" Click="ClipFormat_Click"
+                            Style="{StaticResource CaptureFormatButton}"/>
                   </StackPanel>
                 </Grid>
                 <Grid Margin="0,0,0,10" x:Name="ClipFpsRow">
@@ -714,7 +687,7 @@
                   <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Click="ClipFpsMinus_Click" Style="{StaticResource ClipStepperButton}"
                             x:Name="ClipFpsMinus" ToolTip="저장 프레임 줄이기" AutomationProperties.Name="저장 프레임 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
-                    <TextBlock x:Name="ClipFpsText" Text="원본" Width="44" TextAlignment="Center"
+                    <TextBlock x:Name="ClipFpsText" Text="원본" Width="44" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"
                                VerticalAlignment="Center" FontFamily="{StaticResource UiFont}" FontSize="13"
                                Foreground="{StaticResource ClipTextBrush}"/>
                     <Button Click="ClipFpsPlus_Click" Style="{StaticResource ClipStepperButton}"
@@ -729,8 +702,7 @@
                   <TextBlock Text="핑퐁" VerticalAlignment="Center"
                              Foreground="{StaticResource ClipTextBrush}" FontFamily="{StaticResource UiFont}"/>
                   <Button x:Name="ClipPingPongToggle" Click="ClipPingPong_Click"
-                          Grid.Column="1" HorizontalAlignment="Left" Style="{StaticResource ClipSheetButton}"
-                          Padding="18,5" MinWidth="52" AutomationProperties.Name="핑퐁"/>
+                          Grid.Column="1" HorizontalAlignment="Left" Style="{StaticResource CaptureFormatButton}"/>
                 </Grid>
                 <Grid x:Name="ClipPaletteRow" Margin="0,0,0,10" Visibility="Collapsed">
                   <Grid.ColumnDefinitions>
@@ -742,13 +714,13 @@
                   <TextBlock Grid.Column="1" Text="256색" VerticalAlignment="Center"
                              Foreground="{StaticResource ClipMutedBrush}" FontFamily="{StaticResource UiFont}"/>
                 </Grid>
-                <TextBlock x:Name="ClipEncodingHint" Text="원본복사에서는 꺼짐"
+                <TextBlock x:Name="ClipEncodingHint" Text="fps와 핑퐁은 webp·gif에서만 씁니다."
                            FontSize="11" Foreground="{StaticResource ClipMutedBrush}"
                            FontFamily="{StaticResource UiFont}" Margin="0,0,0,2"/>
-                <TextBlock x:Name="ClipKeyframeNotice" Text="키프레임 단위로 저장되어 고른 구간보다 길어질 수 있습니다. 길이를 맞추려면 정확히를 고르세요." TextWrapping="Wrap"
+                <TextBlock x:Name="ClipKeyframeNotice" Text="키프레임 단위로 저장되어 고른 구간보다 길어질 수 있습니다.&#10;길이를 맞추려면 정확히를 고르세요." TextWrapping="Wrap"
                            FontSize="11" Foreground="{StaticResource ClipMutedBrush}"
                            FontFamily="{StaticResource UiFont}" Margin="0,0,0,10"/>
-                <TextBlock x:Name="ClipExactNotice" Text="다시 인코딩하므로 시간이 더 걸리지만, 고른 구간 그대로 mp4로 저장됩니다." TextWrapping="Wrap"
+                <TextBlock x:Name="ClipExactNotice" Text="다시 인코딩하므로 시간이 더 걸리지만,&#10;고른 구간 그대로 mp4로 저장됩니다." TextWrapping="Wrap"
                            FontSize="11" Foreground="{StaticResource ClipMutedBrush}" Visibility="Collapsed"
                            FontFamily="{StaticResource UiFont}" Margin="0,0,0,10"/>
                 <Grid>
@@ -762,15 +734,30 @@
                   <Border x:Name="ClipFolderBorder" Grid.Column="1" Background="{StaticResource SkinAPanelBrush}" BorderBrush="{StaticResource ClipBorderBrush}"
                           BorderThickness="1" CornerRadius="4" Padding="8,4" Margin="0,0,8,0">
                     <TextBlock x:Name="ClipFolderText" Text="Videos\구간" VerticalAlignment="Center"
-                               FontFamily="{StaticResource UiFont}" FontSize="13"
+                               FontFamily="{StaticResource UiFont}" FontSize="13" TextTrimming="CharacterEllipsis"
                                Foreground="{StaticResource ClipTextBrush}"/>
                   </Border>
                   <Button Grid.Column="2" Content="변경" Click="ClipChangeFolder_Click"
                           Style="{StaticResource ClipSheetButton}"
                           ToolTip="저장 폴더 변경" AutomationProperties.Name="저장 폴더 변경"/>
                 </Grid>
+                <Grid Margin="0,10,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="56"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="파일" Foreground="{StaticResource ClipTextBrush}" FontFamily="{StaticResource UiFont}"/>
+                  <TextBlock x:Name="ClipPreviewName" Grid.Column="1" TextWrapping="Wrap"
+                             Foreground="{StaticResource ClipMutedBrush}" FontFamily="{StaticResource UiFont}"/>
+                </Grid>
               </StackPanel>
-            </DockPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button x:Name="ClipSaveButton" Content="저장" Click="ClipSave_Click" Margin="0,0,8,0" Style="{StaticResource JumpConfirmButton}"
+                        ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="구간 저장"/>
+                <Button x:Name="ClipCancelButton" Content="취소" Click="ClipCancel_Click" Style="{StaticResource JumpSheetButton}"
+                        ToolTip="취소 (Esc)" AutomationProperties.Name="구간 저장 취소"/>
+              </StackPanel>
+            </StackPanel>
           </Border>
         </Grid>
       </Grid>

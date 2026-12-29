@@ -13,15 +13,21 @@ public sealed partial class PlaybackSession
 {
     public void OpenSubtitleSheet()
     {
-        if (Current is { } current)
-        {
-            BindSubtitleSheet(current.Path);
-        }
-
+        RefreshSubtitleFiles();
+        CloseSheets();
         Shell.Subtitles.Open = true;
     }
 
     public void CloseSubtitleSheet() => Shell.Subtitles.Close();
+
+    /// <summary>Looks again at the files beside the video, so that one added since it was opened is offered.</summary>
+    public void RefreshSubtitleFiles()
+    {
+        if (Current is { } current)
+        {
+            BindSubtitleSheet(current.Path);
+        }
+    }
 
     public void SelectPrimarySubtitle(string? path)
     {

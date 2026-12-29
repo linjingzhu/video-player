@@ -561,6 +561,9 @@ public sealed partial class PlaybackSession
             SecondaryCues = [];
             Shell.OverlaySubtitle = "";
             Shell.OverlaySecondarySubtitle = "";
+            // An address has no subtitle files: the sheet must not go on offering those of the video before.
+            CloseSubtitleSheet();
+            Shell.Subtitles.Bind([], null);
         }
 
         var added = false;

@@ -159,10 +159,7 @@ public partial class MainWindow
     private void ShowQuickSubtitleMenu()
     {
         if (_session.Current is null || !_engine.IsOpen) return;
-        // Rebind through the session so newly added local tracks appear, without opening
-        // the in-tree sheet beneath the native video HWND.
-        _session.OpenSubtitleSheet();
-        _session.CloseSubtitleSheet();
+        _session.RefreshSubtitleFiles();
         var menu = CreateQuickActionMenu();
         AddQuickSubtitleGroup(menu, _session.Shell.Subtitles.PrimaryHeading,
             _session.Shell.Subtitles.PrimaryRows, secondary: false);

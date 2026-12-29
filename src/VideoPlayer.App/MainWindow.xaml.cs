@@ -1096,6 +1096,7 @@ public partial class MainWindow : Window
         }
         else
         {
+            ShowMainPage();
             _session.OpenSubtitleSheet();
         }
 
@@ -1573,6 +1574,23 @@ public partial class MainWindow : Window
 
             if ((e.Key == Key.Enter || e.Key == Key.Space) && CaptureSheetButtonFocused())
             {
+                return;
+            }
+        }
+
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            if (_session.Shell.Jump.Open)
+            {
+                JumpSecondsConfirm_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                return;
+            }
+
+            // Its rows are the choice, so there is nothing to confirm: Enter goes in to them.
+            if (_session.Shell.Subtitles.Open && EnterOverlayWithTab(backwards: false))
+            {
+                e.Handled = true;
                 return;
             }
         }
