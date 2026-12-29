@@ -219,7 +219,7 @@ public class YouTubeListTests
     [Fact]
     public void The_saved_list_submenu_shows_titles_as_they_are_and_counts_the_rows_it_leaves_out()
     {
-        Assert.Equal("외 185개 · 유튜브 목록 열기…에서 모두 보기", YouTubeListSave.MoreLabel(YouTubeListStore.MaxItems));
+        Assert.Equal("외 185개 · 유튜브 목록 열기에서 모두 보기", YouTubeListSave.MoreLabel(YouTubeListStore.MaxItems));
 
         // The videos left out come before those shown, and so does the row that counts them.
         var menu = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "YouTubeListMenu.cs"));

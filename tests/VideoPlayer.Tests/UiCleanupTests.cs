@@ -137,7 +137,6 @@ public class DesignTokenTests
     [InlineData("SubtitleSheet")]
     [InlineData("JumpSecondsSheet")]
     [InlineData("ClipSheet")]
-    [InlineData("SidebarPanel")]
     public void Every_panel_over_the_picture_has_the_same_edge(string name)
         => Assert.Matches(
             new Regex($"<Border x:Name=\"{name}\"[^>]*BorderBrush=\"\\{{StaticResource (SkinABorderBrush|JumpSheetBorderBrush)\\}}\" BorderThickness=\"1\""),

@@ -135,7 +135,7 @@ public static class YouTubeListSave
     /// <summary>The end of the list, in its order: a new video goes to the end, and the one just added is the one looked for.</summary>
     public static IReadOnlyList<YouTubeListItem> MenuItems(IReadOnlyList<YouTubeListItem> items) => items.TakeLast(MenuRows).ToList();
 
-    public static string MoreLabel(int count) => $"외 {count - MenuRows}개 · 유튜브 목록 열기…에서 모두 보기";
+    public static string MoreLabel(int count) => $"외 {count - MenuRows}개 · 유튜브 목록 열기에서 모두 보기";
 
     /// <summary>What a row shows. A video without a title shows its id and why; that text is never saved as its title.</summary>
     public static string DisplayTitle(YouTubeListItem item, bool loading = false)

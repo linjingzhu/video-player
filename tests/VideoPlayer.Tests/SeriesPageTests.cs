@@ -114,6 +114,15 @@ public class SeriesPageTests
         Assert.Contains("ItemsControl.ContainerFromElement(SeriesGrid, source) is DataGridRow { Item: SeriesListItem item }", enter, StringComparison.Ordinal);
     }
 
+    // Answers: do the row under the mouse and the chosen row show? A row colour set on the grid itself wins over both, and the list looked dead.
+    [Fact]
+    public void No_row_colour_of_the_grid_hides_the_marks_of_a_row()
+    {
+        var xaml = App("SeriesPage.xaml");
+        Assert.DoesNotContain("RowBackground=", xaml, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"Background\" Value=\"{StaticResource SkinASelectionBrush}\"/>", xaml, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Without_a_folder_there_is_no_empty_tree_beside_the_hint()
         => Assert.Contains("SeriesTree.Visibility = TreeEdge.Visibility = SeriesTree.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;", App("SeriesPage.xaml.cs"), StringComparison.Ordinal);

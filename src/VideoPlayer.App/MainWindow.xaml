@@ -773,7 +773,7 @@
     <Popup x:Name="SidebarPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
            AllowsTransparency="True" StaysOpen="True">
       <Border x:Name="SidebarPanel" Background="{StaticResource SeriesOnPanelBrush}"
-              BorderBrush="{StaticResource SkinABorderBrush}" BorderThickness="1" CornerRadius="8" Visibility="Collapsed">
+              BorderThickness="0" CornerRadius="8" Visibility="Collapsed">
         <DockPanel>
           <Border DockPanel.Dock="Top" BorderBrush="{StaticResource SeriesOnDividerBrush}" BorderThickness="0,0,0,1" Padding="12,0,4,0" Height="34">
             <DockPanel>

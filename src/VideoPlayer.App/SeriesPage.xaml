@@ -16,6 +16,7 @@
   -->
   <UserControl.Resources>
     <local:SkinCProgressBrushConverter x:Key="SkinCSpokenProgress"/>
+    <local:WholeRowConverter x:Key="SkinCWholeRow"/>
     <SolidColorBrush x:Key="SkinC.Bg" Color="{StaticResource SkinABgColor}"/>
     <SolidColorBrush x:Key="SkinC.Panel" Color="{StaticResource SkinAPanelColor}"/>
     <SolidColorBrush x:Key="SkinC.Line" Color="{StaticResource SkinABorderColor}"/>
@@ -89,7 +90,7 @@
     <Style x:Key="SkinCOutlineCapsule" TargetType="Button">
       <Setter Property="Foreground" Value="{StaticResource SkinC.Text}"/>
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="BorderBrush" Value="{StaticResource SkinC.Line}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource SkinAOutlineBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="FontWeight" Value="Regular"/>
@@ -132,7 +133,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TreeView">
-            <Border Background="{TemplateBinding Background}" BorderThickness="0">
+            <Border Background="{TemplateBinding Background}" BorderThickness="0" CornerRadius="{TemplateBinding Border.CornerRadius}">
               <ScrollViewer Focusable="False"
                             HorizontalScrollBarVisibility="Disabled"
                             VerticalScrollBarVisibility="Auto"
@@ -143,6 +144,12 @@
           </ControlTemplate>
         </Setter.Value>
       </Setter>
+      <Style.Triggers>
+        <!-- Without the footer below it the tree reaches the round corner of the page: 8, less the 1 of the page's edge. -->
+        <DataTrigger Binding="{Binding Text, ElementName=FooterLeftText}" Value="">
+          <Setter Property="Border.CornerRadius" Value="0,0,0,7"/>
+        </DataTrigger>
+      </Style.Triggers>
     </Style>
 
     <Style TargetType="TreeViewItem">
@@ -192,14 +199,31 @@
 
     <Style TargetType="DataGridColumnHeader">
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Foreground" Value="{StaticResource SkinC.Muted}"/>
       <Setter Property="BorderBrush" Value="{StaticResource SkinC.Line}"/>
       <Setter Property="BorderThickness" Value="0,0,0,1"/>
       <Setter Property="Padding" Value="10,8"/>
-      <Setter Property="FontSize" Value="11"/>
-      <Setter Property="FontWeight" Value="Regular"/>
+      <!-- A colour set on the heading itself loses to the white the app gives every text. -->
+      <Setter Property="ContentTemplate">
+        <Setter.Value>
+          <DataTemplate>
+            <TextBlock Text="{Binding}" Style="{StaticResource SkinC.Type11}"/>
+          </DataTemplate>
+        </Setter.Value>
+      </Setter>
       <Setter Property="SeparatorVisibility" Value="Collapsed"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
+    </Style>
+
+    <!-- WPF gives the keyboard to one cell of a row; the ring goes around the whole row, as in the playlist. -->
+    <Style x:Key="SkinC.RowFocus" TargetType="Control" BasedOn="{StaticResource PlayerKeyboardFocus}">
+      <Setter Property="Margin">
+        <Setter.Value>
+          <MultiBinding Converter="{StaticResource SkinCWholeRow}">
+            <Binding Path="AdornedElement" RelativeSource="{RelativeSource AncestorType=Adorner}"/>
+            <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=AdornerLayer}"/>
+          </MultiBinding>
+        </Setter.Value>
+      </Setter>
     </Style>
 
     <Style TargetType="DataGridCell">
@@ -207,7 +231,7 @@
       <Setter Property="Foreground" Value="{StaticResource SkinC.Text}"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Padding" Value="10,8"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource SkinC.RowFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="DataGridCell">
@@ -228,11 +252,12 @@
           </ItemsPanelTemplate>
         </Setter.Value>
       </Setter>
+      <!-- A row colour on the grid itself would win over this one and over both marks below. -->
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{StaticResource SkinC.Text}"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource PlayerKeyboardFocus}"/>
-<Style.Triggers>
+      <Style.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
           <Setter Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
         </Trigger>
@@ -261,7 +286,7 @@
         </Button>
         <TextBlock x:Name="TitleText"
                    Style="{StaticResource SkinC.Type20}"
-                   Text="시리즈"
+                   Text="폴더"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Center"/>
         <Button x:Name="OpenFolderButton"
@@ -284,6 +309,15 @@
               BorderBrush="{StaticResource SkinC.Line}"
               BorderThickness="0,1,0,0"
               Padding="16,10">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Text, ElementName=FooterLeftText}" Value="">
+                <Setter Property="Visibility" Value="Collapsed"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
         <TextBlock x:Name="FooterLeftText" Style="{StaticResource SkinC.Type11}" TextTrimming="CharacterEllipsis"
                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
       </Border>
@@ -331,8 +365,6 @@
                   BorderThickness="0"
                   Background="{StaticResource SkinC.Panel}"
                   Foreground="{StaticResource SkinC.Text}"
-                  RowBackground="Transparent"
-                  AlternatingRowBackground="Transparent"
                   SelectionMode="Single"
                   SelectionUnit="FullRow"
                   FontSize="13"

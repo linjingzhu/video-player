@@ -66,7 +66,7 @@ public static class UiCopy
     public const string SaveAsNeedsSecrets = "로그인이 필요하거나 보호된 영상이라 저장할 수 없습니다.";
     public const string SaveAsCannotWrite = "파일을 쓸 수 없습니다. 남은 공간과 폴더 권한을 확인하거나 다른 폴더에 저장하세요.";
     public const string Exit = "프로그램 종료";
-    public const string SeriesPanel = "시리즈";
+    public const string SeriesPanel = "폴더";
     public const string ToggleSidebar = "재생목록";
     public const string AutoNext = "다음 화 자동 재생";
     public const string Fullscreen = "전체화면";
