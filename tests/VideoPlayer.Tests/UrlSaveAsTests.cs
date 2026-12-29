@@ -102,7 +102,7 @@ public class UrlSaveAsTests
         Assert.True(session.Shell.Status.DashedSlot);
         Assert.True(StatusText.IsConfirmedFailureLine(session.Shell.Status.Text));
         Assert.StartsWith("저장 실패", session.Shell.Status.Text);
-        Assert.Contains("쿠키", session.Shell.Status.Text);
+        Assert.Contains("로그인", session.Shell.Status.Text);
         Assert.False(session.Shell.HasCookieAuthUi);
         Assert.False(session.Shell.HasDrmUi);
         Assert.True(session.Shell.HasHeaderUi);
@@ -158,7 +158,7 @@ public class UrlSaveAsTests
         Assert.False(saved.Success);
         Assert.False(File.Exists(dest));
         Assert.True(StatusText.IsConfirmedFailureLine(session.Shell.Status.Text));
-        Assert.Contains("키", session.Shell.Status.Text);
+        Assert.Contains("보호된 영상", session.Shell.Status.Text);
         Assert.False(UrlSaveAs.PromptsForKeys);
         Assert.False(session.Shell.HasCookieAuthUi);
         Assert.False(session.Shell.HasSaveAsSheet);

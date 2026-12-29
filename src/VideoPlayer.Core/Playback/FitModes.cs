@@ -15,6 +15,11 @@ public static class FitModes
     public const string CropLabel = "짧은 면 맞춤";
     public const string CoverLabel = "채우기";
 
+    /// <summary>What a menu row says: the name alone does not tell what happens to the picture.</summary>
+    public const string ContainChoice = ContainLabel + " (영상 전체)";
+    public const string CropChoice = CropLabel + " (비율 유지)";
+    public const string CoverChoice = CoverLabel + " (화면 가득)";
+
     public static string Normalize(string? mode)
         => string.Equals(mode, Cover, StringComparison.OrdinalIgnoreCase) ? Cover
             : string.Equals(mode, Crop, StringComparison.OrdinalIgnoreCase) ? Crop

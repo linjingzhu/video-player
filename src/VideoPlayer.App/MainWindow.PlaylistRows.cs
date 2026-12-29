@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using VideoPlayer.Core.Playback;
+using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Series;
 using VideoPlayer.Core.Shell;
 using AutomationPeer = System.Windows.Automation.Peers.AutomationPeer;
@@ -87,6 +88,51 @@ public partial class MainWindow
         }
     }
 
+    // The row the keyboard is on while the list is rebuilt. InView: false for someone who scrolled away from it with the wheel.
+    private readonly record struct HeldRow(object? Tag, int Index, bool InView);
+
+    private HeldRow? KeyboardRow()
+    {
+        if (!SidebarList.IsKeyboardFocusWithin)
+        {
+            return null;
+        }
+
+        var row = SidebarList.SelectedItem as ListBoxItem;
+        var inView = row is { IsVisible: true }
+            && row.TranslatePoint(new Point(0, row.ActualHeight), SidebarList).Y > 0
+            && row.TranslatePoint(new Point(0, 0), SidebarList).Y < SidebarList.ActualHeight;
+        return new HeldRow(row?.Tag, Math.Max(0, SidebarList.SelectedIndex), inView);
+    }
+
+    /// <summary>
+    /// The new rows took the keyboard away: it goes back to the same entry, or to the video 이어보기 has just started (that row goes while
+    /// its video plays), or to the row that took the place. At once, because a key pressed before a later moment would act on the player.
+    /// </summary>
+    private void GiveKeyboardBack(HeldRow held, double scrolled)
+    {
+        var rows = SidebarList.Items.OfType<ListBoxItem>().ToList();
+        var row = (held.Tag is null ? null : rows.FirstOrDefault(item => held.Tag.Equals(item.Tag)))
+            ?? (held.Tag is SidebarResumeItem resumed && string.Equals(resumed.Path, _session.Current?.Path, PathValidator.PathComparison) ? _playingRow : null)
+            ?? rows.Skip(held.Index).FirstOrDefault(item => item.IsEnabled)
+            ?? rows.LastOrDefault(item => item.IsEnabled);
+        if (row is null)
+        {
+            return;
+        }
+
+        // A row exists only once it was in view, and one that does not exist cannot take the keyboard.
+        SidebarList.UpdateLayout();
+        SidebarList.ScrollIntoView(row);
+        SidebarList.UpdateLayout();
+        row.IsSelected = true;
+        row.Focus();
+        if (!held.InView)
+        {
+            FindVisualChild<ScrollViewer>(SidebarList)?.ScrollToVerticalOffset(scrolled);
+        }
+    }
+
     private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
@@ -101,14 +147,15 @@ public partial class MainWindow
         return null;
     }
 
-    // ---- 실행 취소. The bar goes away by itself; Ctrl+Z works for as long as there is something to bring back.
-    private void ShowUndoBar()
+    // ---- 실행 취소. The bar goes away by itself, except over an emptied list; Ctrl+Z works for as long as there is something to bring back.
+    private void ShowUndoBar(string notice = PlaylistText.RemovedNotice, bool stays = false)
     {
         if (!_session.CanUndoRemoval)
         {
             return;
         }
 
+        PlaylistUndoText.Text = notice;
         PlaylistUndoBar.Visibility = Visibility.Visible;
         if (_undoBarTimer is null)
         {
@@ -123,9 +170,22 @@ public partial class MainWindow
         }
 
         _undoBarTimer.Stop();
-        _undoBarTimer.Start();
+        if (!stays)
+        {
+            _undoBarTimer.Start();
+        }
+
         AutomationPeer? peer = UIElementAutomationPeer.CreatePeerForElement(PlaylistUndoText);
         peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+    }
+
+    // Over an emptied list the bar has no time of its own. With a row in the list again it goes like after any other removal.
+    private void LetUndoBarGo()
+    {
+        if (PlaylistUndoBar.Visibility == Visibility.Visible && _undoBarTimer is { IsEnabled: false } timer)
+        {
+            timer.Start();
+        }
     }
 
     private void HideUndoBar()
@@ -138,6 +198,7 @@ public partial class MainWindow
 
     private void UndoPlaylistRemoval()
     {
+        var pressedWithKeyboard = PlaylistUndoBar.IsKeyboardFocusWithin && !_mouseDrivenChromeClick;
         if (_session.UndoRemoval())
         {
             _sidebarKey = null;
@@ -145,5 +206,10 @@ public partial class MainWindow
 
         HideUndoBar();
         RefreshShell();
+        if (pressedWithKeyboard)
+        {
+            // The button went with its bar; the rows are back.
+            GiveKeyboardBack(new HeldRow(_playingRow?.Tag, 0, InView: true), 0);
+        }
     }
 }

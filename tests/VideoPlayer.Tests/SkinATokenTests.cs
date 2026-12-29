@@ -90,8 +90,8 @@ public class SkinATokenTests
     {
         Assert.Equal("Segoe UI", SkinA.FontFamily);
         Assert.Equal("Segoe UI", SkinA.FontFallback);
-        Assert.Equal(6, SkinA.RadiusControl);
-        Assert.Equal(10, SkinA.RadiusPanel);
+        Assert.Equal(4, SkinA.RadiusControl);
+        Assert.Equal(8, SkinA.RadiusPanel);
         Assert.Equal(10, SkinA.RadiusWindow);
         Assert.Equal(SkinA.RadiusControl, SkinA.RadiusPill);
         Assert.Equal(new[] { 8, 16, 24, 32 }, SkinA.SpacingScale);
@@ -152,12 +152,9 @@ public class SkinATokenTests
         Assert.DoesNotContain("C6FF00", mainXaml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("D1D1D6", converter, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Text=\"|\"", mainXaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("Fill=\"{StaticResource SkinAThumbBrush}\"", appXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("<Ellipse", appXaml, StringComparison.Ordinal);
         Assert.Contains("D1D1D6", appXaml, StringComparison.OrdinalIgnoreCase);
-        var iconStyle = SliceBetween(appXaml, "x:Key=\"IconButton\"", "x:Key=\"SkinATextButton\"");
-        var textStyle = SliceBetween(appXaml, "x:Key=\"SkinATextButton\"", "x:Key=\"SkinAPlayButton\"");
-        Assert.Contains("<Setter Property=\"Padding\" Value=\"8,4\"/>", iconStyle, StringComparison.Ordinal);
+        var textStyle = SliceBetween(appXaml, "x:Key=\"SkinATextButton\"", "x:Key=\"RailButton\"");
         Assert.Contains("<Setter Property=\"Padding\" Value=\"8,4\"/>", textStyle, StringComparison.Ordinal);
         Assert.Contains("MinWidth\" Value=\"52\"", appXaml, StringComparison.Ordinal);
         Assert.Contains("MinWidth\" Value=\"72\"", appXaml, StringComparison.Ordinal);

@@ -81,10 +81,12 @@ public class FocusReturnTests
         Assert.Contains("ButtonBase.ClickEvent", focus, StringComparison.Ordinal);
         Assert.Contains("if (!_mouseDrivenChromeClick)", focus, StringComparison.Ordinal);
         Assert.Contains("Keyboard.Focus(this)", focus, StringComparison.Ordinal);
-        // Sheets and dialogs are left alone.
-        Assert.Contains("ReferenceEquals(node, ClipOverlay)", focus, StringComparison.Ordinal);
-        Assert.Contains("ReferenceEquals(node, CaptureSheet)", focus, StringComparison.Ordinal);
-        Assert.Contains("ReferenceEquals(node, JumpSecondsOverlay)", focus, StringComparison.Ordinal);
+        // The sheets are no exception: a chip that kept the focus took the Enter that is meant to save.
+        foreach (var sheet in new[] { "ClipOverlay", "CaptureSheet", "JumpSecondsOverlay", "SubtitleSheet" })
+        {
+            Assert.DoesNotContain(sheet, focus, StringComparison.Ordinal);
+        }
+
         Assert.Contains("ReturnFocusAfterMouseOnGauge(SeekSlider);", focus, StringComparison.Ordinal);
         Assert.Contains("ReturnFocusAfterMouseOnGauge(VolumeSlider);", focus, StringComparison.Ordinal);
         Assert.Contains("InitializeFocusRules();", Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml.cs")), StringComparison.Ordinal);
@@ -94,7 +96,8 @@ public class FocusReturnTests
     public void The_sidebar_opens_with_P_takes_focus_and_Escape_closes_it_and_the_quick_menu_returns_focus()
     {
         var code = Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml.cs"));
-        Assert.Contains("case Key.Escape when _session.Shell.Sidebar.Open && (SidebarPanel.IsKeyboardFocusWithin || SidebarToggle.IsKeyboardFocused):", code, StringComparison.Ordinal);
+        Assert.Contains("=> _session.Shell.Sidebar.Open && (SidebarPanel.IsKeyboardFocusWithin || SidebarToggle.IsKeyboardFocused);", code, StringComparison.Ordinal);
+        Assert.Contains("case Key.Escape when PlaylistHasKeyboard:", code, StringComparison.Ordinal);
         Assert.Contains("case Key.P when Keyboard.Modifiers == ModifierKeys.None:", code, StringComparison.Ordinal);
         Assert.Contains("OpenSidebarWithFocus()", code, StringComparison.Ordinal);
         Assert.Contains("FocusStage();", Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.QuickMenu.cs")), StringComparison.Ordinal);

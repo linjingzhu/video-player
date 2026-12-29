@@ -30,6 +30,7 @@ public sealed partial class PlaybackSession
             }
 
             Engine.Play();
+            FollowPlace();
             Shell.IsPaused = false;
         }
         else
@@ -49,12 +50,18 @@ public sealed partial class PlaybackSession
             return;
         }
 
+        // Saved before the engine goes back to the start: that is not the place the viewer left.
+        Checkpoint("stop");
+        KeepPlace();
         Engine.Stop();
         Shell.IsPaused = true;
         _endedHandled = false;
+        // The end is left as with a seek; without this the countdown to the next title stands still over the picture.
+        AutoNextOffer.Withdraw();
         SyncTransport();
-        Checkpoint("stop");
-        UpdateChromeVisibility(DateTimeOffset.UtcNow);
+        var now = DateTimeOffset.UtcNow;
+        UpdateNextEpisodeChrome(now);
+        UpdateChromeVisibility(now);
     }
 
     public void Clear()
@@ -81,10 +88,7 @@ public sealed partial class PlaybackSession
         Shell.OverlaySecondarySubtitle = "";
         Shell.Clip.ClearMarks();
         ClearPlaybackLoop();
-        Shell.Clip.Open = false;
-        Shell.Subtitles.Close();
-        Shell.Capture.Open = false;
-        CloseJumpSecondsSheet();
+        CloseSheets();
         AutoNextOffer.ResetForNewTitle();
         _endedHandled = false;
         Shell.IsPaused = true;
@@ -107,7 +111,9 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        Engine.Seek(SeekCommands.ApplyRelative(Engine.Position, Engine.Duration, seconds));
+        var target = SeekCommands.ApplyRelative(Engine.Position, Engine.Duration, seconds);
+        Engine.Seek(target);
+        FollowPlace(target);
         _endedHandled = false;
         AutoNextOffer.Withdraw();
         SyncTransport();
@@ -145,9 +151,19 @@ public sealed partial class PlaybackSession
         return applied;
     }
 
+    /// <summary>One sheet at a time: two would lie over each other, and Enter would act on the one that is hidden.</summary>
+    private void CloseSheets()
+    {
+        CloseClipSheet();
+        CloseCaptureSheet();
+        CloseSubtitleSheet();
+        CloseJumpSecondsSheet();
+    }
+
     public void OpenJumpSecondsSheet()
     {
         Shell.Jump.Bind(JumpSeconds);
+        CloseSheets();
         Shell.Jump.Open = true;
     }
 
@@ -207,6 +223,7 @@ public sealed partial class PlaybackSession
         }
 
         Engine.Seek(Math.Max(0, seconds));
+        FollowPlace(seconds);
         _endedHandled = false;
         AutoNextOffer.Withdraw();
         SyncTransport();
@@ -229,11 +246,11 @@ public sealed partial class PlaybackSession
 
     public void ResetSpeed() => SetSpeed(PlaybackSpeed.Default, showOsd: true);
 
-    public void AdjustVolume(double delta) => SetVolume(Engine.Volume + delta);
+    public void AdjustVolume(double delta, bool showOsd = false) => SetVolume(Engine.Volume + delta, showOsd);
 
-    public void NudgeVolumeFromWheel(double delta)
+    public void NudgeVolumeFromWheel(double delta, bool showOsd = false)
     {
-        AdjustVolume(delta);
+        AdjustVolume(delta, showOsd);
         Shell.Volume.PopoverOpen = false;
     }
 
@@ -244,8 +261,7 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        SetVolume(StageVolume.Nudge(Engine.Volume, direction));
-        ShowSkipOsd(StageVolume.Osd(Engine.Volume));
+        SetVolume(StageVolume.Nudge(Engine.Volume, direction), showOsd: true);
     }
 
     public void SpeakerRightClick()
@@ -253,7 +269,8 @@ public sealed partial class PlaybackSession
         // Locked: right-click does not mute and does not toggle the popover.
     }
 
-    public void SetVolume(double volume)
+    /// <param name="showOsd">Say the level over the picture: the floating controller has no room for the number the docked bar shows.</param>
+    public void SetVolume(double volume, bool showOsd = false)
     {
         var clamped = Math.Clamp(volume, 0, 1);
         Engine.Volume = clamped;
@@ -269,6 +286,10 @@ public sealed partial class PlaybackSession
 
         SyncVolumeChrome();
         MarkVolumeDirty();
+        if (showOsd)
+        {
+            ShowSkipOsd(StageVolume.Osd(Engine.Volume));
+        }
     }
 
     public void ToggleMute()

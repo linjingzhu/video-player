@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using VideoPlayer.Core.Library;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Shell;
 
@@ -14,6 +15,7 @@ public partial class MainWindow
     private const int WmExitSizeMove = 0x0232;
 
     private double _emptyMinWidth;
+    private double _emptyMinHeight;
     private double _fittedAspect;
     private double _seenAspect;
     // The height the person chose. A very wide or tall video changes the window's height, and the next one starts from this again.
@@ -23,6 +25,7 @@ public partial class MainWindow
     private void InitVideoFit()
     {
         _emptyMinWidth = MinWidth;
+        _emptyMinHeight = MinHeight;
         SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(VideoFitHook);
     }
 
@@ -33,15 +36,18 @@ public partial class MainWindow
             ? _engine.VideoWidth / _engine.VideoHeight
             : 0;
 
-    private void FitWindowToVideo()
+    // A minimum larger than the screen would push the control bar behind the taskbar, and no edge could be dragged to bring it back.
+    private void LimitMinimumSize(WindowBounds work)
     {
         // The docked bar and the series page need the full minimum; over a video there is only the compact controller.
-        var minWidth = _session.Shell.IsImmersive ? WindowFit.MinVideoWidth * Ui : _emptyMinWidth;
-        if (MinWidth != minWidth)
-        {
-            MinWidth = minWidth;
-        }
+        MinWidth = Math.Min(work.Width, _session.Shell.IsImmersive ? WindowFit.MinVideoWidth * Ui : _emptyMinWidth);
+        MinHeight = Math.Min(work.Height, _emptyMinHeight);
+    }
 
+    private void FitWindowToVideo()
+    {
+        var work = WorkArea();
+        LimitMinimumSize(work);
         if (WindowState == WindowState.Minimized)
         {
             return;
@@ -73,16 +79,14 @@ public partial class MainWindow
             _chosenHeight = ActualHeight;
         }
 
-        var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        var work = System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle).WorkingArea;
-        var (width, height) = WindowFit.Size(aspect, _chosenHeight, ResizeEdge * 2, MinWidth, MinHeight, work.Width / dpi, work.Height / dpi);
+        var (width, height) = WindowFit.Size(aspect, _chosenHeight, ResizeEdge * 2, MinWidth, MinHeight, work.Width, work.Height);
         if (Math.Abs(width - ActualWidth) < 1 && Math.Abs(height - ActualHeight) < 1)
         {
             return;
         }
 
-        var left = WindowFit.Place(Left, ActualWidth, width, work.Left / dpi, work.Right / dpi);
-        var top = height == ActualHeight ? Top : WindowFit.Place(Top, ActualHeight, height, work.Top / dpi, work.Bottom / dpi);
+        var left = WindowFit.Place(Left, ActualWidth, width, work.X, work.X + work.Width);
+        var top = height == ActualHeight ? Top : WindowFit.Place(Top, ActualHeight, height, work.Y, work.Y + work.Height);
         Width = width;
         Height = height;
         Left = left;

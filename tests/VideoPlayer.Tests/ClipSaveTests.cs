@@ -2,6 +2,7 @@ using VideoPlayer.Core.Clip;
 using VideoPlayer.Core.Library;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Summary;
 
 namespace VideoPlayer.Tests;
 
@@ -19,8 +20,7 @@ public class ClipSaveTests
         Assert.Equal("구간 저장", sheet.Title);
         Assert.Equal("시작", sheet.StartLabel);
         Assert.Equal("끝", sheet.EndLabel);
-        Assert.Equal("현재를 시작", sheet.SetStartFromNowLabel);
-        Assert.Equal("현재를 끝", sheet.SetEndFromNowLabel);
+        Assert.Equal("현재 위치로", sheet.SetFromNowLabel);
         Assert.True(sheet.HasSheetCurrentMarks);
         Assert.True(sheet.HasKeyboardIoMarks);
         Assert.False(sheet.HasVideoDragSelect);
@@ -47,9 +47,10 @@ public class ClipSaveTests
         Assert.Equal("핑퐁", sheet.PingPongLabel);
         Assert.Equal("팔레트", sheet.PaletteLabel);
         Assert.Equal("256색", sheet.PaletteValue);
-        Assert.Equal("원본복사에서는 꺼짐", sheet.EncodingLockHint);
-        Assert.Equal("키프레임 단위로 저장되어 고른 구간보다 길어질 수 있습니다. 길이를 맞추려면 정확히를 고르세요.", sheet.KeyframeNotice);
+        Assert.Equal("fps와 핑퐁은 webp·gif에서만 씁니다.", sheet.EncodingLockHint);
+        Assert.Equal("키프레임 단위로 저장되어 고른 구간보다 길어질 수 있습니다.\n길이를 맞추려면 정확히를 고르세요.", sheet.KeyframeNotice);
         Assert.Equal("폴더", sheet.FolderFieldLabel);
+        Assert.Equal("파일", sheet.FileFieldLabel);
         Assert.Equal("변경", sheet.ChangeFolderLabel);
         Assert.Equal("저장", sheet.SaveLabel);
         Assert.Equal("취소", sheet.CancelLabel);
@@ -358,12 +359,17 @@ public class ClipSaveTests
     }
 
     [Fact]
-    public void Esc_cancels_a_clip_save_before_a_sheet_or_the_controller_takes_the_key()
+    public void Esc_and_the_cancel_button_end_a_clip_save_only_where_it_is_the_thing_in_front()
     {
         var code = RepoSources.MainWindowCode();
-        var clip = code.IndexOf("if (e.Key == Key.Escape && ClipSaveTakesEsc())", StringComparison.Ordinal);
+        var clip = code.IndexOf("if (e.Key == Key.Escape && ClipSaveTakesEsc() && (ClipSheetOfRunningSave || !EscClosesSomething))", StringComparison.Ordinal);
         Assert.True(clip > 0);
-        Assert.True(clip < code.IndexOf("if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning))", StringComparison.Ordinal));
+        Assert.True(clip < code.IndexOf("if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning) && !EscClosesSomething)", StringComparison.Ordinal));
+        // The sheet of another video looks the same, but its 취소 is not about the save that still runs for the first one.
+        Assert.Contains("=> _clipSaving && _session.Shell.Clip.Open && _session.Current?.Path == _clipSource;", code, StringComparison.Ordinal);
+        var cancel = code[code.IndexOf("private void ClipCancel_Click(", StringComparison.Ordinal)..];
+        Assert.Contains("if (ClipSheetOfRunningSave)", cancel[..cancel.IndexOf("CancelClipSave();", StringComparison.Ordinal)], StringComparison.Ordinal);
+        Assert.Contains("_clipSource = job.SourcePath;", code, StringComparison.Ordinal);
         Assert.True(clip < code.IndexOf("e.Key == Key.Escape && FloatingChromeHasKeyboardFocus()", StringComparison.Ordinal));
         Assert.Contains("_clipRunner = new FfmpegClipRunner(_clipRunner.Executable);", code, StringComparison.Ordinal);
         Assert.Contains("취소는 Esc", UiCopy.ClipSaving, StringComparison.Ordinal);
@@ -453,8 +459,8 @@ public class ClipSaveTests
     {
         var mainXaml = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
         var codeBehind = RepoSources.MainWindowCode();
-        Assert.Contains("Content=\"현재를 시작\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("Content=\"현재를 끝\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("ToolTip=\"현재 위치를 구간 시작으로 (I)\" AutomationProperties.Name=\"현재 위치를 구간 시작으로\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("ToolTip=\"현재 위치를 구간 끝으로 (O)\" AutomationProperties.Name=\"현재 위치를 구간 끝으로\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"ClipMarkStartButton\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"ClipMarkEndButton\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("case Key.I:", codeBehind, StringComparison.Ordinal);
@@ -777,6 +783,7 @@ public class ClipSaveTests
         using var workspace = new TempWorkspace();
         var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
         Assert.False(session.SetClipFolder("https://example.com/clips"));
+        Assert.False(session.SetClipFolder(@"\\server\clips"));
         Assert.Equal(@"Videos\구간", session.Shell.Clip.FolderLabel);
     }
 
@@ -1025,5 +1032,28 @@ public class ClipSaveSafetyTests
         Assert.True(
             runner.IndexOf("ReadToEndAsync", StringComparison.Ordinal) < runner.IndexOf("WaitForExit", StringComparison.Ordinal),
             "the pipes must be read before waiting for the process");
+    }
+
+    // Answers: do the timers of the app come in time while a program runs? Measured with four cores: a wait of 1.2 seconds took 12 to 23 seconds.
+    [Fact]
+    public void A_running_program_leaves_threads_for_everything_else()
+    {
+        ToolProcess.MakeRoom();
+        ThreadPool.GetMinThreads(out var workers, out _);
+        Assert.True(workers >= ToolProcess.PoolThreads);
+
+        var start = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "App.xaml.cs"));
+        Assert.Contains("        ToolProcess.MakeRoom();", start, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Encoding_and_speech_recognition_let_the_player_go_first()
+    {
+        // They take every core there is, and the video goes on meanwhile.
+        var clip = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Clip", "FfmpegClipRunner.cs"));
+        Assert.Contains("ToolProcess.BehindThePlayer(process);", clip, StringComparison.Ordinal);
+        var tools = RepoSources.Read(Path.Combine("src", "VideoPlayer.Core", "Summary", "ToolProcess.cs"));
+        Assert.Contains("        BehindThePlayer(process);", tools, StringComparison.Ordinal);
+        Assert.Contains("process.PriorityClass = ProcessPriorityClass.BelowNormal;", tools, StringComparison.Ordinal);
     }
 }

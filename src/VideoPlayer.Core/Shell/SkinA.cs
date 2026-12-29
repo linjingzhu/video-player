@@ -43,8 +43,8 @@ public static class SkinA
     public const bool NoWireframeWindowTitle = true;
     public const bool NoMockCaptionSentences = true;
 
-    public const int RadiusControl = 6;
-    public const int RadiusPanel = 10;
+    public const int RadiusControl = 4;
+    public const int RadiusPanel = 8;
     public const int RadiusWindow = 10;
     public const int RadiusPill = RadiusControl;
     public static readonly int[] SpacingScale = [8, 16, 24, 32];

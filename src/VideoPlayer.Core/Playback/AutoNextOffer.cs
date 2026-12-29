@@ -1,9 +1,9 @@
 namespace VideoPlayer.Core.Playback;
 
-/// <summary>Natural-end auto-next with a 3 second cancel window. Does not fire from last-10s complete.</summary>
+/// <summary>Natural-end auto-next with a 5 second cancel window. Does not fire from last-10s complete.</summary>
 public sealed class AutoNextOffer
 {
-    public static readonly TimeSpan CancelWindow = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan CancelWindow = TimeSpan.FromSeconds(5);
 
     public bool Pending { get; private set; }
     public bool Cancelled { get; private set; }
@@ -41,6 +41,9 @@ public sealed class AutoNextOffer
         Cancelled = false;
         NextPath = null;
     }
+
+    /// <summary>Somebody is still busy with the video that ended (a sheet, a menu or a dialog is open): the seconds start again when that closes.</summary>
+    public void Hold(DateTimeOffset now) => StartedAt = now;
 
     public bool ShouldAdvance(DateTimeOffset now)
         => Pending && !Cancelled && NextPath is not null && now - StartedAt >= CancelWindow;

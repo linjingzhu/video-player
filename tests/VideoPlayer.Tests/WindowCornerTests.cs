@@ -34,7 +34,8 @@ public class WindowCornerTests
         Assert.Equal(2, chrome.Split("CaptionBar.CornerRadius = CaptionCornerRadius;").Length - 1);
 
         var glass = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.Glass.cs");
-        Assert.Contains("if (popup != CaptionPopup)\n        {\n            EnableBlur(", glass.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.Contains("if (popup != CaptionPopup)\n        {\n            _transportIsGlass = ", glass.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.Equal(2, glass.Split("EnableAcrylic(").Length - 1); // that one call and the method itself
     }
 
     [Fact]

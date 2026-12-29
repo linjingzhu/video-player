@@ -89,10 +89,11 @@ public class UiCleanupTests
     }
 }
 
-// Answers: do the chrome files stay inside the agreed type, icon and corner steps? The YouTube list sheet keeps its own theme.
+// Answers: do the files that draw the interface stay inside the agreed type, icon and corner steps, and is every style in them still used?
 public class DesignTokenTests
 {
-    private static readonly string[] Files = ["App.xaml", "MainWindow.xaml", "QuickMenuPanel.xaml", "SeriesPage.xaml", "OpenUrlDialog.xaml"];
+    private static readonly string[] Files = ["App.xaml", "MainWindow.xaml", "QuickMenuPanel.xaml", "SeriesPage.xaml", "OpenUrlDialog.xaml", "ShortcutsDialog.xaml", "ConfirmDialog.xaml",
+        "Sheets/YouTubeListSheet.xaml", "Sheets/YouTubeSheetTheme.xaml"];
 
     private static IEnumerable<string> Sources()
         => Files.Select(file => RepoSources.Read(Path.Combine("src", "VideoPlayer.App", file)));
@@ -128,6 +129,19 @@ public class DesignTokenTests
         Assert.Equal(["12", "16", "20", "32"], sizes);
     }
 
+    // A dark panel melts into a dark picture. 이동 간격, the dialogs and the menus had a line around them, the other panels had none.
+    [Theory]
+    [InlineData("CaptureBanner")]
+    [InlineData("ClipBanner")]
+    [InlineData("CaptureSheet")]
+    [InlineData("SubtitleSheet")]
+    [InlineData("JumpSecondsSheet")]
+    [InlineData("ClipSheet")]
+    public void Every_panel_over_the_picture_has_the_same_edge(string name)
+        => Assert.Matches(
+            new Regex($"<Border x:Name=\"{name}\"[^>]*BorderBrush=\"\\{{StaticResource (SkinABorderBrush|JumpSheetBorderBrush)\\}}\" BorderThickness=\"1\""),
+            RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml")));
+
     [Fact]
     public void Corner_radii_use_two_steps_besides_square()
     {
@@ -137,5 +151,58 @@ public class DesignTokenTests
             .OrderBy(int.Parse)
             .ToList();
         Assert.Equal(["0", "4", "8"], radii);
+    }
+
+    [Fact]
+    public void No_colour_style_or_icon_is_kept_that_nothing_uses()
+    {
+        var folder = RepoSources.AppDirectory();
+        var texts = Directory.EnumerateFiles(folder, "*.*", SearchOption.AllDirectories)
+            .Where(path => Path.GetExtension(path) is ".xaml" or ".cs" && !Path.GetRelativePath(folder, path).StartsWith("obj", StringComparison.Ordinal))
+            .ToDictionary(path => path, File.ReadAllText);
+        var all = string.Join('\n', texts.Values);
+        var unused = texts.Where(file => file.Key.EndsWith(".xaml", StringComparison.Ordinal))
+            .SelectMany(file => Regex.Matches(file.Value, "x:Key=\"([^\"{]+)\"").Select(match => match.Groups[1].Value))
+            .Where(key => Regex.Count(all, $@"(?<![\w.]){Regex.Escape(key)}(?![\w.])") < 2);
+        Assert.Empty(unused);
+    }
+
+    [Fact]
+    public void A_button_that_answers_the_pointer_answers_the_press_too()
+    {
+        var templates = Sources()
+            .SelectMany(text => Regex.Matches(text, "<ControlTemplate [^>]*TargetType=\"Button\">.*?</ControlTemplate>", RegexOptions.Singleline).Select(match => match.Value))
+            .Where(template => template.Contains("\"IsMouseOver\"", StringComparison.Ordinal))
+            .ToList();
+        Assert.NotEmpty(templates);
+        Assert.All(templates, template => Assert.Contains("\"IsPressed\"", template, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Lines_stay_sharp_between_the_scales_of_windows_and_a_long_tooltip_wraps()
+    {
+        Assert.All(Sources().Where(text => text.StartsWith("<Window", StringComparison.Ordinal)),
+            window => Assert.Contains("UseLayoutRounding=\"True\"", window, StringComparison.Ordinal));
+
+        var app = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "App.xaml"));
+        foreach (var popup in new[] { "ContextMenu", "ToolTip" })
+        {
+            var style = app[app.IndexOf($"<Style TargetType=\"{popup}\">", StringComparison.Ordinal)..];
+            style = style[..style.IndexOf("\n    </Style>", StringComparison.Ordinal)];
+            Assert.Contains("<Setter Property=\"UseLayoutRounding\" Value=\"True\"/>", style, StringComparison.Ordinal);
+            if (popup == "ToolTip")
+            {
+                Assert.Contains("<Setter Property=\"MaxWidth\" Value=\"420\"/>", style, StringComparison.Ordinal);
+                Assert.Contains("<Setter Property=\"TextWrapping\" Value=\"Wrap\"/>", style, StringComparison.Ordinal);
+            }
+        }
+    }
+
+    [Fact]
+    public void Both_banners_are_red_when_something_failed()
+    {
+        var code = RepoSources.MainWindowCode();
+        Assert.Contains("ClipBanner.Background = Tokens.Brush(banner.Kind == ClipBannerKind.Failure ? \"SkinADangerOverlayBrush\" : \"SkinAOverlayBrush\");", code, StringComparison.Ordinal);
+        Assert.Matches(new Regex("CaptureBanner\\.Background = banner\\.Kind == CaptureBannerKind\\.Failure\\s*\\? Tokens\\.Brush\\(\"SkinADangerOverlayBrush\"\\)"), code);
     }
 }

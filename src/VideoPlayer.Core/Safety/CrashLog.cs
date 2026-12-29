@@ -14,7 +14,7 @@ public static class CrashLog
     /// <summary>At this size the log becomes <c>crash.old.log</c> and starts again: a fault that repeats on every tick must not fill the disk.</summary>
     public const long MaxBytes = 1024 * 1024;
     public const string OldFileName = "crash.old.log";
-    public const string BannerText = "예기치 않은 오류";
+    public const string BannerText = "문제가 생겼지만 계속 쓸 수 있습니다. 이상하면 앱을 껐다 켜 주세요.";
 
     /// <summary>Names a folder that replaces the AppData one, so a test run never reads or writes the user's saved state.</summary>
     public const string DataDirectoryVariable = "IESEO_DATA_DIR";

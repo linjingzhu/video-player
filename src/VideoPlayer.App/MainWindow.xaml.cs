@@ -56,7 +56,7 @@ public partial class MainWindow : Window
 
         _engine = new MpvMediaEngine();
         _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
-        ApplyWindowMemory(_session.Window.Bounds);
+        ApplyWindowMemory(_session.Window);
         InitTopmost();
         PlayerHost.Child = _engine.Host;
         _engine.Host.MouseDoubleClick += (_, _) => Dispatcher.BeginInvoke(new Action(ToggleFullscreen));
@@ -67,9 +67,24 @@ public partial class MainWindow : Window
         ApplySidebar();
         AttachStepperRepeat();
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        _timer.Tick += (_, _) => OnTick();
+        _timer.Tick += (_, _) =>
+        {
+            try
+            {
+                OnTick();
+            }
+            catch
+            {
+                // WPF starts a timer again only after a tick that came through. The error is told and the player goes on (see App), but without
+                // this the time on the bar, the notices and the end of a video would stand still until the app is closed.
+                _timer.Stop();
+                _timer.Start();
+                throw;
+            }
+        };
         _timer.Start();
         RefreshShell();
+        InitAnnouncements();
     }
 
     public void OpenFromCommandLine(IEnumerable<string> paths)
@@ -88,6 +103,17 @@ public partial class MainWindow : Window
     {
         ExpireBanners();
         TrackPointerActivity();
+        if (!OverlayTopLeftPopup.IsOpen)
+        {
+            _session.Shell.Status.Hold(DateTimeOffset.UtcNow);
+        }
+
+        // 구간 저장 and 캡처 are about the video that ended: the next one must not take their place while they are open or at work.
+        if (_session.IsCapturing || AnySheetOpen() || QuickMenuPopup.IsOpen || SharedMenusAreOpen || System.Windows.Interop.ComponentDispatcher.IsThreadModal)
+        {
+            _session.AutoNextOffer.Hold(DateTimeOffset.UtcNow);
+        }
+
         _session.Tick(DateTimeOffset.UtcNow);
         RefreshShell();
         FitWindowToVideo();
@@ -106,7 +132,7 @@ public partial class MainWindow : Window
         var loading = !shell.Status.Visible && _session.IsLoadingStream;
         StatusText.Text = loading ? UiCopy.YouTubeOpening : shell.Status.Text;
         StatusBar.Visibility = shell.Status.Visible || loading ? Visibility.Visible : Visibility.Collapsed;
-        OverlayTime.Text = shell.OverlayTime;
+        OverlayTime.Text = TimeOnTheBar();
         // A screen reader gets the readable value, not the raw 0..duration number of the slider.
         System.Windows.Automation.AutomationProperties.SetItemStatus(SeekSlider, shell.OverlayTime);
         SpeedBadge.Visibility = Math.Abs(_session.Speed - 1.0) > 0.001 ? Visibility.Visible : Visibility.Collapsed;
@@ -139,6 +165,7 @@ public partial class MainWindow : Window
             BindSubtitleRows();
         }
         NextCtaButton.Content = shell.NextEpisode.Label;
+        System.Windows.Automation.AutomationProperties.SetName(NextCtaButton, shell.NextEpisode.AutoNextPending ? UiCopy.NextEpisodeSoon : UiCopy.NextEpisode);
         NextCtaPanel.Visibility = shell.NextEpisode.ShowCta ? Visibility.Visible : Visibility.Collapsed;
         CancelAutoNextButton.Visibility = shell.NextEpisode.AutoNextPending ? Visibility.Visible : Visibility.Collapsed;
         if (shell.StageEmpty || shell.Transport.Duration <= 0)
@@ -177,8 +204,8 @@ public partial class MainWindow : Window
     {
         if (!_session.Shell.Sidebar.Open)
         {
+            // The undo bar is left as it is: over an emptied list it has to be there when the panel opens again.
             _revealedPath = null;
-            HideUndoBar();
             return;
         }
 
@@ -225,6 +252,7 @@ public partial class MainWindow : Window
             : null;
         // Asked again on every refresh: the title of the video that is playing arrives a few seconds after the row.
         var resumeLabel = resume is null ? null : OpenUrlRules.IsAcceptedHttpUrl(resume.Path) ? _session.UrlLabel(resume.Path) : PlaylistText.Title(resume.Label);
+        var resumeListed = resume is not null && folderEpisodes.Any(episode => string.Equals(episode.Path, resume.Path, PathValidator.PathComparison));
         var key = string.Join('\n', new[] { _session.PlaylistThumbnails ? "thumbs" : "list", currentRemoved ? "removed" : "", _session.Current?.Path, season?.FolderPath, resume?.Path }
             .Concat(folderEpisodes.Select(episode => episode.Path))
             .Concat(recent.Select(series => series.FolderPath)));
@@ -237,22 +265,20 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (key == _sidebarKey && SidebarList.IsKeyboardFocusWithin)
-        {
-            // Only a title arrived: someone moving through the list stays on their row.
-            FocusSidebarRowNear(Math.Max(0, SidebarList.SelectedIndex));
-        }
-
         _sidebarKey = key;
         _sidebarLabels = labels;
+        var held = KeyboardRow();
         var scrolled = FindVisualChild<ScrollViewer>(SidebarList)?.VerticalOffset ?? 0;
         SidebarList.Items.Clear();
         _watchedSlots.Clear();
         _playingRow = null;
         PlaylistHeading.Text = PlaylistHeadingFor(folderEpisodes.Count > 0, season, currentPath);
+        var names = PlaylistText.NamesOf(folderEpisodes.Select(episode => episode.FileName));
         if (resume is not null)
         {
-            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {resumeLabel}", resume, removable: true, mediaPath: resume.Path));
+            // The heading names the show of the episodes below, not that of a video from another folder.
+            var name = resumeListed ? PlaylistText.EpisodeRow(resume.Label, names) : resumeLabel;
+            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {name}", resume, removable: true, mediaPath: resume.Path, fullName: $"{UiCopy.ContinueWatching} · {resumeLabel}"));
         }
 
         var hasEpisodes = folderEpisodes.Count > 0;
@@ -261,7 +287,7 @@ public partial class MainWindow : Window
             foreach (var episode in folderEpisodes)
             {
                 var playing = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
-                var row = SidebarRow(PlaylistText.Title(episode.FileName), episode, removable: true, playing: playing, mediaPath: episode.Path);
+                var row = SidebarRow(PlaylistText.EpisodeRow(episode.FileName, names), episode, removable: true, playing: playing, mediaPath: episode.Path, fullName: PlaylistText.Title(episode.FileName));
                 row.ToolTip = episode.FileName;
                 row.IsSelected = playing;
                 _playingRow = playing ? row : _playingRow;
@@ -278,14 +304,15 @@ public partial class MainWindow : Window
 
         if (SidebarList.Items.Count == 0 && recent.Count == 0)
         {
+            // Not an entry (no Tag), but the keyboard can stand on it: P and Esc close the panel only from inside.
             SidebarList.Items.Add(new ListBoxItem
             {
                 Content = _session.Current is null ? "파일이나 폴더를 열면 목록이 표시됩니다." : "재생목록이 비어 있습니다.",
-                IsEnabled = false
+                IsHitTestVisible = false
             });
         }
 
-        if (recent.Count > 0)
+        if (recent.Count > 0 && PlaylistHeading.Text != UiCopy.SidebarTitle)
         {
             SidebarList.Items.Add(SidebarHeading(UiCopy.SidebarTitle));
         }
@@ -295,9 +322,19 @@ public partial class MainWindow : Window
             SidebarList.Items.Add(SidebarRow(series.Title, series, removable: true));
         }
 
-        ClearPlaylistButton.IsEnabled = SidebarList.Items.OfType<ListBoxItem>().Any(item => item.IsEnabled);
+        ClearPlaylistButton.IsEnabled = SidebarList.Items.OfType<ListBoxItem>().Any(item => item.Tag is not null);
+        if (ClearPlaylistButton.IsEnabled)
+        {
+            LetUndoBarGo();
+        }
+
         RefreshWatchedMarks(force: true);
         KeepPlaylistScroll(scrolled);
+        if (held is { } place)
+        {
+            GiveKeyboardBack(place, scrolled);
+        }
+
         RevealPlayingRow(_playingRow, _session.Current?.Path, inUse);
     }
 
@@ -305,7 +342,8 @@ public partial class MainWindow : Window
     {
         if (!hasEpisodes)
         {
-            return UiCopy.SidebarTitle;
+            // One video on its own is neither: the recent ones have this title further down.
+            return _session.Current is { } open && !_session.IsEpisodeRemoved(open.Path) ? UiCopy.NowPlaying : UiCopy.SidebarTitle;
         }
 
         if (season is not null && _session.Series.Shows.FirstOrDefault(show => show.Seasons.Contains(season)) is { } owner)
@@ -326,7 +364,8 @@ public partial class MainWindow : Window
         IsHitTestVisible = false
     };
 
-    private ListBoxItem SidebarRow(string label, object tag, bool removable = false, bool playing = false, string? mediaPath = null)
+    /// <param name="fullName">What the tooltip and a screen reader say when the visible label leaves something out.</param>
+    private ListBoxItem SidebarRow(string label, object tag, bool removable = false, bool playing = false, string? mediaPath = null, string? fullName = null)
     {
         var thumbs = _session.PlaylistThumbnails;
         var text = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
@@ -353,8 +392,11 @@ public partial class MainWindow : Window
 
         if (thumbs)
         {
+            // Two lines of whole pixels. Natural ones (14.6) round down as a pair at 100 %, and WPF then cut a name longer than two in the first.
             text.TextWrapping = TextWrapping.Wrap;
-            text.MaxHeight = 36;
+            text.LineHeight = 16;
+            text.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+            text.MaxHeight = 32;
         }
 
         object content = title;
@@ -395,7 +437,8 @@ public partial class MainWindow : Window
             var row = new Grid();
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
-            var cell = ThumbnailCell(mediaPath, mediaPath is null ? "Material.Folder" : "Material.PlayArrow");
+            var size = tag switch { SeriesEpisode episode => episode.Size, MediaIdentity source => source.Size, SidebarResumeItem resume => resume.Size, _ => 0 };
+            var cell = ThumbnailCell(mediaPath, size, mediaPath is null ? "Material.Folder" : "Material.PlayArrow");
             ((FrameworkElement)content).Margin = new Thickness(10, 0, 0, 0);
             Grid.SetColumn((FrameworkElement)content, 1);
             row.Children.Add(cell);
@@ -403,14 +446,14 @@ public partial class MainWindow : Window
             content = row;
         }
 
-        var item = new ListBoxItem { Content = content, ToolTip = label, Tag = tag };
+        var item = new ListBoxItem { Content = content, ToolTip = fullName ?? label, Tag = tag };
         if (thumbs)
         {
             item.Padding = new Thickness(10, 6, 6, 6);
         }
 
         _watchedSlots.Add((watched, item, tag));
-        return NamedRow(item, label, playing);
+        return NamedRow(item, fullName ?? label, playing);
     }
 
     /// <summary>
@@ -486,9 +529,9 @@ public partial class MainWindow : Window
         else
         {
             var last = rows[^1];
-            if (point.Y <= last.TranslatePoint(new Point(0, last.ActualHeight), SidebarList).Y)
+            if (!last.IsVisible || point.Y <= last.TranslatePoint(new Point(0, last.ActualHeight), SidebarList).Y)
             {
-                return null; // over a heading or another kind of row
+                return null; // over a heading or another kind of row, with the last episode below it or not scrolled to yet
             }
 
             row = last;
@@ -563,27 +606,50 @@ public partial class MainWindow : Window
 
     private void ClearPlaylist_Click(object sender, RoutedEventArgs e)
     {
-        // Recent series and 이어보기 cannot be brought back, and the button sits next to the ones used all the time.
-        if (MessageBox.Show(this, UiCopy.ClearPlaylistConfirm, UiCopy.ClearPlaylist, MessageBoxButton.OKCancel, MessageBoxImage.None) != MessageBoxResult.OK)
-        {
-            return;
-        }
-
+        // No question first: everything that goes comes back with 실행 취소, which stays for as long as the list is empty. What is gone for good
+        // once something else is opened are shortcuts: the files, their positions and 최근 파일 stay, and a folder comes back when it is opened.
         _session.ClearPlaylist();
         _sidebarKey = null;
         RefreshShell();
+        ShowUndoBar(PlaylistText.ClearedNotice, stays: true);
+        if (!_mouseDrivenChromeClick)
+        {
+            // The button that was pressed is grey now and cannot keep the keyboard.
+            PlaylistUndoButton.Focus();
+        }
     }
 
-    private void ApplyWindowMemory(WindowBounds bounds)
+    private void ApplyWindowMemory(WindowMemory memory)
     {
-        bounds = bounds.KeepOn(new WindowBounds(
+        PlaceWindow(memory.Bounds.KeepOn(new WindowBounds(
             SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight));
+            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight)));
+        WindowState = WindowState.Normal;
+        // The screen it lands on and the scale of that screen are known once the window exists; it is not shown yet.
+        SourceInitialized += (_, _) =>
+        {
+            var work = WorkArea();
+            LimitMinimumSize(work);
+            PlaceWindow(memory.Bounds == WindowBounds.Default
+                ? WindowBounds.FirstStart(work)
+                : new WindowBounds(Left, Top, Width, Height).FitTo(work, work == memory.WorkArea, MinWidth, MinHeight));
+        };
+    }
+
+    private void PlaceWindow(WindowBounds bounds)
+    {
         Left = bounds.X;
         Top = bounds.Y;
         Width = bounds.Width;
         Height = bounds.Height;
-        WindowState = WindowState.Normal;
+    }
+
+    /// <summary>What the taskbar leaves free of the screen this window is on, in the units of Left and Width.</summary>
+    private WindowBounds WorkArea()
+    {
+        var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1;
+        var work = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).WorkingArea;
+        return new WindowBounds(work.Left / scale, work.Top / scale, work.Width / scale, work.Height / scale);
     }
 
     private void ApplySidebar()
@@ -591,8 +657,10 @@ public partial class MainWindow : Window
         var open = _session.Shell.SidebarAvailable && _session.Shell.Sidebar.Open;
         SidebarPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         PlaceSidebarPopup(open);
+        SidebarToggle.IsEnabled = _session.Shell.SidebarAvailable;
         if (!_session.Shell.SidebarAvailable)
         {
+            SidebarToggle.ToolTip = UiCopy.SidebarHiddenInFullscreen;
             return;
         }
 
@@ -761,7 +829,7 @@ public partial class MainWindow : Window
     private void ShowShortcuts()
     {
         CloseQuickMenu();
-        new ShortcutsDialog { Owner = this }.ShowDialog();
+        new ShortcutsDialog { Owner = this, MaxHeight = WorkArea().Height }.ShowDialog();
     }
 
     private void OpenStageMenuAtCursor()
@@ -986,13 +1054,15 @@ public partial class MainWindow : Window
         }
 
         var saved = _session.SaveYouTubeList(path, title, ytdlp, answers);
-        if (!saved.Success)
+        if (saved.Success)
         {
-            _session.Shell.Status.Fail(saved.Status);
+            _session.Shell.ClipBanner.Show(ClipBannerKind.Info, saved.Status);
         }
         else
         {
-            _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.YouTubeListSaved);
+            // The reason is in the status line; only the loading text has to go.
+            _session.Shell.ClipBanner.Clear();
+            _session.Shell.Status.Fail(saved.Status);
         }
 
         RefreshShell();
@@ -1023,9 +1093,13 @@ public partial class MainWindow : Window
             new Action(() => YouTubeListSheet_Click(this, new RoutedEventArgs())));
     }
 
+    // The one opened last, also after it was closed: OnClosing waits for the export that ended with it.
+    private YouTubeListSheet? _youTubeListSheet;
+
     private void YouTubeListSheet_Click(object sender, RoutedEventArgs e)
     {
-        var sheet = new YouTubeListSheet(_session, YtDlpLocator.ResolveFromEnvironment()) { Owner = this };
+        var sheet = new YouTubeListSheet(_session, YtDlpLocator.ResolveFromEnvironment()) { Owner = this, MaxHeight = WorkArea().Height };
+        _youTubeListSheet = sheet;
         if (sheet.ShowDialog() == true && sheet.PlayId is { } id)
         {
             OpenUrlWithNotice(YouTubeUrl.WatchUrl(id));
@@ -1067,7 +1141,17 @@ public partial class MainWindow : Window
 
     private void Next_Click(object sender, RoutedEventArgs e) => _session.PlayNextEpisode();
 
-    private void CancelAutoNext_Click(object sender, RoutedEventArgs e) => _session.CancelAutoNext();
+    private void CancelAutoNext_Click(object sender, RoutedEventArgs e) => CancelAutoNext();
+
+    private void CancelAutoNext()
+    {
+        _session.CancelAutoNext();
+        if (CancelAutoNextButton.IsKeyboardFocused)
+        {
+            // 취소 goes away with the countdown.
+            FocusStage();
+        }
+    }
 
     private void SkipBack_Click(object sender, RoutedEventArgs e) => _session.SkipBack();
 
@@ -1096,6 +1180,7 @@ public partial class MainWindow : Window
         }
         else
         {
+            ShowMainPage();
             _session.OpenSubtitleSheet();
         }
 
@@ -1168,16 +1253,29 @@ public partial class MainWindow : Window
 
     private void ToggleSidebar_Click(object sender, RoutedEventArgs e)
     {
-        _session.ToggleSidebar();
-        RefreshShell();
+        // The menu closes before its row is run and keeps nothing about how the row was chosen.
+        var byMouse = sender is MenuItem ? InputManager.Current.MostRecentInputDevice is MouseDevice : _mouseDrivenChromeClick;
+        if (byMouse)
+        {
+            _session.ToggleSidebar();
+            RefreshShell();
+        }
+        else if (_session.Shell.Sidebar.Open)
+        {
+            CloseSidebarToStage();
+        }
+        else
+        {
+            OpenSidebarWithFocus();
+        }
     }
 
     // A double-click leaves focus on the list row; the player takes it back so Space and the arrow keys act on playback again.
     // Enter in the list keeps focus there, so a keyboard user can go on down the list.
     private void Sidebar_Activate(object sender, MouseButtonEventArgs e)
     {
-        // A double click on the remove button is not a request to play the row.
-        if (e.OriginalSource is DependencyObject source && FindParent<Button>(source) is not null)
+        // Only a row is a request to play: not its remove button, and not the scroll bar or the empty space, where the chosen row would start again.
+        if (e.OriginalSource is not DependencyObject source || FindParent<Button>(source) is not null || FindParent<ListBoxItem>(source) is null)
         {
             return;
         }
@@ -1202,10 +1300,37 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (e.Key == Key.System && e.SystemKey is Key.Up or Key.Down)
+        {
+            MoveChosenEpisode(e.SystemKey == Key.Up ? -1 : 1);
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Enter)
         {
             ActivateSidebarItem();
             e.Handled = true;
+        }
+    }
+
+    // Alt+Up / Alt+Down: dragging without a mouse, one row at a time. Nothing at either end, or on a row that is not an episode of the list.
+    private void MoveChosenEpisode(int step)
+    {
+        var rows = SidebarList.Items.OfType<ListBoxItem>().Where(item => item.Tag is SeriesEpisode).ToList();
+        var from = SidebarList.SelectedItem is ListBoxItem chosen ? rows.IndexOf(chosen) : -1;
+        var to = from + step;
+        if (from < 0 || to < 0 || to >= rows.Count)
+        {
+            return;
+        }
+
+        // The place is named by the row that follows it; going down that is the one after the row it passes.
+        var before = rows.ElementAtOrDefault(step < 0 ? to : to + 1)?.Tag as SeriesEpisode;
+        if (_session.MoveEpisode(((SeriesEpisode)rows[from].Tag).Path, before?.Path))
+        {
+            _sidebarKey = null;
+            RefreshShell();
         }
     }
 
@@ -1293,6 +1418,7 @@ public partial class MainWindow : Window
         var onTransportOrMenu = OriginatesOnTransportOrMenu(e.OriginalSource as DependencyObject);
         if (e.ClickCount >= 2)
         {
+            DropPictureClick();
             if (FullscreenChromeController.ShouldToggleFromDoubleClick(
                     onVideoStage: !onTransportOrMenu,
                     onTransportOrMenu: onTransportOrMenu))
@@ -1311,8 +1437,16 @@ public partial class MainWindow : Window
                 return;
             }
 
-            _session.PlayPause();
+            BeginPictureClick();
         }
+    }
+
+    /// <summary>A click on the picture that by now cannot be the first half of a double click. A running capture is not disturbed: the session ignores this then.</summary>
+    private void PlayPauseFromPicture()
+    {
+        DropPictureClick();
+        _session.PlayPause();
+        RefreshShell();
     }
 
     private void SeekSlider_Committed(object sender, RoutedEventArgs e)
@@ -1346,8 +1480,18 @@ public partial class MainWindow : Window
             return;
         }
 
-        _session.SetVolume(e.NewValue);
+        _session.SetVolume(e.NewValue, showOsd: _transportInPopup);
         VolumePercent.Text = _session.Shell.Volume.PercentText + "%";
+        ShowFloatingVolume();
+    }
+
+    /// <summary>The floating controller has no room for the number, so the text over the picture says it, as it does for ↑ and ↓. A drag asks for every pixel; only another number is worth a refresh.</summary>
+    private void ShowFloatingVolume()
+    {
+        if (OverlaySkip.Text != _session.Shell.OverlaySkip)
+        {
+            RefreshShell();
+        }
     }
 
     private void VolumeButton_Click(object sender, RoutedEventArgs e)
@@ -1358,8 +1502,9 @@ public partial class MainWindow : Window
 
     private void Volume_MouseWheel(object sender, MouseWheelEventArgs e)
     {
-        _session.NudgeVolumeFromWheel(e.Delta > 0 ? 0.05 : -0.05);
+        _session.NudgeVolumeFromWheel(e.Delta > 0 ? 0.05 : -0.05, showOsd: _transportInPopup);
         SyncVolumeUi();
+        ShowFloatingVolume();
         e.Handled = true;
     }
 
@@ -1407,21 +1552,52 @@ public partial class MainWindow : Window
         // until the chrome is back, and every extra state change is another non-client repaint.
         WindowChrome.SetWindowChrome(this, _windowedChrome);
         ResizeMode = ResizeMode.CanResize;
-        var restored = _windowedState is WindowState.Minimized or WindowState.Maximized ? WindowState.Normal : _windowedState;
-        WindowState = restored;
+        WindowState = WindowState.Normal;
         WindowStyle = _windowedStyle;
+        // Back to how it was: a window that was maximized before does not come back small. It passes through Normal, because a maximized
+        // window that only gets its frame back would go on covering the taskbar.
+        if (_windowedState == WindowState.Maximized)
+        {
+            WindowState = WindowState.Maximized;
+        }
 
         _fullscreen = false;
         _session.ExitFullscreen();
         RefreshShell();
     }
 
+    private bool PlaylistHasKeyboard
+        => _session.Shell.Sidebar.Open && (SidebarPanel.IsKeyboardFocusWithin || SidebarToggle.IsKeyboardFocused);
+
+    /// <summary>
+    /// Esc closes what lies on top: a sheet, the playlist that has the keyboard, fullscreen. A job can be many minutes of work,
+    /// so it is cancelled only when there is nothing left to close.
+    /// </summary>
+    private bool EscClosesSomething => AnySheetOpen() || PlaylistHasKeyboard || _fullscreen;
+
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // In 한글 mode Windows offers every letter to the input method first, and WPF then calls the key ImeProcessed. Nothing is typed in this
+        // window, so the letter is a shortcut all the same; a key that is handled here does not reach the input method.
+        if (e.Key == Key.ImeProcessed && e.ImeProcessedKey is not (Key.ImeProcessed or Key.None))
+        {
+            var typed = new KeyEventArgs(e.KeyboardDevice, e.InputSource, e.Timestamp, e.ImeProcessedKey) { RoutedEvent = e.RoutedEvent };
+            OnPreviewKeyDown(sender, typed);
+            e.Handled = typed.Handled;
+            return;
+        }
+
         // Arrow-key seeking must not wake the floating player; every other key still counts as activity.
         if (e.Key is not (Key.Left or Key.Right))
         {
             _session.NoteActivity(DateTimeOffset.UtcNow);
+        }
+
+        // One press of Esc ends one thing. Held down it went on from there: out of fullscreen, and then the running job.
+        if (e.Key == Key.Escape && e.IsRepeat)
+        {
+            e.Handled = true;
+            return;
         }
 
         if (QuickMenuPopup.IsOpen)
@@ -1433,7 +1609,6 @@ public partial class MainWindow : Window
             }
             return;
         }
-        // The summary banner promises "취소는 Esc": cancel first, wherever keyboard focus is (the floating controller would otherwise take the first Esc).
         // A capture is what the user is looking at: the first Esc stops only that, a summary or download behind it goes on.
         if (e.Key == Key.Escape && _session.IsCapturing)
         {
@@ -1441,14 +1616,22 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        // The countdown runs out in seconds and says 취소 (Esc); a job behind it, or fullscreen, waits for the next Esc.
+        if (e.Key == Key.Escape && _session.AutoNextOffer.Pending && !AnySheetOpen())
+        {
+            CancelAutoNext();
+            e.Handled = true;
+            return;
+        }
         // A clip save shares the banner with a summary or download: Esc cancels the one whose text is showing and leaves the other running.
-        if (e.Key == Key.Escape && ClipSaveTakesEsc())
+        if (e.Key == Key.Escape && ClipSaveTakesEsc() && (ClipSheetOfRunningSave || !EscClosesSomething))
         {
             CancelClipSave();
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning))
+        // The banner promises "취소는 Esc": before the floating controller, which would otherwise take the first Esc.
+        if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning) && !EscClosesSomething)
         {
             CancelSummary();
             CancelDownload();
@@ -1577,6 +1760,23 @@ public partial class MainWindow : Window
             }
         }
 
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            if (_session.Shell.Jump.Open)
+            {
+                JumpSecondsConfirm_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                return;
+            }
+
+            // Its rows are the choice, so there is nothing to confirm: Enter goes in to them.
+            if (_session.Shell.Subtitles.Open && EnterOverlayWithTab(backwards: false))
+            {
+                e.Handled = true;
+                return;
+            }
+        }
+
         switch (e.Key)
         {
             case Key.Space:
@@ -1640,11 +1840,7 @@ public partial class MainWindow : Window
                 RefreshShell();
                 e.Handled = true;
                 break;
-            case Key.Escape when SummaryRunning:
-                CancelSummary();
-                e.Handled = true;
-                break;
-            case Key.Escape when _session.Shell.Sidebar.Open && (SidebarPanel.IsKeyboardFocusWithin || SidebarToggle.IsKeyboardFocused):
+            case Key.Escape when PlaylistHasKeyboard:
                 CloseSidebarToStage();
                 e.Handled = true;
                 break;
@@ -1755,12 +1951,15 @@ public partial class MainWindow : Window
         CloseQuickMenu();
         CancelSummary();
         CancelDownload();
+        _youTubeListSheet?.CancelExport();
         _closing = true;
+        DropPictureClick();
+        SetPointerHidden(false);
         _session.CancelCapture();
         // ffmpeg writes a clip under its final name, so an unfinished one left behind would pass for a saved clip.
         _clipRunner.Stop();
         // What was cancelled removes its unfinished files on its own thread; give it a moment before the process ends.
-        Task[] ending = [_session.SaveTransfer ?? Task.CompletedTask, _downloadRun ?? Task.CompletedTask, _summaryRun ?? Task.CompletedTask, _clipRun ?? Task.CompletedTask];
+        Task[] ending = [_session.SaveTransfer ?? Task.CompletedTask, _downloadRun ?? Task.CompletedTask, _summaryRun ?? Task.CompletedTask, _clipRun ?? Task.CompletedTask, _youTubeListSheet?.ExportRun ?? Task.CompletedTask];
         Task.WhenAny(Task.WhenAll(ending), Task.Delay(TimeSpan.FromSeconds(2))).Wait();
 
         FullscreenTransportPopup.IsOpen = false;
@@ -1768,7 +1967,9 @@ public partial class MainWindow : Window
         _session.Checkpoint("exit");
         _session.RememberVolume();
         // A very wide or tall video changed the height for itself only; the next start uses the one the person chose.
-        _session.RememberWindow(new WindowBounds(Left, Top, Width, CanDragWindow && _chosenHeight > 0 ? _chosenHeight : Height));
+        var work = WorkArea();
+        _session.Window.WorkArea = work;
+        _session.RememberWindow(new WindowBounds(Left, Top, Width, Height).WithHeight(CanDragWindow && _chosenHeight > 0 ? _chosenHeight : Height, work));
         _engine.Dispose();
     }
 

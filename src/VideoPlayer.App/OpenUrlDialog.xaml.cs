@@ -37,8 +37,13 @@ public partial class OpenUrlDialog : Window
     private void SyncOpenButton()
     {
         OpenButton.IsEnabled = _state.CanOpen;
-        // A greyed-out 열기 needs its reason next to the field, not only the example.
-        HintText.Text = _state.ShowsNotHttpReason ? UiCopy.OpenUrlNotHttp : _state.Example;
+        // The keyboard stays in the field, so the reason why 열기 is grey is read out when it appears; the example is not.
+        var news = _state.Hint != _state.Example && HintText.Text != _state.Hint;
+        HintText.Text = _state.Hint;
+        if (news)
+        {
+            MainWindow.Announce(HintText);
+        }
     }
 
     private void Open_Click(object sender, RoutedEventArgs e)

@@ -1,9 +1,13 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shell;
+using System.Windows.Threading;
+using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.App;
@@ -64,6 +68,8 @@ public partial class MainWindow
     /// <summary>The pointer over the native video host raises no WPF mouse events, so poll the cursor instead.</summary>
     private void TrackPointerActivity()
     {
+        // A press that brings the window to the front or closes a menu has done that before it reaches the picture; how it was just before tells.
+        _pressHasOtherWork = !IsActive || SharedMenusAreOpen || QuickMenuIsUp;
         if (!GetCursorPos(out var cursor))
         {
             return;
@@ -77,10 +83,11 @@ public partial class MainWindow
             return;
         }
 
-        var local = PointFromScreen(new Point(cursor.X, cursor.Y));
-        var inside = local.X >= 0 && local.Y >= 0 && local.X <= ActualWidth && local.Y <= ActualHeight;
+        var local = PlayerRoot.PointFromScreen(new Point(cursor.X, cursor.Y));
+        var inside = local.X >= 0 && local.Y >= 0 && local.X <= PlayerRoot.ActualWidth && local.Y <= PlayerRoot.ActualHeight;
         _pointerInTopZone = inside && local.Y <= TitleHoverZone;
-        var overChrome = (_transportInPopup && TransportBar.IsMouseOver) || (_captionInPopup && CaptionBar.IsMouseOver);
+        // IsMouseOver stays true during a drag that leaves the bar; the real pointer counts where WPF has not heard of it yet.
+        var overChrome = (_transportInPopup && (TransportBar.IsMouseOver || PointerIsOn(TransportBar, cursor))) || (_captionInPopup && CaptionBar.IsMouseOver);
         if ((moved && inside) || overChrome)
         {
             _session.NoteActivity(DateTimeOffset.UtcNow);
@@ -134,7 +141,9 @@ public partial class MainWindow
         VolumeSlider.Width = floating ? SeriesOn.FloatingVolumeWidthPx : SeriesOn.DockedVolumeWidthPx;
 
         TransportBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        TransportBar.Background = (Brush)FindResource(floating ? "SeriesOnFullscreenTransportBrush" : "SeriesOnTransportBrush");
+        // Glass brings its own dark tint; without it the panel paints a nearly solid fill itself.
+        TransportBar.Background = (Brush)FindResource(!floating ? "SeriesOnTransportBrush"
+            : _transportIsGlass ? "SeriesOnFullscreenTransportBrush" : "SeriesOnSolidTransportBrush");
         TransportBar.CornerRadius = new CornerRadius(floating ? PanelRadius : 0);
         TransportBar.BorderThickness = floating ? new Thickness(1) : new Thickness(0, 1, 0, 0);
         TransportBar.BorderBrush = (Brush)FindResource(floating ? "FloatingEdgeBrush" : "SeriesOnDividerBrush");
@@ -153,7 +162,7 @@ public partial class MainWindow
             CaptionBar.BorderThickness = new Thickness(0, 0, 0, 1);
             CaptionBar.BorderBrush = (Brush)FindResource("SeriesOnDividerBrush");
             // The full width, flush with the top edge.
-            CaptionPopup.Width = ActualWidth;
+            CaptionPopup.Width = PlayerRoot.ActualWidth;
             CaptionPopup.HorizontalOffset = 0;
             CaptionPopup.VerticalOffset = 0;
             CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Center;
@@ -175,7 +184,8 @@ public partial class MainWindow
         // A hidden caption must not leave an invisible drag strip over the video.
         if (WindowChrome.GetWindowChrome(this) is { } chrome)
         {
-            chrome.CaptionHeight = captionFloats ? 0 : CaptionHeight * Ui;
+            // Counted from the edge of the window, which hangs over the screen while maximized.
+            chrome.CaptionHeight = captionFloats ? 0 : (CaptionHeight * Ui) + PlayerRoot.Margin.Top;
         }
 
         if (floating)
@@ -192,6 +202,7 @@ public partial class MainWindow
         ApplyStageEdgeInset();
         PlaceFloatingTransport();
         ApplySidebar();
+        RestPointer();
     }
 
     /// <summary>Compact and centred at the bottom of the window.</summary>
@@ -202,10 +213,10 @@ public partial class MainWindow
             return;
         }
 
-        var width = FloatingTransport.Width(ActualWidth, Ui);
+        var width = FloatingTransport.Width(PlayerRoot.ActualWidth, Ui);
         FullscreenTransportPopup.Width = width;
-        FullscreenTransportPopup.HorizontalOffset = (ActualWidth - width) / 2;
-        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - FloatingTransport.Reach(Ui));
+        FullscreenTransportPopup.HorizontalOffset = (PlayerRoot.ActualWidth - width) / 2;
+        FullscreenTransportPopup.VerticalOffset = Math.Max(0, PlayerRoot.ActualHeight - FloatingTransport.Reach(Ui));
     }
 
     /// <summary>The floating caption sits in a popup, so the window caption no longer drags it.</summary>
@@ -225,6 +236,12 @@ public partial class MainWindow
         if (WindowState == WindowState.Normal)
         {
             TryDragMove();
+        }
+        else if (WindowState == WindowState.Maximized)
+        {
+            // Pulled down by its title bar a maximized window comes loose, as every window does. DragMove refuses that; Windows' own move loop does it.
+            ReleaseCapture();
+            SendMessage(new System.Windows.Interop.WindowInteropHelper(this).Handle, WmNcLButtonDown, (IntPtr)HtCaption, IntPtr.Zero);
         }
     }
 
@@ -266,15 +283,30 @@ public partial class MainWindow
 
     private void InitStageDrag()
     {
+        _pictureClick.Tick += (_, _) => PlayPauseFromPicture();
         // The native mpv panel raises WinForms events, not WPF ones, so it gets its own handlers.
         _engine.Host.MouseDown += (_, e) =>
         {
+            WakePointer();
             _hostPressOrigin = e.Button == System.Windows.Forms.MouseButtons.Left ? e.Location : null;
             if (e.Button == System.Windows.Forms.MouseButtons.Left)
             {
+                if (e.Clicks == 1)
+                {
+                    BeginPictureClick();
+                }
+                else
+                {
+                    DropPictureClick(); // the second press of a double click: that is fullscreen and nothing else
+                }
+
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    CloseSheetFromPictureClick();
+                    if (CloseSheetFromPictureClick())
+                    {
+                        DropPictureClick();
+                    }
+
                     if (_session.Shell.IsImmersive && !_fullscreen)
                     {
                         _captionClickUntil = DateTimeOffset.UtcNow.AddSeconds(SeriesOn.FullscreenIdleHideSeconds);
@@ -284,9 +316,17 @@ public partial class MainWindow
                 }));
             }
         };
-        _engine.Host.MouseUp += (_, _) => _hostPressOrigin = null;
+        _engine.Host.MouseUp += (_, e) =>
+        {
+            _hostPressOrigin = null;
+            if (e.Button == System.Windows.Forms.MouseButtons.Left)
+            {
+                FinishPictureClick();
+            }
+        };
         _engine.Host.MouseMove += (_, e) =>
         {
+            FollowPointer();
             if (_hostPressOrigin is not { } origin || e.Button != System.Windows.Forms.MouseButtons.Left)
             {
                 return;
@@ -299,6 +339,7 @@ public partial class MainWindow
             }
 
             _hostPressOrigin = null;
+            DropPictureClick();
             if (CanDragWindow)
             {
                 // Hand the drag to the system move loop; a plain click or double-click never gets here.
@@ -308,7 +349,11 @@ public partial class MainWindow
         };
 
         VideoHostBorder.PreviewMouseLeftButtonDown += (_, e) => _stagePressOrigin = e.GetPosition(this);
-        VideoHostBorder.PreviewMouseLeftButtonUp += (_, _) => _stagePressOrigin = null;
+        VideoHostBorder.PreviewMouseLeftButtonUp += (_, _) =>
+        {
+            _stagePressOrigin = null;
+            FinishPictureClick();
+        };
         VideoHostBorder.MouseMove += (_, e) =>
         {
             if (_stagePressOrigin is not { } origin || e.LeftButton != MouseButtonState.Pressed)
@@ -324,6 +369,7 @@ public partial class MainWindow
             }
 
             _stagePressOrigin = null;
+            DropPictureClick();
             if (CanDragWindow)
             {
                 TryDragMove();
@@ -356,10 +402,24 @@ public partial class MainWindow
                && pid == (uint)Environment.ProcessId;
     }
 
+    /// <summary>Is the real pointer on this element? Holds where WPF does not know yet: it only learns of the pointer from a mouse message, and a popup that opens under a resting pointer may get none.</summary>
+    private static bool PointerIsOn(FrameworkElement element, NativePoint cursor)
+    {
+        if (!element.IsVisible || PresentationSource.FromVisual(element) is not HwndSource source || WindowFromPoint(cursor) != source.Handle)
+        {
+            return false;
+        }
+
+        var local = element.PointFromScreen(new Point(cursor.X, cursor.Y));
+        return local.X >= 0 && local.Y >= 0 && local.X <= element.ActualWidth && local.Y <= element.ActualHeight;
+    }
+
     private void InitChromeRefreshHooks()
     {
         InitOverlayPopups();
         InitGlassPopups();
+        InitMaximizedInset();
+        InitToolTipsInPopups();
         // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
         Activated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
         Deactivated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
@@ -367,8 +427,113 @@ public partial class MainWindow
         // Fullscreen, maximize and resize change the picture area; the overlay window follows at once, not on the next tick.
         VideoHostBorder.SizeChanged += (_, _) => { PlaceFloatingTransport(); UpdateOverlayPopup(); };
         // The floating panels are placed from the window size and position: lay them out again the moment either changes.
-        SizeChanged += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); ApplySidebar(); };
+        PlayerRoot.SizeChanged += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); ApplySidebar(); };
         LocationChanged += (_, _) => FollowWindowMove();
+    }
+}
+
+// A click on the picture plays or pauses, and the pointer leaves a playing picture it only rests on.
+public partial class MainWindow
+{
+    [DllImport("user32.dll")]
+    private static extern bool IsChild(IntPtr parent, IntPtr window);
+
+    private readonly DispatcherTimer _pictureClick = new();
+    private long? _picturePressedAt;
+    private bool _pressHasOtherWork;
+
+    private NativePoint _pointerAt;
+    private DateTimeOffset _pointerMovedAt = DateTimeOffset.UtcNow;
+    private bool _pointerHidden;
+
+    /// <summary>The left button went down on the picture: the start of a click, unless that press only brought the window to the front or closed a menu.</summary>
+    private void BeginPictureClick()
+    {
+        DropPictureClick();
+        if (!_pressHasOtherWork)
+        {
+            _picturePressedAt = Stopwatch.GetTimestamp();
+        }
+    }
+
+    /// <summary>The button is up again without a drag: play or pause as soon as no second press can make it a double click.</summary>
+    private void FinishPictureClick()
+    {
+        if (_picturePressedAt is not { } pressedAt)
+        {
+            return;
+        }
+
+        _picturePressedAt = null;
+        _pictureClick.Interval = FullscreenChromeController.ClickWait(
+            TimeSpan.FromMilliseconds(System.Windows.Forms.SystemInformation.DoubleClickTime), Stopwatch.GetElapsedTime(pressedAt));
+        _pictureClick.Start();
+    }
+
+    private void DropPictureClick()
+    {
+        _picturePressedAt = null;
+        _pictureClick.Stop();
+    }
+
+    /// <summary>Runs with every refresh: hides the pointer once it has rested on the playing picture long enough, and shows it as soon as that is over.</summary>
+    private void RestPointer()
+    {
+        FollowPointer();
+        var shell = _session.Shell;
+        SetPointerHidden(!_closing && FullscreenChromeController.ShouldHidePointer(
+            playing: !shell.IsPaused && !shell.StageEmpty && !_session.IsLoadingStream,
+            overPicture: PointerIsOverPicture(),
+            windowActive: IsActive,
+            menuOrSheetOpen: AnySheetOpen() || SharedMenusAreOpen || QuickMenuIsUp,
+            DateTimeOffset.UtcNow,
+            _pointerMovedAt));
+    }
+
+    /// <summary>Windows also reports a mouse move when only the window under a resting pointer changed, so the place decides.</summary>
+    private void FollowPointer()
+    {
+        if (GetCursorPos(out var at) && (at.X != _pointerAt.X || at.Y != _pointerAt.Y))
+        {
+            _pointerAt = at;
+            WakePointer();
+        }
+    }
+
+    private void WakePointer()
+    {
+        _pointerMovedAt = DateTimeOffset.UtcNow;
+        SetPointerHidden(false);
+    }
+
+    /// <summary>The only place that hides or shows the pointer: Windows counts those calls, and two in a row would need two back.</summary>
+    private void SetPointerHidden(bool hidden)
+    {
+        if (hidden == _pointerHidden)
+        {
+            return;
+        }
+
+        _pointerHidden = hidden;
+        if (hidden)
+        {
+            System.Windows.Forms.Cursor.Hide();
+        }
+        else
+        {
+            System.Windows.Forms.Cursor.Show();
+        }
+    }
+
+    private bool PointerIsOverPicture()
+    {
+        if (!_engine.Host.IsHandleCreated)
+        {
+            return false;
+        }
+
+        var under = WindowFromPoint(_pointerAt);
+        return under == _engine.Host.Handle || IsChild(_engine.Host.Handle, under);
     }
 }
 
@@ -387,17 +552,31 @@ public partial class MainWindow
     }
 }
 
-// Keyboard access to the floating controller and caption pill. They are popup windows, and Tab never crosses from the window into
-// a popup window, so with a video open the controller's buttons could not be reached with Tab at all (the same gap the sheets had).
+// Keyboard access to the floating controller, the caption pill and the buttons of the notices. They are popup windows, and Tab never crosses
+// from the window into a popup window, so with a video open the controller's buttons could not be reached with Tab at all (the same gap the sheets had).
 public partial class MainWindow
 {
     private bool FloatingChromeHasKeyboardFocus()
-        => (_transportInPopup && TransportBar.IsKeyboardFocusWithin) || (_captionInPopup && CaptionBar.IsKeyboardFocusWithin);
+        => (_transportInPopup && TransportBar.IsKeyboardFocusWithin) || (_captionInPopup && CaptionBar.IsKeyboardFocusWithin)
+           || OverlayBottomRightLayer.IsKeyboardFocusWithin || OverlayTopLayer.IsKeyboardFocusWithin;
 
-    /// <summary>The controls Tab visits in the floating chrome, top to bottom: the caption pill (while it shows), then the controller.</summary>
+    /// <summary>
+    /// The controls Tab visits in the popups. First what leaves again by itself: 다음 화 / 취소 and 폴더 열기 of a notice.
+    /// Then the floating chrome, top to bottom: the caption pill (while it shows), then the controller.
+    /// </summary>
     private List<System.Windows.Controls.Control> FloatingChromeStops()
     {
         var stops = new List<System.Windows.Controls.Control>();
+        if (OverlayBottomRightPopup.IsOpen)
+        {
+            CollectTabStops(OverlayBottomRightLayer, stops);
+        }
+
+        if (OverlayTopPopup.IsOpen)
+        {
+            CollectTabStops(OverlayTopLayer, stops);
+        }
+
         if (_captionInPopup && CaptionPopup.IsOpen)
         {
             CollectTabStops(CaptionBar, stops);
@@ -432,24 +611,16 @@ public partial class MainWindow
     /// </summary>
     private bool TabThroughFloatingChrome(bool backwards, bool retry = true)
     {
+        var stops = FloatingChromeStops();
         if (!_transportInPopup && !_captionInPopup)
         {
-            return false;
-        }
-
-        var stops = FloatingChromeStops();
-        if (stops.Count == 0)
-        {
-            if (!retry || !_session.Shell.IsImmersive)
+            if (stops.Count == 0)
             {
                 return false;
             }
 
-            // The controller is hidden after idle seconds; a key press wakes it, but the popup opens on the next refresh.
-            _session.UpdateChromeVisibility(DateTimeOffset.UtcNow);
-            ApplyChromeVisibility();
-            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() => TabThroughFloatingChrome(backwards, retry: false)));
-            return true;
+            // The docked bar (fullscreen, or nothing open) has the ordinary order, which never gets into a notice: go through both by hand.
+            CollectTabStops(PlayerRoot, stops);
         }
 
         // The control that holds focus itself; failing that the innermost one that contains it (a stop may sit inside another stop).
@@ -462,6 +633,20 @@ public partial class MainWindow
         if (at < 0 && Keyboard.FocusedElement is not null && !ReferenceEquals(Keyboard.FocusedElement, this))
         {
             return false; // focus is in some other control of the window; its own order applies
+        }
+
+        if (retry && _session.Shell.IsImmersive && !FullscreenTransportPopup.IsOpen)
+        {
+            // The controller is hidden after idle seconds; a key press wakes it, but the popup opens on the next refresh.
+            _session.UpdateChromeVisibility(DateTimeOffset.UtcNow);
+            ApplyChromeVisibility();
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() => TabThroughFloatingChrome(backwards, retry: false)));
+            return true;
+        }
+
+        if (stops.Count == 0)
+        {
+            return false;
         }
 
         var next = at < 0
@@ -528,11 +713,13 @@ public partial class MainWindow
             }
             else
             {
+                // Below the title bar: on top of it the panel would hide 퀵메뉴 and the window buttons of a maximized window.
                 const double inset = 8;
-                SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, ActualWidth - inset * 2));
-                SidebarPopup.Height = Math.Max(0, ActualHeight - inset * 2 - FloatingTransport.Reach(Ui));
-                SidebarPopup.HorizontalOffset = ActualWidth - SidebarPopup.Width - inset;
-                SidebarPopup.VerticalOffset = inset;
+                const double top = (CaptionHeight * Ui) + inset;
+                SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, PlayerRoot.ActualWidth - inset * 2));
+                SidebarPopup.Height = Math.Max(0, PlayerRoot.ActualHeight - top - inset - FloatingTransport.Reach(Ui));
+                SidebarPopup.HorizontalOffset = PlayerRoot.ActualWidth - SidebarPopup.Width - inset;
+                SidebarPopup.VerticalOffset = top;
             }
         }
 

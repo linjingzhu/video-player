@@ -44,8 +44,12 @@ public static class StatusText
     public static string Format(DecodePath path, string? videoCodec, string? audioCodec)
         => path == DecodePath.Hardware ? "" : SoftwareFallback(videoCodec, audioCodec);
 
+    /// <summary>A codec the engine has not named yet is left out: "알 수 없음" only looks like something is wrong.</summary>
     public static string SoftwareFallback(string? videoCodec, string? audioCodec)
-        => $"{UiCopy.SoftwareFallback} · {SupportedFormats.DisplayCodecName(videoCodec)} · {SupportedFormats.DisplayCodecName(audioCodec)}";
+        => string.Join(" · ", new[] { videoCodec, audioCodec }
+            .Where(static codec => !string.IsNullOrWhiteSpace(codec))
+            .Select(SupportedFormats.DisplayCodecName)
+            .Prepend(UiCopy.SoftwareFallback));
 
     public static string Unsupported(string? codecName)
         => $"{UiCopy.Unsupported} · {SupportedFormats.DisplayCodecName(codecName)}";

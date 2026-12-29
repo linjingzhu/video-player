@@ -102,7 +102,7 @@ public class PlaylistTitleAndVersionTests
         Assert.Equal(UiCopy.YouTubeUnknownTitle, Session(workspace, new FakeMediaEngine()).Shell.Sidebar.Resume!.Label);
 
         var session = Session(workspace, new FakeMediaEngine());
-        session.YouTubeList.Add(Id, "목록의 제목", front: false);
+        session.YouTubeList.Add(Id, "목록의 제목");
         Assert.Equal("목록의 제목", session.UrlLabel(Url));
         Assert.Equal("clip.mp4", session.UrlLabel("https://example.com/a/clip.mp4"));
     }

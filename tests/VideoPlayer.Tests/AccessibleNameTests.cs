@@ -32,7 +32,8 @@ public class AccessibleNameTests
     {
         var app = Read(Path.Combine("src", "VideoPlayer.App", "App.xaml"));
         var repeats = Regex.Matches(app, "<local:SliderHelperButton Command=\"Slider\\.(Decrease|Increase)Large\"[^>]*>").Select(match => match.Value).ToList();
-        Assert.True(repeats.Count >= 8);
+        // One on each side of the thumb, for the seek bar and for the volume.
+        Assert.Equal(4, repeats.Count);
         foreach (var repeat in repeats)
         {
             Assert.Contains("Focusable=\"False\"", repeat, StringComparison.Ordinal);

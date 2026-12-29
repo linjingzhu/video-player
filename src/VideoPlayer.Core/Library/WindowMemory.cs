@@ -1,4 +1,5 @@
 using System.Text.Json;
+using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.Core.Library;
 
@@ -30,16 +31,50 @@ public sealed record WindowBounds(double X, double Y, double Width, double Heigh
             Y = desktop.Y + Math.Max(0, (desktop.Height - Height) / 2)
         };
     }
+
+    /// <summary>The very first window: the default size in the middle of the screen, or as much of it as there is room for above the taskbar.</summary>
+    public static WindowBounds FirstStart(WindowBounds work)
+    {
+        var width = Math.Min(Default.Width, work.Width);
+        var height = Math.Min(Default.Height, work.Height);
+        return new WindowBounds(work.X + ((work.Width - width) / 2), work.Y + ((work.Height - height) / 2), width, height);
+    }
+
+    /// <summary>
+    /// A remembered window on the screen it opens on: never larger than the work area.
+    /// On the screen and scale it was closed on it may hang over an edge, because the person left it there; on any other it is shown whole.
+    /// So is one that was narrow for an upright video and has to grow to what the empty player needs.
+    /// </summary>
+    public WindowBounds FitTo(WindowBounds work, bool sameScreen, double minWidth = 0, double minHeight = 0)
+    {
+        var width = Math.Min(Math.Max(Width, minWidth), work.Width);
+        var height = Math.Min(Math.Max(Height, minHeight), work.Height);
+        return sameScreen && width == Width && height == Height
+            ? this
+            : new WindowBounds(
+                WindowFit.Place(X, Width, width, work.X, work.X + work.Width),
+                WindowFit.Place(Y, Height, height, work.Y, work.Y + work.Height),
+                width,
+                height);
+    }
+
+    /// <summary>The same window at another height: around the same middle, inside the work area.</summary>
+    public WindowBounds WithHeight(double height, WindowBounds work)
+        => height == Height ? this : this with { Y = WindowFit.Place(Y, Height, height, work.Y, work.Y + work.Height), Height = height };
 }
 
 public sealed class WindowMemory
 {
     public WindowBounds Bounds { get; private set; } = WindowBounds.Default;
+
+    /// <summary>The work area of the screen the bounds belong to. Null in a file written before it was kept, which counts as another screen.</summary>
+    public WindowBounds? WorkArea { get; set; }
+
     public string FitMode { get; set; } = "contain";
 
     public void Remember(WindowBounds bounds) => Bounds = bounds.Sanitize();
 
-    public string ToJson() => JsonSerializer.Serialize(new WindowStateDto(Bounds, FitMode), JsonOptions);
+    public string ToJson() => JsonSerializer.Serialize(new WindowStateDto(Bounds, FitMode, WorkArea), JsonOptions);
 
     public static WindowMemory FromJson(string? json)
     {
@@ -57,6 +92,7 @@ public sealed class WindowMemory
                 memory.Bounds = dto.Bounds.Sanitize();
             }
 
+            memory.WorkArea = dto?.WorkArea;
             memory.FitMode = VideoPlayer.Core.Playback.FitModes.Normalize(dto?.FitMode);
         }
         catch (JsonException)
@@ -67,7 +103,7 @@ public sealed class WindowMemory
         return memory;
     }
 
-    private sealed record WindowStateDto(WindowBounds? Bounds, string? FitMode);
+    private sealed record WindowStateDto(WindowBounds? Bounds, string? FitMode, WindowBounds? WorkArea);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

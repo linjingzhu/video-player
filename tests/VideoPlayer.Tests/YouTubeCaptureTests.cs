@@ -94,6 +94,6 @@ public class YouTubeCaptureTests
         Assert.Empty(ChapterMarks.Lefts(chapters, 0, 400, 2));
         Assert.Equal("00:00:30 · 본론", ChapterMarks.Hint(chapters, 30));
         Assert.Equal("00:00:50 · 챕터 3", ChapterMarks.Hint(chapters, 50.05));
-        Assert.Equal("", ChapterMarks.Hint([], 30));
+        Assert.Equal("00:00:30", ChapterMarks.Hint([], 30)); // a video without sections still has a time under the pointer
     }
 }

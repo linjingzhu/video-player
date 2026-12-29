@@ -19,7 +19,11 @@ public sealed class OpenUrlDialogState
     public bool HasPaidUnlockUi { get; } = false;
     public bool HasHeaderUi { get; } = false;
 
-    public bool ShowsNotHttpReason => !CanOpen && Text.Trim().Length > 0;
+    /// <summary>The line under the field: an example, or why the address typed so far cannot be opened.</summary>
+    public string Hint
+        => CanOpen || Text.Trim().Length == 0 ? Example
+            : OpenUrlRules.Validate(Text).Error == UiCopy.OpenUrlNoLogin ? UiCopy.OpenUrlNoLogin
+            : UiCopy.OpenUrlNotHttp;
 
     public void SetText(string? value)
     {

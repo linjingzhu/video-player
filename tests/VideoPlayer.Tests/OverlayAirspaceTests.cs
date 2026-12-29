@@ -117,6 +117,9 @@ public class OverlayAirspaceTests
             Assert.Contains($"({popup}, ", code, StringComparison.Ordinal);
         }
 
+        // Seen in the running app: 다음 화 was open but not painted, because the popup opened before its new content was measured.
+        Assert.Matches(@"UpdateLayout\(\);\s+PlaceOverlays\(\);\s+SetOverlayOpen\(", code);
+
         // The offsets are set before the popups open.
         Assert.True(code.IndexOf("PlaceOverlays();", code.IndexOf("private void UpdateOverlayPopup", StringComparison.Ordinal), StringComparison.Ordinal)
                     < code.IndexOf("SetOverlayOpen(OverlayTopPopup", StringComparison.Ordinal));
@@ -155,10 +158,34 @@ public class OverlayAirspaceTests
     [Fact]
     public void Nothing_in_the_overlay_covers_the_caption_bar_buttons()
     {
-        // Seen on a real screen: the capture sheet hangs from the top right and sat over 퀵메뉴 and the window buttons.
+        // Seen on a real screen: the capture sheet hangs from the top right and sat over 퀵메뉴 and the window buttons. Its shadow
+        // takes clicks as well, so the popup itself starts below them.
         var code = Overlay();
-        Assert.Contains("CaptureSheet.Margin = new Thickness(0, Math.Max(24, top), 24, 0);", code, StringComparison.Ordinal);
-        Assert.Contains("var top = _captionInPopup ? (CaptionHeight * Ui + 8) / Ui : NoticeGap;", code, StringComparison.Ordinal);
+        Assert.Contains("(OverlayTopRightPopup, OverlayTopRightLayer, (size, area) => new Point(area.Width - size.Width, _captionInPopup ? CaptionHeight * Ui : 0))", code, StringComparison.Ordinal);
+        Assert.Contains("_captionInPopup ? Math.Max(0, (CaptionHeight * Ui) + 8 - (margin * Ui)) : 0", code, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_title_bar_coming_and_going_moves_a_popup_and_never_resizes_what_it_holds()
+    {
+        // Seen in the running app: the popup opened with a 16px margin, got 40px a moment later when the title bar floated,
+        // and went on drawing at its first size, so the status text was cut in half for the whole video.
+        Assert.DoesNotContain(".Margin =", Overlay(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Two_notices_lie_under_each_other_and_none_is_wider_than_the_picture()
+    {
+        // Seen in the running app: "반복을 껐습니다." was drawn in the middle of the screenshot notice.
+        var xaml = Xaml();
+        var layer = xaml.IndexOf("x:Name=\"OverlayTopLayer\"", StringComparison.Ordinal);
+        var stack = xaml.IndexOf("<StackPanel", layer, StringComparison.Ordinal);
+        Assert.InRange(xaml.IndexOf("x:Name=\"CaptureBanner\"", layer, StringComparison.Ordinal), stack, int.MaxValue);
+        Assert.Contains("CaptureBanner.MaxWidth = ClipBanner.MaxWidth = ", Overlay(), StringComparison.Ordinal);
+        foreach (var text in new[] { "CaptureBannerText", "ClipBannerText" })
+        {
+            Assert.Contains("TextWrapping=\"Wrap\"", Tag(xaml, "TextBlock", text), StringComparison.Ordinal);
+        }
     }
 
     [Fact]

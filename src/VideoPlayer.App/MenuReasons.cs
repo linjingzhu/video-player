@@ -46,7 +46,7 @@ public partial class MainWindow
                 };
                 var reason = enabled ? null : DisabledReason(tag);
                 item.InputGestureText = reason ?? gesture;
-                item.ToolTip = reason;
+                ShellMenuHooks.Tip(item, reason);
                 System.Windows.Automation.AutomationProperties.SetItemStatus(item, reason ?? "");
             }
         }
@@ -55,12 +55,15 @@ public partial class MainWindow
     internal string DisabledReason(string tag)
     {
         var none = _session.Current is null;
+        // The sound and the chapters of an address are known only after it has loaded.
+        var loading = _session.IsUrlSource && _engine.Duration <= 0 && _session.AudioTracks.Count == 0;
         return tag switch
         {
             "stop" => OpenVideoFirst,
-            "saveAs" => none ? OpenVideoFirst : _session.IsYouTube ? "유튜브는 저장 불가" : "주소로 연 영상만",
+            "saveAs" => none ? OpenVideoFirst : _session.IsYouTube ? "유튜브 다운로드 사용" : "주소로 연 영상만",
             "youtubeDownload" or "youtubeListSave" => "유튜브 영상을 열면 사용",
-            "youtubeSection" => _session.IsYouTube ? "시작·끝을 먼저 표시" : "유튜브 영상을 열면 사용",
+            "youtubeSection" => !_session.IsYouTube ? "유튜브 영상을 열면 사용"
+                : _session.LoopMenuEnabled ? "끝이 시작보다 1초 이상 뒤여야 함" : "시작·끝을 먼저 표시",
             "prev" => none ? OpenVideoFirst : "첫 번째 영상",
             "next" => none ? OpenVideoFirst : "마지막 영상",
             "autoNext" => "파일·목록 재생에서만",
@@ -69,8 +72,8 @@ public partial class MainWindow
             "sidebar" => "전체화면에서는 불가",
             "loopRange" => "시작·끝을 먼저 표시",
             "clearRange" => "지울 구간 없음",
-            "audio" => none ? OpenVideoFirst : AudioTrackMenu.DisabledReason(_session.AudioTracks.Count) ?? "불러온 뒤 사용",
-            "chapters" => none ? OpenVideoFirst : "챕터 없음",
+            "audio" => none ? OpenVideoFirst : loading ? "불러온 뒤 사용" : AudioTrackMenu.DisabledReason(_session.AudioTracks.Count) ?? "불러온 뒤 사용",
+            "chapters" => none ? OpenVideoFirst : loading ? "불러온 뒤 사용" : "챕터 없음",
             "clip" => none ? OpenVideoFirst : FileVideoOnly,
             "capture" => none ? OpenVideoFirst : _session.IsYouTube ? "불러온 뒤 사용" : "파일·유튜브 영상에서만",
             "summary" => none ? OpenVideoFirst : "파일·유튜브 영상에서만",

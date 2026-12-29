@@ -61,6 +61,8 @@ public partial class MainWindow
         VideoPage.Visibility = Visibility.Collapsed;
         _session.Shell.ShowSeries();
         RefreshShell();
+        // After a mouse click on a button FocusStage comes later and wins; opened with the keyboard, the page goes on with it.
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(SeriesPage.TakeFocus));
     }
 
     private void ShowMainPage()
