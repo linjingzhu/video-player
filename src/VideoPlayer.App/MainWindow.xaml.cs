@@ -225,6 +225,7 @@ public partial class MainWindow : Window
             : null;
         // Asked again on every refresh: the title of the video that is playing arrives a few seconds after the row.
         var resumeLabel = resume is null ? null : OpenUrlRules.IsAcceptedHttpUrl(resume.Path) ? _session.UrlLabel(resume.Path) : PlaylistText.Title(resume.Label);
+        var resumeListed = resume is not null && folderEpisodes.Any(episode => string.Equals(episode.Path, resume.Path, PathValidator.PathComparison));
         var key = string.Join('\n', new[] { _session.PlaylistThumbnails ? "thumbs" : "list", currentRemoved ? "removed" : "", _session.Current?.Path, season?.FolderPath, resume?.Path }
             .Concat(folderEpisodes.Select(episode => episode.Path))
             .Concat(recent.Select(series => series.FolderPath)));
@@ -237,22 +238,20 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (key == _sidebarKey && SidebarList.IsKeyboardFocusWithin)
-        {
-            // Only a title arrived: someone moving through the list stays on their row.
-            FocusSidebarRowNear(Math.Max(0, SidebarList.SelectedIndex));
-        }
-
         _sidebarKey = key;
         _sidebarLabels = labels;
+        var held = KeyboardRow();
         var scrolled = FindVisualChild<ScrollViewer>(SidebarList)?.VerticalOffset ?? 0;
         SidebarList.Items.Clear();
         _watchedSlots.Clear();
         _playingRow = null;
         PlaylistHeading.Text = PlaylistHeadingFor(folderEpisodes.Count > 0, season, currentPath);
+        var severalShows = PlaylistText.NamesSeveralShows(folderEpisodes.Select(episode => episode.FileName));
         if (resume is not null)
         {
-            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {resumeLabel}", resume, removable: true, mediaPath: resume.Path));
+            // The heading names the show of the episodes below, not that of a video from another folder.
+            var name = resumeListed ? PlaylistText.EpisodeRow(resume.Label, severalShows) : resumeLabel;
+            SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {name}", resume, removable: true, mediaPath: resume.Path, fullName: $"{UiCopy.ContinueWatching} · {resumeLabel}"));
         }
 
         var hasEpisodes = folderEpisodes.Count > 0;
@@ -261,7 +260,7 @@ public partial class MainWindow : Window
             foreach (var episode in folderEpisodes)
             {
                 var playing = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
-                var row = SidebarRow(PlaylistText.Title(episode.FileName), episode, removable: true, playing: playing, mediaPath: episode.Path);
+                var row = SidebarRow(PlaylistText.EpisodeRow(episode.FileName, severalShows), episode, removable: true, playing: playing, mediaPath: episode.Path, fullName: PlaylistText.Title(episode.FileName));
                 row.ToolTip = episode.FileName;
                 row.IsSelected = playing;
                 _playingRow = playing ? row : _playingRow;
@@ -278,14 +277,15 @@ public partial class MainWindow : Window
 
         if (SidebarList.Items.Count == 0 && recent.Count == 0)
         {
+            // Not an entry (no Tag), but the keyboard can stand on it: P and Esc close the panel only from inside.
             SidebarList.Items.Add(new ListBoxItem
             {
                 Content = _session.Current is null ? "파일이나 폴더를 열면 목록이 표시됩니다." : "재생목록이 비어 있습니다.",
-                IsEnabled = false
+                IsHitTestVisible = false
             });
         }
 
-        if (recent.Count > 0)
+        if (recent.Count > 0 && PlaylistHeading.Text != UiCopy.SidebarTitle)
         {
             SidebarList.Items.Add(SidebarHeading(UiCopy.SidebarTitle));
         }
@@ -295,9 +295,14 @@ public partial class MainWindow : Window
             SidebarList.Items.Add(SidebarRow(series.Title, series, removable: true));
         }
 
-        ClearPlaylistButton.IsEnabled = SidebarList.Items.OfType<ListBoxItem>().Any(item => item.IsEnabled);
+        ClearPlaylistButton.IsEnabled = SidebarList.Items.OfType<ListBoxItem>().Any(item => item.Tag is not null);
         RefreshWatchedMarks(force: true);
         KeepPlaylistScroll(scrolled);
+        if (held is { } place)
+        {
+            GiveKeyboardBack(place, scrolled);
+        }
+
         RevealPlayingRow(_playingRow, _session.Current?.Path, inUse);
     }
 
@@ -305,7 +310,8 @@ public partial class MainWindow : Window
     {
         if (!hasEpisodes)
         {
-            return UiCopy.SidebarTitle;
+            // One video on its own is neither: the recent ones have this title further down.
+            return _session.Current is { } open && !_session.IsEpisodeRemoved(open.Path) ? UiCopy.NowPlaying : UiCopy.SidebarTitle;
         }
 
         if (season is not null && _session.Series.Shows.FirstOrDefault(show => show.Seasons.Contains(season)) is { } owner)
@@ -326,7 +332,8 @@ public partial class MainWindow : Window
         IsHitTestVisible = false
     };
 
-    private ListBoxItem SidebarRow(string label, object tag, bool removable = false, bool playing = false, string? mediaPath = null)
+    /// <param name="fullName">What the tooltip and a screen reader say when the visible label leaves something out.</param>
+    private ListBoxItem SidebarRow(string label, object tag, bool removable = false, bool playing = false, string? mediaPath = null, string? fullName = null)
     {
         var thumbs = _session.PlaylistThumbnails;
         var text = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
@@ -395,7 +402,8 @@ public partial class MainWindow : Window
             var row = new Grid();
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
-            var cell = ThumbnailCell(mediaPath, mediaPath is null ? "Material.Folder" : "Material.PlayArrow");
+            var size = tag switch { SeriesEpisode episode => episode.Size, MediaIdentity source => source.Size, SidebarResumeItem resume => resume.Size, _ => 0 };
+            var cell = ThumbnailCell(mediaPath, size, mediaPath is null ? "Material.Folder" : "Material.PlayArrow");
             ((FrameworkElement)content).Margin = new Thickness(10, 0, 0, 0);
             Grid.SetColumn((FrameworkElement)content, 1);
             row.Children.Add(cell);
@@ -403,14 +411,14 @@ public partial class MainWindow : Window
             content = row;
         }
 
-        var item = new ListBoxItem { Content = content, ToolTip = label, Tag = tag };
+        var item = new ListBoxItem { Content = content, ToolTip = fullName ?? label, Tag = tag };
         if (thumbs)
         {
             item.Padding = new Thickness(10, 6, 6, 6);
         }
 
         _watchedSlots.Add((watched, item, tag));
-        return NamedRow(item, label, playing);
+        return NamedRow(item, fullName ?? label, playing);
     }
 
     /// <summary>
@@ -486,9 +494,9 @@ public partial class MainWindow : Window
         else
         {
             var last = rows[^1];
-            if (point.Y <= last.TranslatePoint(new Point(0, last.ActualHeight), SidebarList).Y)
+            if (!last.IsVisible || point.Y <= last.TranslatePoint(new Point(0, last.ActualHeight), SidebarList).Y)
             {
-                return null; // over a heading or another kind of row
+                return null; // over a heading or another kind of row, with the last episode below it or not scrolled to yet
             }
 
             row = last;
@@ -563,15 +571,16 @@ public partial class MainWindow : Window
 
     private void ClearPlaylist_Click(object sender, RoutedEventArgs e)
     {
-        // Recent series and 이어보기 cannot be brought back, and the button sits next to the ones used all the time.
-        if (MessageBox.Show(this, UiCopy.ClearPlaylistConfirm, UiCopy.ClearPlaylist, MessageBoxButton.OKCancel, MessageBoxImage.None) != MessageBoxResult.OK)
-        {
-            return;
-        }
-
+        // No question first: everything that goes comes back with 실행 취소, which stays for as long as the list is empty.
         _session.ClearPlaylist();
         _sidebarKey = null;
         RefreshShell();
+        ShowUndoBar(PlaylistText.ClearedNotice, stays: true);
+        if (!_mouseDrivenChromeClick)
+        {
+            // The button that was pressed is grey now and cannot keep the keyboard.
+            PlaylistUndoButton.Focus();
+        }
     }
 
     private void ApplyWindowMemory(WindowBounds bounds)
@@ -1176,8 +1185,8 @@ public partial class MainWindow : Window
     // Enter in the list keeps focus there, so a keyboard user can go on down the list.
     private void Sidebar_Activate(object sender, MouseButtonEventArgs e)
     {
-        // A double click on the remove button is not a request to play the row.
-        if (e.OriginalSource is DependencyObject source && FindParent<Button>(source) is not null)
+        // Only a row is a request to play: not its remove button, and not the scroll bar or the empty space, where the chosen row would start again.
+        if (e.OriginalSource is not DependencyObject source || FindParent<Button>(source) is not null || FindParent<ListBoxItem>(source) is null)
         {
             return;
         }
@@ -1202,10 +1211,37 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (e.Key == Key.System && e.SystemKey is Key.Up or Key.Down)
+        {
+            MoveChosenEpisode(e.SystemKey == Key.Up ? -1 : 1);
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Enter)
         {
             ActivateSidebarItem();
             e.Handled = true;
+        }
+    }
+
+    // Alt+Up / Alt+Down: dragging without a mouse, one row at a time. Nothing at either end, or on a row that is not an episode of the list.
+    private void MoveChosenEpisode(int step)
+    {
+        var rows = SidebarList.Items.OfType<ListBoxItem>().Where(item => item.Tag is SeriesEpisode).ToList();
+        var from = SidebarList.SelectedItem is ListBoxItem chosen ? rows.IndexOf(chosen) : -1;
+        var to = from + step;
+        if (from < 0 || to < 0 || to >= rows.Count)
+        {
+            return;
+        }
+
+        // The place is named by the row that follows it; going down that is the one after the row it passes.
+        var before = rows.ElementAtOrDefault(step < 0 ? to : to + 1)?.Tag as SeriesEpisode;
+        if (_session.MoveEpisode(((SeriesEpisode)rows[from].Tag).Path, before?.Path))
+        {
+            _sidebarKey = null;
+            RefreshShell();
         }
     }
 

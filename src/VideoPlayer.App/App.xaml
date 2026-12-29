@@ -289,7 +289,8 @@
     <SolidColorBrush x:Key="SeriesOnDividerBrush" Color="#FF19191A"/>
     <SolidColorBrush x:Key="SeriesOnPanelBrush" Color="{StaticResource SkinASurfaceColor}"/>
     <SolidColorBrush x:Key="SeriesOnStageBrush" Color="#FF1E1E1E"/>
-    <SolidColorBrush x:Key="SeriesOnSecondaryBrush" Color="{StaticResource SkinASecondaryColor}"/>
+    <!-- One step lighter than the other secondary text: on the playlist panel that one falls short of 4.5:1. -->
+    <SolidColorBrush x:Key="SeriesOnSecondaryBrush" Color="#FF98989D"/>
     <SolidColorBrush x:Key="JumpSheetBrush" Color="{StaticResource SkinAPanelColor}"/>
     <SolidColorBrush x:Key="JumpSheetBorderBrush" Color="{StaticResource SkinABorderColor}"/>
     <SolidColorBrush x:Key="JumpTextBrush" Color="{StaticResource SkinATextColor}"/>
@@ -1120,10 +1121,10 @@
                   <Thumb>
                     <Thumb.Template>
                       <ControlTemplate TargetType="Thumb">
-                        <Border x:Name="ThumbBorder" Background="{StaticResource SkinABorderBrush}" CornerRadius="4" Margin="1"/>
+                        <Border x:Name="ThumbBorder" Background="{StaticResource SkinASecondaryBrush}" CornerRadius="4" Margin="1"/>
                         <ControlTemplate.Triggers>
                           <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ThumbBorder" Property="Background" Value="{StaticResource SkinASecondaryBrush}"/>
+                            <Setter TargetName="ThumbBorder" Property="Background" Value="{StaticResource SkinATextBrush}"/>
                           </Trigger>
                         </ControlTemplate.Triggers>
                       </ControlTemplate>

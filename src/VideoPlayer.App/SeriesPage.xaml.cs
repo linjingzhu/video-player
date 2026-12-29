@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -6,6 +7,7 @@ using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Series;
 using VideoPlayer.Core.Shell;
+using AutomationProperties = System.Windows.Automation.AutomationProperties;
 
 namespace VideoPlayer.App;
 
@@ -36,7 +38,6 @@ public partial class SeriesPage : UserControl
         {
             TitleText.Text = drill.Heading();
             FooterLeftText.Text = drill.FooterLeft();
-            FooterRightText.Text = drill.FooterRight();
             ShowEpisodes(drill.ListItems(resume, currentPath));
             var key = TreeKey(drill);
             if (key != _treeKey)
@@ -51,31 +52,82 @@ public partial class SeriesPage : UserControl
         }
     }
 
-    // Bind runs four times a second. New rows drop the keyboard focus, so they are only made when something in them changed,
-    // and the chosen row and the focus are put back then.
+    // Bind runs four times a second. New rows drop the keyboard focus and the place the list was scrolled to, so for the same episodes
+    // only a row that says something else now is replaced; the chosen row, and the focus when it went, are put back then.
     private void ShowEpisodes(IReadOnlyList<SeriesListItem> items)
     {
-        if (SeriesGrid.ItemsSource is IEnumerable<SeriesListItem> shown && shown.SequenceEqual(items))
+        EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SeriesGrid.Visibility = items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        var shown = SeriesGrid.ItemsSource as ObservableCollection<SeriesListItem>;
+        if (shown is not null && shown.SequenceEqual(items))
         {
             return;
         }
 
         var chosen = (SeriesGrid.SelectedItem as SeriesListItem)?.Path;
         var focused = SeriesGrid.IsKeyboardFocusWithin;
-        SeriesGrid.ItemsSource = items;
+        if (shown is null || !shown.Select(row => row.Path).SequenceEqual(items.Select(item => item.Path)))
+        {
+            SeriesGrid.ItemsSource = new ObservableCollection<SeriesListItem>(items);
+        }
+        else
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (shown[i] != items[i])
+                {
+                    shown[i] = items[i];
+                }
+            }
+        }
+
         if (chosen is null || items.FirstOrDefault(item => item.Path == chosen) is not { } again)
         {
             return;
         }
 
         SeriesGrid.SelectedItem = again;
-        if (focused)
+        if (focused && !(Keyboard.FocusedElement is DependencyObject now && ItemsControl.ContainerFromElement(SeriesGrid, now) is DataGridRow))
         {
-            SeriesGrid.UpdateLayout();
-            SeriesGrid.ScrollIntoView(again);
-            (SeriesGrid.ItemContainerGenerator.ContainerFromItem(again) as DataGridRow)
-                ?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            FocusRow(again);
         }
+    }
+
+    private void FocusRow(SeriesListItem item)
+    {
+        SeriesGrid.UpdateLayout();
+        SeriesGrid.ScrollIntoView(item);
+        (SeriesGrid.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow)
+            ?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+    }
+
+    /// <summary>Where the keyboard starts on this page: the episode that is playing, else the first one. An empty folder leaves only another one to open.</summary>
+    internal void TakeFocus()
+    {
+        var rows = SeriesGrid.Items.OfType<SeriesListItem>().ToList();
+        if ((rows.FirstOrDefault(row => row.Kind == "episode-current") ?? rows.FirstOrDefault()) is not { } start)
+        {
+            OpenFolderButton.Focus();
+            return;
+        }
+
+        SeriesGrid.SelectedItem = start;
+        FocusRow(start);
+    }
+
+    // Runs for every row that comes into view, also when the grid takes an old one for another episode.
+    private void SeriesGrid_LoadingRow(object sender, DataGridRowEventArgs e)
+    {
+        if (e.Row.Item is not SeriesListItem item)
+        {
+            return;
+        }
+
+        // The name in the table leaves the show and the code out. On hover only: with the arrow keys it would cover the next row.
+        e.Row.ToolTip = FileNameSanitizer.ForDisplay(System.IO.Path.GetFileName(item.Path));
+        ToolTipService.SetShowsToolTipOnKeyboardFocus(e.Row, false);
+        AutomationProperties.SetName(e.Row, PlaylistText.Spoken(item));
+        AutomationProperties.SetItemStatus(e.Row, PlaylistText.SpokenProgress(item.Progress));
     }
 
     private static string TreeKey(SeriesDrillDown drill)
@@ -89,19 +141,22 @@ public partial class SeriesPage : UserControl
         {
             var showItem = new TreeViewItem
             {
-                Header = FolderHeader(show.Label),
+                Header = FolderHeader(show),
                 Tag = show,
                 IsExpanded = true
             };
+            // The header is a panel, and WPF makes no name from one.
+            AutomationProperties.SetName(showItem, show.Label);
 
             foreach (var season in show.Children)
             {
                 var seasonItem = new TreeViewItem
                 {
-                    Header = FolderHeader(season.Label),
+                    Header = FolderHeader(season),
                     Tag = season,
                     IsSelected = season.Selected
                 };
+                AutomationProperties.SetName(seasonItem, season.Label);
                 showItem.Items.Add(seasonItem);
             }
 
@@ -151,7 +206,9 @@ public partial class SeriesPage : UserControl
 
     private void SeriesGrid_Activate(object sender, MouseButtonEventArgs e)
     {
-        if (SeriesGrid.SelectedItem is SeriesListItem item)
+        // The scroll bar and the empty space below the rows are part of the grid too.
+        if (e.OriginalSource is DependencyObject source
+            && ItemsControl.ContainerFromElement(SeriesGrid, source) is DataGridRow { Item: SeriesListItem item })
         {
             EpisodeActivated?.Invoke(this, item);
         }
@@ -176,10 +233,10 @@ public partial class SeriesPage : UserControl
             .SelectMany(s => s.Seasons)
             .FirstOrDefault(s => string.Equals(s.FolderPath, folderPath, PathValidator.PathComparison));
 
-    private static FrameworkElement FolderHeader(string label)
+    // A dock panel gives the name the width that is left, so a long one ends in "…". The whole of it, and where the folder is, shows on hover.
+    private static FrameworkElement FolderHeader(SeriesTreeNode node)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(new MaterialIcon
+        var icon = new MaterialIcon
         {
             Data = (Geometry)Application.Current.FindResource("Material.Folder"),
             Foreground = Tokens.Brush("SkinATextBrush"),
@@ -187,15 +244,17 @@ public partial class SeriesPage : UserControl
             Height = 16,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0)
-        });
-        row.Children.Add(new TextBlock
+        };
+        DockPanel.SetDock(icon, Dock.Left);
+        var name = new TextBlock
         {
-            Text = label,
+            Text = node.Label,
             FontSize = 13,
             FontWeight = FontWeights.Regular,
             Foreground = Tokens.Brush("SkinATextBrush"),
-            VerticalAlignment = VerticalAlignment.Center
-        });
-        return row;
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        return new DockPanel { Background = Brushes.Transparent, ToolTip = node.Path, Children = { icon, name } };
     }
 }

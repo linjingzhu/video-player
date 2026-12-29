@@ -11,11 +11,11 @@
              SnapsToDevicePixels="True">
   <!--
     Dark series page. Title 15/600, body 13/400, meta 11/400.
-    Selection is accent #D1D1D6. Episode=E03, title=stem.
+    Selection is accent #D1D1D6. Episode=E03, title=the name without the show and the code (PlaylistText).
     Keep C header Back. No mock captions as chrome.
   -->
   <UserControl.Resources>
-    <local:SkinCProgressBrushConverter x:Key="SkinCProgressBrush"/>
+    <local:SkinCProgressBrushConverter x:Key="SkinCSpokenProgress"/>
     <SolidColorBrush x:Key="SkinC.Bg" Color="{StaticResource SkinABgColor}"/>
     <SolidColorBrush x:Key="SkinC.Panel" Color="{StaticResource SkinAPanelColor}"/>
     <SolidColorBrush x:Key="SkinC.Line" Color="{StaticResource SkinABorderColor}"/>
@@ -44,6 +44,16 @@
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="FontWeight" Value="Regular"/>
       <Setter Property="Foreground" Value="{StaticResource SkinC.Text}"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <!-- The number and the name of the episode that is playing are bold, as in the playlist. -->
+    <Style x:Key="SkinC.EpisodeText" TargetType="TextBlock" BasedOn="{StaticResource SkinC.CellText}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Kind}" Value="episode-current">
+          <Setter Property="FontWeight" Value="SemiBold"/>
+        </DataTrigger>
+      </Style.Triggers>
     </Style>
 
     <Style x:Key="SkinCGhostButton" TargetType="Button">
@@ -244,7 +254,7 @@
                 Style="{StaticResource SkinCOutlineCapsule}"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Center"
-                Click="OpenFolder_Click">
+                Click="OpenFolder_Click" AutomationProperties.Name="폴더 열기">
           <StackPanel Orientation="Horizontal">
             <local:MaterialIcon Data="{StaticResource Material.FolderOpen}"
                   Foreground="{StaticResource SkinC.Text}"
@@ -260,13 +270,8 @@
               BorderBrush="{StaticResource SkinC.Line}"
               BorderThickness="0,1,0,0"
               Padding="16,10">
-        <Grid>
-          <TextBlock x:Name="FooterLeftText" Style="{StaticResource SkinC.Type11}"/>
-          <TextBlock x:Name="FooterRightText"
-                     Style="{StaticResource SkinC.Type11}"
-                     Text="정렬 회차 고정"
-                     HorizontalAlignment="Right"/>
-        </Grid>
+        <TextBlock x:Name="FooterLeftText" Style="{StaticResource SkinC.Type11}" TextTrimming="CharacterEllipsis"
+                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
       </Border>
 
       <Grid>
@@ -276,7 +281,7 @@
           <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <TreeView x:Name="SeriesTree"
+        <TreeView x:Name="SeriesTree" AutomationProperties.Name="시즌"
                   Grid.Column="0"
                   SelectedItemChanged="SeriesTree_Selected">
           <TreeView.Resources>
@@ -289,8 +294,16 @@
 
         <Border Grid.Column="1" Width="1" Background="{StaticResource SkinC.Line}"/>
 
-        <DataGrid x:Name="SeriesGrid"
+        <!-- Shown instead of an empty table (SeriesPage.xaml.cs, ShowEpisodes). -->
+        <TextBlock x:Name="EmptyText" Grid.Column="2" Visibility="Collapsed"
+                   Text="재생할 수 있는 영상이 없습니다. 영상이 든 폴더를 바로 열어 주세요."
+                   Foreground="{StaticResource SkinC.Muted}" TextWrapping="Wrap" TextAlignment="Center"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="32"/>
+
+        <!-- Tab leaves the list with one press instead of walking every cell of every row; the arrow keys move inside it. -->
+        <DataGrid x:Name="SeriesGrid" AutomationProperties.Name="회차 목록"
                   Grid.Column="2"
+                  KeyboardNavigation.TabNavigation="Once"
                   AutoGenerateColumns="False"
                   IsReadOnly="True"
                   CanUserSortColumns="False"
@@ -310,6 +323,7 @@
                   SelectionUnit="FullRow"
                   FontSize="13"
                   FontWeight="Regular"
+                  LoadingRow="SeriesGrid_LoadingRow"
                   PreviewKeyDown="SeriesGrid_KeyDown"
                   MouseDoubleClick="SeriesGrid_Activate">
           <DataGrid.Resources>
@@ -319,19 +333,54 @@
             <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{StaticResource SkinATextColor}"/>
           </DataGrid.Resources>
           <DataGrid.Columns>
-            <DataGridTextColumn Header="회차" Binding="{Binding Episode}" Width="80" CanUserSort="False"
-                                ElementStyle="{StaticResource SkinC.CellText}"/>
-            <DataGridTextColumn Header="제목" Binding="{Binding Title}" Width="*" CanUserSort="False"
-                                ElementStyle="{StaticResource SkinC.CellText}"/>
-            <DataGridTemplateColumn Header="진행" Width="90" CanUserSort="False" ClipboardContentBinding="{Binding Progress}">
+            <DataGridTemplateColumn Header="회차" Width="80" CanUserSort="False" ClipboardContentBinding="{Binding Episode}">
+              <DataGridTemplateColumn.CellStyle>
+                <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                  <Setter Property="AutomationProperties.Name" Value="{Binding Episode}"/>
+                </Style>
+              </DataGridTemplateColumn.CellStyle>
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
-                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" AutomationProperties.Name="{Binding Progress}">
-                    <local:MaterialIcon Data="{Binding Progress, Converter={StaticResource SkinCProgressBrush}, ConverterParameter=Icon}"
-                                        Width="16" Height="16" Margin="0,0,4,0"/>
-                    <TextBlock Text="{Binding Progress, Converter={StaticResource SkinCProgressBrush}, ConverterParameter=Label}"
-                               Style="{StaticResource SkinC.CellText}"/>
-                  </StackPanel>
+                  <DockPanel VerticalAlignment="Center">
+                    <local:MaterialIcon x:Name="PlayingMark" DockPanel.Dock="Left" Visibility="Collapsed"
+                                        Data="{StaticResource Material.PlayArrow}" Foreground="{StaticResource SkinC.Accent}"
+                                        Width="12" Height="12" Margin="0,0,6,0"/>
+                    <TextBlock Text="{Binding Episode}" Style="{StaticResource SkinC.EpisodeText}"/>
+                  </DockPanel>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Kind}" Value="episode-current">
+                      <Setter TargetName="PlayingMark" Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="제목" Binding="{Binding Title}" Width="*" CanUserSort="False"
+                                ElementStyle="{StaticResource SkinC.EpisodeText}"/>
+            <!-- As in the playlist: a check when watched to the end, else how far; nothing for a video that was not started. -->
+            <DataGridTemplateColumn Header="진행" Width="90" CanUserSort="False" ClipboardContentBinding="{Binding Progress}">
+              <DataGridTemplateColumn.CellStyle>
+                <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                  <Setter Property="AutomationProperties.Name" Value="{Binding Progress, Converter={StaticResource SkinCSpokenProgress}}"/>
+                </Style>
+              </DataGridTemplateColumn.CellStyle>
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <Grid VerticalAlignment="Center">
+                    <TextBlock x:Name="Percent" Text="{Binding Progress}" Style="{StaticResource SkinC.CellText}"
+                               Foreground="{StaticResource SkinC.Accent}"/>
+                    <local:MaterialIcon x:Name="WatchedMark" Data="{StaticResource Material.Check}" Foreground="{StaticResource SkinC.Accent}"
+                                        Width="16" Height="16" HorizontalAlignment="Left" Visibility="Collapsed"/>
+                  </Grid>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Progress}" Value="✓">
+                      <Setter TargetName="Percent" Property="Visibility" Value="Collapsed"/>
+                      <Setter TargetName="WatchedMark" Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Progress}" Value="-">
+                      <Setter TargetName="Percent" Property="Visibility" Value="Collapsed"/>
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
