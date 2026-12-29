@@ -27,7 +27,7 @@ public partial class ConfirmDialog : Window
 
     /// <summary>
     /// Asks and waits. The first paragraph of <paramref name="text"/> is the question, the rest explains it. A
-    /// <paramref name="careful"/> question takes something away, so Enter alone must not say yes: it starts on 취소.
+    /// <paramref name="careful"/> question is about something large or lasting, so Enter alone must not say yes: it starts on 취소.
     /// </summary>
     public static bool Ask(Window owner, string text, string confirm, bool careful = false)
         => new ConfirmDialog(text, confirm, careful) { Owner = owner }.ShowDialog() == true;

@@ -55,6 +55,7 @@ public class ShortcutGuideTests
     [InlineData("Ctrl+O")]
     [InlineData("Ctrl+U")]
     [InlineData("Ctrl+Z")]
+    [InlineData("Alt+↑ / ↓")]
     [InlineData("Shift+F10")]
     [InlineData("F1")]
     public void Keys_handled_before_the_switch_are_listed(string keys)

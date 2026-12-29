@@ -18,27 +18,22 @@ public sealed record SeriesShow(string RootPath, string Name, IReadOnlyList<Seri
 /// <summary>C v2 series scan: 작품 folder → S01/S02 seasons. Episode sort is fixed.</summary>
 public static class SeriesScanner
 {
-    public const string SortLockedLabel = "정렬 회차 고정";
-
     public static IReadOnlyList<SeriesEpisode> SortEpisodes(IEnumerable<SeriesEpisode> episodes)
         => episodes.OrderBy(e => e.SortKey).ToList();
 
     public static string SeasonLabel(int seasonNumber)
         => $"S{Math.Max(0, seasonNumber):00}";
 
-    /// <summary>
-    /// C v2 제목 is the filename stem only. Do not call
-    /// <see cref="EpisodeParser.TitleFromFileName"/> — that strips SxxExx.
-    /// </summary>
+    /// <summary>The file name without its extension, untouched. What a row leaves out of it is up to <see cref="PlaylistText"/>.</summary>
     public static string EpisodeTitle(string fileName)
         => Path.GetFileNameWithoutExtension(fileName);
 
+    /// <summary>As the playlist says it: a check when watched to the end, else how far. A play sign here would read as "playing".</summary>
     public static string ProgressMark(ResumeEntry? saved)
-        => saved switch
+        => PlaylistText.Watched(saved) switch
         {
             { Completed: true } => "✓",
-            { DurationSeconds: > 0 } entry
-                => $"▶ {Math.Clamp(entry.PositionSeconds / entry.DurationSeconds * 100, 0, 100):0}%",
+            { } mark => $"{mark.Percent}%",
             _ => "-"
         };
 
@@ -56,6 +51,7 @@ public static class SeriesScanner
         var root = validated.FullPath;
         var rootName = FileNameSanitizer.ForDisplay(Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar)));
         var seasons = new List<SeriesSeason>();
+        var others = new List<SeriesSeason>();
 
         IEnumerable<string> subdirs;
         try
@@ -71,29 +67,32 @@ public static class SeriesScanner
 
         foreach (var dir in subdirs.OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
         {
-            var seasonNumber = EpisodeParser.ParseSeasonFolder(Path.GetFileName(dir));
+            var folderName = Path.GetFileName(dir);
+            var seasonNumber = EpisodeParser.ParseSeasonFolder(folderName);
             var episodes = EnumerateVideos(dir, sizeProvider, seasonNumber);
             if (episodes.Count == 0)
             {
                 continue;
             }
 
-            seasons.Add(new SeriesSeason(
+            // Only a folder that says it is a season is called one: "인터뷰" would stand in the list as one more S01.
+            var isSeason = EpisodeParser.ParseSeasonFolder(folderName, fallback: -1) >= 0;
+            (isSeason ? seasons : others).Add(new SeriesSeason(
                 dir,
-                SeasonLabel(seasonNumber),
+                isSeason ? SeasonLabel(seasonNumber) : FileNameSanitizer.ForDisplay(folderName),
                 seasonNumber,
                 SortEpisodes(episodes)));
         }
 
         // Videos beside season folders are trailers and the like. When no folder is named as a season it is the other way round:
         // the episodes are here, and a folder with an opening or an interview must not hide them.
-        if (!seasons.Any(season => EpisodeParser.ParseSeasonFolder(Path.GetFileName(season.FolderPath), fallback: -1) >= 0))
+        if (seasons.Count == 0)
         {
             var rootSeasonNumber = EpisodeParser.ParseSeasonFolder(Path.GetFileName(root));
             var rootVideos = EnumerateVideos(root, sizeProvider, rootSeasonNumber);
             if (rootVideos.Count > 0)
             {
-                seasons.Insert(0, new SeriesSeason(
+                seasons.Add(new SeriesSeason(
                     root,
                     SeasonLabel(rootSeasonNumber),
                     rootSeasonNumber,
@@ -101,8 +100,7 @@ public static class SeriesScanner
             }
         }
 
-        seasons = [.. seasons.OrderBy(s => s.SeasonNumber)];
-        return new SeriesShow(root, rootName, seasons);
+        return new SeriesShow(root, rootName, [.. seasons.OrderBy(s => s.SeasonNumber), .. others]);
     }
 
     /// <summary>

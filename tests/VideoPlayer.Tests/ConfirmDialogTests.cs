@@ -2,8 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace VideoPlayer.Tests;
 
-// Answers: does the player ask in its own window, with a button that says what happens, and does a question that takes something
-// away start on 취소? Source text only; the picture tour opens the window and presses Enter.
+// Answers: does the player ask in its own window, with a button that says what happens, and does a question about something large
+// start on 취소? Source text only; the picture tour opens the window and presses Enter.
 public class ConfirmDialogTests
 {
     [Fact]
@@ -21,15 +21,13 @@ public class ConfirmDialogTests
     }
 
     [Fact]
-    public void Enter_alone_never_empties_the_list_or_starts_the_large_download()
+    public void Enter_alone_never_starts_the_large_download()
     {
         var dialog = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "ConfirmDialog.xaml.cs"));
         Assert.Contains("ConfirmButton.IsDefault = !careful;", dialog, StringComparison.Ordinal);
         Assert.Contains("var first = careful ? CancelButton : ConfirmButton;", dialog, StringComparison.Ordinal);
 
-        var code = RepoSources.MainWindowCode();
-        Assert.Matches(new Regex(@"ConfirmDialog\.Ask\(this, UiCopy\.ClearPlaylistConfirm, [A-Za-z.]+, careful: true\)"), code);
-        Assert.Matches(new Regex(@"SummaryCopy\.ModelDownloadYes,\s*careful: true"), code);
+        Assert.Matches(new Regex(@"SummaryCopy\.ModelDownloadYes,\s*careful: true"), RepoSources.MainWindowCode());
     }
 
     [Fact]

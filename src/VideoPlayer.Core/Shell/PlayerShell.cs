@@ -300,4 +300,8 @@ public sealed record SeriesListItem(
     string Progress,
     string? Path,
     long Size,
-    string Kind);
+    string Kind)
+{
+    /// <summary>What a screen reader says for a row that has no name of its own; the record's own text has the path and the size in it.</summary>
+    public override string ToString() => $"{Episode} {Title}";
+}

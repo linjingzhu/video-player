@@ -45,9 +45,19 @@ public sealed partial class PlaybackSession
     // Set by ClearPlaylist: the next video opened starts a fresh list, with the videos beside it.
     private bool _playlistCleared;
 
-    /// <summary>Empties the panel: videos, 이어보기 and recent series. Files, saved positions and the video that is playing stay.</summary>
+    /// <summary>
+    /// Empties the panel: videos, 이어보기 and recent series. Files, saved positions and the video that is playing stay. All of it comes
+    /// back with one <see cref="UndoRemoval"/>, so nobody has to be asked first.
+    /// </summary>
     public void ClearPlaylist()
     {
+        var removed = _removedEpisodes.ToList();
+        var episodes = _flatEpisodes;
+        var order = _episodeOrder;
+        var cleared = _playlistCleared;
+        var recent = RecentSeries.Items.ToList();
+        var pointer = Resume.Continue;
+
         foreach (var episode in _drill.Shows.SelectMany(show => show.Seasons).SelectMany(season => season.Episodes).Concat(_flatEpisodes).ToList())
         {
             RemoveEpisode(episode.Path);
@@ -59,10 +69,30 @@ public sealed partial class PlaybackSession
         }
 
         _playlistCleared = true;
-        _undoRemoval = null;
         AutoNextOffer.Withdraw();
         RecentSeries.Clear();
         Resume.DismissContinue(Current?.Key);
+        _undoRemoval = () =>
+        {
+            _removedEpisodes.Clear();
+            _removedEpisodes.UnionWith(removed);
+            _flatEpisodes = episodes;
+            _episodeOrder = order;
+            _playlistCleared = cleared;
+            for (var i = 0; i < recent.Count; i++)
+            {
+                RecentSeries.Restore(recent[i], i);
+            }
+
+            if (pointer is not null)
+            {
+                Resume.RestoreContinue(pointer);
+            }
+            else
+            {
+                Resume.AllowContinue();
+            }
+        };
         RefreshSidebar();
         Persist();
     }
@@ -77,6 +107,7 @@ public sealed partial class PlaybackSession
 
         var removed = _removedEpisodes.ToList();
         var episodes = _flatEpisodes;
+        var undo = _undoRemoval;
         _playlistCleared = false;
         _removedEpisodes.Clear();
         _episodeOrder = [];
@@ -86,6 +117,7 @@ public sealed partial class PlaybackSession
             _playlistCleared = true;
             _removedEpisodes.UnionWith(removed);
             _flatEpisodes = episodes;
+            _undoRemoval = undo;
         };
     }
 
@@ -121,7 +153,10 @@ public sealed partial class PlaybackSession
         return list.OrderBy(episode => position.TryGetValue(episode.Path, out var index) ? index : int.MaxValue).ToList();
     }
 
-    /// <summary>Moves one episode to stand before another, or to the end when <paramref name="beforePath"/> is null. The list, and what next/previous walk, follow.</summary>
+    /// <summary>
+    /// Moves one episode to stand before another, or behind the last one of its folder when <paramref name="beforePath"/> is null: the
+    /// panel lists one folder, and the seasons after it keep their place. Next and previous follow the new order.
+    /// </summary>
     public bool MoveEpisode(string path, string? beforePath)
     {
         var paths = _flatEpisodes.Select(episode => episode.Path).ToList();
@@ -132,7 +167,9 @@ public sealed partial class PlaybackSession
         }
 
         paths.RemoveAt(from);
-        var to = beforePath is null ? paths.Count : paths.FindIndex(p => string.Equals(p, beforePath, PathValidator.PathComparison));
+        var to = beforePath is not null
+            ? paths.FindIndex(p => string.Equals(p, beforePath, PathValidator.PathComparison))
+            : paths.FindLastIndex(p => PathValidator.IsSameDirectory(p, path)) is >= 0 and var last ? last + 1 : from;
         if (to < 0)
         {
             return false;
@@ -196,6 +233,14 @@ public sealed partial class PlaybackSession
     public SeriesShow OpenSeriesFolder(string folder)
     {
         var show = SeriesScanner.Scan(folder);
+        if (show.Seasons.Count == 0)
+        {
+            // Nothing to play in it: the page says so, and neither the list in use nor the recent series change.
+            _drill.OpenEmpty(show.RootPath);
+            RefreshSeriesPanel();
+            return show;
+        }
+
         if (_playlistCleared)
         {
             // Another folder does not bring back what was cleared while its video plays on.

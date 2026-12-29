@@ -124,7 +124,6 @@ public class SeriesSortTests
             drill.OpenSeason(show.Seasons[1]);
             Assert.Equal("S02", drill.Season?.Name);
             Assert.Equal("S02 8화", drill.FooterLeft());
-            Assert.Equal("정렬 회차 고정", drill.FooterRight());
             Assert.False(drill.Back());
 
             var resume = new ResumeStore();
@@ -144,8 +143,12 @@ public class SeriesSortTests
             Assert.All(items, i => Assert.False(i.Title.EndsWith(".mkv", StringComparison.OrdinalIgnoreCase)));
             Assert.Equal("✓", items[0].Progress);
             Assert.Equal("-", items[1].Progress);
-            Assert.Equal("▶ 58%", items[2].Progress);
+            Assert.Equal("58%", items[2].Progress);
             Assert.All(items, i => Assert.Equal("episode", i.Kind));
+
+            // Only the episode that plays is marked as playing; one that was watched for a while is not.
+            var playing = drill.ListItems(resume, items[4].Path);
+            Assert.Equal("E05", Assert.Single(playing, i => i.Kind == "episode-current").Episode);
             Assert.Equal("회차", UiCopy.ColumnEpisode);
             Assert.Equal("제목", UiCopy.ColumnTitle);
             Assert.Equal("진행", UiCopy.ColumnProgress);
@@ -197,25 +200,23 @@ public class SeriesSortTests
     }
 
     [Fact]
-    public void Table_title_is_stem_only_and_keeps_sxxexx()
+    public void Table_title_is_the_part_of_the_name_that_differs()
     {
         var root = Directory.CreateTempSubdirectory("series-title-");
         try
         {
             var s02 = Path.Combine(root.FullName, "S02");
             Directory.CreateDirectory(s02);
-            File.WriteAllBytes(Path.Combine(s02, "Show.S02E01.Better.Name.mkv"), [1]);
+            var file = Path.Combine(s02, "Show.S02E01.Better.Name.mkv");
+            File.WriteAllBytes(file, [1]);
             var show = SeriesScanner.Scan(root.FullName);
             var drill = new SeriesDrillDown();
             drill.ReplaceShows([show]);
             var items = drill.ListItems(new ResumeStore(), null);
-            Assert.Equal("Show.S02E01.Better.Name", items[0].Title);
-            Assert.Equal(
-                Path.GetFileNameWithoutExtension("Show.S02E01.Better.Name.mkv"),
-                items[0].Title);
-            Assert.NotEqual(
-                EpisodeParser.TitleFromFileName("Show.S02E01.Better.Name.mkv"),
-                items[0].Title);
+            Assert.Equal("E01", items[0].Episode);
+            Assert.Equal("Better.Name", items[0].Title);
+            // The whole name is still there for the tooltip of the row.
+            Assert.Equal(file, items[0].Path);
         }
         finally
         {
@@ -251,7 +252,7 @@ public class SeriesSortTests
     }
 
     [Fact]
-    public void Progress_mark_is_check_play_percent_or_dash()
+    public void Progress_mark_is_check_percent_or_dash()
     {
         Assert.Equal("✓", SeriesScanner.ProgressMark(new ResumeEntry
         {
@@ -262,7 +263,7 @@ public class SeriesSortTests
             DurationSeconds = 100,
             PositionSeconds = 0
         }));
-        Assert.Equal("▶ 58%", SeriesScanner.ProgressMark(new ResumeEntry
+        Assert.Equal("58%", SeriesScanner.ProgressMark(new ResumeEntry
         {
             Key = "k",
             Path = "/a",
@@ -272,6 +273,63 @@ public class SeriesSortTests
             PositionSeconds = 58
         }));
         Assert.Equal("-", SeriesScanner.ProgressMark(null));
+    }
+
+    [Fact]
+    public void Only_a_folder_that_says_it_is_a_season_is_called_one()
+    {
+        using var workspace = new TempWorkspace();
+        var work = Path.Combine(workspace.Root, "드라마");
+        Directory.CreateDirectory(work);
+        WriteSeason(work, "S02", 1);
+        WriteSeason(work, "시즌 1", 1);
+        WriteSeason(work, "인터뷰", 1);
+        WriteSeason(work, "예고편", 1);
+
+        // Seasons by their number, then the other folders by name, each under its own name.
+        Assert.Equal(["S01", "S02", "예고편", "인터뷰"], SeriesScanner.Scan(work).Seasons.Select(season => season.Name));
+    }
+
+    [Fact]
+    public void Another_folder_stands_behind_the_episodes_beside_it()
+    {
+        using var workspace = new TempWorkspace();
+        var work = Path.Combine(workspace.Root, "드라마");
+        Directory.CreateDirectory(work);
+        WriteSeason(work, "OST", 1);
+        File.WriteAllBytes(Path.Combine(work, "1화.mkv"), [1]);
+
+        var show = SeriesScanner.Scan(work);
+
+        Assert.Equal(["S01", "OST"], show.Seasons.Select(season => season.Name));
+        Assert.Equal(work, show.Seasons[0].FolderPath);
+    }
+
+    [Fact]
+    public void An_episode_number_may_have_four_digits()
+    {
+        Assert.Equal(1015, EpisodeParser.Parse("Show.S21E1015.mkv").Episode);
+        Assert.Equal("E1015 · Name", PlaylistText.EpisodeRow("Show.S21E1015.Name.mkv"));
+    }
+
+    [Fact]
+    public void An_empty_folder_leaves_nothing_selected_and_is_no_show()
+    {
+        using var workspace = new TempWorkspace();
+        WriteSeason(workspace.Root, "S01", 2);
+        var drill = new SeriesDrillDown();
+        drill.ReplaceShows([SeriesScanner.Scan(workspace.Root)]);
+        Assert.NotEmpty(drill.ListItems(new ResumeStore(), null));
+
+        drill.OpenEmpty(Path.Combine(workspace.Root, "빈 폴더"));
+
+        Assert.Empty(drill.ListItems(new ResumeStore(), null));
+        Assert.Equal("", drill.FooterLeft());
+        Assert.Equal("S01", Assert.Single(Assert.Single(drill.Tree()).Children, season => !season.Selected).Label);
+
+        // A show whose videos are gone by now does not stay in the tree either.
+        drill.OpenEmpty(workspace.Root);
+        Assert.Empty(drill.Tree());
     }
 
     private static string WriteSeason(string root, string folder, int count)

@@ -18,6 +18,11 @@ public partial class MainWindow
     private const double ThumbWidth = 96;
     private const double ThumbHeight = 54;
 
+    // Pictures that were shown, so that a rebuilt list (another video, a moved or removed row) has them at once. The oldest go first.
+    private const int KeptThumbnails = 120;
+    private readonly Dictionary<(string Path, long Size), BitmapImage> _keptThumbnails = new();
+    private readonly Queue<(string Path, long Size)> _keptThumbnailOrder = new();
+
     private ThumbnailStore? _thumbnails;
 
     private ThumbnailStore Thumbnails => _thumbnails ??= new ThumbnailStore(
@@ -49,8 +54,11 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(PlaylistViewToggle, tip);
     }
 
-    /// <summary>The picture cell of a thumbnail row. A video fills in when its picture is ready; anything else keeps a quiet placeholder.</summary>
-    private FrameworkElement ThumbnailCell(string? mediaPath, string placeholderIcon)
+    /// <summary>
+    /// The picture cell of a thumbnail row. A video fills in when its picture is ready; anything else keeps a quiet placeholder. The list
+    /// makes a row when it is scrolled to, so the picture is asked for when the cell is loaded, and given up when the row goes.
+    /// </summary>
+    private FrameworkElement ThumbnailCell(string? mediaPath, long size, string placeholderIcon)
     {
         var picture = new Image { Stretch = Stretch.UniformToFill };
         var placeholder = new MaterialIcon
@@ -72,27 +80,49 @@ public partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center,
             Child = new Grid { Children = { placeholder, picture } }
         };
-        if (mediaPath is not null)
+        if (mediaPath is null)
         {
-            _ = LoadThumbnailAsync(mediaPath, picture, placeholder);
+            return cell;
         }
 
+        (string Path, long Size) key = (mediaPath, size);
+        if (_keptThumbnails.TryGetValue(key, out var kept))
+        {
+            picture.Source = kept;
+            placeholder.Visibility = Visibility.Collapsed;
+            return cell;
+        }
+
+        CancellationTokenSource? loading = null;
+        cell.Loaded += (_, _) =>
+        {
+            if (picture.Source is null && loading is null)
+            {
+                loading = new CancellationTokenSource();
+                _ = LoadThumbnailAsync(key, picture, placeholder, loading.Token);
+            }
+        };
+        cell.Unloaded += (_, _) =>
+        {
+            loading?.Cancel();
+            loading = null;
+        };
         return cell;
     }
 
-    private async Task LoadThumbnailAsync(string mediaPath, Image target, UIElement placeholder)
+    private async Task LoadThumbnailAsync((string Path, long Size) key, Image target, UIElement placeholder, CancellationToken cancel)
     {
         string? file;
         try
         {
-            file = await Task.Run(() => Thumbnails.GetAsync(mediaPath, CancellationToken.None));
+            file = await Task.Run(() => Thumbnails.GetAsync(key.Path, cancel), cancel);
         }
         catch (Exception ex) when (ex is IOException or HttpRequestException or OperationCanceledException)
         {
             return;
         }
 
-        if (file is null || !File.Exists(file))
+        if (file is null || cancel.IsCancellationRequested || !File.Exists(file))
         {
             return;
         }
@@ -106,12 +136,27 @@ public partial class MainWindow
             bitmap.UriSource = new Uri(file);
             bitmap.EndInit();
             bitmap.Freeze();
+            KeepThumbnail(key, bitmap);
             target.Source = bitmap;
             placeholder.Visibility = Visibility.Collapsed;
         }
-        catch (Exception ex) when (ex is IOException or NotSupportedException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or FileFormatException or NotSupportedException or InvalidOperationException)
         {
             // A damaged picture file is left as the placeholder; it is made again after the file is removed.
+        }
+    }
+
+    private void KeepThumbnail((string Path, long Size) key, BitmapImage picture)
+    {
+        if (!_keptThumbnails.TryAdd(key, picture))
+        {
+            return;
+        }
+
+        _keptThumbnailOrder.Enqueue(key);
+        if (_keptThumbnailOrder.Count > KeptThumbnails)
+        {
+            _keptThumbnails.Remove(_keptThumbnailOrder.Dequeue());
         }
     }
 }
