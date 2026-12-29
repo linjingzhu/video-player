@@ -62,7 +62,7 @@ $english = Join-Path $media "english.txt"
 "1`n00:00:01,000 --> 00:00:30,000`nWe first met in front of the station.`n" | Set-Content -LiteralPath $english -Encoding utf8NoBOM
 & $ffmpeg -v error -y -i (Join-Path $media "봄날의 기록 S01E01 첫 만남.mp4") -i (Join-Path $media "봄날의 기록 S01E01 첫 만남.srt") -f srt -i $english `
     -map 0:v -map 0:a -map 1 -map 2 -map_chapters -1 -c copy -metadata:s:s:0 language=kor -metadata:s:s:0 "title=본편" -metadata:s:s:1 language=eng `
-    -disposition:s:0 default -disposition:s:1 0 (Join-Path $other "자막이 든 영상.mkv")
+    -disposition:s:0 default -disposition:s:1 0 (Join-Path $other "봄날의 기록 특별편 비 오는 정류장에서 다시 만난 두 사람의 아주 긴 하루.mkv")
 if ($LASTEXITCODE -ne 0) { throw "ffmpeg could not put subtitles into a video" }
 Remove-Item -LiteralPath $english
 

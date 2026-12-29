@@ -537,7 +537,7 @@
            AllowsTransparency="True" StaysOpen="True" Focusable="False">
       <Grid x:Name="OverlayRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <Border x:Name="SubtitleSheet" Width="320" HorizontalAlignment="Right" VerticalAlignment="Center"
-                      Margin="24" Padding="16,16" CornerRadius="8"
+                      Margin="24" Padding="16,12,16,16" CornerRadius="8"
                       Background="{StaticResource PackPanelBrush}"
                       Effect="{StaticResource PackSheetShadow}"
                       MouseLeftButtonDown="OverlayChrome_MouseDown"
@@ -545,7 +545,7 @@
                 <DockPanel>
                   <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                     <Button x:Name="SubtitlesCloseButton" DockPanel.Dock="Right" Click="SubtitlesClose_Click" Style="{StaticResource RailButton}"
-                            ToolTip="닫기 (Esc)" AutomationProperties.Name="자막 닫기"><local:MaterialIcon Data="{StaticResource Material.Close}" Width="16" Height="16"/></Button>
+                            ToolTip="닫기 (Esc)" AutomationProperties.Name="자막 닫기"><local:MaterialIcon Data="{StaticResource Material.Close}" Width="16" Height="16" Foreground="{StaticResource PackTextBrush}"/></Button>
                     <TextBlock Text="자막" VerticalAlignment="Center"
                                FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                                Foreground="{StaticResource PackTextBrush}"/>
@@ -717,7 +717,7 @@
                 </Grid>
                 <TextBlock x:Name="ClipEncodingHint" Text="fps와 핑퐁은 webp·gif에서만 씁니다."
                            FontSize="11" Foreground="{StaticResource ClipMutedBrush}"
-                           FontFamily="{StaticResource UiFont}" Margin="0,0,0,2"/>
+                           FontFamily="{StaticResource UiFont}" Margin="0,0,0,6"/>
                 <TextBlock x:Name="ClipKeyframeNotice" Text="키프레임 단위로 저장되어 고른 구간보다 길어질 수 있습니다.&#10;길이를 맞추려면 정확히를 고르세요." TextWrapping="Wrap"
                            FontSize="11" Foreground="{StaticResource ClipMutedBrush}"
                            FontFamily="{StaticResource UiFont}" Margin="0,0,0,10"/>

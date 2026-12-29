@@ -279,6 +279,8 @@ internal static class ScreenProbe
             Click("CaptureMenu_Click");
             await Shot("22-capture-sheet");
             RequireDrawn("CaptureSheet");
+            await PointerOn(Find("CaptureIntervalText"));
+            await Shot("22-capture-sheet-reason", 1200);
             await MousePress("CaptureUnitSeconds");
             var single = _session.Shell.Capture.Unit;
             await MousePress("CaptureCountPlusButton");
@@ -667,6 +669,8 @@ internal static class ScreenProbe
         Click("RangeStart_Click");
         await Seek(_session.Engine.Duration - 2);
         Click("RangeEnd_Click");
+        // Away from the end: there 다음 화 opens another video, and that closes the sheet.
+        await Seek(1);
         _session.SetClipFolder(folder);
         Click("ClipSaveMenu_Click");
         _session.SetClipFormat(VideoPlayer.Core.Clip.ClipFormat.Exact);
@@ -849,7 +853,7 @@ internal static class ScreenProbe
     // A track inside the video shows without anyone choosing it: it has the tick, not 꺼짐. A list too long for the smallest window scrolls.
     private static async Task SubtitlesInsideTheVideo()
     {
-        var video = Path.Combine(_media, "기타", "자막이 든 영상.mkv");
+        var video = Path.Combine(_media, "기타", "봄날의 기록 특별편 비 오는 정류장에서 다시 만난 두 사람의 아주 긴 하루.mkv");
         Open(video);
         await Wait(1500);
         Click("PlayButton");
@@ -863,7 +867,7 @@ internal static class ScreenProbe
         Key(0x1B);
         await Wait(300);
 
-        var files = new[] { "ko", "en", "ja", "이름이 아주 길어서 두 줄에도 다 들어가지 않는 자막 파일.fr" }.Select(language => Path.ChangeExtension(video, language + ".srt")).ToList();
+        var files = new[] { "ko", "en", "ja", "fr" }.Select(language => Path.ChangeExtension(video, language + ".srt")).ToList();
         files.ForEach(static file => File.WriteAllText(file, "1\n00:00:01,000 --> 00:00:30,000\n자막\n"));
         Size(960, 600);
         await Wait(300);
