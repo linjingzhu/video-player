@@ -200,14 +200,14 @@ internal static class ScreenProbe
             await Shot("15-menu");
             var menu = ((Controls.Button)Find("QuickMenuButton")).ContextMenu!;
             CheckDividers(menu, "the menu");
+            await PointerOn(menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "saveAs"), 0.3);
+            await Shot("15-menu-reason", 1500);
             var files = menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "recent");
             files.IsSubmenuOpen = true;
             await Wait(300);
             await PointerOn((Controls.MenuItem)files.Items[0]);
             await Shot("15-menu-path", 1500);
             files.IsSubmenuOpen = false;
-            await PointerOn(menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "saveAs"), 0.3);
-            await Shot("15-menu-reason", 1500);
             // Over a row without a tooltip first: a jump onto the video gives the menu no mouse move, and the tooltip stayed in the next pictures.
             await PointerOn(menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "stop"));
             await Pointer(0.05, 0.5);

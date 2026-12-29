@@ -37,9 +37,9 @@ internal static class ShellMenuHooks
     }
 
     // A tooltip under the pointer would cover the rows below; beside the menu it covers none.
-    internal static void Tip(MenuItem item, string? text)
+    internal static void Tip(MenuItem item, object? content)
     {
-        item.ToolTip = text;
+        item.ToolTip = content;
         ToolTipService.SetPlacement(item, PlacementMode.Right);
         ToolTipService.SetHorizontalOffset(item, 8);
     }
@@ -61,7 +61,13 @@ internal static class ShellMenuHooks
         DockPanel.SetDock(end, Dock.Right);
         item.Header = new DockPanel { MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left, Children = { end, start } };
         System.Windows.Automation.AutomationProperties.SetName(item, name);
-        Tip(item, path ?? (cut < name.Length ? name : null));
+        if ((path ?? (cut < name.Length ? name : null)) is { } whole)
+        {
+            // In one line a long path finds no room beside the menu: WPF lays it over the menu and cuts its end. A screen reader reads a tooltip
+            // only when it is a plain string, so it gets the text as help text.
+            Tip(item, new TextBlock { Text = whole, Foreground = MenuForeground, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 });
+            System.Windows.Automation.AutomationProperties.SetHelpText(item, whole);
+        }
     }
 }
 
