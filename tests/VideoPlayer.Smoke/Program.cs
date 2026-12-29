@@ -21,12 +21,6 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        // The tour's listener. It inherits IESEO_SHOTS from the tour, so this is asked first.
-        if (args is ["--listen", var player])
-        {
-            return ScreenProbe.Listen(int.Parse(player));
-        }
-
         // Not an argument: the application would take one for a file to open.
         if (Environment.GetEnvironmentVariable("IESEO_SHOTS") is { Length: > 0 } shots)
         {
