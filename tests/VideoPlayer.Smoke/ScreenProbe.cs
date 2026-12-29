@@ -203,23 +203,7 @@ internal static class ScreenProbe
             await Modal("33-playlist-clear", () => Click("ClearPlaylist_Click"));
             Click("ToggleSidebar_Click");
         });
-        await Step("playlist in a maximized window", async () =>
-        {
-            _window.WindowState = System.Windows.WindowState.Maximized;
-            await Wait(700);
-            Click("ToggleSidebar_Click");
-            await Pointer(0.3, 0.01);
-            await Shot("34-playlist-maximized", 700);
-            var panel = OnScreen("SidebarPanel");
-            if (panel.IntersectsWith(OnScreen("QuickMenuButton")) || panel.IntersectsWith(OnScreen("SeekSlider")))
-            {
-                Problems.Add($"the playlist at {panel} covers the title bar or the seek bar");
-            }
-
-            Click("ToggleSidebar_Click");
-            _window.WindowState = System.Windows.WindowState.Normal;
-            await Wait(500);
-        });
+        await Step("maximized window", Maximized);
 
         await Step("notices", async () =>
         {
@@ -356,6 +340,43 @@ internal static class ScreenProbe
         }
 
         Click("ClipCancel_Click");
+    }
+
+    // The ✕ must be whole on the screen, the playlist must leave the title bar free, and fullscreen must give the window back as it was.
+    private static async Task Maximized()
+    {
+        _window.WindowState = System.Windows.WindowState.Maximized;
+        await Wait(700);
+        Click("ToggleSidebar_Click");
+        await Pointer(0.3, 0.01);
+        await Shot("34-playlist-maximized", 700);
+        var screen = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea;
+        var close = OnScreen("CloseWindowButton");
+        if (close.Right > screen.Right + 0.5 || close.Top < screen.Top - 0.5)
+        {
+            Problems.Add($"the close button of the maximized window is at {close}, the screen ends at {screen.Right}");
+        }
+
+        var panel = OnScreen("SidebarPanel");
+        if (panel.IntersectsWith(close) || panel.IntersectsWith(OnScreen("SeekSlider")) || panel.Right > screen.Right + 0.5)
+        {
+            Problems.Add($"the playlist at {panel} covers the title bar or the seek bar, or leaves the screen");
+        }
+
+        Click("ToggleSidebar_Click");
+        Click("Fullscreen_Click");
+        await Wait(700);
+        Click("Fullscreen_Click");
+        await Wait(700);
+        await Pointer(0.3, 0.01);
+        await Shot("35-maximized-after-fullscreen");
+        if (_window.WindowState != System.Windows.WindowState.Maximized || OnScreen("CloseWindowButton").Right > screen.Right + 0.5)
+        {
+            Problems.Add($"after fullscreen the window is {_window.WindowState}, not maximized as before");
+        }
+
+        _window.WindowState = System.Windows.WindowState.Normal;
+        await Wait(500);
     }
 
     // The player asks in its own window. Saying no must change nothing, and Enter alone must not start the large download.

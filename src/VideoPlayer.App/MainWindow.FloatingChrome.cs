@@ -77,8 +77,8 @@ public partial class MainWindow
             return;
         }
 
-        var local = PointFromScreen(new Point(cursor.X, cursor.Y));
-        var inside = local.X >= 0 && local.Y >= 0 && local.X <= ActualWidth && local.Y <= ActualHeight;
+        var local = PlayerRoot.PointFromScreen(new Point(cursor.X, cursor.Y));
+        var inside = local.X >= 0 && local.Y >= 0 && local.X <= PlayerRoot.ActualWidth && local.Y <= PlayerRoot.ActualHeight;
         _pointerInTopZone = inside && local.Y <= TitleHoverZone;
         var overChrome = (_transportInPopup && TransportBar.IsMouseOver) || (_captionInPopup && CaptionBar.IsMouseOver);
         if ((moved && inside) || overChrome)
@@ -153,7 +153,7 @@ public partial class MainWindow
             CaptionBar.BorderThickness = new Thickness(0, 0, 0, 1);
             CaptionBar.BorderBrush = (Brush)FindResource("SeriesOnDividerBrush");
             // The full width, flush with the top edge.
-            CaptionPopup.Width = ActualWidth;
+            CaptionPopup.Width = PlayerRoot.ActualWidth;
             CaptionPopup.HorizontalOffset = 0;
             CaptionPopup.VerticalOffset = 0;
             CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Center;
@@ -202,10 +202,10 @@ public partial class MainWindow
             return;
         }
 
-        var width = FloatingTransport.Width(ActualWidth, Ui);
+        var width = FloatingTransport.Width(PlayerRoot.ActualWidth, Ui);
         FullscreenTransportPopup.Width = width;
-        FullscreenTransportPopup.HorizontalOffset = (ActualWidth - width) / 2;
-        FullscreenTransportPopup.VerticalOffset = Math.Max(0, ActualHeight - FloatingTransport.Reach(Ui));
+        FullscreenTransportPopup.HorizontalOffset = (PlayerRoot.ActualWidth - width) / 2;
+        FullscreenTransportPopup.VerticalOffset = Math.Max(0, PlayerRoot.ActualHeight - FloatingTransport.Reach(Ui));
     }
 
     /// <summary>The floating caption sits in a popup, so the window caption no longer drags it.</summary>
@@ -360,6 +360,7 @@ public partial class MainWindow
     {
         InitOverlayPopups();
         InitGlassPopups();
+        InitMaximizedInset();
         // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
         Activated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
         Deactivated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
@@ -367,7 +368,7 @@ public partial class MainWindow
         // Fullscreen, maximize and resize change the picture area; the overlay window follows at once, not on the next tick.
         VideoHostBorder.SizeChanged += (_, _) => { PlaceFloatingTransport(); UpdateOverlayPopup(); };
         // The floating panels are placed from the window size and position: lay them out again the moment either changes.
-        SizeChanged += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); ApplySidebar(); };
+        PlayerRoot.SizeChanged += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); ApplySidebar(); };
         LocationChanged += (_, _) => FollowWindowMove();
     }
 }
@@ -531,9 +532,9 @@ public partial class MainWindow
                 // Below the title bar: on top of it the panel would hide 퀵메뉴 and the window buttons of a maximized window.
                 const double inset = 8;
                 const double top = (CaptionHeight * Ui) + inset;
-                SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, ActualWidth - inset * 2));
-                SidebarPopup.Height = Math.Max(0, ActualHeight - top - inset - FloatingTransport.Reach(Ui));
-                SidebarPopup.HorizontalOffset = ActualWidth - SidebarPopup.Width - inset;
+                SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, PlayerRoot.ActualWidth - inset * 2));
+                SidebarPopup.Height = Math.Max(0, PlayerRoot.ActualHeight - top - inset - FloatingTransport.Reach(Ui));
+                SidebarPopup.HorizontalOffset = PlayerRoot.ActualWidth - SidebarPopup.Width - inset;
                 SidebarPopup.VerticalOffset = top;
             }
         }

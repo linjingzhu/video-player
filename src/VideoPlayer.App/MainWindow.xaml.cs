@@ -1407,9 +1407,14 @@ public partial class MainWindow : Window
         // until the chrome is back, and every extra state change is another non-client repaint.
         WindowChrome.SetWindowChrome(this, _windowedChrome);
         ResizeMode = ResizeMode.CanResize;
-        var restored = _windowedState is WindowState.Minimized or WindowState.Maximized ? WindowState.Normal : _windowedState;
-        WindowState = restored;
+        WindowState = WindowState.Normal;
         WindowStyle = _windowedStyle;
+        // Back to how it was: a window that was maximized before does not come back small. It passes through Normal, because a maximized
+        // window that only gets its frame back would go on covering the taskbar.
+        if (_windowedState == WindowState.Maximized)
+        {
+            WindowState = WindowState.Maximized;
+        }
 
         _fullscreen = false;
         _session.ExitFullscreen();

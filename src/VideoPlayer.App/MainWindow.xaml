@@ -168,7 +168,7 @@
                   Style="{StaticResource CaptionButton}" shell:WindowChrome.IsHitTestVisibleInChrome="True">
             <local:MaterialIcon Data="{StaticResource Material.Fullscreen}" Width="12" Height="12" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
-          <Button Click="CloseWindow_Click" ToolTip="닫기" AutomationProperties.Name="닫기"
+          <Button x:Name="CloseWindowButton" Click="CloseWindow_Click" ToolTip="닫기" AutomationProperties.Name="닫기"
                   Style="{StaticResource CaptionCloseButton}" shell:WindowChrome.IsHitTestVisibleInChrome="True">
             <local:MaterialIcon Data="{StaticResource Material.Close}" Width="12" Height="12" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
