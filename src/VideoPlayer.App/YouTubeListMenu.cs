@@ -2,7 +2,6 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using VideoPlayer.Core.Playback;
-using VideoPlayer.Core.Safety;
 
 namespace VideoPlayer.App;
 
@@ -47,17 +46,28 @@ public partial class MainWindow
                 continue;
             }
 
-            foreach (var item in _session.YouTubeList.Items.Take(15))
+            foreach (var item in _session.YouTubeList.Items.Take(YouTubeListSave.MenuRows))
             {
+                var title = YouTubeListSave.DisplayTitle(item);
                 var entry = new MenuItem
                 {
-                    Header = FileNameSanitizer.ForDisplay(item.Title),
+                    // In a TextBlock, so an underscore in a video title is not taken for an access key.
+                    Header = new TextBlock { Text = title, MaxWidth = 420, TextTrimming = TextTrimming.CharacterEllipsis },
+                    ToolTip = title,
                     Tag = "youtube-saved",
                     Uid = item.Id
                 };
+                System.Windows.Automation.AutomationProperties.SetName(entry, title);
                 ShellMenuHooks.Style(entry, muted: false);
                 entry.Click += YouTubeSaved_Click;
                 parent.Items.Add(entry);
+            }
+
+            if (_session.YouTubeList.Items.Count > YouTubeListSave.MenuRows)
+            {
+                var more = new MenuItem { Header = YouTubeListSave.MoreLabel(_session.YouTubeList.Items.Count), IsEnabled = false };
+                ShellMenuHooks.Style(more, muted: true);
+                parent.Items.Add(more);
             }
         }
     }

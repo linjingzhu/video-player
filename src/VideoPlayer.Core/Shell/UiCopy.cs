@@ -21,7 +21,7 @@ public static class UiCopy
 
     public const string SidebarTitle = "최근 / 시리즈";
     public const string YouTubeListLoading = "재생목록을 불러오는 중입니다.";
-    public const string YouTubeListSaved = "유튜브 목록에 저장했습니다.";
+    public const string YouTubeListSaved = "유튜브 목록에 추가했습니다.";
     public const string FolderMissing = "폴더를 찾을 수 없습니다.";
     public const string SidebarHiddenInFullscreen = "전체화면에서는 재생목록을 쓸 수 없습니다.";
     public const string ClearPlaylist = "재생목록 비우기";
