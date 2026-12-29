@@ -221,14 +221,17 @@ public class PlaylistRemoveTests
     }
 
     [Fact]
-    public void The_clear_button_sits_left_of_the_view_toggle_and_asks_first()
+    public void The_clear_button_sits_left_of_the_view_toggle_and_offers_an_undo_instead_of_a_question()
     {
         var xaml = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml");
         var clear = xaml.IndexOf("x:Name=\"ClearPlaylistButton\"", StringComparison.Ordinal);
         Assert.True(clear > 0 && clear < xaml.IndexOf("x:Name=\"PlaylistViewToggle\"", StringComparison.Ordinal));
         var code = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml.cs");
         code = code[code.IndexOf("void ClearPlaylist_Click(", StringComparison.Ordinal)..];
-        Assert.True(code.IndexOf("ClearPlaylistConfirm", StringComparison.Ordinal) < code.IndexOf("_session.ClearPlaylist();", StringComparison.Ordinal));
+        code = code[..code.IndexOf("\n    }", StringComparison.Ordinal)];
+        Assert.DoesNotContain("MessageBox", code, StringComparison.Ordinal);
+        var cleared = code.IndexOf("_session.ClearPlaylist();", StringComparison.Ordinal);
+        Assert.True(cleared > 0 && cleared < code.IndexOf("ShowUndoBar(PlaylistText.ClearedNotice, stays: true);", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -54,6 +54,17 @@ public class ButtonLabelTests
         Assert.True(Contrast(Brush(app, onAccent), Brush(app, accent)) >= 4.5, $"{onAccent} on {accent}");
     }
 
+    [Fact]
+    public void Headings_and_the_scroll_bar_can_be_seen_on_the_playlist_panel()
+    {
+        var app = App();
+        var panel = Brush(app, "SeriesOnPanelBrush");
+        Assert.True(Contrast(Brush(app, "SeriesOnSecondaryBrush"), panel) >= 4.5, "heading");
+        // A part of a control needs 3:1 (WCAG 1.4.11).
+        var thumb = Regex.Match(app[app.IndexOf("<Style TargetType=\"ScrollBar\">", StringComparison.Ordinal)..], "x:Name=\"ThumbBorder\" Background=\"{StaticResource ([A-Za-z]+)}\"");
+        Assert.True(Contrast(Brush(app, thumb.Groups[1].Value), panel) >= 3, "scroll bar");
+    }
+
     [Theory]
     [InlineData("<ControlTemplate x:Key=\"AccentActionTemplate\" TargetType=\"Button\">", "</ControlTemplate>")]
     [InlineData("<Style x:Key=\"CaptureSheetButton\" TargetType=\"Button\"", "<Style x:Key=\"CaptureStepperButton\"")]

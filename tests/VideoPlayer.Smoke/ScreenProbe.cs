@@ -195,10 +195,25 @@ internal static class ScreenProbe
             await Wait(2500);
             await Shot("31-playlist-thumbnails");
             Click("PlaylistView_Click");
+            // The empty space below the rows is no request to play the chosen one again.
             var list = (Controls.ListBox)Find("SidebarList");
+            await PointerOn(list, 0.5, 0.9);
+            foreach (var button in new uint[] { 2, 4, 2, 4 })
+            {
+                Native.mouse_event(button, 0, 0, 0, 0);
+            }
+
+            await Wait(600);
+            if (!_session.Shell.IsPaused)
+            {
+                Problems.Add("a double click below the playlist rows started a video");
+            }
+
             Call("RemoveSidebarItem", list.Items.OfType<Controls.ListBoxItem>().Last(static row => row.IsEnabled).Tag);
             await Shot("32-playlist-undo");
-            await Modal("33-playlist-clear", () => Click("ClearPlaylist_Click"));
+            Click("ClearPlaylist_Click");
+            await Shot("33-playlist-clear");
+            Call("UndoPlaylistRemoval");
             Click("ToggleSidebar_Click");
         });
 
@@ -297,15 +312,77 @@ internal static class ScreenProbe
         await Step("series page", async () =>
         {
             Size(1280, 800);
-            Call("OpenFolderPage", _media);
+            Open(first);
             await Wait(1200);
-            await Shot("70-series");
+            Call("OpenFolderPage", _media);
+            await Shot("70-series", 1200);
+            var episodes = (Controls.DataGrid)((Controls.UserControl)Find("SeriesPage")).FindName("SeriesGrid");
+            var onPlaying = episodes.IsKeyboardFocusWithin && episodes.SelectedItem is VideoPlayer.Core.Shell.SeriesListItem { Kind: "episode-current" };
+            Key(0x09);
+            await Wait(200);
+            if (!onPlaying || episodes.IsKeyboardFocusWithin)
+            {
+                Problems.Add($"series page: the keyboard starts on the playing episode: {onPlaying}; one Tab leaves the list: {!episodes.IsKeyboardFocusWithin}");
+            }
+
             Size(960, 600);
             await Shot("71-series-small");
             Call("OpenFolderPage", Directory.CreateDirectory(Path.Combine(_media, "빈 폴더")).FullName);
             await Shot("72-series-empty");
         });
+        await Step("a long playlist and its keys", LongPlaylist);
     }
+
+    // Hundreds of episodes: only the rows that are scrolled to are made and get a picture, and the keyboard stays on its row.
+    private static async Task LongPlaylist()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_media, "긴 드라마")).FullName;
+        var names = Enumerable.Range(1, 300).Select(static number => $"긴 드라마 S01E{number:000} {number}번째 이야기.mp4").ToList();
+        var clip = File.ReadAllBytes(Path.Combine(_media, "봄날의 기록 S01E01 첫 만남.mp4"));
+        byte[] unplayable = [0];
+        for (var i = 0; i < names.Count; i++)
+        {
+            File.WriteAllBytes(Path.Combine(folder, names[i]), i is 149 or 150 ? clip : unplayable);
+        }
+
+        Open(Path.Combine(folder, names[149]));
+        await Wait(1200);
+        Call("OpenSidebarWithFocus");
+        await Shot("35-playlist-long", 900);
+        var rows = ((Controls.ListBox)Find("SidebarList")).Items;
+        var made = rows.OfType<Controls.ListBoxItem>().Count(static row => System.Windows.Media.VisualTreeHelper.GetParent(row) is not null);
+
+        // Down to the next episode, Alt+Down moves it one place on, Enter plays it.
+        var next = names[150];
+        Key(0x28);
+        await Wait(200);
+        Native.keybd_event(0x12, 0, 0, 0);
+        Key(0x28);
+        Native.keybd_event(0x12, 0, 2, 0);
+        await Wait(500);
+        var place = _session.FolderEpisodes.Select(static episode => episode.FileName).ToList().IndexOf(next);
+        var moved = FocusedEpisode();
+        Key(0x0D);
+        await Shot("36-playlist-long-keys", 1500);
+        var playing = Path.GetFileName(_session.Current?.Path);
+        if (place != 151 || moved != next || playing != next || FocusedEpisode() != next)
+        {
+            Problems.Add($"keys in the playlist: Alt+Down put it at {place} with the keyboard on '{moved}'; Enter played '{playing}' with the keyboard on '{FocusedEpisode()}'");
+        }
+
+        Click("PlaylistView_Click");
+        await Shot("37-playlist-long-thumbnails", 2500);
+        var asked = rows.OfType<Controls.ListBoxItem>().Count(static row => row.Content is Controls.Grid { Children: [Controls.Border { IsLoaded: true }, ..] });
+        if (made is 0 or > 150 || asked is 0 or > 100)
+        {
+            Problems.Add($"of {rows.Count} playlist rows {made} were made, and {asked} asked for a picture");
+        }
+    }
+
+    private static string FocusedEpisode()
+        => System.Windows.Input.Keyboard.FocusedElement is Controls.ListBoxItem { Tag: VideoPlayer.Core.Series.SeriesEpisode episode }
+            ? episode.FileName
+            : $"{System.Windows.Input.Keyboard.FocusedElement?.GetType().Name}";
 
     // Esc has to stop ffmpeg, remove the unfinished file and say so.
     private static async Task CancelClip()

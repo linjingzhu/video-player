@@ -1,0 +1,56 @@
+namespace VideoPlayer.Tests;
+
+// Answers: do the playlist's rows, keys and pictures keep the person's place while the list is made again? Source text only; the
+// picture tour presses the keys in the real window.
+public class PlaylistPanelTests
+{
+    private static string App(string file) => RepoSources.Read(Path.Combine("src", "VideoPlayer.App", file));
+
+    private static string Between(string text, string from, string to)
+    {
+        var start = text.IndexOf(from, StringComparison.Ordinal);
+        Assert.True(start >= 0, from);
+        var end = text.IndexOf(to, start + from.Length, StringComparison.Ordinal);
+        Assert.True(end > start, to);
+        return text[start..end];
+    }
+
+    [Fact]
+    public void Only_a_double_click_on_a_row_plays_something()
+    {
+        // The scroll bar and the empty space below the rows are part of a list too.
+        var playlist = Between(App("MainWindow.xaml.cs"), "private void Sidebar_Activate(", "ActivateSidebarItem();");
+        Assert.Contains("FindParent<ListBoxItem>(source) is null", playlist, StringComparison.Ordinal);
+        var episodes = Between(App("SeriesPage.xaml.cs"), "private void SeriesGrid_Activate(", "EpisodeActivated?.Invoke(");
+        Assert.Contains("ItemsControl.ContainerFromElement(SeriesGrid, source) is DataGridRow", episodes, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_list_made_again_gives_the_keyboard_back_to_its_row()
+    {
+        var fill = Between(App("MainWindow.xaml.cs"), "private void BindSidebar()", "private string PlaylistHeadingFor(");
+        var emptied = fill.IndexOf("SidebarList.Items.Clear();", StringComparison.Ordinal);
+        Assert.InRange(fill.IndexOf("var held = KeyboardRow();", StringComparison.Ordinal), 1, emptied);
+        Assert.True(fill.IndexOf("GiveKeyboardBack(place, scrolled);", StringComparison.Ordinal) > emptied);
+    }
+
+    [Fact]
+    public void Alt_with_up_or_down_moves_the_chosen_episode()
+    {
+        var keys = Between(App("MainWindow.xaml.cs"), "private void Sidebar_KeyDown(", "private void ActivateSidebarItem(");
+        Assert.Contains("e.Key == Key.System && e.SystemKey is Key.Up or Key.Down", keys, StringComparison.Ordinal);
+        Assert.Contains("_session.MoveEpisode(", keys, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_picture_is_loaded_for_a_row_in_view_and_kept_for_the_next_list()
+    {
+        Assert.Contains("x:Name=\"SidebarList\" AutomationProperties.Name=\"재생목록\" VirtualizingPanel.IsVirtualizing=\"True\" ScrollViewer.CanContentScroll=\"True\"",
+            App("MainWindow.xaml"), StringComparison.Ordinal);
+        var code = App("MainWindow.PlaylistThumbnails.cs");
+        var cell = Between(code, "private FrameworkElement ThumbnailCell(", "private async Task LoadThumbnailAsync(");
+        Assert.Contains("_keptThumbnails.TryGetValue(key, out var kept)", cell, StringComparison.Ordinal);
+        Assert.InRange(cell.IndexOf("cell.Loaded +=", StringComparison.Ordinal), 1, cell.IndexOf("LoadThumbnailAsync(", StringComparison.Ordinal));
+        Assert.Contains("bitmap.Freeze();", code, StringComparison.Ordinal);
+    }
+}
