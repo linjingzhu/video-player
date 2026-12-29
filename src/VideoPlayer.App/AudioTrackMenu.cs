@@ -34,14 +34,12 @@ public partial class MainWindow
             {
                 var item = new MenuItem
                 {
-                    // In a TextBlock, so an underscore in a track title is not taken for an access key.
-                    Header = new TextBlock { Text = AudioTrackMenu.Label(tracks[i], i) },
                     IsCheckable = true,
                     IsChecked = tracks[i].Id == selected,
                     Tag = tracks[i].Id
                 };
-                System.Windows.Automation.AutomationProperties.SetName(item, AudioTrackMenu.Label(tracks[i], i));
                 ShellMenuHooks.Style(item, muted: false);
+                ShellMenuHooks.ListName(item, AudioTrackMenu.Label(tracks[i], i));
                 item.Click += AudioTrack_Click;
                 parent.Items.Add(item);
             }

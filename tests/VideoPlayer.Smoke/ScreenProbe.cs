@@ -131,8 +131,27 @@ internal static class ScreenProbe
         {
             Click("QuickMenuButton");
             await Shot("10-quick-menu");
+            await PointerOn(QuickButton("CloseButton"));
+            await Shot("10-quick-menu-close");
             Key(0x1B);
+            await Pointer(0.5, 0.5);
+
+            // The panel opens over the folder page and leaves it there. A ratio goes back to the picture and ends 채우기, which has none.
+            Call("ShowSeriesPage");
+            Click("QuickMenuButton");
+            await Shot("10-quick-menu-folder-page");
+            var kept = Find("SeriesPage").IsVisible;
+            _session.SetFitMode(FitModes.Cover);
+            Press(QuickButton("AspectRatioTile"));
+            await Shot("10-quick-menu-stretched");
+            Key(0x28);
+            Key(0x0D);
             await Wait(300);
+            if (!kept || Find("SeriesPage").IsVisible || _session.FitMode != FitModes.Contain)
+            {
+                Problems.Add($"화면 비율 from the folder page: page kept {kept}, page still there {Find("SeriesPage").IsVisible}, fit {_session.FitMode}");
+                _session.SetFitMode(FitModes.Contain);
+            }
         });
         foreach (var (name, tile) in new[] { ("11-quick-subtitles", "SubtitleLanguageTile"), ("12-quick-aspect", "AspectRatioTile"), ("13-quick-adjust", "VideoAdjustmentTile"), ("14-quick-settings", "SettingsTile") })
         {
@@ -140,8 +159,16 @@ internal static class ScreenProbe
             {
                 Click("QuickMenuButton");
                 await Wait(400);
-                Press((Controls.Button)((Controls.UserControl)Find("QuickMenuPanelControl")).FindName(tile));
+                Press(QuickButton(tile));
                 await Shot(name);
+                if (tile == "SubtitleLanguageTile")
+                {
+                    Key(0x28);
+                    Key(0x27);
+                    await Shot(name + "-list");
+                    Key(0x1B);
+                }
+
                 Key(0x1B);
                 await Wait(300);
             });
@@ -149,9 +176,19 @@ internal static class ScreenProbe
 
         await Step("menu", async () =>
         {
+            // 최근 파일 also gets a file that is gone and a name too long for a row.
+            string[] recent = [Path.Combine(_media, "지운_영상 S01E04.mp4"), Directory.GetFiles(_media, "*S01E02*")[0]];
+            foreach (var path in recent)
+            {
+                _session.Recent.TryAdd(path, 1, "h264", "aac");
+            }
+
             Call("OpenStageMenuFromKeyboard");
             await Shot("15-menu");
             var menu = ((Controls.Button)Find("QuickMenuButton")).ContextMenu!;
+            await PointerOn(menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "saveAs"), 0.3);
+            await Shot("15-menu-reason", 1500);
+            await Pointer(0.05, 0.5);
             foreach (var item in menu.Items.OfType<Controls.MenuItem>().Where(static item => item.HasItems && item.IsEnabled).ToList())
             {
                 item.IsSubmenuOpen = true;
@@ -159,7 +196,30 @@ internal static class ScreenProbe
                 item.IsSubmenuOpen = false;
             }
 
+            // More chapters than the screen has room for: Right opens them and Up goes round to the last one, which has to be on the screen.
+            var chapters = menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "chapters");
+            while (chapters.Items.Count < 80)
+            {
+                chapters.Items.Add(new Controls.MenuItem { Header = $"챕터 {chapters.Items.Count + 1}" });
+            }
+
+            chapters.Focus();
+            Key(0x27);
+            await Wait(300);
+            Key(0x26);
+            await Shot("17-submenu-long");
+            var last = (Controls.MenuItem)chapters.Items[^1];
+            if (!last.IsVisible || last.PointToScreen(new System.Windows.Point(0, last.ActualHeight)).Y > System.Windows.SystemParameters.PrimaryScreenHeight)
+            {
+                Problems.Add("the last row of a submenu longer than the screen cannot be reached with the keyboard");
+            }
+
             menu.IsOpen = false;
+            foreach (var path in recent)
+            {
+                _session.RemoveRecentFile(path);
+            }
+
             await Wait(300);
         });
 
@@ -405,6 +465,9 @@ internal static class ScreenProbe
 
         Press(button);
     }
+
+    private static Controls.Button QuickButton(string name)
+        => (Controls.Button)((Controls.UserControl)Find("QuickMenuPanelControl")).FindName(name);
 
     private static void Press(Controls.Primitives.ButtonBase button)
         => button.RaiseEvent(new System.Windows.RoutedEventArgs(Controls.Primitives.ButtonBase.ClickEvent, button));

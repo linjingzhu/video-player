@@ -7,6 +7,7 @@ public static class RecentFilesMenu
     public const int MaxVisible = 10;
     public const string MenuHeader = "최근 파일";
     public const string MissingLabel = "(없음)";
+    public const string EmptyLabel = "최근 파일이 없습니다.";
     public const string ClearLabel = "목록 비우기";
     public const string MissingRemoved = "파일을 찾을 수 없어 최근 파일에서 지웠습니다.";
 
@@ -30,10 +31,8 @@ public static class RecentFilesMenu
             }
 
             var missing = !exists(item.Path);
-            var label = missing
-                ? MissingLabel
-                : FileNameSanitizer.ForDisplay(Path.GetFileNameWithoutExtension(item.Path));
-            result.Add(new Entry(item.Path, label, missing));
+            var name = FileNameSanitizer.ForDisplay(Path.GetFileNameWithoutExtension(item.Path));
+            result.Add(new Entry(item.Path, missing ? $"{name} {MissingLabel}" : name, missing));
         }
 
         return result;

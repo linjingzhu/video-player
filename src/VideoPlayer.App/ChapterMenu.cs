@@ -36,11 +36,11 @@ public partial class MainWindow
             {
                 var item = new MenuItem
                 {
-                    Header = entry.Label,
                     IsEnabled = entry.Enabled,
                     Tag = entry.Start?.ToString("0.###", CultureInfo.InvariantCulture)
                 };
                 ShellMenuHooks.Style(item, muted: !entry.Enabled);
+                ShellMenuHooks.ListName(item, entry.Label);
                 if (entry.Enabled)
                 {
                     item.Click += Chapter_Click;

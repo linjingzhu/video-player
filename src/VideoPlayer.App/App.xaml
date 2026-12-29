@@ -193,6 +193,8 @@
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="OverridesDefaultStyle" Value="True"/>
+      <!-- The tooltip of a grey row says what turns it on (MenuReasons). -->
+      <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="MenuItem">
@@ -209,8 +211,8 @@
                   <local:MaterialIcon x:Name="Check" Grid.Column="0" Visibility="Collapsed"
                         Data="{StaticResource Material.Check}" Foreground="{TemplateBinding Foreground}" Width="16" Height="16"
                         Margin="4,0,8,0" VerticalAlignment="Center"/>
-                  <ContentPresenter x:Name="Label" Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
-                                    VerticalAlignment="Center"/>
+                  <!-- Names of files and videos stand here too. With RecognizesAccessKey their first underscore would vanish. -->
+                  <ContentPresenter x:Name="Label" Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"/>
                   <TextBlock x:Name="Hint" Grid.Column="2" Text="{TemplateBinding InputGestureText}"
                              Foreground="{TemplateBinding Foreground}" Opacity="0.75" Margin="16,0,4,0" VerticalAlignment="Center" FontSize="11"/>
                   <local:MaterialIcon x:Name="Arrow" Grid.Column="3" Visibility="Collapsed"
@@ -222,7 +224,11 @@
                      AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
                 <Border Background="{StaticResource SkinASurfaceBrush}" BorderBrush="{StaticResource SkinABorderBrush}" BorderThickness="1"
                         Padding="4" CornerRadius="8" MinWidth="160" Grid.IsSharedSizeScope="True">
-                  <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                  <!-- Many chapters or subtitles are taller than the screen, and WPF cuts a popup there. -->
+                  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                CanContentScroll="False" Focusable="False">
+                    <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                  </ScrollViewer>
                 </Border>
               </Popup>
             </Grid>
@@ -255,13 +261,22 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <Style TargetType="Separator">
+    <!-- WPF gives the dividers of a menu the style with this key and passes over a style for plain separators. The first column is the
+         one the rows keep for their check mark, so the line starts where the names start. -->
+    <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
       <Setter Property="Background" Value="{StaticResource SkinABorderBrush}"/>
+      <Setter Property="Focusable" Value="False"/>
       <Setter Property="OverridesDefaultStyle" Value="True"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Separator">
-            <Border Height="1" Margin="10,3" Background="{TemplateBinding Background}"/>
+            <Grid Margin="10,3" SnapsToDevicePixels="True">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Check"/>
+                <ColumnDefinition/>
+              </Grid.ColumnDefinitions>
+              <Border Grid.Column="1" Height="1" Background="{TemplateBinding Background}"/>
+            </Grid>
           </ControlTemplate>
         </Setter.Value>
       </Setter>

@@ -20,6 +20,38 @@ public class MenuFitTests
         Assert.Matches(new Regex(@"<ScrollViewer[^>]*VerticalScrollBarVisibility=""Auto""[^>]*>\s*<StackPanel IsItemsHost=""True"""), style);
     }
 
+    // A submenu is a popup of its own: a long list of chapters or subtitles was cut at the edge of the screen.
+    [Fact]
+    public void A_submenu_scrolls_instead_of_clipping()
+        => Assert.Matches(new Regex(@"<Popup x:Name=""PART_Popup"".*<ScrollViewer[^>]*VerticalScrollBarVisibility=""Auto""[^>]*>\s*<StackPanel IsItemsHost=""True""", RegexOptions.Singleline), MenuItemStyle());
+
+    // Answers: does every divider of a menu get the faint line of the others? WPF looks a menu's divider up by this key only, so with a style
+    // for plain separators the menus made in code had lines of #D7D7D7. The line shares the check column, so it starts where the names start.
+    [Fact]
+    public void Every_menu_divider_is_a_faint_line_that_starts_at_the_names()
+    {
+        var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "App.xaml"));
+        Assert.DoesNotContain("<Style TargetType=\"Separator\">", xaml, StringComparison.Ordinal);
+        var start = xaml.IndexOf("<Style x:Key=\"{x:Static MenuItem.SeparatorStyleKey}\" TargetType=\"Separator\">", StringComparison.Ordinal);
+        var end = xaml.IndexOf("</Style>", Math.Max(0, start), StringComparison.Ordinal);
+        Assert.True(start > 0 && end > start);
+        var style = xaml[start..end];
+
+        Assert.Contains("<Setter Property=\"Background\" Value=\"{StaticResource SkinABorderBrush}\"/>", style, StringComparison.Ordinal);
+        Assert.Contains("<ColumnDefinition Width=\"Auto\" SharedSizeGroup=\"Check\"/>", style, StringComparison.Ordinal);
+        Assert.Contains("<Border Grid.Column=\"1\" Height=\"1\"", style, StringComparison.Ordinal);
+        Assert.Contains("SharedSizeGroup=\"Check\"", MenuItemStyle(), StringComparison.Ordinal);
+    }
+
+    // Answers: does a file called "a_b" keep its underscore, and does a grey row show the tooltip that says why?
+    [Fact]
+    public void A_menu_row_keeps_underscores_and_a_grey_one_shows_its_tooltip()
+    {
+        var style = MenuItemStyle();
+        Assert.DoesNotContain("RecognizesAccessKey=\"True\"", style, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"ToolTipService.ShowOnDisabled\" Value=\"True\"/>", style, StringComparison.Ordinal);
+    }
+
     private static string MenuItemStyle()
     {
         var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "App.xaml"));

@@ -8,16 +8,15 @@ public enum QuickMenuAction
     OpenFile, SubtitleLanguage, SubtitleEdit, AspectRatio, VideoAdjustment, Screenshot, Settings
 }
 
-public sealed class QuickMenuActionEventArgs(QuickMenuAction action) : EventArgs
+/// <summary><see cref="Left"/> is the left edge of the pressed tile inside the panel; the menu the tile opens starts there.</summary>
+public sealed class QuickMenuActionEventArgs(QuickMenuAction action, double left) : EventArgs
 {
     public QuickMenuAction Action { get; } = action;
+    public double Left { get; } = left;
 }
 
 public partial class QuickMenuPanel : UserControl
 {
-    /// <summary>The tiles stand in the order of <see cref="QuickMenuAction"/>, all equally wide.</summary>
-    public static readonly int TileCount = Enum.GetValues<QuickMenuAction>().Length;
-
     public QuickMenuPanel() => InitializeComponent();
 
     public event EventHandler<QuickMenuActionEventArgs>? ActionRequested;
@@ -34,16 +33,16 @@ public partial class QuickMenuPanel : UserControl
         VideoAdjustmentTile.IsEnabled = hasMedia;
         VideoAdjustmentTile.ToolTip = hasMedia ? "화면 맞춤, 전체화면, 항상 위 및 HDR" : "동영상을 먼저 열어 주세요.";
         ScreenshotTile.IsEnabled = canCapture;
-        ScreenshotTile.ToolTip = canCapture ? "현재 영상의 캡처 장수, 간격, 포맷 및 저장 폴더" : "파일이나 유튜브 영상을 열면 쓸 수 있습니다. 유튜브는 불러온 뒤에 켜집니다.";
+        ScreenshotTile.ToolTip = canCapture ? "현재 영상의 캡처 장수, 간격, 형식 및 저장 폴더" : "파일이나 유튜브 영상을 열면 쓸 수 있습니다. 유튜브는 불러온 뒤에 켜집니다.";
     }
 
     public void FocusFirstAction() => OpenFileTile.Focus();
 
     private void Tile_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: string name } && Enum.TryParse<QuickMenuAction>(name, out var action))
+        if (sender is Button { Tag: string name } tile && Enum.TryParse<QuickMenuAction>(name, out var action))
         {
-            ActionRequested?.Invoke(this, new QuickMenuActionEventArgs(action));
+            ActionRequested?.Invoke(this, new QuickMenuActionEventArgs(action, tile.TranslatePoint(new Point(), this).X));
         }
     }
 
