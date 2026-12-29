@@ -1,9 +1,17 @@
+using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.Core.Subtitles;
 
-public sealed record SubtitleTrackRow(string Label, string? Path, bool Selected, bool Suggested);
+/// <param name="TrackId">The track inside the video that this row stands for; null for 꺼짐 and for a file.</param>
+public sealed record SubtitleTrackRow(string Label, string? Path, bool Selected, bool Suggested, int? TrackId = null)
+{
+    private const int TwoLinesOfTheSheet = 44;
+
+    /// <summary>The label for the sheet's narrow row. A long name loses its middle: the end (.ko, .en) is what tells the files of one video apart.</summary>
+    public string ShortLabel => PathDisplay.Shorten(Label, TwoLinesOfTheSheet);
+}
 
 public sealed class SubtitleSheetState
 {
@@ -17,7 +25,6 @@ public sealed class SubtitleSheetState
     public string SecondaryHeading { get; } = UiCopy.SecondarySubtitles;
     public string PrimaryHeading { get; } = UiCopy.PrimarySubtitles;
     public string OffLabel { get; } = UiCopy.SubtitleOff;
-    public string Footer { get; } = UiCopy.SubtitleFooter;
     public string PanelColor { get; } = SkinA.Panel;
     public string BackgroundColor { get; } = SkinA.Background;
     public string AccentColor { get; } = SkinA.Accent;
@@ -34,6 +41,34 @@ public sealed class SubtitleSheetState
     public IReadOnlyList<SubtitleTrackRow> SecondaryRows => RowsFor(SecondaryPath, suggestEnglish: true);
 
     public IReadOnlyList<SubtitleTrackRow> PrimaryRows => RowsFor(PrimaryPath, suggestEnglish: false);
+
+    /// <summary>
+    /// What the sheet lists for one slot: 꺼짐, the files, then the tracks inside the video. The tick follows <paramref name="showing"/>,
+    /// the track the player has in that slot, because a track inside the video shows without any file being chosen.
+    /// </summary>
+    public IReadOnlyList<SubtitleTrackRow> Rows(bool secondary, IReadOnlyList<MediaSubtitleTrack> embedded, int? showing)
+    {
+        var fromVideo = embedded.Any(track => track.Id == showing);
+        var rows = (secondary ? SecondaryRows : PrimaryRows)
+            .Select(row => row with
+            {
+                Selected = row.Path is null ? showing is null : row.Selected && showing is not null && !fromVideo
+            })
+            .ToList();
+        rows.AddRange(embedded.Select(track => new SubtitleTrackRow(EmbeddedLabel(track), null, track.Id == showing, false, track.Id)));
+        return rows;
+    }
+
+    public static string EmbeddedLabel(MediaSubtitleTrack track)
+    {
+        var parts = new[] { AudioTrackMenu.LanguageName(track.Language), track.Title?.Trim() };
+        var description = string.Join(" · ", parts.Where(part => !string.IsNullOrEmpty(part)));
+        return $"내장 {track.Id}: {(description.Length == 0 ? "언어 정보 없음" : description)}";
+    }
+
+    /// <summary>What a screen reader says for a row; the row itself shows its list and its tick only by place and picture.</summary>
+    public static string SpokenName(SubtitleTrackRow row, bool secondary)
+        => UiCopy.Choice($"{(secondary ? "보조 자막" : "주 자막")} · {row.Label}", row.Selected);
 
     public void Close() => Open = false;
 

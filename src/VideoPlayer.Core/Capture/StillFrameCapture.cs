@@ -37,6 +37,8 @@ public static class CaptureFormats
             _ => "png"
         };
 
+    public static string SpokenName(CaptureFormat format) => $"{Extension(format)} 형식";
+
     public static CaptureFormat Parse(string? value)
     {
         if (string.Equals(value, "jpg", StringComparison.OrdinalIgnoreCase)
@@ -405,6 +407,7 @@ public sealed class CaptureSheetState
     public CaptureIntervalUnit? ChosenUnit { get; set; }
     public CaptureIntervalUnit DefaultUnit { get; set; } = CaptureIntervalUnit.Frames;
     public CaptureIntervalUnit Unit => ChosenUnit ?? DefaultUnit;
+    public static string SpokenName(CaptureIntervalUnit unit) => unit == CaptureIntervalUnit.Seconds ? "간격을 초로" : "간격을 프레임으로";
     public CaptureFormat Format { get; set; } = StillFrameCapture.DefaultFormat;
     public string FolderPath { get; set; } = StillFrameCapture.DefaultFolderPath();
     public bool StillFramesOnly { get; } = true;

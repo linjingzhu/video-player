@@ -25,6 +25,7 @@ public sealed partial class PlaybackSession
         Shell.CaptureBanner.Clear();
         // Neighbouring frames of a talk or lecture look the same, so a YouTube capture starts in seconds until the user picks a unit.
         Shell.Capture.DefaultUnit = IsYouTube ? CaptureIntervalUnit.Seconds : CaptureIntervalUnit.Frames;
+        CloseSheets();
         Shell.Capture.Open = true;
     }
 

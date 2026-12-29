@@ -37,8 +37,7 @@ public partial class OpenUrlDialog : Window
     private void SyncOpenButton()
     {
         OpenButton.IsEnabled = _state.CanOpen;
-        // A greyed-out 열기 needs its reason next to the field, not only the example.
-        HintText.Text = _state.ShowsNotHttpReason ? UiCopy.OpenUrlNotHttp : _state.Example;
+        HintText.Text = _state.Hint;
     }
 
     private void Open_Click(object sender, RoutedEventArgs e)

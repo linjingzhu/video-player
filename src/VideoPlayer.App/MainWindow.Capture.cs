@@ -32,11 +32,18 @@ public partial class MainWindow
         CaptureFolderText.Text = sheet.FolderLabel;
         CaptureFolderText.ToolTip = sheet.FolderPath;
         var intervalIdle = sheet.Count <= 1;
+        CaptureIntervalRow.IsEnabled = !intervalIdle;
         CaptureIntervalRow.Opacity = intervalIdle ? 0.45 : 1;
         CaptureIntervalRow.ToolTip = intervalIdle ? UiCopy.CaptureIntervalIdle : null;
-        ApplyFormatSelection(sheet.Format);
-        StyleFormat(CaptureUnitFrames, sheet.Unit == CaptureIntervalUnit.Frames);
-        StyleFormat(CaptureUnitSeconds, sheet.Unit == CaptureIntervalUnit.Seconds);
+        foreach (var (chip, format) in new[] { (FormatPng, CaptureFormat.Png), (FormatJpg, CaptureFormat.Jpg), (FormatWebp, CaptureFormat.Webp) })
+        {
+            StyleChip(chip, UiCopy.Choice(CaptureFormats.SpokenName(format), sheet.Format == format), sheet.Format == format);
+        }
+
+        foreach (var (chip, unit) in new[] { (CaptureUnitFrames, CaptureIntervalUnit.Frames), (CaptureUnitSeconds, CaptureIntervalUnit.Seconds) })
+        {
+            StyleChip(chip, UiCopy.Choice(CaptureSheetState.SpokenName(unit), sheet.Unit == unit), sheet.Unit == unit);
+        }
 
         var banner = _session.Shell.CaptureBanner;
         CaptureBanner.Visibility = banner.Visible ? Visibility.Visible : Visibility.Collapsed;
@@ -53,22 +60,22 @@ public partial class MainWindow
             : Tokens.Brush("SkinAOverlayBrush");
     }
 
-    private void ApplyFormatSelection(CaptureFormat format)
+    /// <summary>One look for the options of every sheet: the chosen one is filled with the accent, the others keep the thin outline of their style.</summary>
+    private static void StyleChip(Button chip, string spokenName, bool chosen)
     {
-        StyleFormat(FormatPng, format == CaptureFormat.Png);
-        StyleFormat(FormatJpg, format == CaptureFormat.Jpg);
-        StyleFormat(FormatWebp, format == CaptureFormat.Webp);
-    }
+        System.Windows.Automation.AutomationProperties.SetName(chip, spokenName);
+        if (!chosen)
+        {
+            chip.ClearValue(BackgroundProperty);
+            chip.ClearValue(BorderBrushProperty);
+            chip.ClearValue(ForegroundProperty);
+            return;
+        }
 
-    private static void StyleFormat(System.Windows.Controls.Button button, bool selected)
-    {
-        button.Background = selected
-            ? (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("CaptureAccentBrush")
-            : System.Windows.Media.Brushes.Transparent;
-        button.Foreground = selected
-            ? (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("CaptureOnAccentBrush")
-            : (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("CaptureTextBrush");
-        button.BorderThickness = selected ? new Thickness(0) : new Thickness(1);
+        chip.Background = Tokens.Brush("CaptureAccentBrush");
+        chip.BorderBrush = Tokens.Brush("CaptureAccentBrush");
+        // On the silver fill the label has to be dark.
+        chip.Foreground = Tokens.Brush("CaptureOnAccentBrush");
     }
 
     private void CaptureMenu_Click(object sender, RoutedEventArgs e) => OpenCaptureSheet();
@@ -160,7 +167,7 @@ public partial class MainWindow
     }
 
     private RepeatOnHold? _captureCountMinusHold, _captureCountPlusHold, _captureIntervalMinusHold, _captureIntervalPlusHold;
-    private RepeatOnHold? _clipFpsMinusHold, _clipFpsPlusHold;
+    private RepeatOnHold? _clipFpsMinusHold, _clipFpsPlusHold, _jumpMinusHold, _jumpPlusHold;
 
     private void AttachStepperRepeat()
     {
@@ -170,6 +177,8 @@ public partial class MainWindow
         _captureIntervalPlusHold = RepeatOnHold.Attach(CaptureIntervalPlusButton, () => { _session.NudgeCaptureInterval(1); RefreshShell(); });
         _clipFpsMinusHold = RepeatOnHold.Attach(ClipFpsMinus, () => { _session.NudgeClipFps(-1); RefreshShell(); });
         _clipFpsPlusHold = RepeatOnHold.Attach(ClipFpsPlus, () => { _session.NudgeClipFps(+1); RefreshShell(); });
+        _jumpMinusHold = RepeatOnHold.Attach(JumpSecondsMinusButton, () => { _session.NudgeJumpSecondsDraft(-1); RefreshShell(); });
+        _jumpPlusHold = RepeatOnHold.Attach(JumpSecondsPlusButton, () => { _session.NudgeJumpSecondsDraft(1); RefreshShell(); });
     }
 
     private bool CaptureSheetButtonFocused()
@@ -280,8 +289,14 @@ public partial class MainWindow
         };
         if (dialog.ShowDialog(DialogOwner) == System.Windows.Forms.DialogResult.OK)
         {
-            _session.SetCaptureFolder(dialog.SelectedPath);
-            RefreshShell();
+            if (_session.SetCaptureFolder(dialog.SelectedPath))
+            {
+                RefreshShell();
+            }
+            else
+            {
+                ReportFailure(UiCopy.FolderRefused);
+            }
         }
     }
 }

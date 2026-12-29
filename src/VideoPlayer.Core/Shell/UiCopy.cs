@@ -31,8 +31,8 @@ public static class UiCopy
     public const string SkipBack = "-10초";
     public const string SkipForward = "+10초";
     public const string JumpSeconds = "이동 간격(초)";
-    public const string JumpSecondsSameValue = "앞뒤 같은 값";
-    public const string JumpSecondsHint = "1–60 정수";
+    public const string JumpSecondsSameValue = "앞뒤로 이동";
+    public const string JumpSecondsHint = "1–60초";
     public const string JumpSecondsFooter = "기본 10초 · 모든 영상에 적용";
     public const string JumpSecondsCancel = "취소";
     public const string JumpSecondsConfirm = "확인";
@@ -57,7 +57,7 @@ public static class UiCopy
     public const string OpenUrlNoFileScheme = "file: 주소는 열 수 없습니다. http(s)만 지원합니다.";
     public const string OpenUrlNoRtmp = "rtmp는 열 수 없습니다. http(s)만 지원합니다.";
     public const string OpenUrlNoCookiesOrHeaders = "쿠키·헤더는 지원하지 않습니다. 주소만 입력하세요.";
-    public const string OpenUrlNoLogin = "로그인 정보는 지원하지 않습니다. http(s) 주소만 입력하세요.";
+    public const string OpenUrlNoLogin = "아이디와 비밀번호가 든 주소는 열 수 없습니다.";
     public const string OpenUrlAction = "열기";
     public const string SaveAs = "다른 이름으로 저장";
     public const string SaveFailed = "저장 실패";
@@ -90,11 +90,11 @@ public static class UiCopy
     public const string CaptureInterval = "간격";
     public const string CaptureFormatLabel = "형식";
     public const string CaptureFolder = "폴더";
-    public const string CaptureCountRange = "1-999";
+    public const string CaptureCountRange = "1–999장";
     public const string CaptureChangeFolder = "변경";
     public const string CaptureStart = "시작";
     public const string CaptureCancel = "취소";
-    public const string CaptureFooter = "현재 위치부터 · 캡처 중 일시정지";
+    public const string CaptureFooter = "현재 위치부터\n캡처 중 일시정지";
     public const string CaptureShortcut = "Ctrl+Shift+C";
     public const string CaptureConfirm = "60장 이상을 캡처합니다. 계속할까요?";
     public const string CaptureConfirmYes = "계속";
@@ -102,6 +102,8 @@ public static class UiCopy
     public const string CaptureIntervalIdle = "2장 이상 캡처할 때 적용됩니다.";
     public const string CaptureNoMedia = "재생 중인 영상이 없습니다.";
     public const string CaptureSaveFailed = "저장할 수 없습니다.";
+    /// <summary>Said by both 변경 buttons; a network path is the only folder the picker can give that the app refuses.</summary>
+    public const string FolderRefused = "네트워크 폴더에는 저장할 수 없습니다. 이 PC의 폴더를 고르세요.";
     public const string CaptureEofBanner = "{0}장 중 {1}장";
     public const string CaptureRunning = "캡처 중 · {1}장 중 {0}장 · 취소는 Esc";
     public const string SnapshotSaved = "스크린샷 저장 · 클립보드에 복사됨 · {0}";
@@ -118,13 +120,11 @@ public static class UiCopy
     public const string SecondarySubtitles = "보조 자막 (상단)";
     public const string PrimarySubtitles = "주 자막 (하단)";
     public const string SubtitleOff = "꺼짐";
-    public const string SubtitleFooter = "주 · 상단에 보조";
-
 
     public const string ClipSave = "구간 저장";
     public const string ClipStart = "시작";
     public const string ClipEnd = "끝";
-    public const string ClipSetStartFromNow = "현재를 시작";
+    public const string ClipSetFromNow = "현재 위치로";
     public const string RangeStartSet = "구간 시작을 {0}에 표시했습니다.";
     public const string RangeEndSet = "구간 끝을 {0}에 표시했습니다.";
     public const string RangeCleared = "구간을 지웠습니다.";
@@ -152,27 +152,28 @@ public static class UiCopy
     public const string RangeClearHeader = "구간 지우기";
     public const string RangeLabelStart = "시작";
     public const string RangeLabelEnd = "끝";
-    public const string ClipSetEndFromNow = "현재를 끝";
     public const string ClipDuration = "길이";
     public const string ClipFormat = "형식";
     public const string ClipFormatStreamCopy = "원본복사";
     public const string ClipFormatWebp = "webp";
     public const string ClipFormatGif = "gif";
     public const string ClipFormatExact = "정확히";
-    public const string ClipExactNotice = "다시 인코딩하므로 시간이 더 걸리지만, 고른 구간 그대로 mp4로 저장됩니다.";
+    public const string ClipExactNotice = "다시 인코딩하므로 시간이 더 걸리지만,\n고른 구간 그대로 mp4로 저장됩니다.";
     public const string ClipFps = "fps";
     public const string ClipFpsSource = "원본";
     public const string ClipPingPong = "핑퐁";
     public const string ClipPalette = "팔레트";
     public const string ClipPaletteValue = "256색";
-    public const string ClipEncodingOff = "원본복사에서는 꺼짐";
-    public const string ClipKeyframeNotice = "키프레임 단위로 저장되어 고른 구간보다 길어질 수 있습니다. 길이를 맞추려면 정확히를 고르세요.";
+    public const string ClipEncodingOff = "fps와 핑퐁은 webp·gif에서만 씁니다.";
+    public const string ClipKeyframeNotice = "키프레임 단위로 저장되어 고른 구간보다 길어질 수 있습니다.\n길이를 맞추려면 정확히를 고르세요.";
     public const string ClipFolder = "폴더";
+    public const string ClipFile = "파일";
     public const string ClipChangeFolder = "변경";
     public const string ClipSaveAction = "저장";
     public const string ClipCancel = "취소";
     public const string ClipSavedBanner = "저장됨 · {0} · {1}";
     public const string ClipSaving = "구간을 저장하는 중 · 길면 몇 분 걸립니다 · 취소는 Esc";
+    public const string ClipSaveBusy = "저장하는 중입니다.";
     public const string ClipSaveCancelled = "구간 저장을 취소했습니다.";
     public const string ClipSavedKeyframeBanner = "저장됨 · {0} · 키프레임 단위라 {1} (선택한 구간 {2})";
     public const string ClipSaveBlocked = "시작과 끝을 지정해 주세요. 구간은 1초 이상이어야 합니다.";
@@ -218,14 +219,8 @@ public static class UiCopy
             ClipSave
         ];
 
-    public static string JumpSecondsQuickMenuPreview(int seconds)
-        => $"퀵메뉴 {JumpInterval.FormatPlusMinus(seconds)}";
-
-    public static string JumpSecondsOsdPreview(int seconds)
-        => $"화면 표시 {JumpInterval.FormatPlusMinus(seconds)}";
-
-    public static string JumpSecondsArrowPreview(int seconds)
-        => $"화살표 {JumpInterval.FormatPlusMinus(seconds)}";
+    /// <summary>The name of an option for a screen reader: that it is the chosen one shows only as a fill or a tick.</summary>
+    public static string Choice(string name, bool chosen) => chosen ? $"{name}, 선택됨" : name;
 }
 
 public enum ShellScreen

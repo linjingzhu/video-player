@@ -40,24 +40,19 @@ public partial class MainWindow
             new MouseButtonEventHandler((_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(FocusStage))),
             handledEventsToo: true);
 
-    // A button of the main window's own chrome: the transport bar, caption bar and sidebar. Sheets and dialogs keep their focus.
-    private bool IsChromeButton(DependencyObject source)
+    // A button of this window: the transport bar, the caption bar, the sidebar and the sheets over the picture. A chip or a stepper that kept the
+    // focus would take the next Enter, which is meant to save or to start. Dialogs are windows of their own and keep their focus.
+    private static bool IsChromeButton(DependencyObject source)
     {
-        ButtonBase? button = null;
         for (var node = source; node is not null; node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
         {
-            if (node is ButtonBase found && button is null)
+            if (node is ButtonBase)
             {
-                button = found;
-            }
-
-            if (ReferenceEquals(node, ClipOverlay) || ReferenceEquals(node, CaptureSheet) || ReferenceEquals(node, JumpSecondsOverlay))
-            {
-                return false;
+                return true;
             }
         }
 
-        return button is not null;
+        return false;
     }
 
     // The window itself takes focus, so Space and the other stage keys act on the player again. An open menu keeps it: this runs after the

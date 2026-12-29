@@ -18,10 +18,10 @@
       <TextBlock DockPanel.Dock="Top" Text="주소로 열기" Style="{StaticResource SkinATitleText}" Margin="0,0,0,16"/>
       <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
         <Button x:Name="OpenButton" Content="열기" IsDefault="True" IsEnabled="False" Click="Open_Click"
-                MinWidth="72" Margin="0,0,8,0" Style="{StaticResource JumpConfirmButton}"
+                Margin="0,0,8,0" Style="{StaticResource JumpConfirmButton}"
                 FocusVisualStyle="{StaticResource PlayerKeyboardFocus}"/>
         <Button x:Name="CancelButton" Content="취소" IsCancel="True" Click="Cancel_Click"
-                MinWidth="72" Style="{StaticResource JumpSheetButton}"
+                Style="{StaticResource JumpSheetButton}"
                 FocusVisualStyle="{StaticResource PlayerKeyboardFocus}"/>
       </StackPanel>
       <StackPanel>

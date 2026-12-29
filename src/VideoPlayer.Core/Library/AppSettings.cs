@@ -267,6 +267,4 @@ public static class JumpInterval
     public static string FormatSkipBack(int seconds) => $"-{Clamp(seconds)}초";
 
     public static string FormatSkipForward(int seconds) => $"+{Clamp(seconds)}초";
-
-    public static string FormatPlusMinus(int seconds) => $"±{ClampDraft(seconds)}";
 }

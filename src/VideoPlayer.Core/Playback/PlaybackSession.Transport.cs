@@ -81,10 +81,7 @@ public sealed partial class PlaybackSession
         Shell.OverlaySecondarySubtitle = "";
         Shell.Clip.ClearMarks();
         ClearPlaybackLoop();
-        Shell.Clip.Open = false;
-        Shell.Subtitles.Close();
-        Shell.Capture.Open = false;
-        CloseJumpSecondsSheet();
+        CloseSheets();
         AutoNextOffer.ResetForNewTitle();
         _endedHandled = false;
         Shell.IsPaused = true;
@@ -145,9 +142,19 @@ public sealed partial class PlaybackSession
         return applied;
     }
 
+    /// <summary>One sheet at a time: two would lie over each other, and Enter would act on the one that is hidden.</summary>
+    private void CloseSheets()
+    {
+        CloseClipSheet();
+        CloseCaptureSheet();
+        CloseSubtitleSheet();
+        CloseJumpSecondsSheet();
+    }
+
     public void OpenJumpSecondsSheet()
     {
         Shell.Jump.Bind(JumpSeconds);
+        CloseSheets();
         Shell.Jump.Open = true;
     }
 

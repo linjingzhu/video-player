@@ -19,8 +19,7 @@ public class ClipSaveTests
         Assert.Equal("구간 저장", sheet.Title);
         Assert.Equal("시작", sheet.StartLabel);
         Assert.Equal("끝", sheet.EndLabel);
-        Assert.Equal("현재를 시작", sheet.SetStartFromNowLabel);
-        Assert.Equal("현재를 끝", sheet.SetEndFromNowLabel);
+        Assert.Equal("현재 위치로", sheet.SetFromNowLabel);
         Assert.True(sheet.HasSheetCurrentMarks);
         Assert.True(sheet.HasKeyboardIoMarks);
         Assert.False(sheet.HasVideoDragSelect);
@@ -47,9 +46,10 @@ public class ClipSaveTests
         Assert.Equal("핑퐁", sheet.PingPongLabel);
         Assert.Equal("팔레트", sheet.PaletteLabel);
         Assert.Equal("256색", sheet.PaletteValue);
-        Assert.Equal("원본복사에서는 꺼짐", sheet.EncodingLockHint);
-        Assert.Equal("키프레임 단위로 저장되어 고른 구간보다 길어질 수 있습니다. 길이를 맞추려면 정확히를 고르세요.", sheet.KeyframeNotice);
+        Assert.Equal("fps와 핑퐁은 webp·gif에서만 씁니다.", sheet.EncodingLockHint);
+        Assert.Equal("키프레임 단위로 저장되어 고른 구간보다 길어질 수 있습니다.\n길이를 맞추려면 정확히를 고르세요.", sheet.KeyframeNotice);
         Assert.Equal("폴더", sheet.FolderFieldLabel);
+        Assert.Equal("파일", sheet.FileFieldLabel);
         Assert.Equal("변경", sheet.ChangeFolderLabel);
         Assert.Equal("저장", sheet.SaveLabel);
         Assert.Equal("취소", sheet.CancelLabel);
@@ -453,8 +453,8 @@ public class ClipSaveTests
     {
         var mainXaml = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
         var codeBehind = RepoSources.MainWindowCode();
-        Assert.Contains("Content=\"현재를 시작\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("Content=\"현재를 끝\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("ToolTip=\"현재 위치를 구간 시작으로 (I)\" AutomationProperties.Name=\"현재 위치를 구간 시작으로\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("ToolTip=\"현재 위치를 구간 끝으로 (O)\" AutomationProperties.Name=\"현재 위치를 구간 끝으로\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"ClipMarkStartButton\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"ClipMarkEndButton\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("case Key.I:", codeBehind, StringComparison.Ordinal);
@@ -777,6 +777,7 @@ public class ClipSaveTests
         using var workspace = new TempWorkspace();
         var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
         Assert.False(session.SetClipFolder("https://example.com/clips"));
+        Assert.False(session.SetClipFolder(@"\\server\clips"));
         Assert.Equal(@"Videos\구간", session.Shell.Clip.FolderLabel);
     }
 

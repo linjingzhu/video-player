@@ -49,7 +49,6 @@
     <SolidColorBrush x:Key="SkinACloseHoverBrush" Color="#FFE81123"/>
     <SolidColorBrush x:Key="SkinAHitTestBrush" Color="#01000000"/>
     <SolidColorBrush x:Key="SkinAYouTubeRedBrush" Color="#FFFF0000"/>
-    <SolidColorBrush x:Key="SkinAClipOffBrush" Color="#66222222"/>
     <!-- Two corner radii: controls 4, panels 8. -->
     <CornerRadius x:Key="RadiusControl">4</CornerRadius>
     <CornerRadius x:Key="RadiusPanel">8</CornerRadius>
@@ -127,7 +126,6 @@
     <SolidColorBrush x:Key="CaptureTextBrush" Color="{StaticResource SkinATextColor}"/>
     <SolidColorBrush x:Key="CaptureMutedBrush" Color="{StaticResource SkinASecondaryColor}"/>
     <SolidColorBrush x:Key="CaptureOnAccentBrush" Color="{StaticResource SkinAPanelColor}"/>
-    <SolidColorBrush x:Key="CaptureBorderBrush" Color="{StaticResource SkinABorderColor}"/>
     <SolidColorBrush x:Key="CaptureHoverBrush" Color="{StaticResource SkinAHoverColor}"/>
     <DropShadowEffect x:Key="CaptureSheetShadow" Color="#FF000000" BlurRadius="24" ShadowDepth="0" Opacity="0.45"/>
     <Style TargetType="Button">
@@ -338,6 +336,7 @@
       <Setter Property="BorderBrush" Value="{StaticResource SkinAOutlineBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="16,8"/>
+      <Setter Property="MinWidth" Value="72"/>
       <Setter Property="Margin" Value="0"/>
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
       <Setter Property="FontSize" Value="13"/>
@@ -861,7 +860,7 @@
     <Style x:Key="CaptureSheetButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Foreground" Value="{StaticResource CaptureTextBrush}"/>
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="BorderBrush" Value="{StaticResource CaptureBorderBrush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource SkinAOutlineBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="8,4"/>
       <Setter Property="Margin" Value="0"/>
@@ -902,14 +901,6 @@
       <Setter Property="Padding" Value="0"/>
       <Setter Property="FontSize" Value="13"/>
     </Style>
-    <Style x:Key="CaptureStartButton" TargetType="Button" BasedOn="{StaticResource CaptureSheetButton}">
-      <Setter Property="Background" Value="{StaticResource CaptureAccentBrush}"/>
-      <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Foreground" Value="{StaticResource CaptureOnAccentBrush}"/>
-      <Setter Property="Padding" Value="18,8"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Template" Value="{StaticResource AccentActionTemplate}"/>
-    </Style>
     <Style x:Key="CaptureFormatButton" TargetType="Button" BasedOn="{StaticResource CaptureSheetButton}">
       <Setter Property="MinWidth" Value="52"/>
       <Setter Property="Padding" Value="12,6"/>
@@ -945,14 +936,12 @@
     <SolidColorBrush x:Key="ClipSheetBrush" Color="{StaticResource SkinAPanelColor}"/>
     <SolidColorBrush x:Key="ClipTextBrush" Color="{StaticResource SkinATextColor}"/>
     <SolidColorBrush x:Key="ClipMutedBrush" Color="{StaticResource SkinASecondaryColor}"/>
-    <SolidColorBrush x:Key="ClipAccentBrush" Color="{StaticResource SkinAAccentColor}"/>
-    <SolidColorBrush x:Key="ClipOnAccentBrush" Color="{StaticResource SkinAPanelColor}"/>
     <SolidColorBrush x:Key="ClipBorderBrush" Color="{StaticResource SkinABorderColor}"/>
     <DropShadowEffect x:Key="ClipSheetShadow" Color="#FF000000" BlurRadius="24" ShadowDepth="0" Opacity="0.45"/>
     <Style x:Key="ClipSheetButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Foreground" Value="{StaticResource ClipTextBrush}"/>
       <Setter Property="Background" Value="{StaticResource SkinAPanelBrush}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource ClipBorderBrush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource SkinAOutlineBrush}"/>
       <Setter Property="Padding" Value="16,8"/>
       <Setter Property="Margin" Value="0"/>
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
@@ -988,17 +977,6 @@
           </ControlTemplate>
         </Setter.Value>
       </Setter>
-    </Style>
-    <Style x:Key="ClipSaveButton" TargetType="Button" BasedOn="{StaticResource ClipSheetButton}">
-      <Setter Property="Background" Value="{StaticResource ClipAccentBrush}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource ClipAccentBrush}"/>
-      <Setter Property="Foreground" Value="{StaticResource ClipOnAccentBrush}"/>
-      <Setter Property="Template" Value="{StaticResource AccentActionTemplate}"/>
-    </Style>
-    <Style x:Key="ClipFormatButton" TargetType="Button" BasedOn="{StaticResource ClipSheetButton}">
-      <Setter Property="Padding" Value="8,4"/>
-      <Setter Property="Margin" Value="0,0,6,0"/>
-      <Setter Property="MinWidth" Value="72"/>
     </Style>
     <Style x:Key="ClipStepperButton" TargetType="Button" BasedOn="{StaticResource ClipSheetButton}">
       <Setter Property="Width" Value="28"/>

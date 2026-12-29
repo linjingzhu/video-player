@@ -151,6 +151,8 @@ public partial class MainWindow
         var room = Math.Max(240, (VideoHostBorder.ActualWidth / Ui) - (NoticeGap * 2));
         CaptureBanner.MaxWidth = ClipBanner.MaxWidth = Math.Min(720, room);
         StatusBar.MaxWidth = Math.Min(640, room);
+        // Centred on the picture, the subtitle sheet ends above the controller; the rest of a long list scrolls.
+        SubtitleSheet.MaxHeight = Math.Max(240, (VideoHostBorder.ActualHeight - (2 * (FloatingTransport.Reach(Ui) + 8))) / Ui);
 
         var hadKeyboardFocus = _overlayParts.Any(part => part.Layer.IsKeyboardFocusWithin);
         var host = IsActive && WindowState != WindowState.Minimized && VideoHostBorder.IsVisible;

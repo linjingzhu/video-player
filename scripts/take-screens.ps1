@@ -58,6 +58,13 @@ New-Clip "세로 영상.mp4" "540x960" "c0=0x402040:c1=0xe09070:speed=0.02" 40
 Move-Item -LiteralPath (Join-Path $media "세로 영상.mp4") -Destination $other
 & $ffmpeg -v error -y -stream_loop 60 -i (Join-Path $media "봄날의 기록 S01E01 첫 만남.mp4") -map 0:v -map 0:a -map_chapters -1 -c copy (Join-Path $other "긴 영상.mp4")
 if ($LASTEXITCODE -ne 0) { throw "ffmpeg could not make the long clip" }
+$english = Join-Path $media "english.txt"
+"1`n00:00:01,000 --> 00:00:30,000`nWe first met in front of the station.`n" | Set-Content -LiteralPath $english -Encoding utf8NoBOM
+& $ffmpeg -v error -y -i (Join-Path $media "봄날의 기록 S01E01 첫 만남.mp4") -i (Join-Path $media "봄날의 기록 S01E01 첫 만남.srt") -f srt -i $english `
+    -map 0:v -map 0:a -map 1 -map 2 -map_chapters -1 -c copy -metadata:s:s:0 language=kor -metadata:s:s:0 "title=본편" -metadata:s:s:1 language=eng `
+    -disposition:s:0 default -disposition:s:1 0 (Join-Path $other "자막이 든 영상.mkv")
+if ($LASTEXITCODE -ne 0) { throw "ffmpeg could not put subtitles into a video" }
+Remove-Item -LiteralPath $english
 
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "Screen size unchanged: $($_.Exception.Message)" }
 

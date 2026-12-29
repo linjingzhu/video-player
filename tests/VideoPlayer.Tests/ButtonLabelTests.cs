@@ -47,7 +47,6 @@ public class ButtonLabelTests
     [Theory]
     [InlineData("JumpOnAccentBrush", "JumpAccentBrush")]
     [InlineData("CaptureOnAccentBrush", "CaptureAccentBrush")]
-    [InlineData("ClipOnAccentBrush", "ClipAccentBrush")]
     public void A_label_on_the_silver_accent_is_readable(string onAccent, string accent)
     {
         var app = App();
@@ -69,7 +68,7 @@ public class ButtonLabelTests
     [InlineData("<ControlTemplate x:Key=\"AccentActionTemplate\" TargetType=\"Button\">", "</ControlTemplate>")]
     [InlineData("<Style x:Key=\"CaptureSheetButton\" TargetType=\"Button\"", "<Style x:Key=\"CaptureStepperButton\"")]
     [InlineData("<Style x:Key=\"CaptureFormatButton\" TargetType=\"Button\"", "<Style x:Key=\"ClipSheetButton\"")]
-    [InlineData("<Style x:Key=\"ClipSheetButton\" TargetType=\"Button\"", "<Style x:Key=\"ClipSaveButton\"")]
+    [InlineData("<Style x:Key=\"ClipSheetButton\" TargetType=\"Button\"", "<Style x:Key=\"ClipStepperButton\"")]
     public void A_button_face_that_can_be_silver_paints_its_text_in_the_buttons_own_colour(string from, string to)
     {
         var app = App();
@@ -82,16 +81,65 @@ public class ButtonLabelTests
         Assert.Matches(new Regex(@"<Style TargetType=""TextBlock"">\s*<Setter Property=""Foreground"" Value=""\{Binding Foreground, RelativeSource=\{RelativeSource AncestorType=Button\}\}""/>"), block);
     }
 
+    [Theory]
+    [InlineData("CaptureSheetButton")]
+    [InlineData("ClipSheetButton")]
+    [InlineData("JumpSheetButton")]
+    public void The_outline_of_a_sheet_button_can_be_told_from_the_panel(string style)
+    {
+        // The hairline colour that used to be here is 1.5:1 against the panel; this one is 3.8:1.
+        var app = App();
+        var start = app.IndexOf($"<Style x:Key=\"{style}\"", StringComparison.Ordinal);
+        Assert.True(start > 0, style);
+        var setters = app[start..app.IndexOf("<Setter Property=\"Template\"", start, StringComparison.Ordinal)];
+        Assert.Contains("<Setter Property=\"BorderBrush\" Value=\"{StaticResource SkinAOutlineBrush}\"/>", setters, StringComparison.Ordinal);
+    }
+
     [Fact]
-    public void The_ping_pong_toggle_has_its_own_column_and_a_dark_label_when_on()
+    public void The_ping_pong_toggle_has_its_own_column()
     {
         var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
         var at = xaml.IndexOf("x:Name=\"ClipPingPongToggle\"", StringComparison.Ordinal);
         var tag = xaml[at..xaml.IndexOf("/>", at, StringComparison.Ordinal)];
         Assert.Contains("Grid.Column=\"1\"", tag, StringComparison.Ordinal);
+    }
 
-        var code = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.Clip.cs"));
-        Assert.Contains("ClipPingPongToggle.Foreground", code, StringComparison.Ordinal);
-        Assert.Contains("\"ClipOnAccentBrush\"", code, StringComparison.Ordinal);
+    [Theory]
+    [InlineData("FormatPng")]
+    [InlineData("FormatJpg")]
+    [InlineData("FormatWebp")]
+    [InlineData("CaptureUnitFrames")]
+    [InlineData("CaptureUnitSeconds")]
+    [InlineData("ClipFormatCopy")]
+    [InlineData("ClipFormatExact")]
+    [InlineData("ClipFormatWebp")]
+    [InlineData("ClipFormatGif")]
+    [InlineData("ClipPingPongToggle")]
+    public void Every_option_chip_has_one_style_whose_hover_leaves_the_fill_alone(string chip)
+    {
+        // Seen in the running app: 핑퐁 켬 lost its silver fill under the pointer and kept the dark label, 1.26:1.
+        var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
+        var at = xaml.IndexOf($"x:Name=\"{chip}\"", StringComparison.Ordinal);
+        Assert.True(at > 0, chip);
+        Assert.Contains("Style=\"{StaticResource CaptureFormatButton}\"", xaml[at..xaml.IndexOf("/>", at, StringComparison.Ordinal)], StringComparison.Ordinal);
+
+        var app = App();
+        var style = app[app.IndexOf("<Style x:Key=\"CaptureFormatButton\"", StringComparison.Ordinal)..app.IndexOf("<Style x:Key=\"ClipSheetButton\"", StringComparison.Ordinal)];
+        Assert.DoesNotContain("Property=\"Background\"", style, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void One_method_paints_the_chosen_chip_and_its_label_is_dark()
+    {
+        var capture = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.Capture.cs"));
+        var start = capture.IndexOf("private static void StyleChip(", StringComparison.Ordinal);
+        Assert.True(start > 0);
+        var body = capture[start..capture.IndexOf("private void CaptureMenu_Click", start, StringComparison.Ordinal)];
+        Assert.Contains("chip.Background = Tokens.Brush(\"CaptureAccentBrush\");", body, StringComparison.Ordinal);
+        Assert.Contains("chip.Foreground = Tokens.Brush(\"CaptureOnAccentBrush\");", body, StringComparison.Ordinal);
+
+        var clip = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.Clip.cs"));
+        Assert.Contains("StyleChip(ClipPingPongToggle, clip.PingPongSpokenName, clip.PingPongOn);", clip, StringComparison.Ordinal);
+        Assert.DoesNotContain("ClipPingPongToggle.Background", clip, StringComparison.Ordinal);
     }
 }

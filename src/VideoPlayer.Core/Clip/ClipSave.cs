@@ -45,6 +45,9 @@ public static class ClipFormats
             _ => UiCopy.ClipFormatStreamCopy
         };
 
+    public static string SpokenName(ClipFormat format)
+        => format == ClipFormat.Exact ? "정확히 자르기 형식" : $"{Label(format)} 형식";
+
     public static string Extension(ClipFormat format, string? sourcePath)
         => format switch
         {
@@ -647,6 +650,7 @@ public sealed class ClipSheetState
 
     public bool FpsEnabled => ClipSave.EncodingEnabled(Format);
     public bool PingPongEnabled => ClipSave.EncodingEnabled(Format);
+    public bool PingPongOn => ClipSave.EffectivePingPong(Format, PingPong);
     public bool PaletteNoticeVisible => ClipFormats.PaletteNoticeVisible(Format);
     public bool KeyframeNoticeVisible => ClipFormats.KeyframeNoticeVisible(Format);
     public bool ExactNoticeVisible => ClipFormats.ExactNoticeVisible(Format);
@@ -677,17 +681,20 @@ public sealed class ClipSheetState
     public string Title => UiCopy.ClipSave;
     public string StartLabel => UiCopy.ClipStart;
     public string EndLabel => UiCopy.ClipEnd;
-    public string SetStartFromNowLabel => UiCopy.ClipSetStartFromNow;
-    public string SetEndFromNowLabel => UiCopy.ClipSetEndFromNow;
+    public string SetFromNowLabel => UiCopy.ClipSetFromNow;
     public string DurationLabel => UiCopy.ClipDuration;
     public string FormatLabel => UiCopy.ClipFormat;
     public string FpsLabel => UiCopy.ClipFps;
     public string PingPongLabel => UiCopy.ClipPingPong;
+    public string PingPongValue => PingPongOn ? "켬" : "끔";
+    public string PingPongSpokenName => $"{PingPongLabel} {PingPongValue}";
     public string PaletteLabel => UiCopy.ClipPalette;
     public string PaletteValue => UiCopy.ClipPaletteValue;
     public string EncodingLockHint => UiCopy.ClipEncodingOff;
     public string KeyframeNotice => UiCopy.ClipKeyframeNotice;
+    public string ExactNotice => UiCopy.ClipExactNotice;
     public string FolderFieldLabel => UiCopy.ClipFolder;
+    public string FileFieldLabel => UiCopy.ClipFile;
     public string ChangeFolderLabel => UiCopy.ClipChangeFolder;
     public string SaveLabel => UiCopy.ClipSaveAction;
     public string CancelLabel => UiCopy.ClipCancel;
