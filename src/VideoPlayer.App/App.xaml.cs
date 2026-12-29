@@ -127,7 +127,7 @@ public partial class App : System.Windows.Application
                 return;
             }
 
-            Dispatcher.BeginInvoke(new Action(() => _main?.ReportFailure(CrashLog.BannerText)));
+            Dispatcher.BeginInvoke(new Action(ShowFailureNotice));
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
@@ -135,6 +135,19 @@ public partial class App : System.Windows.Application
         finally
         {
             Interlocked.Exchange(ref _reportingFailure, 0);
+        }
+    }
+
+    /// <summary>An error while the notice is put up is only written down: a notice about it would fail the same way, without end, and the window would hang.</summary>
+    private void ShowFailureNotice()
+    {
+        try
+        {
+            _main?.ReportFailure(CrashLog.BannerText);
+        }
+        catch (Exception ex)
+        {
+            CrashLog.TryAppend(CrashLog.DefaultDirectory(), CrashLog.FormatEntry(DateTimeOffset.Now, "Notice", ex));
         }
     }
 }

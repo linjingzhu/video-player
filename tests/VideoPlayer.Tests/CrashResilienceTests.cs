@@ -64,6 +64,26 @@ public class CrashResilienceTests
     }
 
     [Fact]
+    public void A_notice_that_fails_is_written_down_and_not_reported_again()
+    {
+        // Each report queued the next one before anything else had its turn: no drawing, no input, a window that hangs for good.
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "VideoPlayer.sln")))
+        {
+            dir = Path.GetDirectoryName(dir);
+        }
+
+        Assert.NotNull(dir);
+        var app = File.ReadAllText(Path.Combine(dir, "src", "VideoPlayer.App", "App.xaml.cs"));
+        Assert.Contains("BeginInvoke(new Action(ShowFailureNotice))", app, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(app, @"_main\?\.ReportFailure\("));
+        var show = app[app.IndexOf("private void ShowFailureNotice()", StringComparison.Ordinal)..];
+        show = show[..show.IndexOf("\n    }", StringComparison.Ordinal)];
+        Assert.Contains("catch (Exception ex)", show, StringComparison.Ordinal);
+        Assert.DoesNotContain("BeginInvoke", show, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Crash_log_appends_under_the_given_directory_and_survives_a_blocked_path()
     {
         using var workspace = new TempWorkspace();
