@@ -63,12 +63,12 @@ public class YouTubeListSheetRulesTests
         Assert.Contains("_closeAsked = true;", closing, StringComparison.Ordinal);
         Assert.Contains("e.Cancel = true;", closing, StringComparison.Ordinal);
 
-        // An IsCancel button closes twice for one press and would answer the question itself; a held Esc would, too.
+        // An IsCancel button closes twice for one press and would answer the question itself; a held Esc or Enter would, too.
         Assert.DoesNotContain("IsCancel", Sheet(), StringComparison.Ordinal);
         Assert.Contains("private void Close_Click(object sender, RoutedEventArgs e) => Close();", code, StringComparison.Ordinal);
         var keys = Between(code, "protected override void OnPreviewKeyDown(", "protected override void OnClosing(");
-        Assert.Contains("Key.Escape", keys, StringComparison.Ordinal);
-        Assert.Contains("if (!e.IsRepeat)", keys, StringComparison.Ordinal);
+        var held = keys.IndexOf("if (e.IsRepeat && (e.Key == Key.Escape || (e.Key == Key.Enter && e.OriginalSource is Button)))", StringComparison.Ordinal);
+        Assert.True(held > 0 && held < keys.IndexOf("Close();", StringComparison.Ordinal));
     }
 
     [Fact]

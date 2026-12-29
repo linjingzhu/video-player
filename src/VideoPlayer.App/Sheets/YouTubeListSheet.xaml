@@ -24,7 +24,7 @@
     <DockPanel>
       <Grid DockPanel.Dock="Top" Margin="0,0,0,12" MouseLeftButtonDown="Title_MouseLeftButtonDown" Background="Transparent"
             KeyboardNavigation.TabIndex="5">
-        <TextBlock Text="유튜브 목록" FontSize="16" FontWeight="SemiBold" Style="{StaticResource YtText}"/>
+        <TextBlock Text="유튜브 목록" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Style="{StaticResource YtText}"/>
         <Button x:Name="CloseButton" Style="{StaticResource YtIconButton}" HorizontalAlignment="Right"
                 Click="Close_Click" ToolTip="닫기" AutomationProperties.Name="닫기">
           <local:MaterialIcon Data="{StaticResource Material.Close}" Width="16" Height="16" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>

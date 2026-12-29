@@ -357,7 +357,12 @@ internal static class ScreenProbe
         Key(0x10);
         await Wait(100);
         clear.Focus();
-        Press(clear);
+        // Enter held down: it asks once, and the repeated key is no answer.
+        Native.keybd_event(0x0D, 0, 0, 0);
+        await Wait(50);
+        Native.keybd_event(0x0D, 0, 0, 0);
+        await Wait(50);
+        Native.keybd_event(0x0D, 0, 2, 0);
         await Shot("61-youtube-list-clear");
         var question = says.Text;
         ((Controls.TextBox)sheet.FindName("LinkBox")).Focus();
@@ -385,11 +390,12 @@ internal static class ScreenProbe
         CloseDialogs();
         await shown;
 
-        // Over a player in the corner of the screen the sheet stays on the screen, and a player that closes does not wait for the sheet's question.
+        // Over a player in the corner, and higher than the screen, the sheet still ends up on the screen; and a player that closes does not
+        // wait for the sheet's question.
         var work = System.Windows.SystemParameters.WorkArea;
         var player = new System.Windows.Window { Left = work.Right - 200, Top = work.Bottom - 100, Width = 200, Height = 100 };
         player.Show();
-        var over = new VideoPlayer.App.YouTubeListSheet(_session, null) { Owner = player };
+        var over = new VideoPlayer.App.YouTubeListSheet(_session, null) { Owner = player, Height = 2000 };
         over.Show();
         await Wait(300);
         var place = new System.Windows.Rect(over.Left, over.Top, over.Width, over.Height);

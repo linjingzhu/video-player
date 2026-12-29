@@ -513,15 +513,15 @@ public partial class YouTubeListSheet : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        if (e.Key != Key.Escape)
+        // A key that is held down repeats, and a button takes every repeated Enter for a press. That would answer the questions of this sheet
+        // or take one row after the other off the list.
+        if (e.IsRepeat && (e.Key == Key.Escape || (e.Key == Key.Enter && e.OriginalSource is Button)))
         {
-            return;
+            e.Handled = true;
         }
-
-        e.Handled = true;
-        // A key that is held down repeats; that is not a second answer.
-        if (!e.IsRepeat)
+        else if (e.Key == Key.Escape)
         {
+            e.Handled = true;
             Close();
         }
     }

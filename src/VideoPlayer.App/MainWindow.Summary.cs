@@ -156,7 +156,7 @@ public partial class MainWindow
             : _savingYouTubeList ? UiCopy.YouTubeListLoading
             : null;
 
-    /// <summary>Remembers the job's text and shows it, unless a short notice (구간 시작, 화면 저장, 반복) is on screen: that one gets its time first.</summary>
+    /// <summary>Remembers the job's text and shows it, unless a short notice (구간 시작, 반복, 회전) is on screen: that one gets its time first.</summary>
     private void ShowJobProgress(string text, bool starting = false)
     {
         var banner = _session.Shell.ClipBanner;
