@@ -159,7 +159,7 @@ public class FloatingPlaylistTests
     {
         Assert.Contains("SidebarPopup.HorizontalOffset = ActualWidth + SidebarFloatGap;", Chrome);
         Assert.Contains("rightPx + needsPx <= work.Right", Chrome);
-        Assert.Contains("SidebarPopup.HorizontalOffset = ActualWidth - SidebarPopup.Width - inset;", Chrome);
+        Assert.Contains("SidebarPopup.HorizontalOffset = PlayerRoot.ActualWidth - SidebarPopup.Width - inset;", Chrome);
         Assert.Contains("SidebarPopup, FullscreenTransportPopup", Chrome);
     }
 }
