@@ -309,23 +309,36 @@ internal static class ScreenProbe
         });
     }
 
-    // A notice takes the banner of a running job for a moment only; then the job has to say again what it is doing.
+    // A notice takes the banner of a running job for a moment only; then the job has to say again what it is doing, with its bar.
     private static async Task NoticeOverJob()
     {
-        var loading = _window.GetType().GetField("_savingYouTubeList", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        loading.SetValue(_window, true);
+        var job = _window.GetType().GetField("_downloadCts", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var percent = _window.GetType().GetField("_downloadPercent", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var bar = Find("ClipBannerProgress");
+        job.SetValue(_window, new CancellationTokenSource());
+        Call("ShowJobProgress", YouTubeDownload.ProgressText(null), true);
+        await Shot("61-job-section");
+        percent.SetValue(_window, 42d);
+        var text = YouTubeDownload.ProgressText(42);
+        Call("ShowJobProgress", text, true);
+        await Shot("61-job");
+        var before = bar.IsVisible;
         Click("LoopPlaybackButton");
-        var notice = _session.Shell.ClipBanner.Text;
-        await Wait(4500);
+        await Shot("61-job-notice");
+        var during = bar.IsVisible || _session.Shell.ClipBanner.Text == text;
+        await Wait(4000);
         await Shot("61-job-after-notice");
-        var after = _session.Shell.ClipBanner.Text;
-        loading.SetValue(_window, false);
-        if (notice == after || after != VideoPlayer.Core.Shell.UiCopy.YouTubeListLoading)
+        if (!before || during || !bar.IsVisible || _session.Shell.ClipBanner.Text != text)
         {
-            Problems.Add($"the running job did not get its banner back: '{notice}', then '{after}'");
+            Problems.Add($"a notice over a running job: bar before {before}, bar or job text with the notice {during}, then '{_session.Shell.ClipBanner.Text}' with bar {bar.IsVisible}");
         }
 
+        job.SetValue(_window, null);
+        percent.SetValue(_window, null);
         Click("LoopPlaybackButton");
+        // The longest line this banner gets, beside its button.
+        Call("ShowSummaryBanner", VideoPlayer.Core.Clip.ClipBannerKind.Info, VideoPlayer.Core.Summary.SummaryCopy.OllamaOff, _media);
+        await Shot("61-summary-without-ai");
         _session.Shell.ClipBanner.Clear();
     }
 
