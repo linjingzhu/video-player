@@ -56,7 +56,7 @@ public partial class MainWindow : Window
 
         _engine = new MpvMediaEngine();
         _session = new PlaybackSession(_engine, dataDirectory, new WindowsProjectionHost());
-        ApplyWindowMemory(_session.Window.Bounds);
+        ApplyWindowMemory(_session.Window);
         InitTopmost();
         PlayerHost.Child = _engine.Host;
         _engine.Host.MouseDoubleClick += (_, _) => Dispatcher.BeginInvoke(new Action(ToggleFullscreen));
@@ -574,16 +574,37 @@ public partial class MainWindow : Window
         RefreshShell();
     }
 
-    private void ApplyWindowMemory(WindowBounds bounds)
+    private void ApplyWindowMemory(WindowMemory memory)
     {
-        bounds = bounds.KeepOn(new WindowBounds(
+        PlaceWindow(memory.Bounds.KeepOn(new WindowBounds(
             SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight));
+            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight)));
+        WindowState = WindowState.Normal;
+        // The screen it lands on and the scale of that screen are known once the window exists; it is not shown yet.
+        SourceInitialized += (_, _) =>
+        {
+            var work = WorkArea();
+            LimitMinimumSize(work);
+            PlaceWindow(memory.Bounds == WindowBounds.Default
+                ? WindowBounds.FirstStart(work)
+                : new WindowBounds(Left, Top, Width, Height).FitTo(work, work == memory.WorkArea));
+        };
+    }
+
+    private void PlaceWindow(WindowBounds bounds)
+    {
         Left = bounds.X;
         Top = bounds.Y;
         Width = bounds.Width;
         Height = bounds.Height;
-        WindowState = WindowState.Normal;
+    }
+
+    /// <summary>What the taskbar leaves free of the screen this window is on, in the units of Left and Width.</summary>
+    private WindowBounds WorkArea()
+    {
+        var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1;
+        var work = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).WorkingArea;
+        return new WindowBounds(work.Left / scale, work.Top / scale, work.Width / scale, work.Height / scale);
     }
 
     private void ApplySidebar()
@@ -761,7 +782,7 @@ public partial class MainWindow : Window
     private void ShowShortcuts()
     {
         CloseQuickMenu();
-        new ShortcutsDialog { Owner = this }.ShowDialog();
+        new ShortcutsDialog { Owner = this, MaxHeight = WorkArea().Height }.ShowDialog();
     }
 
     private void OpenStageMenuAtCursor()
@@ -1025,7 +1046,7 @@ public partial class MainWindow : Window
 
     private void YouTubeListSheet_Click(object sender, RoutedEventArgs e)
     {
-        var sheet = new YouTubeListSheet(_session, YtDlpLocator.ResolveFromEnvironment()) { Owner = this };
+        var sheet = new YouTubeListSheet(_session, YtDlpLocator.ResolveFromEnvironment()) { Owner = this, MaxHeight = WorkArea().Height };
         if (sheet.ShowDialog() == true && sheet.PlayId is { } id)
         {
             OpenUrlWithNotice(YouTubeUrl.WatchUrl(id));
@@ -1768,7 +1789,9 @@ public partial class MainWindow : Window
         _session.Checkpoint("exit");
         _session.RememberVolume();
         // A very wide or tall video changed the height for itself only; the next start uses the one the person chose.
-        _session.RememberWindow(new WindowBounds(Left, Top, Width, CanDragWindow && _chosenHeight > 0 ? _chosenHeight : Height));
+        var work = WorkArea();
+        _session.Window.WorkArea = work;
+        _session.RememberWindow(new WindowBounds(Left, Top, Width, Height).WithHeight(CanDragWindow && _chosenHeight > 0 ? _chosenHeight : Height, work));
         _engine.Dispose();
     }
 

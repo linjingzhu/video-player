@@ -61,7 +61,7 @@ public class AutoNextCountdownTests
     }
 
     [Fact]
-    public void Reaching_the_end_again_starts_a_new_three_second_window_instead_of_moving_on_at_once()
+    public void Reaching_the_end_again_starts_a_new_five_second_window_instead_of_moving_on_at_once()
     {
         var (session, engine, first, workspace) = Episodes();
         using (workspace)
@@ -77,9 +77,9 @@ public class AutoNextCountdownTests
 
             Assert.True(session.AutoNextOffer.Pending);
             Assert.Equal(first, session.Current?.Path);
-            session.Tick(t0.AddSeconds(11));
-            Assert.Equal(first, session.Current?.Path);
             session.Tick(t0.AddSeconds(14));
+            Assert.Equal(first, session.Current?.Path);
+            session.Tick(t0.AddSeconds(15));
             Assert.NotEqual(first, session.Current?.Path);
         }
     }
@@ -104,7 +104,7 @@ public class AutoNextCountdownTests
             session.Tick(t0.AddSeconds(10));
             Assert.True(session.AutoNextOffer.Pending);
             Assert.Equal(first, session.Current?.Path);
-            session.Tick(t0.AddSeconds(14));
+            session.Tick(t0.AddSeconds(15));
             Assert.NotEqual(first, session.Current?.Path);
         }
     }

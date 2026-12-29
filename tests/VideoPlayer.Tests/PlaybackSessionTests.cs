@@ -375,7 +375,7 @@ public class PlaybackSessionTests
     }
 
     [Fact]
-    public void Natural_end_starts_three_second_cancel_then_advances()
+    public void Natural_end_starts_five_second_cancel_then_advances()
     {
         using var workspace = new TempWorkspace();
         var season = Path.Combine(workspace.Root, "S01");
@@ -395,10 +395,10 @@ public class PlaybackSessionTests
         Assert.True(session.Shell.NextEpisode.ShowCta);
         Assert.Equal(first, session.Current!.Value.Path);
 
-        session.Tick(t0.AddSeconds(2));
+        session.Tick(t0.AddSeconds(4));
         Assert.Equal(first, session.Current.Value.Path);
 
-        session.Tick(t0.AddSeconds(3));
+        session.Tick(t0.AddSeconds(5));
         Assert.Equal(second, session.Current.Value.Path);
     }
 
@@ -418,7 +418,7 @@ public class PlaybackSessionTests
         var t0 = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
         session.Tick(t0);
         session.CancelAutoNext();
-        session.Tick(t0.AddSeconds(4));
+        session.Tick(t0.AddSeconds(6));
         Assert.EndsWith("S01E01.mkv", session.Current!.Value.Path);
     }
 }

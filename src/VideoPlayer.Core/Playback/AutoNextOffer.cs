@@ -1,9 +1,9 @@
 namespace VideoPlayer.Core.Playback;
 
-/// <summary>Natural-end auto-next with a 3 second cancel window. Does not fire from last-10s complete.</summary>
+/// <summary>Natural-end auto-next with a 5 second cancel window. Does not fire from last-10s complete.</summary>
 public sealed class AutoNextOffer
 {
-    public static readonly TimeSpan CancelWindow = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan CancelWindow = TimeSpan.FromSeconds(5);
 
     public bool Pending { get; private set; }
     public bool Cancelled { get; private set; }
