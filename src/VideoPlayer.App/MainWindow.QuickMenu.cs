@@ -219,6 +219,11 @@ public partial class MainWindow
             ReportFailure("자막 파일을 찾을 수 없습니다. 자막 목록을 다시 열어 주세요.");
             return;
         }
+        if (path is not null && string.Equals(path, QuickSubtitlePath(!secondary), StringComparison.OrdinalIgnoreCase))
+        {
+            SaySubtitleIsShown(secondary);
+            return;
+        }
         var previousPath = QuickSubtitlePath(secondary);
         SetQuickSessionSubtitle(path, secondary);
         if (!_engine.SelectSubtitleFile(path, secondary))
@@ -231,8 +236,20 @@ public partial class MainWindow
         RefreshShell();
     }
 
+    // mpv shows a track in one place only and passes over the second wish without a word.
+    private void SaySubtitleIsShown(bool secondary)
+    {
+        _session.Shell.ClipBanner.Show(ClipBannerKind.Info, secondary ? UiCopy.SubtitleIsPrimary : UiCopy.SubtitleIsSecondary);
+        RefreshShell();
+    }
+
     private void SelectQuickEmbeddedSubtitle(int id, bool secondary)
     {
+        if (_engine.SelectedSubtitleTrack(!secondary) == id)
+        {
+            SaySubtitleIsShown(secondary);
+            return;
+        }
         var previousPath = QuickSubtitlePath(secondary);
         SetQuickSessionSubtitle(null, secondary);
         if (!_engine.SelectSubtitleTrack(id, secondary))

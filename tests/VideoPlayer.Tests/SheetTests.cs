@@ -161,6 +161,23 @@ public class SheetTests
     public void A_stepper_value_is_marked_to_be_read_when_it_changes(string value)
         => Assert.Equal("Polite", (string?)Named(value).Attribute("AutomationProperties.LiveSetting"));
 
+    [Fact]
+    public void A_subtitle_that_already_shows_in_the_other_place_is_answered_and_changes_nothing()
+    {
+        var code = RepoSources.MainWindowCode();
+        foreach (var (choose, check) in new[]
+        {
+            ("private void SelectQuickSubtitleFile(", "string.Equals(path, QuickSubtitlePath(!secondary), StringComparison.OrdinalIgnoreCase)"),
+            ("private void SelectQuickEmbeddedSubtitle(", "_engine.SelectedSubtitleTrack(!secondary) == id")
+        })
+        {
+            var method = code[code.IndexOf(choose, StringComparison.Ordinal)..];
+            var asked = method.IndexOf(check, StringComparison.Ordinal);
+            var answered = method.IndexOf("SaySubtitleIsShown(secondary);", StringComparison.Ordinal);
+            Assert.True(asked > 0 && asked < answered && answered < method.IndexOf("SetQuickSessionSubtitle(", StringComparison.Ordinal), choose);
+        }
+    }
+
     [Theory]
     [InlineData("CaptureSheet")]
     [InlineData("SubtitleSheet")]

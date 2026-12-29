@@ -358,12 +358,17 @@ public class ClipSaveTests
     }
 
     [Fact]
-    public void Esc_cancels_a_clip_save_before_a_sheet_or_the_controller_takes_the_key()
+    public void Esc_and_the_cancel_button_end_a_clip_save_only_where_it_is_the_thing_in_front()
     {
         var code = RepoSources.MainWindowCode();
-        var clip = code.IndexOf("if (e.Key == Key.Escape && ClipSaveTakesEsc())", StringComparison.Ordinal);
+        var clip = code.IndexOf("if (e.Key == Key.Escape && ClipSaveTakesEsc() && (ClipSheetOfRunningSave || !EscClosesSomething))", StringComparison.Ordinal);
         Assert.True(clip > 0);
-        Assert.True(clip < code.IndexOf("if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning))", StringComparison.Ordinal));
+        Assert.True(clip < code.IndexOf("if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning) && !EscClosesSomething)", StringComparison.Ordinal));
+        // The sheet of another video looks the same, but its 취소 is not about the save that still runs for the first one.
+        Assert.Contains("=> _clipSaving && _session.Shell.Clip.Open && _session.Current?.Path == _clipSource;", code, StringComparison.Ordinal);
+        var cancel = code[code.IndexOf("private void ClipCancel_Click(", StringComparison.Ordinal)..];
+        Assert.Contains("if (ClipSheetOfRunningSave)", cancel[..cancel.IndexOf("CancelClipSave();", StringComparison.Ordinal)], StringComparison.Ordinal);
+        Assert.Contains("_clipSource = job.SourcePath;", code, StringComparison.Ordinal);
         Assert.True(clip < code.IndexOf("e.Key == Key.Escape && FloatingChromeHasKeyboardFocus()", StringComparison.Ordinal));
         Assert.Contains("_clipRunner = new FfmpegClipRunner(_clipRunner.Executable);", code, StringComparison.Ordinal);
         Assert.Contains("취소는 Esc", UiCopy.ClipSaving, StringComparison.Ordinal);
