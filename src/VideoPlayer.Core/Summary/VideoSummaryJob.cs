@@ -84,9 +84,9 @@ public sealed class VideoSummaryJob(SummaryEnvironment environment)
         }
 
         var (model, modelNote) = await environment.ResolveModel(cancel).ConfigureAwait(false);
-        if (model is null && modelNote is not null)
+        if (model is null)
         {
-            notes.Add(modelNote);
+            notes.Add(modelNote ?? SummaryCopy.NothingSummarised);
         }
 
         var headings = new string?[sections.Count];
@@ -124,7 +124,12 @@ public sealed class VideoSummaryJob(SummaryEnvironment environment)
             Directory.CreateDirectory(outputFolder);
             var path = SummaryHtml.UniquePath(outputFolder, SummaryHtml.FileName(title, source.VideoId));
             await File.WriteAllTextAsync(path, SummaryHtml.Render(document), new UTF8Encoding(false), cancel).ConfigureAwait(false);
-            return new SummaryRunResult(true, SummaryCopy.Done(Path.GetFileName(path)), path, notes);
+            var done = SummaryCopy.Done(Path.GetFileName(path));
+            // Without any AI text this must not read as a finished summary: the first note is then the reason, and it says what was saved.
+            var status = summaries.All(text => text is null) ? notes[0]
+                : notes.Count == 0 ? done
+                : $"{done} · {notes[0]}";
+            return new SummaryRunResult(true, status, path, notes);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -296,7 +301,7 @@ public sealed class VideoSummaryJob(SummaryEnvironment environment)
 
         if (summaries.Any(text => text is null))
         {
-            notes.Add(SummaryCopy.OllamaFailed);
+            notes.Add(summaries.All(text => text is null) ? SummaryCopy.NothingSummarised : SummaryCopy.OllamaFailed);
         }
 
         var parts = new List<(TranscriptSection, string?, string)>();

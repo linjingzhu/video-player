@@ -119,15 +119,19 @@ public partial class MainWindow
 
         var clipLife = clip.HasFolderLink ? 10 : clip.Kind == ClipBannerKind.Failure ? 8 : 4;
         if (clip.Visible
-            && !_clipSaving
-            && !SummaryRunning
-            && !DownloadRunning
+            && clip.Text != RunningJobText
             && !ClipBanner.IsMouseOver
             && DateTimeOffset.UtcNow - _clipBannerSince > TimeSpan.FromSeconds(clipLife))
         {
             clip.Clear();
             _clipBannerSeen = "";
             RefreshClipChrome();
+        }
+
+        // The notice had its moment, or opening another video cleared the banner: the job that still runs says again what it is doing.
+        if (!clip.Visible && RunningJobText is { } job)
+        {
+            ShowSummaryBanner(ClipBannerKind.Info, job);
         }
     }
 

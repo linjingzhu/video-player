@@ -290,6 +290,8 @@ internal static class ScreenProbe
 
         await Dialog("60-shortcuts", "ShowShortcuts");
         await Dialog("61-open-url", "OpenUrl_Click");
+        await Step("a notice over a running job", NoticeOverJob);
+        await Step("a long youtube list", LongYouTubeList);
         await Dialog("62-youtube-list-empty", "YouTubeListSheet_Click");
         _session.AddYouTubeLinks("https://youtu.be/AAAAAAAAAAA https://youtu.be/BBBBBBBBBBB https://youtu.be/CCCCCCCCCCC", null);
         await Dialog("63-youtube-list", "YouTubeListSheet_Click");
@@ -305,6 +307,103 @@ internal static class ScreenProbe
             Call("OpenFolderPage", Directory.CreateDirectory(Path.Combine(_media, "빈 폴더")).FullName);
             await Shot("72-series-empty");
         });
+    }
+
+    // A notice takes the banner of a running job for a moment only; then the job has to say again what it is doing.
+    private static async Task NoticeOverJob()
+    {
+        var loading = _window.GetType().GetField("_savingYouTubeList", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        loading.SetValue(_window, true);
+        Click("LoopPlaybackButton");
+        var notice = _session.Shell.ClipBanner.Text;
+        await Wait(4500);
+        await Shot("61-job-after-notice");
+        var after = _session.Shell.ClipBanner.Text;
+        loading.SetValue(_window, false);
+        if (notice == after || after != VideoPlayer.Core.Shell.UiCopy.YouTubeListLoading)
+        {
+            Problems.Add($"the running job did not get its banner back: '{notice}', then '{after}'");
+        }
+
+        Click("LoopPlaybackButton");
+        _session.Shell.ClipBanner.Clear();
+    }
+
+    // More videos than the submenu has rows, the question of 목록 비우기, and leaving the sheet while it saves texts.
+    private static async Task LongYouTubeList()
+    {
+        string[] names = ["왜? 1/2: \"끝\" | 뒷이야기", "밑줄_있는_제목 <3", string.Concat(Enumerable.Repeat("끝까지 보이지 않는 아주 긴 제목 ", 6))];
+        for (var i = 0; i < 18; i++)
+        {
+            _session.YouTubeList.Add($"DDDDDDDDD{i:00}", i < 3 ? names[i] : i == 3 ? null : $"저장한 영상 {i + 1}", front: false);
+        }
+
+        Call("OpenStageMenuFromKeyboard");
+        await Wait(400);
+        var menu = ((Controls.Button)Find("QuickMenuButton")).ContextMenu!;
+        var youtube = menu.Items.OfType<Controls.MenuItem>().Single(static item => item.Tag is "youtube");
+        youtube.IsSubmenuOpen = true;
+        await Wait(300);
+        youtube.Items.OfType<Controls.MenuItem>().Single(static item => item.Tag is "youtubeSaved").IsSubmenuOpen = true;
+        await Shot("61-youtube-saved");
+        menu.IsOpen = false;
+        await Wait(300);
+
+        var shown = _window.Dispatcher.BeginInvoke(() => Click("YouTubeListSheet_Click"));
+        await Wait(700);
+        var sheet = System.Windows.Application.Current.Windows.OfType<VideoPlayer.App.YouTubeListSheet>().Single();
+        var clear = (Controls.Button)sheet.FindName("ClearButton");
+        var says = (Controls.TextBlock)sheet.FindName("StatusText");
+        Key(0x10);
+        await Wait(100);
+        clear.Focus();
+        Press(clear);
+        await Shot("61-youtube-list-clear");
+        var question = says.Text;
+        ((Controls.TextBox)sheet.FindName("LinkBox")).Focus();
+        var takenBack = says.Text.Length == 0;
+        Press(clear);
+        if (question.Length == 0 || !takenBack || says.Text != question || _session.YouTubeList.Items.Count != 18)
+        {
+            Problems.Add($"목록 비우기: '{question}', taken back {takenBack}, then '{says.Text}' and {_session.YouTubeList.Items.Count} videos");
+        }
+
+        var exporting = sheet.GetType().GetField("_exporting", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        exporting.SetValue(sheet, true);
+        Key(0x09);
+        await Wait(200);
+        Key(0x1B);
+        await Shot("61-youtube-list-closing");
+        var asked = sheet.IsVisible;
+        Key(0x1B);
+        await Wait(400);
+        if (!asked || sheet.IsVisible)
+        {
+            Problems.Add($"Esc while the sheet saves texts: asked {asked}, still open after the second one {sheet.IsVisible}");
+        }
+
+        CloseDialogs();
+        await shown;
+
+        // Over a player in the corner of the screen the sheet stays on the screen, and a player that closes does not wait for the sheet's question.
+        var work = System.Windows.SystemParameters.WorkArea;
+        var player = new System.Windows.Window { Left = work.Right - 200, Top = work.Bottom - 100, Width = 200, Height = 100 };
+        player.Show();
+        var over = new VideoPlayer.App.YouTubeListSheet(_session, null) { Owner = player };
+        over.Show();
+        await Wait(300);
+        var place = new System.Windows.Rect(over.Left, over.Top, over.Width, over.Height);
+        work.Inflate(1, 1);
+        Press((Controls.Button)over.FindName("ClearButton"));
+        Press((Controls.Button)over.FindName("ClearButton"));
+        exporting.SetValue(over, true);
+        player.Close();
+        if (!work.Contains(place) || _session.YouTubeList.Items.Count != 0 || over.IsVisible)
+        {
+            Problems.Add($"the sheet over a player in the corner: at {place} on {work}, {_session.YouTubeList.Items.Count} videos after two presses, open after the player closed: {over.IsVisible}");
+        }
+
+        _window.Activate();
     }
 
     // Esc has to stop ffmpeg, remove the unfinished file and say so.
