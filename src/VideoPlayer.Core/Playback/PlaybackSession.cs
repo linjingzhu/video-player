@@ -47,7 +47,6 @@ public sealed partial class PlaybackSession
         _wirelessDisplay = wirelessDisplay ?? IdleWirelessDisplayHost.Instance;
         LoadPersisted();
         Speed = PlaybackSpeed.Default;
-        AutoNext = true;
         ApplyClipFolder();
         ApplyHdr();
         RefreshSeriesPanel();
@@ -147,7 +146,27 @@ public sealed partial class PlaybackSession
     public IReadOnlyList<SubtitleCue> Cues { get; private set; } = [];
     public IReadOnlyList<SubtitleCue> SecondaryCues { get; private set; } = [];
     public double Speed { get; private set; }
-    public bool AutoNext { get; set; } = true;
+    public bool AutoNext
+    {
+        get => Settings.AutoNext;
+        set
+        {
+            if (Settings.AutoNext == value)
+            {
+                return;
+            }
+
+            Settings.SetAutoNext(value);
+            if (!value)
+            {
+                // Switched off while it counts: the next title must not open all the same.
+                AutoNextOffer.Withdraw();
+            }
+
+            Persist();
+        }
+    }
+
     public bool IsCapturing => _capturing;
     public string? LastUnsupportedCodec { get; private set; }
     public SeriesDrillDown Series => _drill;

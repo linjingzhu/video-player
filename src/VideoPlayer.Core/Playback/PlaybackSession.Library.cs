@@ -69,8 +69,25 @@ public sealed partial class PlaybackSession
         RefreshSeriesPanel();
     }
 
-    /// <summary>Still loading, or on the way to the saved place: 0 is not where the viewer is, and must not replace that place.</summary>
-    private bool NothingPlayedYet => Engine.Position <= 0 && (Engine.Duration <= 0 || Engine.IsSeeking);
+    /// <summary>Stopped, still loading, or on the way to the saved place: 0 is not where the viewer is, and must not replace that place.</summary>
+    private bool NothingPlayedYet => PlaceIsKept || (Engine.Position <= 0 && (Engine.Duration <= 0 || Engine.IsSeeking));
+
+    /// <summary>
+    /// After a stop the engine stands at the start, and the saved place stays the one the viewer left. It is kept as the time of the next save,
+    /// "never", because every title that is opened starts that time anew.
+    /// </summary>
+    private bool PlaceIsKept => _nextPlayingCheckpoint == DateTimeOffset.MaxValue;
+
+    private void KeepPlace() => _nextPlayingCheckpoint = DateTimeOffset.MaxValue;
+
+    /// <param name="chosen">Where the viewer went, null when the video plays on. A stopped video is at the start already, so going there chooses nothing.</param>
+    private void FollowPlace(double? chosen = null)
+    {
+        if (PlaceIsKept && chosen is null or > 0)
+        {
+            _nextPlayingCheckpoint = default;
+        }
+    }
 
     /// <summary>An address stopped well before its length: the connection broke.</summary>
     private bool StreamCutOff => IsUrlSource && Engine.HasEnded && Engine.Duration > 0

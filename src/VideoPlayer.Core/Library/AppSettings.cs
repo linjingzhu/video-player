@@ -26,6 +26,7 @@ public sealed class AppSettings
     public const string OllamaUrlKey = "ollamaUrl";
     public const string PlaylistThumbnailsKey = "playlistThumbnails";
     public const string AlwaysOnTopKey = "alwaysOnTop";
+    public const string AutoNextKey = "autoNext";
     public const double DefaultVolume = 1.0;
 
     public int JumpSeconds { get; private set; } = JumpInterval.DefaultSeconds;
@@ -60,6 +61,15 @@ public sealed class AppSettings
     {
         AlwaysOnTop = on;
         return AlwaysOnTop;
+    }
+
+    /// <summary>The next title starts by itself after the end of one (보기 &gt; 다음 화 자동 재생). On by default.</summary>
+    public bool AutoNext { get; private set; } = true;
+
+    public bool SetAutoNext(bool on)
+    {
+        AutoNext = on;
+        return AutoNext;
     }
 
     public bool SetOpenYouTubeListAtStart(bool on)
@@ -112,7 +122,7 @@ public sealed class AppSettings
 
     public string ToJson()
         => JsonSerializer.Serialize(
-            new AppSettingsDto(JumpSeconds, CaptureFolder, ClipFolder, HdrPassThrough.ToSetting(Hdr), Volume, Muted, OpenYouTubeListAtStart, SummaryModel, OllamaUrl, PlaylistThumbnails, AlwaysOnTop),
+            new AppSettingsDto(JumpSeconds, CaptureFolder, ClipFolder, HdrPassThrough.ToSetting(Hdr), Volume, Muted, OpenYouTubeListAtStart, SummaryModel, OllamaUrl, PlaylistThumbnails, AlwaysOnTop, AutoNext),
             JsonOptions);
 
     public static AppSettings FromJson(string? json)
@@ -195,6 +205,12 @@ public sealed class AppSettings
                 settings.AlwaysOnTop = onTop.GetBoolean();
             }
 
+            if (document.RootElement.TryGetProperty(AutoNextKey, out var autoNext)
+                && autoNext.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                settings.AutoNext = autoNext.GetBoolean();
+            }
+
             if (document.RootElement.TryGetProperty(SummaryModelKey, out var summaryModel)
                 && summaryModel.ValueKind == JsonValueKind.String
                 && !string.IsNullOrWhiteSpace(summaryModel.GetString()))
@@ -233,7 +249,8 @@ public sealed class AppSettings
         string? SummaryModel = null,
         string? OllamaUrl = null,
         bool PlaylistThumbnails = false,
-        bool AlwaysOnTop = false);
+        bool AlwaysOnTop = false,
+        bool AutoNext = true);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

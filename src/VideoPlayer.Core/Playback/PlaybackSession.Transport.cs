@@ -30,6 +30,7 @@ public sealed partial class PlaybackSession
             }
 
             Engine.Play();
+            FollowPlace();
             Shell.IsPaused = false;
         }
         else
@@ -49,12 +50,18 @@ public sealed partial class PlaybackSession
             return;
         }
 
+        // Saved before the engine goes back to the start: that is not the place the viewer left.
+        Checkpoint("stop");
+        KeepPlace();
         Engine.Stop();
         Shell.IsPaused = true;
         _endedHandled = false;
+        // The end is left as with a seek; without this the countdown to the next title stands still over the picture.
+        AutoNextOffer.Withdraw();
         SyncTransport();
-        Checkpoint("stop");
-        UpdateChromeVisibility(DateTimeOffset.UtcNow);
+        var now = DateTimeOffset.UtcNow;
+        UpdateNextEpisodeChrome(now);
+        UpdateChromeVisibility(now);
     }
 
     public void Clear()
@@ -104,7 +111,9 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        Engine.Seek(SeekCommands.ApplyRelative(Engine.Position, Engine.Duration, seconds));
+        var target = SeekCommands.ApplyRelative(Engine.Position, Engine.Duration, seconds);
+        Engine.Seek(target);
+        FollowPlace(target);
         _endedHandled = false;
         AutoNextOffer.Withdraw();
         SyncTransport();
@@ -214,6 +223,7 @@ public sealed partial class PlaybackSession
         }
 
         Engine.Seek(Math.Max(0, seconds));
+        FollowPlace(seconds);
         _endedHandled = false;
         AutoNextOffer.Withdraw();
         SyncTransport();

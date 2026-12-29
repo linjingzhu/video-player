@@ -61,6 +61,44 @@ public class AutoNextCountdownTests
     }
 
     [Fact]
+    public void Stopping_during_the_countdown_takes_the_capsule_away()
+    {
+        var (session, engine, first, workspace) = Episodes();
+        using (workspace)
+        {
+            var t0 = DateTimeOffset.UtcNow;
+            engine.Seek(40);
+            session.Tick(t0);
+            Assert.True(session.AutoNextOffer.Pending);
+
+            session.Stop();
+            Assert.False(session.AutoNextOffer.Pending);
+            Assert.False(session.Shell.NextEpisode.ShowCta);
+
+            session.Tick(t0.AddSeconds(6));
+            Assert.Equal(first, session.Current!.Value.Path);
+        }
+    }
+
+    [Fact]
+    public void Switching_the_choice_off_during_the_countdown_ends_it()
+    {
+        var (session, engine, first, workspace) = Episodes();
+        using (workspace)
+        {
+            var t0 = DateTimeOffset.UtcNow;
+            engine.Seek(40);
+            session.Tick(t0);
+            Assert.True(session.AutoNextOffer.Pending);
+
+            session.AutoNext = false;
+            session.Tick(t0.AddSeconds(6));
+            Assert.False(session.AutoNextOffer.Pending);
+            Assert.Equal(first, session.Current!.Value.Path);
+        }
+    }
+
+    [Fact]
     public void Reaching_the_end_again_starts_a_new_five_second_window_instead_of_moving_on_at_once()
     {
         var (session, engine, first, workspace) = Episodes();
