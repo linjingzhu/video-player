@@ -86,6 +86,17 @@ public class SeriesPageTests
     }
 
     [Fact]
+    public void The_list_is_one_tab_stop_and_enter_plays_the_row_with_the_keyboard()
+    {
+        var xaml = App("SeriesPage.xaml");
+        Assert.Contains("KeyboardNavigation.TabNavigation=\"Once\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<DataGridCellsPanel KeyboardNavigation.TabNavigation=\"Continue\"/>", xaml, StringComparison.Ordinal);
+        var code = App("SeriesPage.xaml.cs");
+        var enter = code[code.IndexOf("private void SeriesGrid_KeyDown(", StringComparison.Ordinal)..code.IndexOf("private SeriesSeason? FindSeason(", StringComparison.Ordinal)];
+        Assert.Contains("ItemsControl.ContainerFromElement(SeriesGrid, source) is DataGridRow { Item: SeriesListItem item }", enter, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Lists_rows_and_cells_have_names_for_a_screen_reader()
     {
         var xaml = App("SeriesPage.xaml");

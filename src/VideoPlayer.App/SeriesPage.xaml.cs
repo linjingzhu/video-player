@@ -221,7 +221,9 @@ public partial class SeriesPage : UserControl
 
     private void SeriesGrid_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && SeriesGrid.SelectedItem is SeriesListItem item)
+        // The row that has the keyboard: after another folder was chosen in the tree, none is selected yet.
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && e.OriginalSource is DependencyObject source
+            && ItemsControl.ContainerFromElement(SeriesGrid, source) is DataGridRow { Item: SeriesListItem item })
         {
             EpisodeActivated?.Invoke(this, item);
             e.Handled = true;

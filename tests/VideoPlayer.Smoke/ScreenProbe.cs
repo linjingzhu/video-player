@@ -487,18 +487,37 @@ internal static partial class ScreenProbe
             Call("OpenFolderPage", _media);
             await Shot("70-series", 1200);
             var episodes = (Controls.DataGrid)((Controls.UserControl)Find("SeriesPage")).FindName("SeriesGrid");
-            var onPlaying = episodes.IsKeyboardFocusWithin && episodes.SelectedItem is VideoPlayer.Core.Shell.SeriesListItem { Kind: "episode-current" };
+            bool OnPlaying() => System.Windows.Input.Keyboard.FocusedElement is System.Windows.DependencyObject focused
+                && Controls.ItemsControl.ContainerFromElement(episodes, focused) is Controls.DataGridRow { Item: VideoPlayer.Core.Shell.SeriesListItem { Kind: "episode-current" } };
+            var starts = OnPlaying();
             Key(0x09);
             await Wait(200);
-            if (!onPlaying || episodes.IsKeyboardFocusWithin)
+            var left = !episodes.IsKeyboardFocusWithin;
+            await ShiftTab();
+            if (!starts || !left || !OnPlaying())
             {
-                Problems.Add($"series page: the keyboard starts on the playing episode: {onPlaying}; one Tab leaves the list: {!episodes.IsKeyboardFocusWithin}");
+                Problems.Add($"series page: the keyboard starts on the playing episode: {starts}; one Tab leaves the list: {left}; Shift+Tab comes back to that episode: {OnPlaying()}");
             }
 
             Size(960, 600);
             await Shot("71-series-small");
             Call("OpenFolderPage", Directory.CreateDirectory(Path.Combine(_media, "빈 폴더")).FullName);
             await Shot("72-series-empty");
+
+            // Without a mouse: back to the folders, down to the next one, into its list, play.
+            Call("OpenFolderPage", _media);
+            await Wait(600);
+            await ShiftTab();
+            Key(0x28);
+            await Wait(300);
+            Key(0x09);
+            await Wait(200);
+            Key(0x0D);
+            await Wait(1200);
+            if (Path.GetFileName(Path.GetDirectoryName(_session.Current?.Path)) != "기타")
+            {
+                Problems.Add($"series page: Shift+Tab, Down, Tab and Enter played '{_session.Current?.Path}'");
+            }
         });
         await Step("a long playlist and its keys", LongPlaylist);
     }
@@ -642,8 +661,10 @@ internal static partial class ScreenProbe
         var next = names[150];
         Key(0x28);
         await Wait(200);
+        // The arrow as a keyboard sends it, an extended key: without the flag it is the 2 of the number pad, and Alt with it types a character code.
         Native.keybd_event(0x12, 0, 0, 0);
-        Key(0x28);
+        Native.keybd_event(0x28, 0, 1, 0);
+        Native.keybd_event(0x28, 0, 3, 0);
         Native.keybd_event(0x12, 0, 2, 0);
         await Wait(500);
         var place = _session.FolderEpisodes.Select(static episode => episode.FileName).ToList().IndexOf(next);
@@ -663,6 +684,14 @@ internal static partial class ScreenProbe
         {
             Problems.Add($"of {rows.Count} playlist rows {made} were made, and {asked} asked for a picture");
         }
+    }
+
+    private static Task ShiftTab()
+    {
+        Native.keybd_event(0x10, 0, 0, 0);
+        Key(0x09);
+        Native.keybd_event(0x10, 0, 2, 0);
+        return Wait(200);
     }
 
     private static string FocusedEpisode()

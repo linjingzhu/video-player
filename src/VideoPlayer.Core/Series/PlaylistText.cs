@@ -95,12 +95,15 @@ public static partial class PlaylistText
         _ => $"{mark} 봄"
     };
 
-    /// <summary>How far the video was watched, or null when it was not started.</summary>
+    /// <summary>
+    /// How far the video was watched, or null when it was not started. The nearest percent: cut off, 58 of 100 seconds would read 57 %.
+    /// A video that was started is never at 0, and only a finished one is done.
+    /// </summary>
     public static WatchedMark? Watched(ResumeEntry? saved) => saved switch
     {
         { Completed: true } => new WatchedMark(true, 100),
         { DurationSeconds: > 0, PositionSeconds: > 0 } entry
-            => new WatchedMark(false, (int)Math.Clamp(entry.PositionSeconds / entry.DurationSeconds * 100, 1, 99)),
+            => new WatchedMark(false, (int)Math.Clamp(Math.Round(entry.PositionSeconds / entry.DurationSeconds * 100, MidpointRounding.AwayFromZero), 1, 99)),
         _ => null
     };
 
