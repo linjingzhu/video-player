@@ -176,6 +176,8 @@ public class YouTubeListSheetRulesTests
     {
         var code = Code();
         Assert.Contains("AutomationProperties.LiveSetting=\"Polite\"", Tag("StatusText"), StringComparison.Ordinal);
+        // The question before 목록 비우기 and before closing during a save was as grey as the hints.
+        Assert.Contains("{StaticResource YtText}", Tag("StatusText"), StringComparison.Ordinal);
         Assert.Contains("AutomationEvents.LiveRegionChanged", code, StringComparison.Ordinal);
     }
 
