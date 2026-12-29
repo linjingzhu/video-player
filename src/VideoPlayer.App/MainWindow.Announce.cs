@@ -26,7 +26,14 @@ public partial class MainWindow
         foreach (var gauge in new[] { SeekSlider, VolumeSlider })
         {
             // Half a second: the readable time follows the playback, which answers a moment after the key.
-            var announce = WhenQuiet(500, () => (UIElementAutomationPeer.FromElement(gauge) as GaugeSliderAutomationPeer)?.RaiseValueChanged());
+            var announce = WhenQuiet(500, () =>
+            {
+                // With the floating controller the level also stands over the picture (음량 75), and that line has just been read.
+                if (gauge != VolumeSlider || !_transportInPopup)
+                {
+                    (UIElementAutomationPeer.FromElement(gauge) as GaugeSliderAutomationPeer)?.RaiseValueChanged();
+                }
+            });
             gauge.ValueCommitted += (_, _) => announce();
         }
     }
