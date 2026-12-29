@@ -27,7 +27,7 @@ public sealed class SummaryEnvironment
     public required string TempRoot { get; init; }
 
     /// <summary>The subtitles of a YouTube video (blocking; the job runs it off the UI thread).</summary>
-    public Func<string, TranscriptFetch>? FetchYouTube { get; init; }
+    public Func<string, CancellationToken, TranscriptFetch>? FetchYouTube { get; init; }
 
     /// <summary>The summary model, or null with the reason shown on the page when there is none.</summary>
     public required Func<CancellationToken, Task<(ISummaryModel? Model, string? Note)>> ResolveModel { get; init; }
@@ -147,7 +147,7 @@ public sealed class VideoSummaryJob(SummaryEnvironment environment)
         {
             if (environment.FetchYouTube is { } fetch)
             {
-                var fetched = await Task.Run(() => fetch(source.VideoId!), cancel).ConfigureAwait(false);
+                var fetched = await Task.Run(() => fetch(source.VideoId!, cancel), cancel).ConfigureAwait(false);
                 if (fetched.Success)
                 {
                     return new TranscriptResult(fetched.Lines, fetched.SourceLabel ?? TranscriptDocument.SourceManual, fetched.Title, null);

@@ -551,9 +551,10 @@ internal static partial class ScreenProbe
     private static async Task LongYouTubeList()
     {
         string[] names = ["왜? 1/2: \"끝\" | 뒷이야기", "밑줄_있는_제목 <3", string.Concat(Enumerable.Repeat("끝까지 보이지 않는 아주 긴 제목 ", 6))];
+        // The submenu shows the last 15, so the special titles come after the first three.
         for (var i = 0; i < 18; i++)
         {
-            _session.YouTubeList.Add($"DDDDDDDDD{i:00}", i < 3 ? names[i] : i == 3 ? null : $"저장한 영상 {i + 1}", front: false);
+            _session.YouTubeList.Add($"DDDDDDDDD{i:00}", i is >= 3 and < 6 ? names[i - 3] : i == 6 ? null : $"저장한 영상 {i + 1}", front: false);
         }
 
         Call("OpenStageMenuFromKeyboard");
@@ -593,6 +594,22 @@ internal static partial class ScreenProbe
 
         var exporting = sheet.GetType().GetField("_exporting", BindingFlags.Instance | BindingFlags.NonPublic)!;
         exporting.SetValue(sheet, true);
+        // Alt+F4 held down is one press, too: it asks and does not answer itself.
+        var closeAsked = sheet.GetType().GetField("_closeAsked", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        Native.keybd_event(0x12, 0, 0, 0);
+        Native.keybd_event(0x73, 0, 0, 0);
+        await Wait(200);
+        Native.keybd_event(0x73, 0, 0, 0);
+        await Wait(200);
+        Native.keybd_event(0x73, 0, 2, 0);
+        Native.keybd_event(0x12, 0, 2, 0);
+        await Wait(100);
+        if (!sheet.IsVisible || closeAsked.GetValue(sheet) is not true)
+        {
+            Problems.Add($"Alt+F4 held down while the sheet saves texts: asked {closeAsked.GetValue(sheet)}, still open {sheet.IsVisible}");
+        }
+
+        closeAsked.SetValue(sheet, false);
         Key(0x09);
         await Wait(200);
         Key(0x1B);
