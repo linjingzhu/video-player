@@ -26,7 +26,8 @@ public class MenuFitTests
         => Assert.Matches(new Regex(@"<Popup x:Name=""PART_Popup"".*<ScrollViewer[^>]*VerticalScrollBarVisibility=""Auto""[^>]*>\s*<StackPanel IsItemsHost=""True""", RegexOptions.Singleline), MenuItemStyle());
 
     // Answers: does every divider of a menu get the faint line of the others? WPF looks a menu's divider up by this key only, so with a style
-    // for plain separators the menus made in code had lines of #D7D7D7. The line shares the check column, so it starts where the names start.
+    // for plain separators the menus made in code had lines of #D7D7D7. Each menu measures its own check column for its dividers; that the
+    // line really starts where the names start is measured in the running app (ScreenProbe).
     [Fact]
     public void Every_menu_divider_is_a_faint_line_that_starts_at_the_names()
     {
@@ -38,9 +39,8 @@ public class MenuFitTests
         var style = xaml[start..end];
 
         Assert.Contains("<Setter Property=\"Background\" Value=\"{StaticResource SkinABorderBrush}\"/>", style, StringComparison.Ordinal);
-        Assert.Contains("<ColumnDefinition Width=\"Auto\" SharedSizeGroup=\"Check\"/>", style, StringComparison.Ordinal);
-        Assert.Contains("<Border Grid.Column=\"1\" Height=\"1\"", style, StringComparison.Ordinal);
-        Assert.Contains("SharedSizeGroup=\"Check\"", MenuItemStyle(), StringComparison.Ordinal);
+        Assert.Contains("<FrameworkElement Width=\"{Binding Tag, RelativeSource={RelativeSource AncestorType=StackPanel}}\"/>", style, StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Matches(xaml, @"<Border x:Name=""Checks""/>.*?<StackPanel IsItemsHost=""True""[^>]*Tag=""\{Binding ActualWidth, ElementName=Checks\}""", RegexOptions.Singleline).Count);
     }
 
     // Answers: does a file called "a_b" keep its underscore, and does a grey row show the tooltip that says why?

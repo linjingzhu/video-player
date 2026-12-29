@@ -27,7 +27,9 @@ public partial class QuickMenuPanel : UserControl
         SubtitleLanguageTile.IsEnabled = hasMedia && !isYouTube;
         SubtitleLanguageTile.ToolTip = isYouTube ? "유튜브 영상은 자막을 표시할 수 없습니다." : hasMedia ? "주 자막과 보조 자막의 언어 및 파일 선택" : "동영상을 먼저 열어 주세요.";
         SubtitleEditTile.IsEnabled = hasMedia && canEditSubtitle;
-        SubtitleEditTile.ToolTip = canEditSubtitle ? "선택한 로컬 자막 파일을 메모장에서 편집" : "선택된 로컬 자막 파일이 필요합니다. 내장 자막은 편집할 수 없습니다.";
+        SubtitleEditTile.ToolTip = SubtitleEditTile.IsEnabled ? "선택한 자막 파일을 메모장에서 편집"
+            : isYouTube ? "유튜브 영상은 자막을 표시할 수 없습니다."
+            : hasMedia ? "자막 파일을 먼저 선택해 주세요. 내장 자막은 편집할 수 없습니다." : "동영상을 먼저 열어 주세요.";
         AspectRatioTile.IsEnabled = hasMedia;
         AspectRatioTile.ToolTip = hasMedia ? "원본, 16:9 또는 4:3 화면 비율" : "동영상을 먼저 열어 주세요.";
         VideoAdjustmentTile.IsEnabled = hasMedia;

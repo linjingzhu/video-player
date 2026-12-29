@@ -267,7 +267,7 @@ public partial class MainWindow
         {
             if (EditableQuickSubtitlePath() is not { } path)
             {
-                ReportFailure("편집할 로컬 자막 파일을 찾을 수 없습니다. 자막을 다시 선택해 주세요.");
+                ReportFailure("편집할 자막 파일을 찾을 수 없습니다. 자막을 다시 선택해 주세요.");
                 return;
             }
             var start = new ProcessStartInfo("notepad.exe") { UseShellExecute = false };

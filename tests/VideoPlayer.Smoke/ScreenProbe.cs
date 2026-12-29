@@ -186,13 +186,17 @@ internal static class ScreenProbe
             Call("OpenStageMenuFromKeyboard");
             await Shot("15-menu");
             var menu = ((Controls.Button)Find("QuickMenuButton")).ContextMenu!;
+            CheckDividers(menu, "the menu");
             await PointerOn(menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "saveAs"), 0.3);
             await Shot("15-menu-reason", 1500);
+            // Over a row without a tooltip first: a jump onto the video gives the menu no mouse move, and the tooltip stayed in the next pictures.
+            await PointerOn(menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "stop"));
             await Pointer(0.05, 0.5);
             foreach (var item in menu.Items.OfType<Controls.MenuItem>().Where(static item => item.HasItems && item.IsEnabled).ToList())
             {
                 item.IsSubmenuOpen = true;
                 await Shot($"16-submenu-{menu.Items.IndexOf(item):00}");
+                CheckDividers(item, $"{item.Tag}");
                 item.IsSubmenuOpen = false;
             }
 
@@ -464,6 +468,22 @@ internal static class ScreenProbe
         }
 
         Press(button);
+    }
+
+    // The line of a divider starts where the names of its own menu start, whether or not a row there has a check mark.
+    private static void CheckDividers(Controls.ItemsControl menu, string name)
+    {
+        static double Left(Controls.Control row, string part)
+            => ((System.Windows.FrameworkElement)row.Template.FindName(part, row)).PointToScreen(new System.Windows.Point()).X;
+
+        var names = Left(menu.Items.OfType<Controls.MenuItem>().First(static row => row.IsVisible), "Label");
+        foreach (var divider in menu.Items.OfType<Controls.Separator>().Where(static line => line.IsVisible))
+        {
+            if (Math.Abs(Left(divider, "Line") - names) > 1)
+            {
+                Problems.Add($"a divider in {name} starts at {Left(divider, "Line")}, the names at {names}");
+            }
+        }
     }
 
     private static Controls.Button QuickButton(string name)
