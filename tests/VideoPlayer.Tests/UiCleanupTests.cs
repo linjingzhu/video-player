@@ -129,6 +129,20 @@ public class DesignTokenTests
         Assert.Equal(["12", "16", "20", "32"], sizes);
     }
 
+    // A dark panel melts into a dark picture. 이동 간격, the dialogs and the menus had a line around them, the other panels had none.
+    [Theory]
+    [InlineData("CaptureBanner")]
+    [InlineData("ClipBanner")]
+    [InlineData("CaptureSheet")]
+    [InlineData("SubtitleSheet")]
+    [InlineData("JumpSecondsSheet")]
+    [InlineData("ClipSheet")]
+    [InlineData("SidebarPanel")]
+    public void Every_panel_over_the_picture_has_the_same_edge(string name)
+        => Assert.Matches(
+            new Regex($"<Border x:Name=\"{name}\"[^>]*BorderBrush=\"\\{{StaticResource (SkinABorderBrush|JumpSheetBorderBrush)\\}}\" BorderThickness=\"1\""),
+            RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml")));
+
     [Fact]
     public void Corner_radii_use_two_steps_besides_square()
     {
