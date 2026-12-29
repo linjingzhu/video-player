@@ -290,13 +290,13 @@
 
       <Grid>
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="220"/>
+          <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
         <TreeView x:Name="SeriesTree" AutomationProperties.Name="시즌"
-                  Grid.Column="0"
+                  Grid.Column="0" Width="220"
                   SelectedItemChanged="SeriesTree_Selected">
           <TreeView.Resources>
             <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="Transparent"/>
@@ -306,7 +306,7 @@
           </TreeView.Resources>
         </TreeView>
 
-        <Border Grid.Column="1" Width="1" Background="{StaticResource SkinC.Line}"/>
+        <Border x:Name="TreeEdge" Grid.Column="1" Width="1" Background="{StaticResource SkinC.Line}"/>
 
         <!-- Shown instead of an empty table (SeriesPage.xaml.cs, ShowEpisodes). -->
         <TextBlock x:Name="EmptyText" Grid.Column="2" Visibility="Collapsed"

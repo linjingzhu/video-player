@@ -162,6 +162,9 @@ public partial class SeriesPage : UserControl
 
             SeriesTree.Items.Add(showItem);
         }
+
+        // Without a folder the tree would be an empty black box beside the hint.
+        SeriesTree.Visibility = TreeEdge.Visibility = SeriesTree.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void Back_Click(object sender, RoutedEventArgs e)

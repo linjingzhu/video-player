@@ -115,6 +115,10 @@ public class SeriesPageTests
     }
 
     [Fact]
+    public void Without_a_folder_there_is_no_empty_tree_beside_the_hint()
+        => Assert.Contains("SeriesTree.Visibility = TreeEdge.Visibility = SeriesTree.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;", App("SeriesPage.xaml.cs"), StringComparison.Ordinal);
+
+    [Fact]
     public void Lists_rows_and_cells_have_names_for_a_screen_reader()
     {
         var xaml = App("SeriesPage.xaml");
