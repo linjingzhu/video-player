@@ -387,17 +387,31 @@ public partial class MainWindow
     }
 }
 
-// Keyboard access to the floating controller and caption pill. They are popup windows, and Tab never crosses from the window into
-// a popup window, so with a video open the controller's buttons could not be reached with Tab at all (the same gap the sheets had).
+// Keyboard access to the floating controller, the caption pill and the buttons of the notices. They are popup windows, and Tab never crosses
+// from the window into a popup window, so with a video open the controller's buttons could not be reached with Tab at all (the same gap the sheets had).
 public partial class MainWindow
 {
     private bool FloatingChromeHasKeyboardFocus()
-        => (_transportInPopup && TransportBar.IsKeyboardFocusWithin) || (_captionInPopup && CaptionBar.IsKeyboardFocusWithin);
+        => (_transportInPopup && TransportBar.IsKeyboardFocusWithin) || (_captionInPopup && CaptionBar.IsKeyboardFocusWithin)
+           || OverlayBottomRightLayer.IsKeyboardFocusWithin || OverlayTopLayer.IsKeyboardFocusWithin;
 
-    /// <summary>The controls Tab visits in the floating chrome, top to bottom: the caption pill (while it shows), then the controller.</summary>
+    /// <summary>
+    /// The controls Tab visits in the popups. First what leaves again by itself: 다음 화 / 취소 and 폴더 열기 of a notice.
+    /// Then the floating chrome, top to bottom: the caption pill (while it shows), then the controller.
+    /// </summary>
     private List<System.Windows.Controls.Control> FloatingChromeStops()
     {
         var stops = new List<System.Windows.Controls.Control>();
+        if (OverlayBottomRightPopup.IsOpen)
+        {
+            CollectTabStops(OverlayBottomRightLayer, stops);
+        }
+
+        if (OverlayTopPopup.IsOpen)
+        {
+            CollectTabStops(OverlayTopLayer, stops);
+        }
+
         if (_captionInPopup && CaptionPopup.IsOpen)
         {
             CollectTabStops(CaptionBar, stops);
@@ -432,24 +446,16 @@ public partial class MainWindow
     /// </summary>
     private bool TabThroughFloatingChrome(bool backwards, bool retry = true)
     {
+        var stops = FloatingChromeStops();
         if (!_transportInPopup && !_captionInPopup)
         {
-            return false;
-        }
-
-        var stops = FloatingChromeStops();
-        if (stops.Count == 0)
-        {
-            if (!retry || !_session.Shell.IsImmersive)
+            if (stops.Count == 0)
             {
                 return false;
             }
 
-            // The controller is hidden after idle seconds; a key press wakes it, but the popup opens on the next refresh.
-            _session.UpdateChromeVisibility(DateTimeOffset.UtcNow);
-            ApplyChromeVisibility();
-            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() => TabThroughFloatingChrome(backwards, retry: false)));
-            return true;
+            // The docked bar (fullscreen, or nothing open) has the ordinary order, which never gets into a notice: go through both by hand.
+            CollectTabStops(PlayerRoot, stops);
         }
 
         // The control that holds focus itself; failing that the innermost one that contains it (a stop may sit inside another stop).
@@ -462,6 +468,20 @@ public partial class MainWindow
         if (at < 0 && Keyboard.FocusedElement is not null && !ReferenceEquals(Keyboard.FocusedElement, this))
         {
             return false; // focus is in some other control of the window; its own order applies
+        }
+
+        if (retry && _session.Shell.IsImmersive && !FullscreenTransportPopup.IsOpen)
+        {
+            // The controller is hidden after idle seconds; a key press wakes it, but the popup opens on the next refresh.
+            _session.UpdateChromeVisibility(DateTimeOffset.UtcNow);
+            ApplyChromeVisibility();
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() => TabThroughFloatingChrome(backwards, retry: false)));
+            return true;
+        }
+
+        if (stops.Count == 0)
+        {
+            return false;
         }
 
         var next = at < 0

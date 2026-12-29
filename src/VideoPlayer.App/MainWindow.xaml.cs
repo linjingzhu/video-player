@@ -70,6 +70,7 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) => OnTick();
         _timer.Start();
         RefreshShell();
+        InitAnnouncements();
     }
 
     public void OpenFromCommandLine(IEnumerable<string> paths)
@@ -88,6 +89,11 @@ public partial class MainWindow : Window
     {
         ExpireBanners();
         TrackPointerActivity();
+        if (!OverlayTopLeftPopup.IsOpen)
+        {
+            _session.Shell.Status.Hold(DateTimeOffset.UtcNow);
+        }
+
         _session.Tick(DateTimeOffset.UtcNow);
         RefreshShell();
         FitWindowToVideo();
@@ -1088,7 +1094,17 @@ public partial class MainWindow : Window
 
     private void Next_Click(object sender, RoutedEventArgs e) => _session.PlayNextEpisode();
 
-    private void CancelAutoNext_Click(object sender, RoutedEventArgs e) => _session.CancelAutoNext();
+    private void CancelAutoNext_Click(object sender, RoutedEventArgs e) => CancelAutoNext();
+
+    private void CancelAutoNext()
+    {
+        _session.CancelAutoNext();
+        if (CancelAutoNextButton.IsKeyboardFocused)
+        {
+            // 취소 goes away with the countdown.
+            FocusStage();
+        }
+    }
 
     private void SkipBack_Click(object sender, RoutedEventArgs e) => _session.SkipBack();
 
@@ -1189,8 +1205,21 @@ public partial class MainWindow : Window
 
     private void ToggleSidebar_Click(object sender, RoutedEventArgs e)
     {
-        _session.ToggleSidebar();
-        RefreshShell();
+        // The menu closes before its row is run and keeps nothing about how the row was chosen.
+        var byMouse = sender is MenuItem ? InputManager.Current.MostRecentInputDevice is MouseDevice : _mouseDrivenChromeClick;
+        if (byMouse)
+        {
+            _session.ToggleSidebar();
+            RefreshShell();
+        }
+        else if (_session.Shell.Sidebar.Open)
+        {
+            CloseSidebarToStage();
+        }
+        else
+        {
+            OpenSidebarWithFocus();
+        }
     }
 
     // A double-click leaves focus on the list row; the player takes it back so Space and the arrow keys act on playback again.
@@ -1459,6 +1488,13 @@ public partial class MainWindow : Window
         if (e.Key == Key.Escape && _session.IsCapturing)
         {
             _session.CancelCapture();
+            e.Handled = true;
+            return;
+        }
+        // The countdown runs out in seconds and says 취소 (Esc); a job behind it, or fullscreen, waits for the next Esc.
+        if (e.Key == Key.Escape && _session.AutoNextOffer.Pending && !AnySheetOpen())
+        {
+            CancelAutoNext();
             e.Handled = true;
             return;
         }

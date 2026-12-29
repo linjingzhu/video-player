@@ -1,0 +1,317 @@
+using System.Collections.Concurrent;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows.Automation;
+using VideoPlayer.Core.Shell;
+using Controls = System.Windows.Controls;
+using Keyboard = System.Windows.Input.Keyboard;
+
+namespace VideoPlayer.Smoke;
+
+// The player for somebody who has no mouse, does not see the screen or has little room on it. The keys are real key presses.
+internal static partial class ScreenProbe
+{
+    // The very first window: as much of 1280x800 as there is room for above the taskbar, in the middle.
+    private static void FirstWindow()
+    {
+        var work = System.Windows.SystemParameters.WorkArea;
+        var width = Math.Min(1280, work.Width);
+        var height = Math.Min(800, work.Height);
+        var wanted = new System.Windows.Rect(work.X + ((work.Width - width) / 2), work.Y + ((work.Height - height) / 2), width, height);
+        var got = new System.Windows.Rect(_window.Left, _window.Top, _window.ActualWidth, _window.ActualHeight);
+        if (Math.Abs(got.X - wanted.X) > 1 || Math.Abs(got.Y - wanted.Y) > 1 || Math.Abs(got.Width - wanted.Width) > 1 || Math.Abs(got.Height - wanted.Height) > 1)
+        {
+            Problems.Add($"the first window is at {got}, not at {wanted}");
+        }
+    }
+
+    // Esc stops the countdown to the next title, and Tab reaches the buttons that lie over the picture in windows of their own.
+    private static async Task KeyboardOnly(string first)
+    {
+        await Countdown(first);
+        await Shot("48-countdown", 200);
+        Key(0x1B);
+        await Wait(400);
+        if (_session.Shell.NextEpisode.AutoNextPending || !_session.AutoNextOffer.Cancelled)
+        {
+            Problems.Add("Esc does not cancel the countdown to the next title");
+        }
+
+        Call("FocusStage");
+        await TabTo("NextCtaButton", 1);
+        Click("Snapshot_Click");
+        await Wait(900);
+        await TabTo("CaptureBannerFolderButton", 1);
+        await Shot("48-tab-to-folder", 200);
+        Set("_captureBannerSince", DateTimeOffset.UtcNow.AddMinutes(-1));
+        await Wait(600);
+        if (!Find("CaptureBanner").IsVisible)
+        {
+            Problems.Add("a notice leaves while the keyboard is on its button");
+        }
+
+        Key(0x1B);
+        await Wait(600);
+        if (!_window.IsKeyboardFocused || Find("CaptureBanner").IsVisible)
+        {
+            Problems.Add($"after Esc on 폴더 열기 the keyboard is on {Keyboard.FocusedElement} and the notice is {(Find("CaptureBanner").IsVisible ? "still there" : "gone")}");
+        }
+
+        if (Path.GetFileName(_session.Current?.Path) != Path.GetFileName(first))
+        {
+            Problems.Add("the next title opened although its countdown was cancelled");
+        }
+    }
+
+    // Opened with the keyboard, from its button or from the menu, the playlist has the keyboard.
+    private static async Task PlaylistByKeyboard()
+    {
+        Find("SidebarToggle").Focus();
+        Key(0x20);
+        await Opened("its button");
+        await Shot("49-playlist-by-keyboard", 100);
+        Key(0x1B);
+        await Wait(300);
+
+        Call("OpenStageMenuFromKeyboard");
+        await Wait(400);
+        ((Controls.Button)Find("QuickMenuButton")).ContextMenu!.Items.OfType<Controls.MenuItem>().Single(static row => Equals(row.Tag, "sidebar")).Focus();
+        Key(0x0D);
+        await Opened("the menu");
+        Key(0x1B);
+        await Wait(300);
+        if (_session.Shell.Sidebar.Open || !_window.IsKeyboardFocused)
+        {
+            Problems.Add($"Esc in the playlist does not go back to the player: the keyboard is on {Keyboard.FocusedElement}");
+        }
+
+        static async Task Opened(string way)
+        {
+            await Wait(700);
+            if (!Find("SidebarList").IsKeyboardFocusWithin)
+            {
+                Problems.Add($"the playlist opened from {way} does not get the keyboard, which is on {Keyboard.FocusedElement}");
+            }
+        }
+    }
+
+    // In fullscreen the bar is docked and Esc also leaves: the countdown comes first, and Tab goes through both.
+    private static async Task FullscreenByKeyboard(string first)
+    {
+        Click("Fullscreen_Click");
+        await Countdown(first);
+        Call("FocusStage");
+        await TabTo("CancelAutoNextButton", 2);
+        await Shot("49-fullscreen-countdown", 200);
+        Key(0x09);
+        await Wait(200);
+        if (!Find("TransportBar").IsKeyboardFocusWithin)
+        {
+            Problems.Add($"in fullscreen Tab does not go on from 취소 to the bar: the keyboard is on {Keyboard.FocusedElement}");
+        }
+
+        Key(0x1B);
+        await Wait(400);
+        if (_session.Shell.NextEpisode.AutoNextPending || _session.Shell.Screen != ShellScreen.Fullscreen)
+        {
+            Problems.Add("Esc in fullscreen does not cancel only the countdown");
+        }
+
+        Key(0x1B);
+        await Wait(500);
+        if (_session.Shell.Screen == ShellScreen.Fullscreen)
+        {
+            Problems.Add("the second Esc does not leave fullscreen");
+            Click("Fullscreen_Click");
+        }
+    }
+
+    // What was said while another app was in front is still there when the person comes back.
+    private static async Task NoticeBehindAnotherWindow()
+    {
+        Key(0x49);
+        await Wait(500);
+        var other = new System.Windows.Window { Owner = _window, Width = 320, Height = 200 };
+        other.Show();
+        await Wait(300);
+        Set("_clipBannerSince", DateTimeOffset.UtcNow.AddMinutes(-1));
+        await Wait(600);
+        other.Close();
+        await Wait(600);
+        if (!Find("ClipBanner").IsVisible)
+        {
+            Problems.Add("a notice is gone after another window was in front of the player");
+        }
+
+        Set("_clipBannerSince", DateTimeOffset.UtcNow.AddMinutes(-1));
+        await Wait(600);
+        if (Find("ClipBanner").IsVisible)
+        {
+            Problems.Add("a notice stays after its time");
+        }
+
+        _session.ClearRange();
+    }
+
+    // Listens the way a screen reader does: a notice is said once, a held key once, and the place in the video only after it was set.
+    private static async Task ScreenReader()
+    {
+        var heard = new ConcurrentQueue<string>();
+        var listening = Task.Run(() =>
+        {
+            Automation.AddAutomationEventHandler(AutomationElementIdentifiers.LiveRegionChangedEvent, AutomationElement.RootElement, TreeScope.Subtree,
+                (line, _) => Hear(line, null));
+            Automation.AddAutomationPropertyChangedEventHandler(AutomationElement.RootElement, TreeScope.Subtree,
+                (gauge, change) => Hear(gauge, "value " + change.NewValue), ValuePattern.ValueProperty, RangeValuePattern.ValueProperty);
+        });
+        if (await Task.WhenAny(listening, Wait(10_000)) != listening)
+        {
+            Problems.Add("Windows did not let the tour listen like a screen reader");
+            return;
+        }
+
+        await listening;
+        try
+        {
+            Click("Snapshot_Click");
+            await Wait(1800);
+            Expect("after a screenshot", _session.Shell.CaptureBanner.Text);
+
+            Call("FocusStage");
+            for (var i = 0; i < 5; i++)
+            {
+                Key(0x28);
+                await Wait(60);
+            }
+
+            var volume = _session.Shell.OverlaySkip;
+            await Wait(900);
+            Expect("after a held volume key", volume);
+
+            _session.SeekAbsolute(8);
+            Click("PlayButton");
+            await Wait(1800);
+            Expect("while the video plays");
+
+            Click("PlayButton");
+            Find("SeekSlider").Focus();
+            Key(0x24);
+            await Wait(1500);
+            Expect("after Home on the seek bar", "value " + AutomationProperties.GetItemStatus(Find("SeekSlider")));
+        }
+        finally
+        {
+            _session.NudgeVolumeBySteps(5);
+            await Task.WhenAny(Task.Run(Automation.RemoveAllEventHandlers), Wait(5_000));
+        }
+
+        void Hear(object sender, string? value)
+        {
+            try
+            {
+                var element = ((AutomationElement)sender).Current;
+                if (element.ProcessId == Environment.ProcessId)
+                {
+                    heard.Enqueue(value ?? element.Name);
+                }
+            }
+            catch (ElementNotAvailableException)
+            {
+                // It left the screen while its words were asked for.
+            }
+        }
+
+        void Expect(string when, params string[] wanted)
+        {
+            var got = string.Join(" | ", heard);
+            heard.Clear();
+            Console.WriteLine($"         {when}: {got}");
+            if (got != string.Join(" | ", wanted))
+            {
+                Problems.Add($"{when} a screen reader hears '{got}' instead of '{string.Join(" | ", wanted)}'");
+            }
+        }
+    }
+
+    // 1080p at 175 percent leaves 1097x569 above the taskbar. With the work area cut down to that the list of keys scrolls and keeps its button.
+    private static async Task LowScreen()
+    {
+        var scale = System.Windows.Media.VisualTreeHelper.GetDpi(_window).DpiScaleX;
+        var work = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea;
+        var whole = new Native.Rect { Left = work.Left, Top = work.Top, Right = work.Right, Bottom = work.Bottom };
+        var low = new Native.Rect { Left = work.Left, Top = work.Top, Right = work.Left + (int)(1097 * scale), Bottom = work.Top + (int)(569 * scale) };
+        SystemParametersInfoW(SetWorkArea, 0, ref low, 0);
+        try
+        {
+            await Wait(600);
+            if (_window.MinHeight > 569)
+            {
+                Problems.Add($"with 569 above the taskbar the window cannot be made lower than {_window.MinHeight:0}");
+            }
+
+            var shown = _window.Dispatcher.BeginInvoke(() => Click("ShowShortcuts"));
+            await Wait(800);
+            Key(0x23);
+            await Shot("49-shortcuts-low-screen");
+            var dialog = System.Windows.Application.Current.Windows.OfType<VideoPlayer.App.ShortcutsDialog>().Single();
+            var button = (System.Windows.FrameworkElement)dialog.FindName("CloseButton");
+            var top = dialog.PointToScreen(default).Y;
+            var end = button.PointToScreen(new System.Windows.Point(0, button.ActualHeight)).Y;
+            var scrolled = ((Controls.ScrollViewer)dialog.FindName("ShortcutScroll")).VerticalOffset;
+            if (top < low.Top || end > low.Bottom || scrolled <= 0)
+            {
+                Problems.Add($"단축키 on a low screen goes from {top:0} to {end:0} of {low.Bottom} and is scrolled by {scrolled:0}");
+            }
+
+            CloseDialogs();
+            await shown;
+        }
+        finally
+        {
+            CloseDialogs();
+            SystemParametersInfoW(SetWorkArea, 0, ref whole, 0);
+        }
+    }
+
+    private const uint SetWorkArea = 0x2F;
+
+    [DllImport("user32.dll")]
+    private static extern bool SystemParametersInfoW(uint action, uint value, ref Native.Rect area, uint tell);
+
+    // The end of a video that has another episode after it.
+    private static async Task Countdown(string path)
+    {
+        Open(path);
+        await Wait(1200);
+        _session.SeekAbsolute(_session.Engine.Duration - 1);
+        for (var i = 0; i < 50 && !_session.Shell.NextEpisode.AutoNextPending; i++)
+        {
+            await Wait(100);
+        }
+
+        if (!_session.Shell.NextEpisode.AutoNextPending)
+        {
+            throw new InvalidOperationException($"no countdown to the next title at {_session.Engine.Position:0.0} of {_session.Engine.Duration:0.0} s (repeat: {_session.PlaybackLoopOn})");
+        }
+
+        await Wait(300);
+    }
+
+    private static async Task TabTo(string name, int presses)
+    {
+        for (var i = 0; i < presses; i++)
+        {
+            Key(0x09);
+            await Wait(200);
+        }
+
+        if (!Find(name).IsKeyboardFocused)
+        {
+            Problems.Add($"Tab does not reach {name}: the keyboard is on {Keyboard.FocusedElement}");
+        }
+    }
+
+    private static void Set(string field, object value)
+        => (_window.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingFieldException(field)).SetValue(_window, value);
+}

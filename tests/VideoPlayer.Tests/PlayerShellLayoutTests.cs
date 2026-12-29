@@ -153,6 +153,21 @@ public class PlayerShellLayoutTests
     }
 
     [Fact]
+    public void A_notice_that_could_not_be_seen_yet_keeps_its_whole_reading_time_and_then_leaves()
+    {
+        var status = new StatusBarState();
+        status.Fail(UiCopy.SoftwareFallback);
+        var back = DateTimeOffset.UtcNow.AddMinutes(5);
+
+        status.Hold(back);
+        status.Expire(back + StatusBarState.ReadingTime - TimeSpan.FromSeconds(1));
+        Assert.True(status.Visible);
+
+        status.Expire(back + StatusBarState.ReadingTime);
+        Assert.False(status.Visible);
+    }
+
+    [Fact]
     public void A_codec_that_is_not_known_yet_is_not_named()
     {
         Assert.Equal("소프트웨어 재생 · H.264", StatusText.SoftwareFallback("h264", null));

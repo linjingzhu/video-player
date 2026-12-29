@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -26,6 +27,8 @@ public sealed class GaugeSlider : Slider
     }
 
     public bool IsPointerDragging { get; private set; }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new GaugeSliderAutomationPeer(this);
 
     protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
     {

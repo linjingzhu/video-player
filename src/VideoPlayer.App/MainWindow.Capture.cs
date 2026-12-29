@@ -99,11 +99,19 @@ public partial class MainWindow
 
     private void ExpireBanners()
     {
+        // Behind another app the popup is closed: a result that nobody could see yet keeps its whole time.
+        if (!OverlayTopPopup.IsOpen)
+        {
+            _captureBannerSince = _clipBannerSince = DateTimeOffset.UtcNow;
+            return;
+        }
+
         var capture = _session.Shell.CaptureBanner;
-        var captureLife = capture.HasFolderLink ? 10 : capture.Kind == CaptureBannerKind.Failure ? 8 : 4;
+        var captureLife = capture.HasFolderLink ? 10 : capture.Kind == CaptureBannerKind.Failure ? 8 : NoticeText.ReadingSeconds(capture.Text);
         if (capture.Visible
             && !_session.IsCapturing
             && !CaptureBanner.IsMouseOver
+            && !CaptureBanner.IsKeyboardFocusWithin
             && DateTimeOffset.UtcNow - _captureBannerSince > TimeSpan.FromSeconds(captureLife))
         {
             _session.DismissCaptureBanner();
@@ -117,12 +125,13 @@ public partial class MainWindow
             _clipBannerSince = DateTimeOffset.UtcNow;
         }
 
-        var clipLife = clip.HasFolderLink ? 10 : clip.Kind == ClipBannerKind.Failure ? 8 : 4;
+        var clipLife = clip.HasFolderLink ? 10 : clip.Kind == ClipBannerKind.Failure ? 8 : NoticeText.ReadingSeconds(clip.Text);
         if (clip.Visible
             && !_clipSaving
             && !SummaryRunning
             && !DownloadRunning
             && !ClipBanner.IsMouseOver
+            && !ClipBanner.IsKeyboardFocusWithin
             && DateTimeOffset.UtcNow - _clipBannerSince > TimeSpan.FromSeconds(clipLife))
         {
             clip.Clear();
