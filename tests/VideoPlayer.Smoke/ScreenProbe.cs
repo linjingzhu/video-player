@@ -131,10 +131,24 @@ internal static class ScreenProbe
         {
             Click("QuickMenuButton");
             await Shot("10-quick-menu");
-            await PointerOn(QuickButton("CloseButton"));
+            var close = QuickButton("CloseButton");
+            await PointerOn(close);
             await Shot("10-quick-menu-close");
-            Key(0x1B);
             await Pointer(0.5, 0.5);
+            for (var i = 0; i < 10 && !close.IsKeyboardFocused; i++)
+            {
+                Key(0x09);
+                await Wait(80);
+            }
+
+            await Shot("10-quick-menu-close-focus");
+            if (!close.IsKeyboardFocused)
+            {
+                Problems.Add("Tab does not reach the close button of the quick menu");
+            }
+
+            Key(0x1B);
+            await Wait(300);
 
             // The panel opens over the folder page and leaves it there. A ratio goes back to the picture and ends 채우기, which has none.
             Call("ShowSeriesPage");
@@ -177,8 +191,7 @@ internal static class ScreenProbe
         await Step("menu", async () =>
         {
             // 최근 파일 also gets a file that is gone and a name too long for a row.
-            string[] recent = [Path.Combine(_media, "지운_영상 S01E04.mp4"), Directory.GetFiles(_media, "*S01E02*")[0]];
-            foreach (var path in recent)
+            foreach (var path in new[] { Path.Combine(_media, "지운_영상 S01E04.mp4"), Directory.GetFiles(_media, "*S01E02*")[0] })
             {
                 _session.Recent.TryAdd(path, 1, "h264", "aac");
             }
@@ -187,6 +200,12 @@ internal static class ScreenProbe
             await Shot("15-menu");
             var menu = ((Controls.Button)Find("QuickMenuButton")).ContextMenu!;
             CheckDividers(menu, "the menu");
+            var files = menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "recent");
+            files.IsSubmenuOpen = true;
+            await Wait(300);
+            await PointerOn((Controls.MenuItem)files.Items[0]);
+            await Shot("15-menu-path", 1500);
+            files.IsSubmenuOpen = false;
             await PointerOn(menu.Items.OfType<Controls.MenuItem>().First(static item => item.Tag is "saveAs"), 0.3);
             await Shot("15-menu-reason", 1500);
             // Over a row without a tooltip first: a jump onto the video gives the menu no mouse move, and the tooltip stayed in the next pictures.
@@ -213,17 +232,21 @@ internal static class ScreenProbe
             Key(0x26);
             await Shot("17-submenu-long");
             var last = (Controls.MenuItem)chapters.Items[^1];
-            if (!last.IsVisible || last.PointToScreen(new System.Windows.Point(0, last.ActualHeight)).Y > System.Windows.SystemParameters.PrimaryScreenHeight)
+            if (!last.IsVisible || last.PointToScreen(new System.Windows.Point(0, last.ActualHeight)).Y > System.Windows.Forms.SystemInformation.VirtualScreen.Bottom)
             {
                 Problems.Add("the last row of a submenu longer than the screen cannot be reached with the keyboard");
             }
 
             menu.IsOpen = false;
-            foreach (var path in recent)
-            {
-                _session.RemoveRecentFile(path);
-            }
+            await Wait(300);
 
+            // With no recent files the list says so and has nothing to empty.
+            _session.ClearRecentFiles();
+            Call("OpenStageMenuFromKeyboard");
+            await Wait(300);
+            files.IsSubmenuOpen = true;
+            await Shot("16-submenu-recent-empty");
+            menu.IsOpen = false;
             await Wait(300);
         });
 

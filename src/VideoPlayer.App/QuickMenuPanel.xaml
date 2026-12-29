@@ -39,7 +39,7 @@
   </UserControl.Resources>
   <Border Background="{StaticResource SkinASurfaceBrush}" BorderBrush="{StaticResource SkinABorderBrush}" BorderThickness="1" CornerRadius="8">
     <Grid>
-      <!-- The close button has a column of its own. It used to lie on a corner of the last tile, where a near miss opened 환경설정. -->
+      <!-- The close button has a column of its own, so that a near miss does not open 환경설정. -->
       <Grid.ColumnDefinitions>
         <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
         <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="28"/>

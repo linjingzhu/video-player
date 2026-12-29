@@ -503,7 +503,8 @@ internal static class Program
             switch (item)
             {
                 case System.Windows.Controls.MenuItem menuItem:
-                    signature.Add($"{menuItem.Tag}|{menuItem.Header}");
+                    // The header of a row in a list of names is a panel; its text is the row's name for a screen reader.
+                    signature.Add($"{menuItem.Tag}|{menuItem.Header}|{System.Windows.Automation.AutomationProperties.GetName(menuItem)}");
                     signature.AddRange(MenuSignature(menuItem).Select(static child => "  " + child));
                     break;
                 case System.Windows.Controls.Separator separator:
