@@ -375,7 +375,23 @@ internal static class ScreenProbe
             Problems.Add($"after fullscreen the window is {_window.WindowState}, not maximized as before");
         }
 
+        // Pulled down by its title bar the window comes loose.
+        Native.mouse_event(2, 0, 0, 0, 0);
+        for (var y = 0.03; y < 0.3; y += 0.03)
+        {
+            Native.SetCursorPos((int)(screen.Width * 0.3), (int)(screen.Height * y));
+            await Wait(40);
+        }
+
+        Native.mouse_event(4, 0, 0, 0, 0);
+        await Shot("36-pulled-loose", 700);
+        if (_window.WindowState != System.Windows.WindowState.Normal)
+        {
+            Problems.Add("a maximized window does not come loose when its title bar is pulled down");
+        }
+
         _window.WindowState = System.Windows.WindowState.Normal;
+        Size(1280, 800);
         await Wait(500);
     }
 

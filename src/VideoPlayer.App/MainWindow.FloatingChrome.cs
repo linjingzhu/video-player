@@ -175,7 +175,8 @@ public partial class MainWindow
         // A hidden caption must not leave an invisible drag strip over the video.
         if (WindowChrome.GetWindowChrome(this) is { } chrome)
         {
-            chrome.CaptionHeight = captionFloats ? 0 : CaptionHeight * Ui;
+            // Counted from the edge of the window, which hangs over the screen while maximized.
+            chrome.CaptionHeight = captionFloats ? 0 : (CaptionHeight * Ui) + PlayerRoot.Margin.Top;
         }
 
         if (floating)
@@ -225,6 +226,12 @@ public partial class MainWindow
         if (WindowState == WindowState.Normal)
         {
             TryDragMove();
+        }
+        else if (WindowState == WindowState.Maximized)
+        {
+            // Pulled down by its title bar a maximized window comes loose, as every window does. DragMove refuses that; Windows' own move loop does it.
+            ReleaseCapture();
+            SendMessage(new System.Windows.Interop.WindowInteropHelper(this).Handle, WmNcLButtonDown, (IntPtr)HtCaption, IntPtr.Zero);
         }
     }
 

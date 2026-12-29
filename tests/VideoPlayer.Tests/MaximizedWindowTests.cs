@@ -15,6 +15,17 @@ public class MaximizedWindowTests
         // Panels over the window count from the visible part, not from the window that hangs over the screen edge.
         Assert.Contains("PlayerRoot.SizeChanged +=", chrome, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"(?<![\w.])ActualWidth - ", chrome);
+        // The strip that drags the window is counted from the edge that hangs over.
+        Assert.Contains("chrome.CaptionHeight = captionFloats ? 0 : (CaptionHeight * Ui) + PlayerRoot.Margin.Top;", chrome, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_maximized_window_comes_loose_when_its_title_bar_is_pulled()
+    {
+        var chrome = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.FloatingChrome.cs"));
+        var bar = chrome[chrome.IndexOf("private void CaptionBar_MouseLeftButtonDown(", StringComparison.Ordinal)..];
+        bar = bar[..bar.IndexOf("FindParent<T>(", StringComparison.Ordinal)];
+        Assert.Matches(@"WindowState == WindowState\.Maximized\)\s*\{[^}]*ReleaseCapture\(\);\s*SendMessage\([^;]*WmNcLButtonDown, \(IntPtr\)HtCaption", bar);
     }
 
     [Fact]
