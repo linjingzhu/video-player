@@ -17,6 +17,9 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     private const string SoftwareFallbackError = "하드웨어 가속에 실패하여 소프트웨어로 재생합니다.";
     // mpv sub-margin-y: how far text subtitles sit above the bottom edge (default 22); raised so the floating controller does not cover them.
     private const string SubtitleMarginY = "70";
+    // mpv secondary-sub-pos: how far down the lower end of the second subtitle stands, in percent of the way to the first one. At 0 (mpv's
+    // default) it touches the upper edge, behind the title bar that shows while a window is paused; at 20 two lines fit below the bar.
+    private const string SecondSubtitlePosition = "20";
     private static readonly TimeSpan FrameStepWait = TimeSpan.FromMilliseconds(400);
 
     private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
@@ -858,6 +861,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
             // Subtitles sit above the floating controller (about 66 DIP tall, 16 DIP from the bottom) instead of behind it; 22 is mpv's default
             // and the unit is scaled to a 720 px high picture, so the same lift clears the controller at any window size.
             MpvNative.Option(_mpv, "sub-margin-y", SubtitleMarginY);
+            MpvNative.Option(_mpv, "secondary-sub-pos", SecondSubtitlePosition);
             if (MpvNative.mpv_initialize(_mpv) < 0)
             {
                 LastError = "libmpv 초기화에 실패했습니다.";

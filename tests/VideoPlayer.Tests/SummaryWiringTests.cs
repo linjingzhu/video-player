@@ -39,15 +39,15 @@ public class SummaryWiringTests
     public void Esc_cancels_a_running_summary_the_banner_stays_while_it_runs_and_closing_the_window_cancels_it()
     {
         var code = RepoSources.MainWindowCode();
-        var escape = code.IndexOf("case Key.Escape when SummaryRunning:", StringComparison.Ordinal);
-        var sidebar = code.IndexOf("case Key.Escape when _session.Shell.Sidebar.Open", StringComparison.Ordinal);
-        Assert.True(escape > 0 && escape < sidebar, "Esc cancels the summary before it closes a sheet");
+        // Many minutes of work must not go with the key that closes a sheet, the playlist or fullscreen: those come first, everywhere.
+        Assert.Contains("private bool EscClosesSomething => AnySheetOpen() || PlaylistHasKeyboard || _fullscreen;", code, StringComparison.Ordinal);
+        Assert.DoesNotContain("case Key.Escape when SummaryRunning", code, StringComparison.Ordinal);
         // Only a notice runs out; the line of the job that is running does not.
         Assert.Contains("&& clip.Text != RunningJobText", code, StringComparison.Ordinal);
         Assert.Contains("=> DownloadRunning || SummaryRunning ? _jobText", code, StringComparison.Ordinal);
 
         // The floating controller's "first Esc only hands focus back" rule must not swallow the cancel.
-        var early = code.IndexOf("if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning))", StringComparison.Ordinal);
+        var early = code.IndexOf("if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning) && !EscClosesSomething)", StringComparison.Ordinal);
         var capture = code.IndexOf("if (e.Key == Key.Escape && _session.IsCapturing)", StringComparison.Ordinal);
         Assert.True(capture > 0 && capture < early, "Esc stops a running capture first, and only that");
         var handsFocusBack = code.IndexOf("e.Key == Key.Escape && FloatingChromeHasKeyboardFocus()", StringComparison.Ordinal);

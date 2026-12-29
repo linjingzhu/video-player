@@ -34,6 +34,17 @@ internal static partial class ScreenProbe
         Environment.SetEnvironmentVariable("IESEO_SKIP_STARTUP_SHEET", "1");
 
         var app = new VideoPlayer.App.App();
+        var caught = new HashSet<string>();
+        app.DispatcherUnhandledException += (_, e) =>
+        {
+            // The app writes it down and goes on. Here it would pass unseen, or come back for ever when a layout pass throws. The whole text goes
+            // out at once, because a window that hangs does not get to the list of problems.
+            if (caught.Add(e.Exception.Message))
+            {
+                Console.WriteLine(e.Exception);
+                Problems.Add("the app caught an error: " + e.Exception.Message);
+            }
+        };
         app.Startup += (_, _) => app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () =>
         {
             try
