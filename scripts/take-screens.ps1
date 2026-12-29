@@ -112,10 +112,19 @@ $env:IESEO_SHOTS_SCALE = $Scale
 $env:IESEO_SHOTS = $Output
 $env:IESEO_SHOTS_MEDIA = $media
 $process = Start-Process -FilePath (Join-Path $App "VideoPlayer.Smoke.exe") -PassThru -RedirectStandardOutput (Join-Path $Output "log.txt") -RedirectStandardError (Join-Path $Output "errors.txt")
-if (-not $process.WaitForExit(240000)) {
+$log = Join-Path $Output "log.txt"
+$seen = 0
+$since = Get-Date
+# Every step writes a line when it starts and is given up after 25 seconds: a longer silence is a window that hangs. Where it hangs, only its threads can say.
+while (-not $process.WaitForExit(5000)) {
+    $lines = @(Get-Content $log).Count
+    if ($lines -ne $seen) { $seen = $lines; $since = Get-Date; continue }
+    if (((Get-Date) - $since).TotalSeconds -lt 60) { continue }
+    dotnet tool install --global dotnet-stack | Out-Null
+    & (Join-Path $HOME ".dotnet/tools/dotnet-stack.exe") report --process-id $process.Id
     $process.Kill($true)
-    Get-Content (Join-Path $Output "log.txt"), (Join-Path $Output "errors.txt")
-    throw "The app did not finish its tour within four minutes."
+    Get-Content $log, (Join-Path $Output "errors.txt")
+    throw "The app hung for a minute; the stacks of its threads are above."
 }
 $process.WaitForExit()
 Get-Content (Join-Path $Output "log.txt"), (Join-Path $Output "errors.txt")
