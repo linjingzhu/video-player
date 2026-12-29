@@ -139,8 +139,11 @@ public static class YouTubeListSave
         => status == AlreadyListed || status.StartsWith("이미 있는 ", StringComparison.Ordinal);
     public const string ListFull = "목록은 최대 200개까지 저장됩니다.";
 
-    /// <summary>How many videos the 저장된 유튜브 submenu lists. The rest are counted in one last row.</summary>
+    /// <summary>How many videos the 저장된 유튜브 submenu lists. The row above them counts the rest.</summary>
     public const int MenuRows = 15;
+
+    /// <summary>The end of the list, in its order: a new video goes to the end, and the one just added is the one looked for.</summary>
+    public static IReadOnlyList<YouTubeListItem> MenuItems(IReadOnlyList<YouTubeListItem> items) => items.TakeLast(MenuRows).ToList();
 
     public static string MoreLabel(int count) => $"외 {count - MenuRows}개 · 유튜브 목록 열기…에서 모두 보기";
 

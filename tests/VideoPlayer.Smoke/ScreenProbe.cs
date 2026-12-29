@@ -294,6 +294,13 @@ internal static partial class ScreenProbe
             Click("CaptureMenu_Click");
             await Shot("22-capture-sheet");
             RequireDrawn("CaptureSheet");
+            // The shadow of a sheet takes the pointer as well; it lay over the lower half of the window buttons.
+            await PointerOn(Find("MaximizeButton"), 0.5, 0.85);
+            if (!Find("MaximizeButton").IsMouseOver)
+            {
+                Problems.Add("the capture sheet covers the lower part of the maximize button");
+            }
+
             await PointerOn(Find("CaptureIntervalText"));
             await Shot("22-capture-sheet-reason", 1200);
             await MousePress("CaptureUnitSeconds");
@@ -378,6 +385,16 @@ internal static partial class ScreenProbe
             await Shot("32-playlist-undo");
             Click("ClearPlaylist_Click");
             await Shot("33-playlist-clear");
+            // Closed and opened again, as P does it: the way back is still offered.
+            Call("CloseSidebarToStage");
+            await Wait(300);
+            Call("OpenSidebarWithFocus");
+            await Wait(400);
+            if (!Find("PlaylistUndoBar").IsVisible)
+            {
+                Problems.Add("the undo of an emptied playlist is not offered any more after the panel was closed and opened again");
+            }
+
             Call("UndoPlaylistRemoval");
             Click("ToggleSidebar_Click");
         });
@@ -433,6 +450,7 @@ internal static partial class ScreenProbe
         await Step("keyboard only: playlist", PlaylistByKeyboard);
         await Step("keyboard only: fullscreen", () => FullscreenByKeyboard(first));
         await Step("a notice behind another window", NoticeBehindAnotherWindow);
+        await Step("a tooltip and another window", ToolTipOfAClosedBar);
         await Step("what a screen reader hears", ScreenReader);
         await Step("a low screen", LowScreen);
 
@@ -478,7 +496,8 @@ internal static partial class ScreenProbe
         });
 
         await Step("subtitles inside the video", SubtitlesInsideTheVideo);
-        await Step("cancel a clip save", CancelClip);
+        // Two re-encodes beside a playing video: at 150 percent the machine of the tour needed 17 to 46 seconds for it.
+        await Step("cancel a clip save", CancelClip, 50);
 
         await Dialog("60-shortcuts", "ShowShortcuts");
         await Dialog("61-open-url", "OpenUrl_Click");
@@ -498,18 +517,37 @@ internal static partial class ScreenProbe
             Call("OpenFolderPage", _media);
             await Shot("70-series", 1200);
             var episodes = (Controls.DataGrid)((Controls.UserControl)Find("SeriesPage")).FindName("SeriesGrid");
-            var onPlaying = episodes.IsKeyboardFocusWithin && episodes.SelectedItem is VideoPlayer.Core.Shell.SeriesListItem { Kind: "episode-current" };
+            bool OnPlaying() => System.Windows.Input.Keyboard.FocusedElement is System.Windows.DependencyObject focused
+                && Controls.ItemsControl.ContainerFromElement(episodes, focused) is Controls.DataGridRow { Item: VideoPlayer.Core.Shell.SeriesListItem { Kind: "episode-current" } };
+            var starts = OnPlaying();
             Key(0x09);
             await Wait(200);
-            if (!onPlaying || episodes.IsKeyboardFocusWithin)
+            var left = !episodes.IsKeyboardFocusWithin;
+            await ShiftTab();
+            if (!starts || !left || !OnPlaying())
             {
-                Problems.Add($"series page: the keyboard starts on the playing episode: {onPlaying}; one Tab leaves the list: {!episodes.IsKeyboardFocusWithin}");
+                Problems.Add($"series page: the keyboard starts on the playing episode: {starts}; one Tab leaves the list: {left}; Shift+Tab comes back to that episode: {OnPlaying()}");
             }
 
             Size(960, 600);
             await Shot("71-series-small");
             Call("OpenFolderPage", Directory.CreateDirectory(Path.Combine(_media, "빈 폴더")).FullName);
             await Shot("72-series-empty");
+
+            // Without a mouse: back to the folders, down to the next one, into its list, play.
+            Call("OpenFolderPage", _media);
+            await Wait(600);
+            await ShiftTab();
+            Key(0x28);
+            await Wait(300);
+            Key(0x09);
+            await Wait(200);
+            Key(0x0D);
+            await Wait(1200);
+            if (Path.GetFileName(Path.GetDirectoryName(_session.Current?.Path)) != "기타")
+            {
+                Problems.Add($"series page: Shift+Tab, Down, Tab and Enter played '{_session.Current?.Path}'");
+            }
         });
         await Step("a long playlist and its keys", LongPlaylist);
     }
@@ -551,9 +589,10 @@ internal static partial class ScreenProbe
     private static async Task LongYouTubeList()
     {
         string[] names = ["왜? 1/2: \"끝\" | 뒷이야기", "밑줄_있는_제목 <3", string.Concat(Enumerable.Repeat("끝까지 보이지 않는 아주 긴 제목 ", 6))];
+        // The submenu shows the last 15, so the special titles come after the first three.
         for (var i = 0; i < 18; i++)
         {
-            _session.YouTubeList.Add($"DDDDDDDDD{i:00}", i < 3 ? names[i] : i == 3 ? null : $"저장한 영상 {i + 1}", front: false);
+            _session.YouTubeList.Add($"DDDDDDDDD{i:00}", i is >= 3 and < 6 ? names[i - 3] : i == 6 ? null : $"저장한 영상 {i + 1}", front: false);
         }
 
         Call("OpenStageMenuFromKeyboard");
@@ -593,6 +632,22 @@ internal static partial class ScreenProbe
 
         var exporting = sheet.GetType().GetField("_exporting", BindingFlags.Instance | BindingFlags.NonPublic)!;
         exporting.SetValue(sheet, true);
+        // Alt+F4 held down is one press, too: it asks and does not answer itself.
+        var closeAsked = sheet.GetType().GetField("_closeAsked", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        Native.keybd_event(0x12, 0, 0, 0);
+        Native.keybd_event(0x73, 0, 0, 0);
+        await Wait(200);
+        Native.keybd_event(0x73, 0, 0, 0);
+        await Wait(200);
+        Native.keybd_event(0x73, 0, 2, 0);
+        Native.keybd_event(0x12, 0, 2, 0);
+        await Wait(100);
+        if (!sheet.IsVisible || closeAsked.GetValue(sheet) is not true)
+        {
+            Problems.Add($"Alt+F4 held down while the sheet saves texts: asked {closeAsked.GetValue(sheet)}, still open {sheet.IsVisible}");
+        }
+
+        closeAsked.SetValue(sheet, false);
         Key(0x09);
         await Wait(200);
         Key(0x1B);
@@ -653,8 +708,10 @@ internal static partial class ScreenProbe
         var next = names[150];
         Key(0x28);
         await Wait(200);
+        // The arrow as a keyboard sends it, an extended key: without the flag it is the 2 of the number pad, and Alt with it types a character code.
         Native.keybd_event(0x12, 0, 0, 0);
-        Key(0x28);
+        Native.keybd_event(0x28, 0, 1, 0);
+        Native.keybd_event(0x28, 0, 3, 0);
         Native.keybd_event(0x12, 0, 2, 0);
         await Wait(500);
         var place = _session.FolderEpisodes.Select(static episode => episode.FileName).ToList().IndexOf(next);
@@ -674,6 +731,14 @@ internal static partial class ScreenProbe
         {
             Problems.Add($"of {rows.Count} playlist rows {made} were made, and {asked} asked for a picture");
         }
+    }
+
+    private static Task ShiftTab()
+    {
+        Native.keybd_event(0x10, 0, 0, 0);
+        Key(0x09);
+        Native.keybd_event(0x10, 0, 2, 0);
+        return Wait(200);
     }
 
     private static string FocusedEpisode()
@@ -828,15 +893,15 @@ internal static partial class ScreenProbe
         await shown;
     }
 
-    private static async Task Step(string name, Func<Task> body)
+    private static async Task Step(string name, Func<Task> body, int seconds = 25)
     {
         Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0}s {name}");
         try
         {
             var run = body();
-            if (await Task.WhenAny(run, Wait(25_000)) != run)
+            if (await Task.WhenAny(run, Wait(seconds * 1000)) != run)
             {
-                Problems.Add($"{name}: did not finish in 25 seconds");
+                Problems.Add($"{name}: did not finish in {seconds} seconds");
                 CloseDialogs();
                 Key(0x1B);
                 return;

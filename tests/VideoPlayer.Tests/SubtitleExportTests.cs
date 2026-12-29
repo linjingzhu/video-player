@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Transcripts;
@@ -384,12 +385,86 @@ public class SubtitleExportTests
         Assert.Equal(SubtitleExporter.SubtitleFailed, results.Single(item => item.Id == "BBBBBBBBBBB").Result.Status);
     }
 
+    [Fact]
+    public async Task Cancelling_ends_the_running_programs_and_leaves_neither_a_text_nor_a_temporary_folder()
+    {
+        using var workspace = new TempWorkspace();
+        using var cancel = new CancellationTokenSource();
+        var output = Path.Combine(workspace.Data, "out");
+        var batch = SubtitleBatch.RunAsync(
+            Enumerable.Range(0, 5).Select(index => $"{(char)('A' + index)}AAAAAAAAAA").ToList(),
+            new SubtitleExporter(new HangingRunner(Json("ko", manual: "ko", auto: null, title: "T")), "yt-dlp.exe", workspace.Data),
+            output,
+            cancel: cancel.Token);
+        var clock = Stopwatch.StartNew();
+        while (Directory.GetFiles(workspace.Data, "*.part", SearchOption.AllDirectories).Length < SubtitleBatch.MaxAtOnce)
+        {
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(60), "three programs with an open file were expected");
+            await Task.Delay(50);
+        }
+
+        // The file is there a moment before the program that fills it.
+        await Task.Delay(300);
+        clock.Restart();
+        cancel.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => batch);
+
+        // Left alone they go on for a minute. Windows keeps the folder as long as one of them has its file open.
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), $"it took {clock.Elapsed}");
+        Assert.Empty(Directory.GetDirectories(workspace.Data, "ieseo-sub-*"));
+        Assert.False(Directory.Exists(output));
+    }
+
+    [Fact]
+    public void Subtitles_that_arrive_while_the_export_is_cancelled_are_not_written()
+    {
+        using var workspace = new TempWorkspace();
+        using var cancel = new CancellationTokenSource();
+        var runner = new FakeRunner(Json("ko", manual: "ko", auto: null, title: "T"), ("ko", ManualVtt)) { SubtitlesArrived = cancel.Cancel };
+        var output = Path.Combine(workspace.Data, "out");
+
+        Assert.ThrowsAny<OperationCanceledException>(
+            () => new SubtitleExporter(runner, "yt-dlp.exe", workspace.Data).Export(Id, output, cancel.Token));
+
+        Assert.False(Directory.Exists(output));
+        Assert.Empty(Directory.GetDirectories(workspace.Data, "ieseo-sub-*"));
+    }
+
+    [Fact]
+    public void The_real_runner_returns_what_a_program_says_and_ends_one_that_takes_too_long()
+    {
+        using var workspace = new TempWorkspace();
+        var said = OperatingSystem.IsWindows()
+            ? YtDlpProcessRunner.Instance.Run("cmd.exe", ["/c", "echo", "ok"], CancellationToken.None)
+            : YtDlpProcessRunner.Instance.Run("/bin/sh", ["-c", "echo ok"], CancellationToken.None);
+        Assert.Equal((0, "ok", ""), (said.ExitCode, said.StdOut.Trim(), said.StdErr));
+
+        var clock = Stopwatch.StartNew();
+        var slow = RunStarter(new YtDlpProcessRunner { TimeoutMilliseconds = 500 }, Path.Combine(workspace.Data, "slow.part"), CancellationToken.None);
+        Assert.Equal(YtDlpErrors.TimedOut, YtDlpErrors.Describe(slow.StdErr));
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), $"it took {clock.Elapsed}");
+    }
+
+    // Like yt-dlp.exe, a program that only starts the one that works: that one keeps the file open for a minute.
+    private static YtDlpRun RunStarter(YtDlpProcessRunner runner, string file, CancellationToken cancel)
+        => OperatingSystem.IsWindows()
+            ? runner.Run("cmd.exe", ["/c", "ping", "-n", "2", "127.0.0.1", ">nul", "&", "ping", "-n", "60", "127.0.0.1", ">", file], cancel)
+            : runner.Run("/bin/sh", ["-c", "sleep 1; sleep 60 > \"$0\"; true", file], cancel);
+
+    private sealed class HangingRunner(string infoJson) : IYtDlpRunner
+    {
+        public YtDlpRun Run(string executable, IReadOnlyList<string> arguments, CancellationToken cancel)
+            => arguments.Contains("-J")
+                ? new YtDlpRun(0, infoJson, "")
+                : RunStarter(YtDlpProcessRunner.Instance, Path.Combine(arguments[arguments.ToList().IndexOf("-P") + 1], "subtitles.vtt.part"), cancel);
+    }
+
     private sealed class ExplodingRunner(string badId, IYtDlpRunner inner) : IYtDlpRunner
     {
-        public YtDlpRun Run(string executable, IReadOnlyList<string> arguments)
+        public YtDlpRun Run(string executable, IReadOnlyList<string> arguments, CancellationToken cancel)
             => arguments.Any(argument => argument.EndsWith(badId, StringComparison.Ordinal))
                 ? throw new ArgumentException("boom")
-                : inner.Run(executable, arguments);
+                : inner.Run(executable, arguments, cancel);
     }
 
     private static string Json(string language, string? manual, string? auto, string title)
@@ -420,9 +495,11 @@ public class SubtitleExportTests
 
         public TimeSpan Delay { get; init; }
 
+        public Action? SubtitlesArrived { get; init; }
+
         public int MaxConcurrent => _maxConcurrent;
 
-        public YtDlpRun Run(string executable, IReadOnlyList<string> arguments)
+        public YtDlpRun Run(string executable, IReadOnlyList<string> arguments, CancellationToken cancel)
         {
             var running = Interlocked.Increment(ref _running);
             int seen;
@@ -461,6 +538,7 @@ public class SubtitleExportTests
                     File.WriteAllText(Path.Combine(folder, $"AAAAAAAAAAA.{lang}.vtt"), content);
                 }
 
+                SubtitlesArrived?.Invoke();
                 return new YtDlpRun(0, "", "");
             }
             finally

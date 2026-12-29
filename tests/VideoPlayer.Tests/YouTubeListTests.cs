@@ -191,13 +191,28 @@ public class YouTubeListTests
     }
 
     [Fact]
+    public void The_saved_list_submenu_shows_the_end_of_the_list_where_the_video_just_added_is()
+    {
+        var store = Filled(YouTubeListSave.MenuRows + 3);
+        store.Add(Id, "방금 추가한 영상", front: false);
+
+        var shown = YouTubeListSave.MenuItems(store.Items);
+
+        Assert.Equal(store.Items.Skip(4), shown);
+        Assert.Equal(YouTubeListSave.MenuRows, shown.Count);
+        Assert.Equal(Id, shown[^1].Id);
+        Assert.Equal(["영상 0", "영상 1"], YouTubeListSave.MenuItems(Filled(2).Items).Select(item => item.Title));
+    }
+
+    [Fact]
     public void The_saved_list_submenu_shows_titles_as_they_are_and_counts_the_rows_it_leaves_out()
     {
         Assert.Equal("외 185개 · 유튜브 목록 열기…에서 모두 보기", YouTubeListSave.MoreLabel(YouTubeListStore.MaxItems));
 
+        // The videos left out come before those shown, and so does the row that counts them.
         var menu = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "YouTubeListMenu.cs"));
-        Assert.Contains("Items.Take(YouTubeListSave.MenuRows)", menu, StringComparison.Ordinal);
-        Assert.Contains("if (_session.YouTubeList.Items.Count > YouTubeListSave.MenuRows)", menu, StringComparison.Ordinal);
+        var more = menu.IndexOf("if (_session.YouTubeList.Items.Count > YouTubeListSave.MenuRows)", StringComparison.Ordinal);
+        Assert.True(more > 0 && more < menu.IndexOf("foreach (var item in YouTubeListSave.MenuItems(_session.YouTubeList.Items))", StringComparison.Ordinal));
         Assert.Contains("Header = YouTubeListSave.MoreLabel(_session.YouTubeList.Items.Count), IsEnabled = false", menu, StringComparison.Ordinal);
 
         // As every list of names in a menu: a long title is cut in the middle, and the whole of it can still be read and heard.

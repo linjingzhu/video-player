@@ -79,6 +79,7 @@ public partial class MainWindow
             var button = new Button
             {
                 Content = grid,
+                Tag = row,
                 ToolTip = row.ShortLabel == row.Label ? null : row.Label,
                 Style = (Style)FindResource("SubtitleRowButton")
             };

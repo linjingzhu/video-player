@@ -100,6 +100,7 @@ public sealed class ToolProcess : IToolProcess
             return new ToolResult(-1, "", ex.Message);
         }
 
+        BehindThePlayer(process);
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -119,7 +120,21 @@ public sealed class ToolProcess : IToolProcess
         }
     }
 
-    private static void Kill(Process process)
+    /// <summary>Encoding and speech recognition take every core there is. The player goes first, so that the picture does not stutter meanwhile.</summary>
+    public static void BehindThePlayer(Process process)
+    {
+        try
+        {
+            process.PriorityClass = ProcessPriorityClass.BelowNormal;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        {
+            // It has ended already.
+        }
+    }
+
+    /// <summary>Ends a program and everything it started: yt-dlp.exe only starts the program that does the work.</summary>
+    internal static void Kill(Process process)
     {
         try
         {
@@ -128,7 +143,7 @@ public sealed class ToolProcess : IToolProcess
                 process.Kill(entireProcessTree: true);
             }
         }
-        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or AggregateException)
         {
         }
     }

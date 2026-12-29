@@ -24,7 +24,7 @@ public sealed class SeriesDrillDown
 
     // The page asks for its rows four times a second, so the order and the names are made once for a season.
     private SeriesSeason? _rowsOf;
-    private List<(SeriesEpisode Episode, string Title)> _rows = [];
+    private List<(SeriesEpisode Episode, string Number, string Title)> _rows = [];
 
     public SeriesDrillLevel Level { get; private set; } = SeriesDrillLevel.Shows;
     public IReadOnlyList<SeriesShow> Shows => _shows;
@@ -134,8 +134,8 @@ public sealed class SeriesDrillDown
 
         if (!ReferenceEquals(_rowsOf, _season))
         {
-            var severalShows = PlaylistText.NamesSeveralShows(_season.Episodes.Select(e => e.Path));
-            _rows = [.. _season.Episodes.OrderBy(e => e.SortKey).Select(e => (e, PlaylistText.EpisodeName(e.Path, severalShows)))];
+            var names = PlaylistText.NamesOf(_season.Episodes.Select(e => e.Path));
+            _rows = [.. _season.Episodes.OrderBy(e => e.SortKey).Select(e => (e, PlaylistText.EpisodeNumber(e, names), PlaylistText.EpisodeName(e.Path, names)))];
             _rowsOf = _season;
         }
 
@@ -147,7 +147,7 @@ public sealed class SeriesDrillDown
                 var current = currentPath is not null
                               && string.Equals(currentPath, e.Path, PathValidator.PathComparison);
                 return new SeriesListItem(
-                    EpisodeParser.EpisodeLabel(e.SortKey),
+                    row.Number,
                     row.Title,
                     SeriesScanner.ProgressMark(saved),
                     e.Path,

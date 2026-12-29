@@ -324,7 +324,7 @@ public class VideoSummaryTests
 
     private sealed class StubYtDlp(YtDlpRun answer) : IYtDlpRunner
     {
-        public YtDlpRun Run(string executable, IReadOnlyList<string> arguments) => answer;
+        public YtDlpRun Run(string executable, IReadOnlyList<string> arguments, CancellationToken cancel) => answer;
     }
 
     private sealed class TempFolder : IDisposable
@@ -405,7 +405,7 @@ public class VideoSummaryTests
         ISummaryModel? model = null,
         string? note = null,
         IFrameExtractor? frames = null,
-        Func<string, TranscriptFetch>? youtube = null,
+        Func<string, CancellationToken, TranscriptFetch>? youtube = null,
         string? ffmpeg = null,
         string? whisper = null,
         Func<CancellationToken, Task<bool>>? confirm = null,
@@ -566,7 +566,7 @@ public class VideoSummaryTests
         var fetched = new TranscriptFetch(
             true, "", "유튜브 제목", [Line(3, "첫 문장"), Line(200, "둘째 문장")], TranscriptDocument.SourceManual, "manual", false);
 
-        var result = await new VideoSummaryJob(Environment(folder, tools, new FakeModel(), frames: frames, youtube: _ => fetched))
+        var result = await new VideoSummaryJob(Environment(folder, tools, new FakeModel(), frames: frames, youtube: (_, _) => fetched))
             .RunAsync(new SummarySource(null, "AAAAAAAAAAA", "", 400), Path.Combine(folder.Path, "out"), (_, _) => { }, CancellationToken.None);
 
         Assert.True(result.Success, result.Status);
@@ -578,12 +578,30 @@ public class VideoSummaryTests
     }
 
     [Fact]
+    public async Task A_cancelled_summary_does_not_wait_for_the_subtitles_of_the_video()
+    {
+        using var folder = new TempFolder();
+        using var cancel = new CancellationTokenSource();
+        var job = new VideoSummaryJob(Environment(folder, youtube: (_, token) =>
+        {
+            cancel.Cancel();
+            // What the runner of yt-dlp does once its program is ended.
+            token.ThrowIfCancellationRequested();
+            return TranscriptFetch.Fail("went on");
+        }));
+
+        var result = await job.RunAsync(new SummarySource(null, "AAAAAAAAAAA", "t", 100), Path.Combine(folder.Path, "out"), (_, _) => { }, cancel.Token);
+
+        Assert.Equal(SummaryCopy.Cancelled, result.Status);
+    }
+
+    [Fact]
     public async Task A_youtube_failure_other_than_no_subtitles_does_not_fall_back_to_speech()
     {
         using var folder = new TempFolder();
         var tools = new FakeTools((_, _) => new ToolResult(0, "", ""));
 
-        var result = await new VideoSummaryJob(Environment(folder, tools, ffmpeg: "ffmpeg", whisper: "w.exe", youtube: _ => TranscriptFetch.Fail(YtDlpErrors.Private)))
+        var result = await new VideoSummaryJob(Environment(folder, tools, ffmpeg: "ffmpeg", whisper: "w.exe", youtube: (_, _) => TranscriptFetch.Fail(YtDlpErrors.Private)))
             .RunAsync(new SummarySource(null, "AAAAAAAAAAA", "t", 100), Path.Combine(folder.Path, "out"), (_, _) => { }, CancellationToken.None);
 
         Assert.False(result.Success);

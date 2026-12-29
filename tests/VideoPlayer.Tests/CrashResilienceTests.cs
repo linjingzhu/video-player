@@ -49,14 +49,7 @@ public class CrashResilienceTests
     public void Second_launch_does_not_release_a_mutex_it_never_owned()
     {
         // A second launch exits through OnExit; ReleaseMutex on a mutex it does not own throws and wrote a crash entry each time.
-        var dir = AppContext.BaseDirectory;
-        while (dir is not null && !File.Exists(Path.Combine(dir, "VideoPlayer.sln")))
-        {
-            dir = Path.GetDirectoryName(dir);
-        }
-
-        Assert.NotNull(dir);
-        var app = File.ReadAllText(Path.Combine(dir, "src", "VideoPlayer.App", "App.xaml.cs"));
+        var app = Source("App.xaml.cs");
         var release = app.IndexOf("ReleaseMutex()", StringComparison.Ordinal);
         Assert.True(release > 0);
         Assert.Contains("if (_ownsMutex)", app[..release], StringComparison.Ordinal);
@@ -64,9 +57,61 @@ public class CrashResilienceTests
     }
 
     [Fact]
-    public void A_notice_that_fails_is_written_down_and_not_reported_again()
+    public void An_error_that_comes_back_at_once_is_told_once_in_a_while()
     {
-        // Each report queued the next one before anything else had its turn: no drawing, no input, a window that hangs for good.
+        // Telling it refreshed the window, the refresh brought the next one: a window that hung for good.
+        var failures = new FailureRepeat();
+        var first = Thrown(() => throw new InvalidOperationException("at 10,20"));
+        Assert.True(failures.IsNews(first, 1_000));
+        Assert.False(failures.IsNews(first, 1_001));
+        Assert.False(failures.IsNews(first, 1_000 + FailureRepeat.QuietMilliseconds - 1));
+        Assert.True(failures.IsNews(first, 1_000 + FailureRepeat.QuietMilliseconds));
+
+        // Another kind of error is news, also between two of the first; the first is still quiet then.
+        Assert.True(failures.IsNews(new IOException("disk"), 12_000));
+        Assert.False(failures.IsNews(first, 12_001));
+        Assert.False(failures.IsNews(new IOException("another file"), 12_002));
+
+        static Exception Thrown(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return ex;
+            }
+
+            throw new InvalidOperationException("nothing was thrown");
+        }
+    }
+
+    [Fact]
+    public void Repeated_errors_neither_fill_the_log_nor_refresh_the_window()
+    {
+        var app = Source("App.xaml.cs");
+        var report = app[app.IndexOf("private void ReportFailure(string source", StringComparison.Ordinal)..];
+        var news = report.IndexOf("_failures.IsNews(", StringComparison.Ordinal);
+        Assert.InRange(news, 0, report.IndexOf("CrashLog.TryAppend(", StringComparison.Ordinal));
+        Assert.InRange(news, 0, report.IndexOf("_main?.ReportFailure(", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_tooltip_goes_down_with_every_popup_of_the_window()
+    {
+        // WPF compared the pointer with the closed window of the popup, and every movement of the mouse failed.
+        var popups = System.Text.RegularExpressions.Regex.Matches(Source("MainWindow.xaml"), "<Popup x:Name=\"(\\w+)\"").Select(match => match.Groups[1].Value).ToArray();
+        Assert.True(popups.Length >= 10, string.Join(", ", popups));
+        var dpi = Source("MainWindow.Dpi.cs");
+        var followed = dpi[dpi.IndexOf("Popup[] DpiFollowPopups()", StringComparison.Ordinal)..];
+        Assert.All(popups.Where(name => name != "QuickMenuPopup"), name => Assert.Contains(name, followed, StringComparison.Ordinal));
+        Assert.Contains("DpiFollowPopups().Append(QuickMenuPopup)", Source("MainWindow.ToolTips.cs"), StringComparison.Ordinal);
+        Assert.Contains("InitToolTipsInPopups();", Source("MainWindow.FloatingChrome.cs"), StringComparison.Ordinal);
+    }
+
+    private static string Source(string file)
+    {
         var dir = AppContext.BaseDirectory;
         while (dir is not null && !File.Exists(Path.Combine(dir, "VideoPlayer.sln")))
         {
@@ -74,13 +119,7 @@ public class CrashResilienceTests
         }
 
         Assert.NotNull(dir);
-        var app = File.ReadAllText(Path.Combine(dir, "src", "VideoPlayer.App", "App.xaml.cs"));
-        Assert.Contains("BeginInvoke(new Action(ShowFailureNotice))", app, StringComparison.Ordinal);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(app, @"_main\?\.ReportFailure\("));
-        var show = app[app.IndexOf("private void ShowFailureNotice()", StringComparison.Ordinal)..];
-        show = show[..show.IndexOf("\n    }", StringComparison.Ordinal)];
-        Assert.Contains("catch (Exception ex)", show, StringComparison.Ordinal);
-        Assert.DoesNotContain("BeginInvoke", show, StringComparison.Ordinal);
+        return File.ReadAllText(Path.Combine(dir, "src", "VideoPlayer.App", file));
     }
 
     [Fact]

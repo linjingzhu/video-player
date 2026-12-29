@@ -220,6 +220,14 @@
     </Style>
 
     <Style TargetType="DataGridRow">
+      <!-- WPF makes the cells of a row a tab group of their own; without that the list is one stop, and Tab comes back to the same row. -->
+      <Setter Property="ItemsPanel">
+        <Setter.Value>
+          <ItemsPanelTemplate>
+            <DataGridCellsPanel KeyboardNavigation.TabNavigation="Continue"/>
+          </ItemsPanelTemplate>
+        </Setter.Value>
+      </Setter>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{StaticResource SkinC.Text}"/>
       <Setter Property="BorderThickness" Value="0"/>
@@ -282,13 +290,13 @@
 
       <Grid>
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="220"/>
+          <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
         <TreeView x:Name="SeriesTree" AutomationProperties.Name="시즌"
-                  Grid.Column="0"
+                  Grid.Column="0" Width="220"
                   SelectedItemChanged="SeriesTree_Selected">
           <TreeView.Resources>
             <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="Transparent"/>
@@ -298,7 +306,7 @@
           </TreeView.Resources>
         </TreeView>
 
-        <Border Grid.Column="1" Width="1" Background="{StaticResource SkinC.Line}"/>
+        <Border x:Name="TreeEdge" Grid.Column="1" Width="1" Background="{StaticResource SkinC.Line}"/>
 
         <!-- Shown instead of an empty table (SeriesPage.xaml.cs, ShowEpisodes). -->
         <TextBlock x:Name="EmptyText" Grid.Column="2" Visibility="Collapsed"
@@ -339,7 +347,7 @@
             <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{StaticResource SkinATextColor}"/>
           </DataGrid.Resources>
           <DataGrid.Columns>
-            <DataGridTemplateColumn Header="회차" Width="80" CanUserSort="False" ClipboardContentBinding="{Binding Episode}">
+            <DataGridTemplateColumn Header="회차" Width="Auto" MinWidth="80" CanUserSort="False" ClipboardContentBinding="{Binding Episode}">
               <DataGridTemplateColumn.CellStyle>
                 <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
                   <Setter Property="AutomationProperties.Name" Value="{Binding Episode}"/>

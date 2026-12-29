@@ -419,6 +419,7 @@ public partial class MainWindow
         InitOverlayPopups();
         InitGlassPopups();
         InitMaximizedInset();
+        InitToolTipsInPopups();
         // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
         Activated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
         Deactivated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };

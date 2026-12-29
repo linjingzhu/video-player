@@ -52,12 +52,23 @@ public class PlaylistRowTextTests
     public void Rows_of_several_shows_in_one_folder_keep_the_names_of_the_shows()
     {
         string[] files = ["쇼A S01E01 하나.mkv", "쇼B S01E01 하나.mkv"];
-        Assert.True(PlaylistText.NamesSeveralShows(files));
-        Assert.Equal(["E01 · 쇼A S01E01 하나", "E01 · 쇼B S01E01 하나"], files.Select(file => PlaylistText.EpisodeRow(file, severalShows: true)));
-        Assert.Equal(["쇼A S01E01 하나", "쇼B S01E01 하나"], files.Select(file => PlaylistText.EpisodeName(file, severalShows: true)));
+        var names = PlaylistText.NamesOf(files);
+        Assert.Equal(["E01 · 쇼A S01E01 하나", "E01 · 쇼B S01E01 하나"], files.Select(file => PlaylistText.EpisodeRow(file, names)));
+        Assert.Equal(["쇼A S01E01 하나", "쇼B S01E01 하나"], files.Select(file => PlaylistText.EpisodeName(file, names)));
 
         // One show, written in two ways, with a name that has only the code and an opening beside it.
-        Assert.False(PlaylistText.NamesSeveralShows(["My.Show.S01E01.mkv", "my show - S01E02.mkv", "S01E03.mkv", "opening.mkv"]));
+        Assert.Equal(new RowNames(Whole: false, Seasons: false), PlaylistText.NamesOf(["My.Show.S01E01.mkv", "my show - S01E02.mkv", "S01E03.mkv", "opening.mkv"]));
+    }
+
+    // Two seasons, two seasons with names of their own beside a file without a number, one episode in two versions.
+    [Theory]
+    [InlineData("Show.S01E01.mkv|Show.S01E02.mkv|Show.S02E01.mkv", "S01E01 · Show|S01E02 · Show|S02E01 · Show")]
+    [InlineData("쇼 S01E01 첫 만남.mkv|쇼 S02E01 재회.mkv|예고편.mkv", "S01E01 · 첫 만남|S02E01 · 재회|예고편")]
+    [InlineData("Show.S01E01.1080p.mkv|Show.S01E01.720p.mkv", "E01 · Show.S01E01.1080p|E01 · Show.S01E01.720p")]
+    public void No_two_rows_of_a_list_read_the_same(string files, string shown)
+    {
+        var names = PlaylistText.NamesOf(files.Split('|'));
+        Assert.Equal(shown.Split('|'), files.Split('|').Select(file => PlaylistText.EpisodeRow(file, names)));
     }
 
     [Fact]
@@ -78,6 +89,9 @@ public class PlaylistRowTextTests
     [InlineData(0, 100, false, null)]
     [InlineData(0.2, 100, false, 1)]
     [InlineData(42, 100, false, 42)]
+    [InlineData(58, 100, false, 58)]
+    [InlineData(57.6, 100, false, 58)]
+    [InlineData(57.4, 100, false, 57)]
     [InlineData(99.9, 100, false, 99)]
     [InlineData(10, 0, false, null)]
     [InlineData(0, 0, true, 100)]

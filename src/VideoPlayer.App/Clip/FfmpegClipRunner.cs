@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using VideoPlayer.Core.Clip;
+using VideoPlayer.Core.Summary;
 using Path = System.IO.Path;
 
 namespace VideoPlayer.App.Clip;
@@ -50,6 +51,7 @@ public sealed class FfmpegClipRunner : IClipProcessRunner
                 return new ClipProcessResult(false, -1, "ffmpeg");
             }
 
+            ToolProcess.BehindThePlayer(process);
             // Both pipes are drained while ffmpeg runs. Reading them only after exit lets a re-encode or an animated
             // image fill the pipe, stop ffmpeg on its next write and hold the caller until the timeout.
             var errorTask = process.StandardError.ReadToEndAsync();

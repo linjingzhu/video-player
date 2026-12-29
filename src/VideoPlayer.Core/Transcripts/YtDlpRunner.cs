@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using VideoPlayer.Core.Summary;
 
 namespace VideoPlayer.Core.Transcripts;
 
@@ -8,7 +9,8 @@ public sealed record YtDlpRun(int ExitCode, string StdOut, string StdErr);
 /// <summary>Runs yt-dlp and returns its exit code, standard output and standard error.</summary>
 public interface IYtDlpRunner
 {
-    YtDlpRun Run(string executable, IReadOnlyList<string> arguments);
+    /// <exception cref="OperationCanceledException">Cancelled; the program was ended.</exception>
+    YtDlpRun Run(string executable, IReadOnlyList<string> arguments, CancellationToken cancel);
 }
 
 /// <summary>The real process. No cookie, login, header or range option is ever added here.</summary>
@@ -20,8 +22,9 @@ public sealed class YtDlpProcessRunner : IYtDlpRunner
 
     public int TimeoutMilliseconds { get; init; } = 120_000;
 
-    public YtDlpRun Run(string executable, IReadOnlyList<string> arguments)
+    public YtDlpRun Run(string executable, IReadOnlyList<string> arguments, CancellationToken cancel)
     {
+        cancel.ThrowIfCancellationRequested();
         var start = new ProcessStartInfo
         {
             FileName = executable,
@@ -48,16 +51,17 @@ public sealed class YtDlpProcessRunner : IYtDlpRunner
 
         var stdout = process.StandardOutput.ReadToEndAsync();
         var stderr = process.StandardError.ReadToEndAsync();
-        if (!process.WaitForExit(TimeoutMilliseconds))
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        limit.CancelAfter(TimeoutMilliseconds);
+        try
         {
-            try
-            {
-                process.Kill(entireProcessTree: true);
-            }
-            catch (InvalidOperationException)
-            {
-            }
-
+            process.WaitForExitAsync(limit.Token).GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException)
+        {
+            // Here and not in a callback of the token: that would run on the thread that cancels, and that is the window's.
+            ToolProcess.Kill(process);
+            cancel.ThrowIfCancellationRequested();
             return new YtDlpRun(-1, "", TimeoutMarker);
         }
 
