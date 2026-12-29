@@ -319,6 +319,10 @@ Conditions on the new skin (builds in `%TEMP%\ieseo-qa`): `app-base2` = `origin/
 - Measurement slips of mine, re-measured, none was an app defect: C2 (I had paused the video in the step before), C5 (the percentage text only shows on hover; I read the slider value instead), C7 (I read at a time without a cue). A UIA `SetValue` on the seek slider moved keyboard focus so that → and ← did nothing until the app restarted; that is a harness effect, but whether a real mouse drag on the slider leaves the keys dead (the earlier e1 D-1) was **not** tried here.
 - Not covered: the five-person evaluation, real mouse, hover and drag, high DPI, HDR, 연결 장치로 재생, YouTube playback and download (network), webp and gif clips, multi-frame capture, the playlist sidebar and 이전/다음 buttons in this run.
 
+### UI design pass (the user's "ui design 검토 및 재귀적 자기 개선 실행", 2026-12-29 to 12-30)
+
+- Two rounds of review and repair of the whole interface, checked on Windows runners with pictures at 100 % and 150 %. What ran, the results and the open findings with their places in the code are in `.ai/reports/2026-12-30-ui-design-pass.md`. Next to take, in this order: a subtitle file of any name (P1), 요약 says before the long work that there is no AI (P1), then the P2 list.
+
 ## NOT VERIFIED (running)
 
 - Real mouse, hover, wheel and drag-and-drop behaviour; the capture and clip banners as pictures (not in the window capture).
