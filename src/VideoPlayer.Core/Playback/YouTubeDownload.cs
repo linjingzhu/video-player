@@ -33,6 +33,8 @@ public static partial class YouTubeDownload
     public const string NoFileProduced = "다운로드한 파일을 찾지 못했습니다.";
     public const string NoAudioNotice = "저장했지만 소리 트랙이 없습니다.";
     public const string CancelledStatus = "다운로드를 취소했습니다.";
+    private const string Running = "유튜브 영상을 받는 중 · 취소는 Esc";
+    private const string SectionRunning = "구간을 받는 중 · 끝날 때까지 진행률이 나오지 않습니다 · 취소는 Esc";
 
     /// <summary>Containers the save dialog offers; the person's choice also sets the container yt-dlp merges into.</summary>
     private static readonly string[] Containers = ["mp4", "mkv", "webm"];
@@ -58,6 +60,9 @@ public static partial class YouTubeDownload
 
     [GeneratedRegex(@"\[ieseo\]\s*([0-9]+(?:\.[0-9]+)?)%")]
     private static partial Regex ProgressLinePattern();
+
+    /// <summary>What the notice says while it runs. No percent means a section: ffmpeg cuts it, and yt-dlp has nothing to report until it is done.</summary>
+    public static string ProgressText(double? percent) => percent is { } known ? $"{Running} · {known:0}%" : SectionRunning;
 
     public static bool CanDownload(string? pageUrl) => YouTubeUrl.IsYouTube(pageUrl);
 

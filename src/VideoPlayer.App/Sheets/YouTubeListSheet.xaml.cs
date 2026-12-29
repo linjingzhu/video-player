@@ -1,8 +1,9 @@
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using VideoPlayer.Core.Playback;
-using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Shell;
 using VideoPlayer.Core.Transcripts;
 
@@ -16,14 +17,19 @@ public partial class YouTubeListSheet : Window
 {
     private const int MaxClipboardCharacters = 20_000;
     private const int TitleLookupsAtOnce = 3;
+    private const string ClearQuestion = "한 번 더 누르면 유튜브 목록이 비워집니다. 되돌릴 수 없습니다.";
+    private const string CloseQuestion = "저장 중입니다. 한 번 더 닫으면 중단합니다.";
 
     private readonly PlaybackSession _session;
     private readonly string? _ytdlpPath;
     private bool _busy;
     private string? _exportFolder;
     private bool _clearArmed;
+    private bool _exporting;
+    private bool _closeAsked;
     private bool _closed;
     private bool _fillingTitles;
+    private readonly HashSet<string> _titleTried = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _cancel = new();
 
     public YouTubeListSheet(PlaybackSession session, string? ytdlpPath)
@@ -33,6 +39,7 @@ public partial class YouTubeListSheet : Window
         InitializeComponent();
         Loaded += (_, _) =>
         {
+            FitToScreen();
             PrefillFromClipboard();
             LinkBox.Focus();
             _ = FillTitlesAsync();
@@ -42,11 +49,53 @@ public partial class YouTubeListSheet : Window
             _closed = true;
             _cancel.Cancel();
         };
+        // Whoever goes on to something else (a row, the link box, another window) did not mean to empty the list.
+        ClearButton.LostKeyboardFocus += (_, _) =>
+        {
+            if (_clearArmed)
+            {
+                Say("");
+            }
+        };
         RefreshList();
     }
 
     /// <summary>The video the user chose to play, or null when the sheet was just closed.</summary>
     public string? PlayId { get; private set; }
+
+    /// <summary>
+    /// The line under the list; everything the sheet says goes through here. A new message takes the place of the question of 목록 비우기,
+    /// so the next press asks again: the list is only emptied while the question can be read.
+    /// </summary>
+    private void Say(string text, string? detail = null)
+    {
+        _clearArmed = false;
+        if (_closed)
+        {
+            return;
+        }
+
+        StatusText.Text = text;
+        StatusText.ToolTip = detail;
+        if (text.Length > 0)
+        {
+            AutomationPeer? peer = UIElementAutomationPeer.CreatePeerForElement(StatusText);
+            peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
+    }
+
+    // WPF centres the sheet over the player and keeps it on the screen, but it cannot help a sheet that is taller than the screen
+    // (1366 x 768 at 125 %): the footer with its buttons would hang below the edge.
+    private void FitToScreen()
+    {
+        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleY;
+        var work = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).WorkingArea;
+        if (Height * dpi > work.Height)
+        {
+            Height = work.Height / dpi;
+            Top = work.Top / dpi;
+        }
+    }
 
     private void PrefillFromClipboard()
     {
@@ -74,7 +123,7 @@ public partial class YouTubeListSheet : Window
     {
         var focused = FocusedRowButton();
         var items = _session.YouTubeList.Items
-            .Select((item, index) => new Row(item.Id, $"{index + 1}. {FileNameSanitizer.ForDisplay(item.Title)}"))
+            .Select((item, index) => new Row(item.Id, RowText(item, index)))
             .ToList();
         ItemList.ItemsSource = items;
         // Later than the input queue: when the focused button is removed WPF re-checks focus there and would move it to the window again.
@@ -87,13 +136,30 @@ public partial class YouTubeListSheet : Window
         SummaryText.Text = $"저장된 영상 {items.Count}개";
         ClearButton.IsEnabled = items.Count > 0 && !_busy;
         ExportButton.IsEnabled = items.Count > 0 && !_busy;
-        if (items.Count == 0)
+    }
+
+    private string RowText(YouTubeListItem item, int index) => $"{index + 1}. {YouTubeListSave.DisplayTitle(item, AwaitsTitle(item))}";
+
+    private bool AwaitsTitle(YouTubeListItem item)
+        => item.Title == item.Id && !string.IsNullOrWhiteSpace(_ytdlpPath) && !_titleTried.Contains(item.Id);
+
+    /// <summary>Titles arrive one by one, so only the texts change: rebuilding the rows each time would swallow a click that lands in between.</summary>
+    private void RefreshTitles()
+    {
+        var items = _session.YouTubeList.Items;
+        if (ItemList.ItemsSource is not List<Row> rows || !rows.Select(row => row.Id).SequenceEqual(items.Select(item => item.Id)))
         {
-            _clearArmed = false;
+            RefreshList();
+            return;
+        }
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            rows[i].Title = RowText(items[i], i);
         }
     }
 
-    // The list is rebuilt whenever a title arrives or a row is removed, which throws away the buttons. Keyboard focus on one of them
+    // The list is rebuilt whenever rows are added or removed, which throws away the buttons. Keyboard focus on one of them
     // went with it, so Tab fell back to the window and started over (a real-app evaluator never got past the first row).
     // Put focus back on the same button of the same video, or on the same place in the list when that video is gone.
     private (string Id, string Tip, int Place)? FocusedRowButton()
@@ -119,7 +185,14 @@ public partial class YouTubeListSheet : Window
         var sameKind = RowButtons().Where(button => wanted.Tip.Equals(button.ToolTip as string, StringComparison.Ordinal)).ToList();
         var target = sameKind.FirstOrDefault(button => wanted.Id.Equals(button.Tag as string, StringComparison.Ordinal))
                      ?? (sameKind.Count > 0 ? sameKind[Math.Min(wanted.Place, sameKind.Count - 1)] : null);
-        target?.Focus();
+        if (target is null)
+        {
+            // The last video is gone, and its buttons with it.
+            LinkBox.Focus();
+            return;
+        }
+
+        target.Focus();
     }
 
     private IEnumerable<Button> RowButtons()
@@ -152,7 +225,11 @@ public partial class YouTubeListSheet : Window
         }
 
         // Typing replaces an older result; text without any link says what is expected.
-        StatusText.Text = count == 0 && !string.IsNullOrWhiteSpace(LinkBox.Text) ? YouTubeListSave.NoLinkHint : "";
+        var hint = count == 0 && !string.IsNullOrWhiteSpace(LinkBox.Text) ? YouTubeListSave.NoLinkHint : "";
+        if (StatusText.Text != hint)
+        {
+            Say(hint);
+        }
     }
 
     private int RefreshLinkCount()
@@ -175,26 +252,21 @@ public partial class YouTubeListSheet : Window
         var scan = YouTubeLinks.Scan(text);
         if (scan.IsEmpty)
         {
-            StatusText.Text = YouTubeListSave.NoLinks;
+            Say(YouTubeListSave.NoLinks);
             return;
         }
 
-        _clearArmed = false;
         _busy = true;
-        StatusText.ToolTip = null;
-        OpenFolderButton.Visibility = Visibility.Collapsed;
-        AddButton.IsEnabled = false;
-        ClearButton.IsEnabled = false;
-        ExportButton.IsEnabled = false;
+        LockButtons();
         LinkBox.IsReadOnly = true;
-        StatusText.Text = scan.PlaylistUrls.Count > 0 ? "재생목록을 불러오는 중…" : "";
+        Say(scan.PlaylistUrls.Count > 0 ? "재생목록을 불러오는 중…" : "");
         try
         {
             var process = await Task.Run(() => PrefetchPlaylists(text));
             var result = _session.AddYouTubeLinks(text, _ytdlpPath, process);
-            StatusText.Text = result.Success && result.Added > 0
+            Say(result.Success && result.Added > 0
                 ? $"{result.Added}개를 목록에 추가했습니다." + (result.Status.Length > 0 ? " " + result.Status : "")
-                : result.Status;
+                : result.Status);
 
             // A partly failed paste keeps its text so the failed link can be fixed and tried again; links already listed are not a failure.
             if (result.Success && (result.Status.Length == 0 || YouTubeListSave.IsDuplicateNote(result.Status)))
@@ -213,6 +285,16 @@ public partial class YouTubeListSheet : Window
         await FillTitlesAsync();
     }
 
+    private void LockButtons()
+    {
+        OpenFolderButton.Visibility = Visibility.Collapsed;
+        // The pressed button turns grey with the others. Its keyboard focus would fall back to the window, and Tab would start over.
+        LinkBox.Focus();
+        AddButton.IsEnabled = false;
+        ClearButton.IsEnabled = false;
+        ExportButton.IsEnabled = false;
+    }
+
     // Runs yt-dlp for the playlist links against a scratch store so the real list is not touched
     // from this worker thread, and remembers each answer for the UI-thread pass.
     private RecordingYouTubeProcess PrefetchPlaylists(string text)
@@ -226,13 +308,7 @@ public partial class YouTubeListSheet : Window
     // background, a few at a time, and applies each one on the UI thread.
     private async Task FillTitlesAsync()
     {
-        if (_fillingTitles || string.IsNullOrWhiteSpace(_ytdlpPath))
-        {
-            return;
-        }
-
-        var ids = _session.YouTubeList.Items.Where(item => item.Title == item.Id).Select(item => item.Id).ToList();
-        if (ids.Count == 0)
+        if (_fillingTitles)
         {
             return;
         }
@@ -241,32 +317,49 @@ public partial class YouTubeListSheet : Window
         try
         {
             using var gate = new SemaphoreSlim(TitleLookupsAtOnce);
-            var lookups = ids.Select(async id =>
+            // Links that are added while titles load are still waiting after this round; each video is tried once.
+            while (!_closed && _session.YouTubeList.Items.Where(AwaitsTitle).Select(item => item.Id).ToList() is { Count: > 0 } ids)
             {
-                await gate.WaitAsync();
-                try
-                {
-                    if (_closed)
-                    {
-                        return;
-                    }
-
-                    var title = await Task.Run(() => YouTubeListSave.ResolveTitle(id, _ytdlpPath, YouTubeListSave.Process));
-                    if (title is not null && !_closed && _session.ApplyYouTubeTitle(id, title))
-                    {
-                        RefreshList();
-                    }
-                }
-                finally
-                {
-                    gate.Release();
-                }
-            });
-            await Task.WhenAll(lookups);
+                await Task.WhenAll(ids.Select(id => FillTitleAsync(id, gate)));
+            }
         }
         finally
         {
             _fillingTitles = false;
+        }
+    }
+
+    private async Task FillTitleAsync(string id, SemaphoreSlim gate)
+    {
+        await gate.WaitAsync();
+        try
+        {
+            // Closed, or taken off the list while it waited.
+            if (_closed || !_session.YouTubeList.Items.Any(item => item.Id == id))
+            {
+                return;
+            }
+
+            var title = await Task.Run(() => YouTubeListSave.ResolveTitle(id, _ytdlpPath, YouTubeListSave.Process));
+            if (_closed)
+            {
+                return;
+            }
+
+            if (title is null)
+            {
+                _titleTried.Add(id);
+            }
+            else
+            {
+                _session.ApplyYouTubeTitle(id, title);
+            }
+
+            RefreshTitles();
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 
@@ -281,7 +374,7 @@ public partial class YouTubeListSheet : Window
 
         if (string.IsNullOrWhiteSpace(_ytdlpPath))
         {
-            StatusText.Text = UiCopy.YtDlpRequired;
+            Say(UiCopy.YtDlpRequired);
             return;
         }
 
@@ -296,14 +389,11 @@ public partial class YouTubeListSheet : Window
             return;
         }
 
-        _clearArmed = false;
         _busy = true;
-        StatusText.ToolTip = null;
-        OpenFolderButton.Visibility = Visibility.Collapsed;
-        AddButton.IsEnabled = false;
-        ClearButton.IsEnabled = false;
-        ExportButton.IsEnabled = false;
-        StatusText.Text = $"텍스트 저장 중… 0/{ids.Count}";
+        _exporting = true;
+        _closeAsked = false;
+        LockButtons();
+        Say(ExportText(0, ids.Count));
         try
         {
             var exporter = new SubtitleExporter(YtDlpProcessRunner.Instance, _ytdlpPath);
@@ -313,9 +403,10 @@ public partial class YouTubeListSheet : Window
                 picker.SelectedPath,
                 (done, total) => Dispatcher.BeginInvoke(() =>
                 {
+                    // Not through Say: a screen reader would read out every single count.
                     if (!_closed)
                     {
-                        StatusText.Text = $"텍스트 저장 중… {done}/{total}";
+                        StatusText.Text = ExportText(done, total);
                     }
                 }),
                 _cancel.Token);
@@ -331,8 +422,7 @@ public partial class YouTubeListSheet : Window
             OpenFolderButton.Visibility = saved > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (failed.Count == 0)
             {
-                StatusText.Text = $"{saved}개를 '{folderName}' 폴더에 저장했습니다.";
-                StatusText.ToolTip = null;
+                Say($"{saved}개를 '{folderName}' 폴더에 저장했습니다.");
             }
             else
             {
@@ -340,11 +430,12 @@ public partial class YouTubeListSheet : Window
                 var detail = string.Join("\n", failed.Select(item =>
                     $"· {(titles.TryGetValue(item.Id, out var title) ? title : item.Id)} — {item.Result.Status}"));
                 // The reason is on screen, not only in the tooltip: a video without captions is not a program error.
-                StatusText.Text = $"{saved}개 저장, {failed.Count}개 실패 ('{folderName}' 폴더)\n"
+                Say(
+                    $"{saved}개 저장, {failed.Count}개 실패 ('{folderName}' 폴더)\n"
                     + string.Join("\n", failed.Take(3).Select(item =>
                         $"· {(titles.TryGetValue(item.Id, out var title) ? title : item.Id)} — {item.Result.Status}"))
-                    + (failed.Count > 3 ? $"\n… 외 {failed.Count - 3}개" : "");
-                StatusText.ToolTip = detail;
+                    + (failed.Count > 3 ? $"\n… 외 {failed.Count - 3}개" : ""),
+                    detail);
             }
         }
         catch (OperationCanceledException)
@@ -354,6 +445,7 @@ public partial class YouTubeListSheet : Window
         finally
         {
             _busy = false;
+            _exporting = false;
             if (!_closed)
             {
                 RefreshList();
@@ -362,11 +454,15 @@ public partial class YouTubeListSheet : Window
         }
     }
 
+    // Once the question about closing was asked it stays on screen: the next attempt does close.
+    private string ExportText(int done, int total)
+        => _closeAsked ? $"{CloseQuestion} ({done}/{total})" : $"텍스트 저장 중… {done}/{total} · 창을 닫으면 중단됩니다";
+
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrEmpty(_exportFolder) || !System.IO.Directory.Exists(_exportFolder))
         {
-            StatusText.Text = "저장한 폴더를 찾을 수 없습니다.";
+            Say("저장한 폴더를 찾을 수 없습니다.");
             return;
         }
 
@@ -386,8 +482,9 @@ public partial class YouTubeListSheet : Window
     {
         if (sender is Button { Tag: string { Length: > 0 } id } && _session.RemoveYouTubeListItem(id))
         {
-            _clearArmed = false;
-            StatusText.Text = "목록에서 뺐습니다.";
+            // Added once more, its title may be looked up once more.
+            _titleTried.Remove(id);
+            Say("목록에서 뺐습니다.");
             RefreshList();
         }
     }
@@ -397,18 +494,51 @@ public partial class YouTubeListSheet : Window
     {
         if (!_clearArmed)
         {
+            Say(ClearQuestion);
             _clearArmed = true;
-            StatusText.Text = "한 번 더 누르면 저장된 영상 전체가 지워집니다.";
             return;
         }
 
-        _clearArmed = false;
         _session.ClearYouTubeList();
-        StatusText.Text = "목록을 비웠습니다.";
+        _titleTried.Clear();
+        Say("목록을 비웠습니다.");
+        // This button turns grey with the empty list.
+        LinkBox.Focus();
         RefreshList();
     }
 
-    private void Close_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    // The X is not an IsCancel button: that one closes for the click and once more for being the cancel button, and so answers the question itself.
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        // A key that is held down repeats, and a button takes every repeated Enter for a press. That would answer the questions of this sheet
+        // or take one row after the other off the list.
+        if (e.IsRepeat && (e.Key == Key.Escape || (e.Key == Key.Enter && e.OriginalSource is Button)))
+        {
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            Close();
+        }
+    }
+
+    // Closing the sheet ends a text export, so the first attempt only asks: 닫기, the X, Esc, Alt+F4 and 재생 all come through here.
+    // WPF ignores the refusal when the player itself or the whole application closes, so leaving is never held up.
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (_exporting && !_closeAsked)
+        {
+            _closeAsked = true;
+            Say(CloseQuestion);
+            e.Cancel = true;
+        }
+
+        base.OnClosing(e);
+    }
 
     private void Title_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -419,8 +549,27 @@ public partial class YouTubeListSheet : Window
     }
 
     // ToString is what assistive technology reads for a row.
-    private sealed record Row(string Id, string Title)
+    private sealed class Row(string id, string title) : INotifyPropertyChanged
     {
+        private string _title = title;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public string Id { get; } = id;
+
+        public string Title
+        {
+            get => _title;
+            set
+            {
+                if (_title != value)
+                {
+                    _title = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title)));
+                }
+            }
+        }
+
         public override string ToString() => Title;
     }
 

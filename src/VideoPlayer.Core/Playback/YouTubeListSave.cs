@@ -16,7 +16,7 @@ public interface IYouTubeTextProcess
 }
 
 /// <summary>
-/// One saved YouTube list. A playlist URL replaces it. A single video is added.
+/// One saved YouTube list. The videos of a playlist and single videos are added at its end.
 /// Cookie and credential options are never included. Playback still uses --no-playlist.
 /// </summary>
 public sealed class YouTubeListStore
@@ -123,7 +123,7 @@ public sealed class YouTubeListStore
 
 public static class YouTubeListSave
 {
-    public const string MenuHeader = "영상 목록 저장";
+    public const string MenuHeader = "유튜브 목록에 추가";
     public const string SavedHeader = "저장된 유튜브";
     public const string OpenAtStartLabel = "시작할 때 목록 열기";
     public const string EmptyLabel = "저장된 영상이 없습니다.";
@@ -139,12 +139,25 @@ public static class YouTubeListSave
         => status == AlreadyListed || status.StartsWith("이미 있는 ", StringComparison.Ordinal);
     public const string ListFull = "목록은 최대 200개까지 저장됩니다.";
 
+    /// <summary>How many videos the 저장된 유튜브 submenu lists. The rest are counted in one last row.</summary>
+    public const int MenuRows = 15;
+
+    public static string MoreLabel(int count) => $"외 {count - MenuRows}개 · 유튜브 목록 열기…에서 모두 보기";
+
+    /// <summary>What a row shows. A video without a title shows its id and why; that text is never saved as its title.</summary>
+    public static string DisplayTitle(YouTubeListItem item, bool loading = false)
+        => item.Title != item.Id ? item.Title : loading ? $"제목 불러오는 중… ({item.Id})" : $"제목 없음 ({item.Id})";
+
     public static bool CanSave(string? pageUrl)
         => YouTubeUrl.IsYouTube(pageUrl) || YouTubeUrl.TryGetPlaylistId(pageUrl) is not null;
 
     public static IReadOnlyList<string> PlaylistArguments(string pageUrl)
         => ["--ignore-config", "--flat-playlist", "--no-warnings", "--encoding", "utf-8", "--print", "%(playlist_title)s\t%(id)s\t%(title)s", pageUrl];
 
+    /// <summary>
+    /// Adds the open video, or every video of its playlist, to the end of the list. What is already listed stays where it is.
+    /// The status is the sentence to show, also after a success.
+    /// </summary>
     public static YouTubeListSaveResult Save(
         YouTubeListStore store,
         string? pageUrl,
@@ -169,8 +182,7 @@ public static class YouTubeListSave
         }
 
         var title = YouTubeTitle.IsResolved(knownTitle, pageUrl) ? knownTitle!.Trim() : id;
-        store.Add(id, title, front: true);
-        return new YouTubeListSaveResult(true, "");
+        return AddToEnd(store, [new YouTubeListItem(id, title)]);
     }
 
     public static (string? Title, IReadOnlyList<YouTubeListItem> Items) Parse(string? output)
@@ -185,7 +197,8 @@ public static class YouTubeListSave
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var rawLine in output.Split('\n', '\r'))
         {
-            if (items.Count >= YouTubeListStore.MaxItems)
+            // One more than fits, so that a longer playlist is reported as cut.
+            if (items.Count > YouTubeListStore.MaxItems)
             {
                 break;
             }
@@ -229,8 +242,45 @@ public static class YouTubeListSave
             return failure;
         }
 
-        store.Replace(expanded.Title, expanded.Items);
-        return new YouTubeListSaveResult(true, "");
+        if (store.Items.Count == 0)
+        {
+            // The playlist names an empty list only; a list with videos in it keeps its own name.
+            store.Replace(expanded.Title, []);
+        }
+
+        return AddToEnd(store, expanded.Items);
+    }
+
+    private static YouTubeListSaveResult AddToEnd(YouTubeListStore store, IReadOnlyList<YouTubeListItem> wanted)
+    {
+        var (added, _, full) = Append(store, wanted);
+        if (added == 0)
+        {
+            return full ? Fail(ListFull) : new YouTubeListSaveResult(true, AlreadyListed);
+        }
+
+        return new YouTubeListSaveResult(true, full ? $"{UiCopy.YouTubeListSaved} {ListFull}" : UiCopy.YouTubeListSaved);
+    }
+
+    // The one way into the list: new videos go to the end, listed ones keep their place and only get a title they were still missing.
+    private static (int Added, int Listed, bool Full) Append(YouTubeListStore store, IReadOnlyList<YouTubeListItem> wanted)
+    {
+        var before = store.Items.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var item in wanted)
+        {
+            if (before.Contains(item.Id))
+            {
+                store.Retitle(item.Id, item.Title);
+                continue;
+            }
+
+            store.Add(item.Id, item.Title, front: false);
+        }
+
+        var ids = wanted.Select(item => item.Id).Distinct(StringComparer.Ordinal).ToList();
+        var listed = ids.Count(id => before.Contains(id));
+        var added = ids.Count(id => !before.Contains(id) && store.Items.Any(item => item.Id == id));
+        return (added, listed, added + listed < ids.Count);
     }
 
     /// <summary>
@@ -249,7 +299,6 @@ public static class YouTubeListSave
             return new YouTubeLinkAddResult(false, NoLinks, 0);
         }
 
-        var before = store.Items.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
         var wanted = new List<YouTubeListItem>();
         string? failure = null;
         foreach (var entry in scan.Entries)
@@ -270,26 +319,13 @@ public static class YouTubeListSave
             wanted.AddRange(expanded.Items);
         }
 
-        foreach (var item in wanted)
-        {
-            if (before.Contains(item.Id))
-            {
-                continue;
-            }
-
-            store.Add(item.Id, item.Title, front: false);
-        }
-
-        var fresh = wanted.Select(item => item.Id).Distinct(StringComparer.Ordinal).Where(id => !before.Contains(id)).ToList();
-        var added = fresh.Count(id => store.Items.Any(item => item.Id == id));
-        var cut = added < fresh.Count;
-        if (added == 0 && (failure is not null || cut))
+        var (added, listed, full) = Append(store, wanted);
+        if (added == 0 && (failure is not null || full))
         {
             return new YouTubeLinkAddResult(false, failure ?? ListFull, 0);
         }
 
-        var duplicates = wanted.Select(item => item.Id).Distinct(StringComparer.Ordinal).Count(id => before.Contains(id));
-        var note = failure ?? (cut ? ListFull : duplicates == 0 ? "" : added == 0 ? AlreadyListed : $"이미 있는 {duplicates}개는 건너뛰었습니다.");
+        var note = failure ?? (full ? ListFull : listed == 0 ? "" : added == 0 ? AlreadyListed : $"이미 있는 {listed}개는 건너뛰었습니다.");
         return new YouTubeLinkAddResult(true, note, added);
     }
 

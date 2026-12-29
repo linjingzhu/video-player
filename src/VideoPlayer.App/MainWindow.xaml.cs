@@ -986,13 +986,15 @@ public partial class MainWindow : Window
         }
 
         var saved = _session.SaveYouTubeList(path, title, ytdlp, answers);
-        if (!saved.Success)
+        if (saved.Success)
         {
-            _session.Shell.Status.Fail(saved.Status);
+            _session.Shell.ClipBanner.Show(ClipBannerKind.Info, saved.Status);
         }
         else
         {
-            _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.YouTubeListSaved);
+            // The reason is in the status line; only the loading text has to go.
+            _session.Shell.ClipBanner.Clear();
+            _session.Shell.Status.Fail(saved.Status);
         }
 
         RefreshShell();

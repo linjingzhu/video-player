@@ -2,12 +2,24 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- yt2txt design for the YouTube list sheet only: dark surfaces and the silver accent of the player, rounded corners; icons are Material Icons Rounded (App.xaml Material.*), same as the rest of the app. -->
 
-
+  <!-- The focus ring runs parallel to the corners: its line lies 3 outside a button with radius 4, so its own radius is 7. -->
   <Style x:Key="YtFocus">
     <Setter Property="Control.Template">
       <Setter.Value>
         <ControlTemplate>
-          <Rectangle Margin="-2" RadiusX="6" RadiusY="6" Stroke="{DynamicResource SkinAAccentBrush}" StrokeThickness="2"
+          <Rectangle Margin="-4" RadiusX="7" RadiusY="7" Stroke="{DynamicResource SkinAAccentBrush}" StrokeThickness="2"
+                     SnapsToDevicePixels="True" IsHitTestVisible="False"/>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- For the icon buttons: in a row there is no room for the wider ring, the list would cut it. -->
+  <Style x:Key="YtIconFocus">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Rectangle Margin="-2" RadiusX="5" RadiusY="5" Stroke="{DynamicResource SkinAAccentBrush}" StrokeThickness="2"
                      SnapsToDevicePixels="True" IsHitTestVisible="False"/>
         </ControlTemplate>
       </Setter.Value>
@@ -22,15 +34,15 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="bd" Background="{DynamicResource SkinASurfaceBrush}" BorderBrush="{DynamicResource SkinAOutlineBrush}"
-                  BorderThickness="1" CornerRadius="6" Padding="14,6" MinHeight="30">
+          <Border x:Name="bd" Background="{DynamicResource SkinAPanelBrush}" BorderBrush="{DynamicResource SkinAOutlineBrush}"
+                  BorderThickness="1" CornerRadius="4" Padding="14,6" MinHeight="30">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
               <ContentPresenter x:Name="content" VerticalAlignment="Center"/>
             </StackPanel>
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="bd" Property="Background" Value="{DynamicResource SkinAPanelBrush}"/>
+              <Setter TargetName="bd" Property="Background" Value="{DynamicResource SkinAHoverBrush}"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
@@ -46,10 +58,13 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="bd" Background="{DynamicResource SkinAAccentBrush}" CornerRadius="6" Padding="16,6" MinHeight="30">
+          <Border x:Name="bd" Background="{DynamicResource SkinAAccentBrush}" CornerRadius="4" Padding="16,6" MinHeight="30">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="bd" Property="Background" Value="{DynamicResource SkinAAccentHoverBrush}"/>
+            </Trigger>
             <Trigger Property="IsPressed" Value="True">
               <Setter TargetName="bd" Property="Background" Value="{DynamicResource SkinAPressedAccentBrush}"/>
             </Trigger>
@@ -67,7 +82,7 @@
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Width" Value="28"/>
     <Setter Property="Height" Value="28"/>
-    <Setter Property="FocusVisualStyle" Value="{StaticResource YtFocus}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource YtIconFocus}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
@@ -99,5 +114,20 @@
 
   <Style x:Key="YtMutedText" TargetType="TextBlock" BasedOn="{StaticResource YtText}">
     <Setter Property="Foreground" Value="{DynamicResource SkinASecondaryBrush}"/>
+  </Style>
+
+  <!-- Muted text inside a field or the list: on their lighter surface the usual grey reaches only 4.3:1, this one 6.4:1. -->
+  <Style x:Key="YtFieldHint" TargetType="TextBlock" BasedOn="{StaticResource YtText}">
+    <Setter Property="Foreground" Value="{DynamicResource SkinAPressedAccentBrush}"/>
+  </Style>
+
+  <!-- The link box shows that the keyboard is in it the way the open-address dialog does. -->
+  <Style x:Key="YtField" TargetType="Border">
+    <Setter Property="BorderBrush" Value="{DynamicResource SkinAOutlineBrush}"/>
+    <Style.Triggers>
+      <Trigger Property="IsKeyboardFocusWithin" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource SkinAAccentBrush}"/>
+      </Trigger>
+    </Style.Triggers>
   </Style>
 </ResourceDictionary>

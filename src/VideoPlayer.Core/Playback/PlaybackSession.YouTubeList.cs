@@ -28,7 +28,8 @@ public sealed partial class PlaybackSession
     public YouTubeLinkAddResult AddYouTubeLinks(string? text, string? ytdlpPath, IYouTubeTextProcess process)
     {
         var result = YouTubeListSave.AddLinks(YouTubeList, text, ytdlpPath, process);
-        if (result.Added > 0)
+        // Also when nothing was new: a playlist can bring the title a listed video was still missing.
+        if (result.Success)
         {
             PersistYouTubeList();
         }

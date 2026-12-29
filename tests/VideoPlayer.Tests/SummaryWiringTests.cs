@@ -42,7 +42,9 @@ public class SummaryWiringTests
         var escape = code.IndexOf("case Key.Escape when SummaryRunning:", StringComparison.Ordinal);
         var sidebar = code.IndexOf("case Key.Escape when _session.Shell.Sidebar.Open", StringComparison.Ordinal);
         Assert.True(escape > 0 && escape < sidebar, "Esc cancels the summary before it closes a sheet");
-        Assert.Contains("&& !SummaryRunning", code, StringComparison.Ordinal);
+        // Only a notice runs out; the line of the job that is running does not.
+        Assert.Contains("&& clip.Text != RunningJobText", code, StringComparison.Ordinal);
+        Assert.Contains("=> DownloadRunning || SummaryRunning ? _jobText", code, StringComparison.Ordinal);
 
         // The floating controller's "first Esc only hands focus back" rule must not swallow the cancel.
         var early = code.IndexOf("if (e.Key == Key.Escape && (SummaryRunning || DownloadRunning))", StringComparison.Ordinal);

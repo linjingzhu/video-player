@@ -16,26 +16,26 @@ namespace VideoPlayer.App;
 // yt-dlp runs off the UI thread with the clip banner for progress; Esc cancels and a cancelled or failed run leaves no loose pieces.
 public partial class MainWindow
 {
-    private const string DownloadRunningText = "유튜브 영상을 받는 중 · 취소는 Esc";
     private const string DownloadBusyText = "다른 작업이 진행 중입니다.";
 
     private CancellationTokenSource? _downloadCts;
     private double? _downloadPercent;
     private Task? _downloadRun;
 
-    internal static string DownloadProgressText(double percent) => $"{DownloadRunningText} · {percent:0}%";
-
-    /// <summary>yt-dlp reports from its own thread; the bar and the text follow on the UI thread. A video and an audio stream each run 0 to 100, so the bar passes twice.</summary>
+    /// <summary>
+    /// yt-dlp reports from its own thread; the bar and the text follow on the UI thread. A video and an audio stream each run 0 to 100, so the bar passes twice.
+    /// A section runs through ffmpeg and stays at 0 until it is done: no bar and no percent until there is a real one.
+    /// </summary>
     private void ReportDownloadProgress(double percent)
         => Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (!DownloadRunning)
+            if (!DownloadRunning || (_downloadPercent is null && percent <= 0))
             {
                 return;
             }
 
             _downloadPercent = percent;
-            ShowSummaryBanner(ClipBannerKind.Info, DownloadProgressText(percent));
+            ShowJobProgress(YouTubeDownload.ProgressText(percent));
         }));
 
     private bool DownloadRunning => _downloadCts is not null;
@@ -116,8 +116,8 @@ public partial class MainWindow
 
         using var cancel = new CancellationTokenSource();
         _downloadCts = cancel;
-        _downloadPercent = 0;
-        ShowSummaryBanner(ClipBannerKind.Info, DownloadProgressText(0));
+        _downloadPercent = range is null ? 0 : null;
+        ShowJobProgress(YouTubeDownload.ProgressText(_downloadPercent), starting: true);
         YouTubeDownloadResult result;
         try
         {
@@ -155,7 +155,7 @@ public partial class MainWindow
     {
         using var cancel = new CancellationTokenSource();
         _downloadCts = cancel;
-        ShowSummaryBanner(ClipBannerKind.Info, UiCopy.SaveAsRunning);
+        ShowJobProgress(UiCopy.SaveAsRunning, starting: true);
         UrlSaveResult result;
         try
         {
@@ -194,7 +194,7 @@ public partial class MainWindow
 
             _downloadPercent = progress.Total > 0 ? Math.Min(100d, progress.Received * 100d / progress.Total.Value) : null;
             var amount = _downloadPercent is { } percent ? $"{percent:0}%" : $"{progress.Received / 1048576d:0}MB";
-            ShowSummaryBanner(ClipBannerKind.Info, $"{UiCopy.SaveAsRunning} · {amount}");
+            ShowJobProgress($"{UiCopy.SaveAsRunning} · {amount}");
         }));
 
     /// <summary>The YouTube mark in the title bar and the controller's download button show only for a YouTube video.</summary>

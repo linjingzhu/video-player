@@ -5,6 +5,7 @@ using VideoPlayer.App.Clip;
 using VideoPlayer.Core.Capture;
 using VideoPlayer.Core.Clip;
 using VideoPlayer.Core.Playback;
+using VideoPlayer.Core.Shell;
 using VideoPlayer.Core.Summary;
 using VideoPlayer.Core.Transcripts;
 using Path = System.IO.Path;
@@ -34,6 +35,13 @@ public partial class MainWindow
         if (SummaryRunning)
         {
             ShowSummaryBanner(ClipBannerKind.Info, SummaryCopy.AlreadyRunning);
+            return;
+        }
+
+        // Both report in the one banner and Esc ends what the banner names, so only one of them runs at a time.
+        if (DownloadRunning)
+        {
+            ShowSummaryBanner(ClipBannerKind.Info, DownloadBusyText);
             return;
         }
 
@@ -74,12 +82,12 @@ public partial class MainWindow
             {
                 if (SummaryRunning)
                 {
-                    ShowSummaryBanner(ClipBannerKind.Info, text);
+                    ShowJobProgress(text);
                 }
             }));
         }
 
-        ShowSummaryBanner(ClipBannerKind.Info, SummaryCopy.Running);
+        ShowJobProgress(SummaryCopy.Running, starting: true);
         SummaryRunResult result;
         try
         {
@@ -99,7 +107,7 @@ public partial class MainWindow
 
         if (result.Success && result.Path is not null)
         {
-            var text = result.Notes.Count > 0 ? $"{result.Status} · {result.Notes[0]}" : result.Status;
+            var text = result.Status;
             ShowSummaryBanner(ClipBannerKind.Info, text, Path.GetDirectoryName(result.Path));
         }
         else
@@ -134,6 +142,30 @@ public partial class MainWindow
             DownloadModel = (progress, cancel) => WhisperModel.DownloadAsync(SummaryHttp, modelPath, progress, cancel),
             Frames = ffmpeg is null ? null : new FfmpegFrames(ToolProcess.Instance, ffmpeg, temp)
         };
+    }
+
+    private string _jobText = "";
+
+    /// <summary>
+    /// What the running job says about itself, null when nothing runs. <see cref="ExpireBanners"/> puts it back after a short notice.
+    /// A clip save and reading a playlist can run beside a download or a summary; those come first, because their text keeps changing.
+    /// </summary>
+    private string? RunningJobText
+        => DownloadRunning || SummaryRunning ? _jobText
+            : _clipSaving ? UiCopy.ClipSaving
+            : _savingYouTubeList ? UiCopy.YouTubeListLoading
+            : null;
+
+    /// <summary>Remembers the job's text and shows it, unless a short notice (구간 시작, 반복, 회전) is on screen: that one gets its time first.</summary>
+    private void ShowJobProgress(string text, bool starting = false)
+    {
+        var banner = _session.Shell.ClipBanner;
+        var notice = !starting && banner.Visible && banner.Text != _jobText;
+        _jobText = text;
+        if (!notice)
+        {
+            ShowSummaryBanner(ClipBannerKind.Info, text);
+        }
     }
 
     private void ShowSummaryBanner(ClipBannerKind kind, string text, string? folder = null)
