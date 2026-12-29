@@ -114,7 +114,7 @@
     <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource SkinASecondaryColor}"/>
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource SkinAAccentColor}"/>
     <SolidColorBrush x:Key="HoverBrush" Color="{StaticResource SkinAHoverColor}"/>
-    <SolidColorBrush x:Key="PackPanelBrush" Color="{StaticResource SkinAOverlayColor}"/>
+    <SolidColorBrush x:Key="PackPanelBrush" Color="{StaticResource SkinAPanelColor}"/>
     <SolidColorBrush x:Key="PackAccentBrush" Color="{StaticResource SkinAAccentColor}"/>
     <SolidColorBrush x:Key="PackTextBrush" Color="{StaticResource SkinATextColor}"/>
     <SolidColorBrush x:Key="PackMutedBrush" Color="{StaticResource SkinASecondaryColor}"/>

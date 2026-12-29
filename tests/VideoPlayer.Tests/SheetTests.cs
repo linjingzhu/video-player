@@ -140,6 +140,8 @@ public class SheetTests
         Assert.Equal("닫기 (Esc)", (string?)close.Attribute("ToolTip"));
         Assert.Equal("자막 닫기", (string?)close.Attribute("AutomationProperties.Name"));
         Assert.Null(close.Attribute("KeyboardNavigation.TabIndex"));
+        // Its style gives an icon no colour: without one of its own it is black on the dark panel.
+        Assert.Equal("{StaticResource PackTextBrush}", (string?)Assert.Single(close.Elements()).Attribute("Foreground"));
     }
 
     [Theory]
@@ -158,6 +160,18 @@ public class SheetTests
     [InlineData("JumpSecondsValue")]
     public void A_stepper_value_is_marked_to_be_read_when_it_changes(string value)
         => Assert.Equal("Polite", (string?)Named(value).Attribute("AutomationProperties.LiveSetting"));
+
+    [Theory]
+    [InlineData("CaptureSheet")]
+    [InlineData("SubtitleSheet")]
+    [InlineData("JumpSecondsSheet")]
+    [InlineData("ClipSheet")]
+    public void Every_sheet_lies_on_the_same_panel_that_lets_no_picture_through(string sheet)
+    {
+        var brush = Named(sheet).Attribute("Background")!.Value["{StaticResource ".Length..^1];
+        var panel = Assert.Single(XDocument.Parse(App("App.xaml")).Descendants(Wpf + "SolidColorBrush"), element => (string?)element.Attribute(Xaml + "Key") == brush);
+        Assert.Equal("{StaticResource SkinAPanelColor}", (string?)panel.Attribute("Color"));
+    }
 
     [Theory]
     [InlineData("CaptureSheet", "CaptureSheet")]
