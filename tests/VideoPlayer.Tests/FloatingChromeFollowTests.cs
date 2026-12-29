@@ -110,14 +110,21 @@ public class GlassChromeTests
 
     // A window region does not clip the tint: without Windows' own rounding the controller stood in a dark square.
     [Theory]
-    [InlineData(true, 2, true)]
-    [InlineData(true, 1, true)]
-    [InlineData(true, 0, false)] // remote desktop, a virtual machine: no graphics card draws, and nothing is rounded
-    [InlineData(false, 2, false)] // Windows 10 does not know the setting
-    public void Only_a_window_that_Windows_rounds_is_blurred(bool windowsKnowsRounding, int renderTier, bool glass)
+    [InlineData(true, false, 2, 0x10DEu, true)] // NVIDIA
+    [InlineData(true, false, 2, 0x1002u, true)] // AMD
+    [InlineData(true, false, 1, 0x8086u, true)] // Intel
+    [InlineData(true, false, 2, 0x4D4F4351u, true)] // Qualcomm
+    [InlineData(false, false, 2, 0x10DEu, false)] // Windows 10 does not know the setting
+    [InlineData(true, true, 2, 0x10DEu, false)] // remote desktop, to a PC with a graphics card too
+    [InlineData(true, false, 0, 0x10DEu, false)] // the graphics card does not draw
+    [InlineData(true, false, 2, 0x1414u, false)] // Microsoft's software adapter: a virtual machine, or no graphics driver. WPF calls it tier 2
+    [InlineData(true, false, 2, 0x15ADu, false)] // the adapter of a virtual machine (VMware)
+    [InlineData(true, false, 2, 0u, false)] // Windows does not say
+    public void Only_a_window_that_Windows_rounds_is_blurred(bool windowsKnowsRounding, bool remoteSession, int renderTier, uint adapterVendor, bool glass)
     {
-        Assert.Equal(glass, FloatingTransport.UsesGlass(windowsKnowsRounding, renderTier));
-        Assert.Contains("FloatingTransport.UsesGlass(rounds, RenderCapability.Tier >> 16) && EnableAcrylic(hwnd);", Glass);
+        Assert.Equal(glass, FloatingTransport.UsesGlass(windowsKnowsRounding, remoteSession, renderTier, adapterVendor));
+        Assert.Contains("FloatingTransport.UsesGlass(rounds, SystemParameters.IsRemoteSession, RenderCapability.Tier >> 16, DesktopAdapterVendor.Value) && EnableAcrylic(hwnd);", Glass);
+        Assert.Contains("Lazy<uint> DesktopAdapterVendor = new(ReadDesktopAdapterVendor);", Glass); // when the controller first opens, not at the start
         Assert.Contains("SeriesOn.FullscreenTransportRadiusPx", Glass);
         Assert.DoesNotContain("CreateRoundRectRgn", Glass);
     }
