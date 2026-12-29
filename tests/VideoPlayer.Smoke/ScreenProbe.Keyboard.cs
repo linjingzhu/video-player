@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using VideoPlayer.Core.Shell;
 using Controls = System.Windows.Controls;
 using Keyboard = System.Windows.Input.Keyboard;
@@ -165,12 +166,16 @@ internal static partial class ScreenProbe
     private static async Task ScreenReader()
     {
         var heard = new ConcurrentQueue<string>();
+        var times = 0;
         var listening = Task.Run(() =>
         {
             Automation.AddAutomationEventHandler(AutomationElementIdentifiers.LiveRegionChangedEvent, AutomationElement.RootElement, TreeScope.Subtree,
-                (line, _) => Hear(line, null));
+                (line, _) => Hear(line, static element => element.Current.Name));
+            // As NVDA does it, the gauge is asked for its value; the one inside the event can be empty. A gauge without a text has only its number.
             Automation.AddAutomationPropertyChangedEventHandler(AutomationElement.RootElement, TreeScope.Subtree,
-                (gauge, change) => Hear(gauge, "value " + change.NewValue), ValuePattern.ValueProperty, RangeValuePattern.ValueProperty);
+                (gauge, change) => Hear(gauge, element => "value " + (element.TryGetCurrentPattern(ValuePattern.Pattern, out var text)
+                    ? ((ValuePattern)text).Current.Value : change.NewValue)),
+                ValuePattern.ValueProperty, RangeValuePattern.ValueProperty);
         });
         if (await Task.WhenAny(listening, Wait(10_000)) != listening)
         {
@@ -179,11 +184,28 @@ internal static partial class ScreenProbe
         }
 
         await listening;
+        var level = _session.Engine.Volume;
         try
         {
             Click("Snapshot_Click");
             await Wait(1800);
-            Expect("after a screenshot", _session.Shell.CaptureBanner.Text);
+            var notice = _session.Shell.CaptureBanner.Text;
+            var afterScreenshot = Heard();
+
+            // Windows hands every event to a listener twice, and to one in a process of its own as well. Two events on purpose are the measure.
+            var banner = UIElementAutomationPeer.CreatePeerForElement(Find("CaptureBannerText"));
+            banner.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            banner.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            await Wait(700);
+            times = Heard().Length / 2;
+            Console.WriteLine($"         one event is heard {times} times");
+            if (times == 0)
+            {
+                Problems.Add("the tour does not hear the events it raises itself");
+                return;
+            }
+
+            Expect("after a screenshot", afterScreenshot, notice);
 
             Call("FocusStage");
             for (var i = 0; i < 5; i++)
@@ -194,49 +216,54 @@ internal static partial class ScreenProbe
 
             var volume = _session.Shell.OverlaySkip;
             await Wait(900);
-            Expect("after a held volume key", volume);
+            Expect("after a held volume key", Heard(), volume);
+
+            Find("VolumeSlider").Focus();
+            Key(0x28);
+            await Wait(100);
+            volume = _session.Shell.OverlaySkip;
+            await Wait(1200);
+            Expect("after a key on the volume gauge", Heard(), volume);
 
             _session.SeekAbsolute(8);
             Click("PlayButton");
             await Wait(1800);
-            Expect("while the video plays");
+            Expect("while the video plays", Heard());
 
             Click("PlayButton");
             Find("SeekSlider").Focus();
             Key(0x24);
             await Wait(1500);
-            Expect("after Home on the seek bar", "value " + AutomationProperties.GetItemStatus(Find("SeekSlider")));
+            Expect("after Home on the seek bar", Heard(), "value " + AutomationProperties.GetItemStatus(Find("SeekSlider")));
         }
         finally
         {
-            _session.NudgeVolumeBySteps(5);
+            _session.SetVolume(level);
             await Task.WhenAny(Task.Run(Automation.RemoveAllEventHandlers), Wait(5_000));
         }
 
-        void Hear(object sender, string? value)
+        void Hear(object sender, Func<AutomationElement, string> words)
         {
-            try
+            // A line that left the screen while its words were asked for throws; WPF drops that.
+            if (sender is AutomationElement element && element.Current.ProcessId == Environment.ProcessId)
             {
-                var element = ((AutomationElement)sender).Current;
-                if (element.ProcessId == Environment.ProcessId)
-                {
-                    heard.Enqueue(value ?? element.Name);
-                }
-            }
-            catch (ElementNotAvailableException)
-            {
-                // It left the screen while its words were asked for.
+                heard.Enqueue(words(element));
             }
         }
 
-        void Expect(string when, params string[] wanted)
+        string[] Heard()
         {
-            var got = string.Join(" | ", heard);
+            var lines = heard.ToArray();
             heard.Clear();
-            Console.WriteLine($"         {when}: {got}");
-            if (got != string.Join(" | ", wanted))
+            return lines;
+        }
+
+        void Expect(string when, string[] got, params string[] wanted)
+        {
+            Console.WriteLine($"         {when}: {string.Join(" | ", got)}");
+            if (!got.SequenceEqual(wanted.SelectMany(line => Enumerable.Repeat(line, times))))
             {
-                Problems.Add($"{when} a screen reader hears '{got}' instead of '{string.Join(" | ", wanted)}'");
+                Problems.Add($"{when} a screen reader hears '{string.Join(" | ", got)}' instead of {times} times '{string.Join(" | ", wanted)}'");
             }
         }
     }

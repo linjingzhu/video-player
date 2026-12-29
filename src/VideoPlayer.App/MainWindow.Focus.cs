@@ -77,7 +77,7 @@ public partial class MainWindow
         RefreshShell();
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {
-            // Headings and the hint of an empty list are rows that cannot be chosen; focus on one of them would be nowhere.
+            // A heading is a row that cannot be chosen; focus on it would be nowhere.
             var row = SidebarList.Items.OfType<ListBoxItem>().Skip(Math.Max(0, SidebarList.SelectedIndex)).FirstOrDefault(static item => item.IsEnabled);
             if (row is not null)
             {
