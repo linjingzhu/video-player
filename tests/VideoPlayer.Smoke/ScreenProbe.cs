@@ -1162,7 +1162,8 @@ internal static partial class ScreenProbe
         await Wait(200);
         var says = ((Controls.TextBlock)Find("OverlaySkip")).Text;
         Expect(Math.Abs(_session.Engine.Volume - 0.55) < 0.006 && says.EndsWith("55", StringComparison.Ordinal), $"↑ on the volume at 50: {_session.Engine.Volume * 100:0}, the picture says '{says}'");
-        Expect(volume.ActualHeight >= 28, $"the volume gauge can be hit on {volume.ActualHeight:0} px only");
+        // It fills the button row, 28 px. At 150% the bar's two hairlines round up from 1.5 to 2 pixels and take one of the row's 42.
+        Expect(volume.ActualHeight > 27, $"the volume gauge can be hit on {volume.ActualHeight:0.0} px only");
         _session.SetVolume(1);
         Call("FocusStage");
     }
@@ -1188,7 +1189,7 @@ internal static partial class ScreenProbe
     }
 
     private static object? Field(string name)
-        => (_window.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingFieldException(name)).GetValue(_window);
+        => (_window.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic) ?? throw new MissingFieldException(name)).GetValue(_window);
 
     private static string Hint() => Field("_seekHint") is Controls.ToolTip { IsOpen: true } hint ? hint.Content as string ?? "" : "";
 
@@ -1212,6 +1213,7 @@ internal static partial class ScreenProbe
 
         var beside = picture.GetPixel(0, 0).GetBrightness();
         var corner = picture.GetPixel(3, 3).GetBrightness();
+        Console.WriteLine($"         {name}: glass={Field("_transportIsGlass")}, the desktop is drawn by vendor 0x{((Lazy<uint>)Field("DesktopAdapterVendor")!).Value:X}");
         Expect(Math.Abs(beside - corner) < 0.15, $"the corner of {name} is not cut away: brightness {corner:0.00}, beside it {beside:0.00}");
     }
 
