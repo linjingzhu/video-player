@@ -29,6 +29,20 @@ public static class FullscreenChromeController
         return now - lastActivity < IdleHide;
     }
 
+    /// <summary>
+    /// The mouse pointer leaves a playing picture after the same idle time as the controls, in a window as in fullscreen. It stays while
+    /// someone may be looking for it: off the picture, with a menu or a sheet open, or with another program in front.
+    /// </summary>
+    public static bool ShouldHidePointer(bool playing, bool overPicture, bool windowActive, bool menuOrSheetOpen, DateTimeOffset now, DateTimeOffset lastMove)
+        => playing && overPicture && windowActive && !menuOrSheetOpen && now - lastMove >= IdleHide;
+
+    /// <summary>
+    /// What a click on the picture still waits before it plays or pauses: until no second press can turn it into a double click.
+    /// Windows counts that time from press to press, so a button held down for a while has waited already.
+    /// </summary>
+    public static TimeSpan ClickWait(TimeSpan doubleClickTime, TimeSpan sincePress)
+        => sincePress < doubleClickTime ? doubleClickTime - sincePress : TimeSpan.Zero;
+
     public static bool ShouldToggleFromDoubleClick(bool onVideoStage, bool onTransportOrMenu)
         => SeriesOn.StageDoubleClickTogglesFullscreen
            && onVideoStage

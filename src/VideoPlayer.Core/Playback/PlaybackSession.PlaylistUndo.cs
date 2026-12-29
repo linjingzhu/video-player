@@ -5,7 +5,7 @@ namespace VideoPlayer.Core.Playback;
 
 public sealed partial class PlaybackSession
 {
-    // Puts back the last row taken out of the playlist panel. Only one step: a new list, or clearing it, ends the offer.
+    // Puts back what was last taken out of the playlist panel: one row, or all of them after 비우기. Only one step, and a new list ends the offer.
     private Action? _undoRemoval;
 
     public bool CanUndoRemoval => _undoRemoval is not null;

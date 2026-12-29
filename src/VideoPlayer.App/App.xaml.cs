@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Threading;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Summary;
 
 namespace VideoPlayer.App;
 
@@ -19,6 +20,7 @@ public partial class App : System.Windows.Application
     private bool _ownsMutex;
     private MainWindow? _main;
     private int _reportingFailure;
+    private readonly FailureRepeat _failures = new();
 
     public App()
     {
@@ -41,6 +43,7 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        ToolProcess.MakeRoom();
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         _main = new MainWindow();
         MainWindow = _main;
@@ -119,6 +122,11 @@ public partial class App : System.Windows.Application
 
         try
         {
+            if (!_failures.IsNews(exception, Environment.TickCount64))
+            {
+                return;
+            }
+
             CrashLog.TryAppend(
                 CrashLog.DefaultDirectory(),
                 CrashLog.FormatEntry(DateTimeOffset.Now, source, exception, terminating));

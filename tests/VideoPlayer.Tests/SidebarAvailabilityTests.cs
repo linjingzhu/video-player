@@ -57,6 +57,22 @@ public class SidebarAvailabilityTests
     }
 
     [Fact]
+    public void The_button_on_the_bar_is_grey_in_fullscreen_and_its_tooltip_says_why()
+    {
+        var code = RepoSources.MainWindowCode();
+        var at = code.IndexOf("private void ApplySidebar()", StringComparison.Ordinal);
+        Assert.True(at > 0);
+        var body = code[at..Math.Min(code.Length, at + 700)];
+        Assert.Contains("SidebarToggle.IsEnabled = _session.Shell.SidebarAvailable;", body, StringComparison.Ordinal);
+        Assert.Contains("SidebarToggle.ToolTip = UiCopy.SidebarHiddenInFullscreen;", body, StringComparison.Ordinal);
+
+        // A disabled button shows no tooltip unless it is told to.
+        var xaml = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
+        var button = xaml[xaml.IndexOf("<Button x:Name=\"SidebarToggle\"", StringComparison.Ordinal)..];
+        Assert.Contains("ToolTipService.ShowOnDisabled=\"True\"", button[..button.IndexOf('>')], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_P_key_says_why_nothing_opened_in_fullscreen_instead_of_doing_nothing()
     {
         var code = RepoSources.MainWindowCode();

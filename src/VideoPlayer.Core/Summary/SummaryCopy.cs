@@ -16,13 +16,16 @@ public static class SummaryCopy
     public const string WhisperFailed = "음성 인식에 실패했습니다.";
     public const string ModelDeclined = "음성 인식 모델을 내려받지 않아 자막 없는 영상은 요약할 수 없습니다.";
     public const string ModelDownloadFailed = "음성 인식 모델을 내려받지 못했습니다.";
+    public const string ModelDownloadYes = "내려받기";
     public const string AudioFailed = "소리를 가져오지 못했습니다.";
     public const string WriteFailed = "저장 폴더를 만들거나 파일을 쓸 수 없습니다.";
-    public const string OllamaOff = "Ollama가 꺼져 있어 AI 요약 없이 대본과 화면으로 만들었습니다.";
-    public const string OllamaNoModel = "Ollama에 쓸 수 있는 모델이 없어 AI 요약 없이 만들었습니다.";
+    // Why a page has no AI text. The notice shows one of these instead of "요약을 저장했습니다", so each says that the file is there all the same.
+    public const string OllamaOff = "AI 요약 없이 대본과 화면만 저장했습니다. 요약하려면 이 PC에 Ollama(무료 AI 프로그램)를 켜고 다시 만드세요.";
+    public const string OllamaNoModel = "Ollama에 모델이 없어 AI 요약 없이 저장했습니다. 모델을 받은 뒤 다시 만드세요.";
+    public const string RemoteOllamaRefused = "Ollama 주소는 이 컴퓨터(127.0.0.1)만 쓸 수 있어 AI 요약 없이 저장했습니다.";
+    public const string NothingSummarised = "AI 요약에 실패해 대본과 화면만 저장했습니다. 잠시 뒤 다시 만드세요.";
     public const string OllamaFailed = "AI 요약 중 오류가 있어 일부 구간은 대본만 담았습니다.";
     public const string FramesFailed = "화면 이미지를 일부 가져오지 못했습니다.";
-    public const string RemoteOllamaRefused = "Ollama 주소는 이 컴퓨터(127.0.0.1)만 쓸 수 있습니다.";
 
     public const string StageTranscript = "대본을 준비하는 중";
     public const string StageAudio = "소리를 가져오는 중";
@@ -34,7 +37,7 @@ public static class SummaryCopy
     public const string StageWrite = "파일로 저장하는 중";
 
     public static string ModelDownloadQuestion(string name, long bytes)
-        => $"이 영상에는 자막이 없어 음성 인식이 필요합니다.\n\n음성 인식 모델({name}, 약 {bytes / (1024 * 1024)}MB)을 내려받을까요?\n한 번만 받으며, 받은 뒤에는 인터넷 없이 이 컴퓨터에서 처리합니다.";
+        => $"음성 인식 모델을 내려받을까요?\n\n자막이 없는 영상은 소리를 글로 바꿔 요약합니다.\n모델({name}, 약 {bytes / (1024 * 1024)}MB)은 한 번만 받습니다.\n처리는 인터넷 없이 이 컴퓨터에서 합니다.";
 
     public static string Done(string fileName) => $"요약을 저장했습니다: {fileName}";
 

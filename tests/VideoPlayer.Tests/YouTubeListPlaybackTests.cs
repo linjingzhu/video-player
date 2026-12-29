@@ -82,7 +82,7 @@ public class YouTubeListPlaybackTests
     {
         using var workspace = new TempWorkspace();
         var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data, ytdlpResolver: () => "yt-dlp.exe");
-        session.YouTubeList.Add(A, "첫 영상", front: false);
+        session.YouTubeList.Add(A, "첫 영상");
         var process = new ListProcess($"목록\t{C}\t셋째\n목록\t{D}\t넷째\n");
 
         var result = session.AddYouTubeLinks(
@@ -167,21 +167,21 @@ public class YouTubeListPlaybackTests
         session.Tick(t0);
         Assert.True(session.AutoNextOffer.Pending);
         Assert.Equal(YouTubeUrl.WatchUrl(B), session.AutoNextOffer.NextPath);
-        session.Tick(t0.AddSeconds(2));
-        Assert.Equal(YouTubeUrl.WatchUrl(A), session.Current!.Value.Path);
         session.Tick(t0.AddSeconds(4));
+        Assert.Equal(YouTubeUrl.WatchUrl(A), session.Current!.Value.Path);
+        session.Tick(t0.AddSeconds(6));
         Assert.Equal(YouTubeUrl.WatchUrl(B), session.Current!.Value.Path);
 
         var t1 = t0.AddMinutes(1);
         engine.Seek(50);
         session.Tick(t1);
-        session.Tick(t1.AddSeconds(4));
+        session.Tick(t1.AddSeconds(6));
         Assert.Equal(YouTubeUrl.WatchUrl(C), session.Current!.Value.Path);
 
         var t2 = t1.AddMinutes(1);
         engine.Seek(50);
         session.Tick(t2);
-        session.Tick(t2.AddSeconds(4));
+        session.Tick(t2.AddSeconds(6));
         Assert.False(session.AutoNextOffer.Pending);
         Assert.Equal(YouTubeUrl.WatchUrl(C), session.Current!.Value.Path);
     }
@@ -216,7 +216,7 @@ public class YouTubeListPlaybackTests
         engine.Seek(50);
         session.Tick(t0);
         session.CancelAutoNext();
-        session.Tick(t0.AddSeconds(4));
+        session.Tick(t0.AddSeconds(6));
 
         Assert.Equal(YouTubeUrl.WatchUrl(A), session.Current!.Value.Path);
     }
@@ -232,7 +232,7 @@ public class YouTubeListPlaybackTests
         session.OpenUrl(YouTubeUrl.WatchUrl(Unlisted));
         engine.Seek(50);
         session.Tick(t0);
-        session.Tick(t0.AddSeconds(4));
+        session.Tick(t0.AddSeconds(6));
         Assert.False(session.AutoNextOffer.Pending);
         Assert.Equal(YouTubeUrl.WatchUrl(Unlisted), session.Current!.Value.Path);
 
@@ -240,7 +240,7 @@ public class YouTubeListPlaybackTests
         session.AutoNext = false;
         engine.Seek(50);
         session.Tick(t0.AddMinutes(1));
-        session.Tick(t0.AddMinutes(1).AddSeconds(4));
+        session.Tick(t0.AddMinutes(1).AddSeconds(6));
         Assert.Equal(YouTubeUrl.WatchUrl(A), session.Current!.Value.Path);
     }
 
@@ -276,7 +276,7 @@ public class YouTubeListPlaybackTests
         session.Tick(t0);
         Assert.True(session.AutoNextOffer.Pending);
         ytdlp = null;
-        session.Tick(t0.AddSeconds(4));
+        session.Tick(t0.AddSeconds(6));
 
         Assert.False(session.AutoNextOffer.Pending);
         Assert.Equal(YouTubeUrl.WatchUrl(A), session.Current!.Value.Path);

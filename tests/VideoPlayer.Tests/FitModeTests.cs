@@ -22,6 +22,12 @@ public class FitModeTests
         Assert.Equal("전체 보이게", FitModes.ContainLabel);
         Assert.Equal("채우기", FitModes.CoverLabel);
         Assert.Equal("짧은 면 맞춤", FitModes.CropLabel);
+        // The 보기 menu and 퀵메뉴 > 화면 조정 offer the same three rows.
+        var menu = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
+        foreach (var choice in new[] { FitModes.ContainChoice, FitModes.CropChoice, FitModes.CoverChoice })
+        {
+            Assert.Contains($"Header=\"{choice}\" IsCheckable=\"True\"", menu, StringComparison.Ordinal);
+        }
 
         using var workspace = new TempWorkspace();
         var first = new PlaybackSession(new FakeMediaEngine(), workspace.Data);

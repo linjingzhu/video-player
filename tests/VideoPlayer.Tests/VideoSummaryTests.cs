@@ -324,7 +324,7 @@ public class VideoSummaryTests
 
     private sealed class StubYtDlp(YtDlpRun answer) : IYtDlpRunner
     {
-        public YtDlpRun Run(string executable, IReadOnlyList<string> arguments) => answer;
+        public YtDlpRun Run(string executable, IReadOnlyList<string> arguments, CancellationToken cancel) => answer;
     }
 
     private sealed class TempFolder : IDisposable
@@ -378,6 +378,16 @@ public class VideoSummaryTests
         public Task<string> CompleteAsync(string system, string user, CancellationToken cancel) => throw new SummaryModelException("boom");
     }
 
+    private sealed class OnceFailingModel : ISummaryModel
+    {
+        private int _calls;
+
+        public string ModelName => "shaky";
+
+        public Task<string> CompleteAsync(string system, string user, CancellationToken cancel)
+            => ++_calls == 1 ? throw new SummaryModelException("boom") : Task.FromResult("만남\n두 사람이 만나 이야기를 나눈다.");
+    }
+
     private sealed class FakeFrames : IFrameExtractor
     {
         public List<(string Input, double Seconds)> Calls { get; } = [];
@@ -395,7 +405,7 @@ public class VideoSummaryTests
         ISummaryModel? model = null,
         string? note = null,
         IFrameExtractor? frames = null,
-        Func<string, TranscriptFetch>? youtube = null,
+        Func<string, CancellationToken, TranscriptFetch>? youtube = null,
         string? ffmpeg = null,
         string? whisper = null,
         Func<CancellationToken, Task<bool>>? confirm = null,
@@ -444,6 +454,7 @@ public class VideoSummaryTests
             .RunAsync(new SummarySource(video, null, "내 영상", 300), output, (stage, _) => stages.Add(stage), CancellationToken.None);
 
         Assert.True(result.Success, result.Status);
+        Assert.Equal("요약을 저장했습니다: 내 영상-요약.html", result.Status);
         Assert.Equal(Path.Combine(output, "내 영상-요약.html"), result.Path);
         var html = File.ReadAllText(result.Path!);
         Assert.Contains("만남", html, StringComparison.Ordinal);
@@ -479,6 +490,37 @@ public class VideoSummaryTests
         Assert.DoesNotContain("요약 fake", html, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(SummaryCopy.OllamaOff)]
+    [InlineData(SummaryCopy.OllamaNoModel)]
+    [InlineData(SummaryCopy.RemoteOllamaRefused)]
+    public async Task A_page_without_any_AI_text_is_not_announced_as_a_finished_summary(string reason)
+    {
+        using var folder = new TempFolder();
+        var video = LocalVideoWithSubtitle(folder);
+
+        var result = await new VideoSummaryJob(Environment(folder, model: null, note: reason, frames: new FakeFrames()))
+            .RunAsync(new SummarySource(video, null, "영상", 300), Path.Combine(folder.Path, "out"), (_, _) => { }, CancellationToken.None);
+
+        Assert.True(result.Success);
+        Assert.True(File.Exists(result.Path));
+        Assert.Equal(reason, result.Status);
+        Assert.Contains("AI 요약 없이", result.Status, StringComparison.Ordinal);
+        Assert.DoesNotContain("요약을 저장했습니다", result.Status, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_summary_with_a_gap_is_announced_with_what_is_missing()
+    {
+        using var folder = new TempFolder();
+        var video = LocalVideoWithSubtitle(folder);
+
+        var result = await new VideoSummaryJob(Environment(folder, model: new OnceFailingModel(), frames: new FakeFrames()))
+            .RunAsync(new SummarySource(video, null, "영상", 300), Path.Combine(folder.Path, "out"), (_, _) => { }, CancellationToken.None);
+
+        Assert.Equal($"요약을 저장했습니다: 영상-요약.html · {SummaryCopy.OllamaFailed}", result.Status);
+    }
+
     [Fact]
     public async Task A_model_that_keeps_failing_is_given_up_on_and_the_page_is_still_written()
     {
@@ -489,7 +531,10 @@ public class VideoSummaryTests
             .RunAsync(new SummarySource(video, null, "영상", 300), Path.Combine(folder.Path, "out"), (_, _) => { }, CancellationToken.None);
 
         Assert.True(result.Success);
-        Assert.Contains(SummaryCopy.OllamaFailed, result.Notes);
+        // No section has a summary, so neither the page nor the notice speaks of "some sections".
+        Assert.Contains(SummaryCopy.NothingSummarised, result.Notes);
+        Assert.DoesNotContain(SummaryCopy.OllamaFailed, result.Notes);
+        Assert.Equal(SummaryCopy.NothingSummarised, result.Status);
         Assert.Contains("두 번째 장면입니다", File.ReadAllText(result.Path!), StringComparison.Ordinal);
     }
 
@@ -521,7 +566,7 @@ public class VideoSummaryTests
         var fetched = new TranscriptFetch(
             true, "", "유튜브 제목", [Line(3, "첫 문장"), Line(200, "둘째 문장")], TranscriptDocument.SourceManual, "manual", false);
 
-        var result = await new VideoSummaryJob(Environment(folder, tools, new FakeModel(), frames: frames, youtube: _ => fetched))
+        var result = await new VideoSummaryJob(Environment(folder, tools, new FakeModel(), frames: frames, youtube: (_, _) => fetched))
             .RunAsync(new SummarySource(null, "AAAAAAAAAAA", "", 400), Path.Combine(folder.Path, "out"), (_, _) => { }, CancellationToken.None);
 
         Assert.True(result.Success, result.Status);
@@ -533,12 +578,30 @@ public class VideoSummaryTests
     }
 
     [Fact]
+    public async Task A_cancelled_summary_does_not_wait_for_the_subtitles_of_the_video()
+    {
+        using var folder = new TempFolder();
+        using var cancel = new CancellationTokenSource();
+        var job = new VideoSummaryJob(Environment(folder, youtube: (_, token) =>
+        {
+            cancel.Cancel();
+            // What the runner of yt-dlp does once its program is ended.
+            token.ThrowIfCancellationRequested();
+            return TranscriptFetch.Fail("went on");
+        }));
+
+        var result = await job.RunAsync(new SummarySource(null, "AAAAAAAAAAA", "t", 100), Path.Combine(folder.Path, "out"), (_, _) => { }, cancel.Token);
+
+        Assert.Equal(SummaryCopy.Cancelled, result.Status);
+    }
+
+    [Fact]
     public async Task A_youtube_failure_other_than_no_subtitles_does_not_fall_back_to_speech()
     {
         using var folder = new TempFolder();
         var tools = new FakeTools((_, _) => new ToolResult(0, "", ""));
 
-        var result = await new VideoSummaryJob(Environment(folder, tools, ffmpeg: "ffmpeg", whisper: "w.exe", youtube: _ => TranscriptFetch.Fail(YtDlpErrors.Private)))
+        var result = await new VideoSummaryJob(Environment(folder, tools, ffmpeg: "ffmpeg", whisper: "w.exe", youtube: (_, _) => TranscriptFetch.Fail(YtDlpErrors.Private)))
             .RunAsync(new SummarySource(null, "AAAAAAAAAAA", "t", 100), Path.Combine(folder.Path, "out"), (_, _) => { }, CancellationToken.None);
 
         Assert.False(result.Success);

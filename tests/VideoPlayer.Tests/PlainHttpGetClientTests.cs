@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using VideoPlayer.Core.Playback;
+using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.Tests;
 
@@ -71,6 +72,20 @@ public class PlainHttpGetClientTests
         Assert.False(result.Cancelled);
         Assert.Equal(Old, File.ReadAllBytes(dest));
         AssertNoLeftovers(dest);
+    }
+
+    [Fact]
+    public async Task A_folder_that_cannot_be_written_is_named_not_blamed_on_the_network()
+    {
+        using var workspace = new TempWorkspace();
+        var dest = Path.Combine(workspace.File("a-file-not-a-folder", Old), "video.mp4");
+        using var server = new OneShotServer("200 OK", declared: 10, sent: 10);
+
+        var result = await new PlainHttpGetClient().GetAsync(server.Url, dest, null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.False(result.NeedsCredentials);
+        Assert.Equal(UiCopy.SaveAsCannotWrite, result.Error);
     }
 
     private static void AssertNoLeftovers(string dest)

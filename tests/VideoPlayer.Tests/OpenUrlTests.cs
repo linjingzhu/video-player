@@ -29,7 +29,7 @@ public class OpenUrlTests
     [InlineData("rtmps://live.example/app/stream", "rtmp")]
     [InlineData("https://example.com/video.mp4\nCookie: secret=1", "쿠키")]
     [InlineData("https://example.com/video.mp4 --http-header Referer: https://evil", "쿠키")]
-    [InlineData("https://user:pass@example.com/video.mp4", "로그인")]
+    [InlineData("https://user:pass@example.com/video.mp4", "아이디와 비밀번호")]
     public void Rejects_file_rtmp_cookies_headers_and_login(string url, string expected)
     {
         var result = OpenUrlRules.Validate(url);
@@ -198,7 +198,7 @@ public class OpenUrlTests
         session.Tick(t0);
         Assert.False(session.AutoNextOffer.Pending);
         Assert.False(session.Shell.NextEpisode.ShowCta);
-        session.Tick(t0.AddSeconds(4));
+        session.Tick(t0.AddSeconds(6));
         Assert.Equal(url, session.Current!.Value.Path);
 
         session.PlayNextEpisode();
@@ -238,7 +238,7 @@ public class OpenUrlTests
     [Fact]
     public void File_menu_has_open_url_and_transport_does_not()
     {
-        Assert.Equal(new[] { "파일 열기…", "주소로 열기", "폴더 열기", "다른 이름으로 저장", "프로그램 종료" }, UiCopy.FileMenuItems);
+        Assert.Equal(new[] { "파일 열기", "주소로 열기", "폴더 열기", "다른 이름으로 저장", "프로그램 종료" }, UiCopy.FileMenuItems);
         Assert.Equal("주소로 열기", UiCopy.OpenUrl);
         Assert.Equal("파일 주소 또는 유튜브 링크", UiCopy.OpenUrlPlaceholder);
         Assert.Equal("예: https://youtu.be/… 또는 .mp4 주소", UiCopy.OpenUrlExample);

@@ -34,7 +34,7 @@ public class PlayerShellLayoutTests
         Assert.False(shell.Header.HasFileViewMenuBar);
         Assert.False(shell.Header.QuickMenuIsView);
         Assert.True(shell.Header.FileCommandsInHamburger);
-        Assert.Equal(new[] { "파일 열기…", "주소로 열기", "폴더 열기", "다른 이름으로 저장", "프로그램 종료" }, UiCopy.FileMenuItems);
+        Assert.Equal(new[] { "파일 열기", "주소로 열기", "폴더 열기", "다른 이름으로 저장", "프로그램 종료" }, UiCopy.FileMenuItems);
         Assert.Contains("주소로 열기", UiCopy.FileMenuItems);
         Assert.Contains("다른 이름으로 저장", UiCopy.FileMenuItems);
         Assert.Contains("-10초", UiCopy.ViewMenuItems);
@@ -127,6 +127,51 @@ public class PlayerShellLayoutTests
         Assert.Equal("", StatusText.Format(DecodePath.Hardware, "h264", "aac"));
         Assert.True(StatusText.IsConfirmedFailureLine(StatusText.Unsupported("prores")));
         Assert.True(StatusText.IsConfirmedFailureLine(StatusText.SoftwareFallback("h264", "aac")));
+    }
+
+    [Fact]
+    public void A_notice_leaves_the_playing_picture_once_it_has_been_read_and_a_lost_picture_keeps_its_reason()
+    {
+        using var workspace = new TempWorkspace();
+        var engine = new FakeMediaEngine { FailHardware = true };
+        var session = new PlaybackSession(engine, workspace.Data);
+        var later = DateTimeOffset.UtcNow + StatusBarState.ReadingTime + TimeSpan.FromSeconds(1);
+
+        session.Open(workspace.File("disc.iso", [1]));
+        session.Tick(later);
+        Assert.True(session.Shell.Status.Visible);
+
+        session.Open(workspace.File("ok.mkv", [1]));
+        session.Tick(DateTimeOffset.UtcNow);
+        Assert.StartsWith(UiCopy.SoftwareFallback, session.Shell.Status.Text, StringComparison.Ordinal);
+        session.Tick(later);
+        Assert.False(session.Shell.Status.Visible);
+
+        engine.RaisePlaybackFault(new PlaybackFault(true, false, "재생 실패 · 파일을 열 수 없습니다.", null, null));
+        session.Tick(later);
+        Assert.StartsWith(UiCopy.PlaybackFailed, session.Shell.Status.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_notice_that_could_not_be_seen_yet_keeps_its_whole_reading_time_and_then_leaves()
+    {
+        var status = new StatusBarState();
+        status.Fail(UiCopy.SoftwareFallback);
+        var back = DateTimeOffset.UtcNow.AddMinutes(5);
+
+        status.Hold(back);
+        status.Expire(back + StatusBarState.ReadingTime - TimeSpan.FromSeconds(1));
+        Assert.True(status.Visible);
+
+        status.Expire(back + StatusBarState.ReadingTime);
+        Assert.False(status.Visible);
+    }
+
+    [Fact]
+    public void A_codec_that_is_not_known_yet_is_not_named()
+    {
+        Assert.Equal("소프트웨어 재생 · H.264", StatusText.SoftwareFallback("h264", null));
+        Assert.Equal("소프트웨어 재생", StatusText.SoftwareFallback(null, ""));
     }
 
     [Fact]

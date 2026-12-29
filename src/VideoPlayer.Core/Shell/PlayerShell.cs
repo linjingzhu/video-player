@@ -185,6 +185,10 @@ public sealed class TransportState
 
     public string PositionText => Format(Position);
     public string DurationText => Format(Duration);
+
+    /// <summary>The time on the bar for any place in the video: where it is, or where the seek bar is being dragged to.</summary>
+    public string ReadoutAt(double seconds) => $"{Format(seconds)} / {DurationText}";
+
     public string SpeedText => Playback.PlaybackSpeed.Format(Speed);
 
     public static string Format(double seconds)
@@ -221,10 +225,33 @@ public sealed class StatusBarState
     public bool HideWhenIdle { get; } = true;
     public bool Visible => !string.IsNullOrWhiteSpace(Text);
 
+    /// <summary>Long enough to read the longest of them.</summary>
+    public static readonly TimeSpan ReadingTime = TimeSpan.FromSeconds(8);
+
+    private DateTimeOffset _since;
+    private bool _pictureLost;
+
     public void Clear() => Text = "";
 
-    public void Fail(string message)
-        => Text = string.IsNullOrWhiteSpace(message) ? "" : message.Trim();
+    /// <param name="pictureLost">Nothing plays any more because of this: the text stays until something is opened, it is the only thing that says why.</param>
+    public void Fail(string message, bool pictureLost = false)
+    {
+        Text = string.IsNullOrWhiteSpace(message) ? "" : message.Trim();
+        _since = DateTimeOffset.UtcNow;
+        _pictureLost = pictureLost;
+    }
+
+    /// <summary>The notice cannot be seen now (another app is in front): its reading time starts again.</summary>
+    public void Hold(DateTimeOffset now) => _since = now;
+
+    /// <summary>Over a picture that goes on playing a notice is read once and is in the way after that.</summary>
+    public void Expire(DateTimeOffset now)
+    {
+        if (!_pictureLost && now - _since >= ReadingTime)
+        {
+            Clear();
+        }
+    }
 }
 
 public sealed class FullscreenChrome
@@ -276,4 +303,8 @@ public sealed record SeriesListItem(
     string Progress,
     string? Path,
     long Size,
-    string Kind);
+    string Kind)
+{
+    /// <summary>What a screen reader says for a row that has no name of its own; the record's own text has the path and the size in it.</summary>
+    public override string ToString() => $"{Episode} {Title}";
+}

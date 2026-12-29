@@ -59,3 +59,45 @@ jobs:
           DOTNET_NOLOGO: "1"
           IESEO_REQUIRE_LIBMPV: "1"
         run: dotnet run --project tests/VideoPlayer.Smoke/VideoPlayer.Smoke.csproj -c Release --no-build
+
+  # Pictures of every screen of the real app, for a design review. They are looked at, not compared.
+  # Once at the size a desktop has, once enlarged to 150 percent like most laptops.
+  screens:
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: screens
+            scale: 100
+          - name: screens-150
+            scale: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build
+        shell: pwsh
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+          DOTNET_NOLOGO: "1"
+        run: dotnet build tests/VideoPlayer.Smoke/VideoPlayer.Smoke.csproj -c Release -o artifacts/screens-app
+
+      - name: Take pictures
+        shell: pwsh
+        run: ./scripts/take-screens.ps1 -App artifacts/screens-app -Output artifacts/screens -Scale ${{ matrix.scale }}
+
+      - name: Upload pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: artifacts/screens
+          retention-days: 14

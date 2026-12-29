@@ -35,14 +35,9 @@ public static class ChapterMarks
         return lefts;
     }
 
-    /// <summary>"00:03:12 · section title"; empty for a video without chapters.</summary>
+    /// <summary>"00:03:12 · section title"; only the time for a video without chapters.</summary>
     public static string Hint(IReadOnlyList<MediaChapter> chapters, double seconds)
     {
-        if (chapters.Count == 0)
-        {
-            return "";
-        }
-
         var time = TransportState.Format(Math.Max(0, seconds));
         var at = -1;
         for (var i = 0; i < chapters.Count; i++)

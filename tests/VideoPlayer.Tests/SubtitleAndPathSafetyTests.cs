@@ -146,6 +146,15 @@ public class SubtitleAndPathSafetyTests
         Assert.DoesNotContain('\\', display);
     }
 
+    [Theory]
+    [InlineData("이럴 수가... 1화.mp4")]
+    [InlineData("기다려..봄.mkv")]
+    public void Dots_inside_a_name_belong_to_it(string name)
+    {
+        Assert.Equal(name, FileNameSanitizer.ForDisplay(name));
+        Assert.False(FileNameSanitizer.LooksMalicious(name));
+    }
+
     [Fact]
     public void External_subtitle_must_share_the_video_folder()
     {

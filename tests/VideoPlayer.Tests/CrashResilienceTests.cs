@@ -49,6 +49,86 @@ public class CrashResilienceTests
     public void Second_launch_does_not_release_a_mutex_it_never_owned()
     {
         // A second launch exits through OnExit; ReleaseMutex on a mutex it does not own throws and wrote a crash entry each time.
+        var app = Source("App.xaml.cs");
+        var release = app.IndexOf("ReleaseMutex()", StringComparison.Ordinal);
+        Assert.True(release > 0);
+        Assert.Contains("if (_ownsMutex)", app[..release], StringComparison.Ordinal);
+        Assert.Contains("_ownsMutex = createdNew;", app, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_error_that_comes_back_at_once_is_told_once_in_a_while()
+    {
+        // Telling it refreshed the window, the refresh brought the next one: a window that hung for good.
+        var failures = new FailureRepeat();
+        var first = Thrown(() => throw new InvalidOperationException("at 10,20"));
+        Assert.True(failures.IsNews(first, 1_000));
+        Assert.False(failures.IsNews(first, 1_001));
+        Assert.False(failures.IsNews(first, 1_000 + FailureRepeat.QuietMilliseconds - 1));
+        Assert.True(failures.IsNews(first, 1_000 + FailureRepeat.QuietMilliseconds));
+
+        // Another kind of error is news, also between two of the first; the first is still quiet then.
+        Assert.True(failures.IsNews(new IOException("disk"), 12_000));
+        Assert.False(failures.IsNews(first, 12_001));
+        Assert.False(failures.IsNews(new IOException("another file"), 12_002));
+
+        // A failed task brings its error in a wrapper. Two of them in a row need not be the same error.
+        Assert.True(failures.IsNews(new AggregateException(new TimeoutException("a page")), 12_003));
+        Assert.True(failures.IsNews(new AggregateException(new NotSupportedException("a picture")), 12_004));
+        Assert.False(failures.IsNews(new AggregateException(new TimeoutException("another page")), 12_005));
+
+        static Exception Thrown(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return ex;
+            }
+
+            throw new InvalidOperationException("nothing was thrown");
+        }
+    }
+
+    [Fact]
+    public void Repeated_errors_neither_fill_the_log_nor_refresh_the_window()
+    {
+        var app = Source("App.xaml.cs");
+        var report = app[app.IndexOf("private void ReportFailure(string source", StringComparison.Ordinal)..];
+        var news = report.IndexOf("_failures.IsNews(", StringComparison.Ordinal);
+        Assert.InRange(news, 0, report.IndexOf("CrashLog.TryAppend(", StringComparison.Ordinal));
+        Assert.InRange(news, 0, report.IndexOf("_main?.ReportFailure(", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_clock_of_the_window_goes_on_after_an_error_in_it()
+    {
+        // The picture tour lets one tick fail and looks whether the next ones come.
+        var window = Source("MainWindow.xaml.cs");
+        var clock = window[window.IndexOf("_timer.Tick += ", StringComparison.Ordinal)..];
+        clock = clock[..clock.IndexOf("RefreshShell();", StringComparison.Ordinal)];
+        var caught = clock.IndexOf("catch", StringComparison.Ordinal);
+        Assert.InRange(clock.IndexOf("OnTick();", StringComparison.Ordinal), 0, caught);
+        Assert.InRange(clock.IndexOf("_timer.Stop();", StringComparison.Ordinal), caught, clock.IndexOf("throw;", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_tooltip_goes_down_with_every_popup_of_the_window()
+    {
+        // WPF compared the pointer with the closed window of the popup, and every movement of the mouse failed.
+        var popups = System.Text.RegularExpressions.Regex.Matches(Source("MainWindow.xaml"), "<Popup x:Name=\"(\\w+)\"").Select(match => match.Groups[1].Value).ToArray();
+        Assert.True(popups.Length >= 10, string.Join(", ", popups));
+        var dpi = Source("MainWindow.Dpi.cs");
+        var followed = dpi[dpi.IndexOf("Popup[] DpiFollowPopups()", StringComparison.Ordinal)..];
+        Assert.All(popups.Where(name => name != "QuickMenuPopup"), name => Assert.Contains(name, followed, StringComparison.Ordinal));
+        Assert.Contains("DpiFollowPopups().Append(QuickMenuPopup)", Source("MainWindow.ToolTips.cs"), StringComparison.Ordinal);
+        Assert.Contains("InitToolTipsInPopups();", Source("MainWindow.FloatingChrome.cs"), StringComparison.Ordinal);
+    }
+
+    private static string Source(string file)
+    {
         var dir = AppContext.BaseDirectory;
         while (dir is not null && !File.Exists(Path.Combine(dir, "VideoPlayer.sln")))
         {
@@ -56,11 +136,7 @@ public class CrashResilienceTests
         }
 
         Assert.NotNull(dir);
-        var app = File.ReadAllText(Path.Combine(dir, "src", "VideoPlayer.App", "App.xaml.cs"));
-        var release = app.IndexOf("ReleaseMutex()", StringComparison.Ordinal);
-        Assert.True(release > 0);
-        Assert.Contains("if (_ownsMutex)", app[..release], StringComparison.Ordinal);
-        Assert.Contains("_ownsMutex = createdNew;", app, StringComparison.Ordinal);
+        return File.ReadAllText(Path.Combine(dir, "src", "VideoPlayer.App", file));
     }
 
     [Fact]
@@ -73,7 +149,7 @@ public class CrashResilienceTests
         var log = File.ReadAllText(Path.Combine(workspace.Data, CrashLog.FileName));
         Assert.Contains("disk", log, StringComparison.Ordinal);
         Assert.Contains("[Task]", log, StringComparison.Ordinal);
-        Assert.Equal("예기치 않은 오류", CrashLog.BannerText);
+        Assert.Equal("문제가 생겼지만 계속 쓸 수 있습니다. 이상하면 앱을 껐다 켜 주세요.", CrashLog.BannerText);
         Assert.Equal("VideoPlayer", CrashLog.FolderName);
 
         var blocked = workspace.File("not-a-folder", [1]);

@@ -16,7 +16,11 @@ public sealed partial class PlaybackSession
         Engine.Pump();
         if (IsYouTube && Engine.YouTubeLoadFailed)
         {
-            Shell.Status.Fail(StatusText.PlaybackFailed(UiCopy.YouTubeLoadFailed));
+            Shell.Status.Fail(StatusText.PlaybackFailed(UiCopy.YouTubeLoadFailed), pictureLost: true);
+        }
+        else if (!Shell.StageEmpty)
+        {
+            Shell.Status.Expire(now);
         }
 
         FlushVolume(now);
@@ -271,7 +275,7 @@ public sealed partial class PlaybackSession
         Shell.Transport.Speed = Speed;
         Shell.Transport.HasPrevious = PreviousEpisodePath() is not null;
         Shell.Transport.HasNext = NextEpisodePath() is not null;
-        Shell.OverlayTime = $"{Shell.Transport.PositionText} / {Shell.Transport.DurationText}";
+        Shell.OverlayTime = Shell.Transport.ReadoutAt(Shell.Transport.Position);
         Shell.IsPaused = Engine.IsPaused;
     }
 

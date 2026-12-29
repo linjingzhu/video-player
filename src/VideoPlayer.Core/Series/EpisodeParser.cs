@@ -70,13 +70,16 @@ public sealed record EpisodeSortKey(int Season, int Episode, string FileName)
     }
 }
 
+/// <summary>The part of a name that says which episode it is; the season only for SxxExx.</summary>
+public readonly record struct EpisodeCode(int Index, int Length, int Episode, int? Season);
+
 public static partial class EpisodeParser
 {
-    [GeneratedRegex(@"[Ss](?<season>\d{1,2})[Ee](?<episode>\d{1,3})", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"[Ss](?<season>\d{1,2})[Ee](?<episode>\d{1,4})", RegexOptions.CultureInvariant)]
     private static partial Regex SeasonEpisodeRegex();
 
-    /// <summary>A number that says it is an episode: "12화", "제3회", "EP07", "E07". It wins over a year or a number in the title ("응답하라 1988 3화").</summary>
-    [GeneratedRegex(@"(?<!\d)(?<episode>\d{1,4})\s*(?:화(?!질)|회)|(?<![A-Za-z])(?:E|(?:EP|Episode)[ ._-]*)(?<episode>\d{1,4})(?!\d)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    /// <summary>A number that says it is an episode: "12화", "제3회", "1회차", "EP07", "E07". It wins over a year or a number in the title ("응답하라 1988 3화").</summary>
+    [GeneratedRegex(@"(?:(?<!\p{L})제\s*)?(?<!\d)(?<episode>\d{1,4})\s*(?:화(?!질)|회차?)|(?<![A-Za-z])(?:E|(?:EP|Episode)[ ._-]*)(?<episode>\d{1,4})(?!\d)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex MarkedEpisodeRegex();
 
     [GeneratedRegex(@"(?:^|[^\d])(?<episode>\d{1,4})(?:[^\d]|$)", RegexOptions.CultureInvariant)]
@@ -133,11 +136,28 @@ public static partial class EpisodeParser
         return fallback;
     }
 
-    /// <summary>Where SxxExx stands in a name and which episode it says, or null when the name has none.</summary>
-    public static (int Index, int Episode)? FindEpisodeCode(string name)
-        => SeasonEpisodeRegex().Match(name) is { Success: true } match
-            ? (match.Index, int.Parse(match.Groups["episode"].Value, System.Globalization.CultureInfo.InvariantCulture))
+    /// <summary>
+    /// Where a name says which episode it is, or null when it does not: SxxExx, else a marked number ("12화", "제3회", "EP07") that stands
+    /// on its own. One that runs into a word ("9회말") belongs to the title, and a number alone ("여행 2024") says nothing.
+    /// </summary>
+    public static EpisodeCode? FindEpisodeCode(string name)
+    {
+        var match = SeasonEpisodeRegex().Match(name);
+        int? season = match.Success && int.TryParse(match.Groups["season"].Value, out var number) ? number : null;
+        if (!match.Success)
+        {
+            match = MarkedEpisodeRegex().Match(name);
+            var end = match.Index + match.Length;
+            if (!match.Success || (end < name.Length && char.IsLetterOrDigit(name[end])))
+            {
+                return null;
+            }
+        }
+
+        return int.TryParse(match.Groups["episode"].Value, out var episode)
+            ? new EpisodeCode(match.Index, match.Length, episode, season)
             : null;
+    }
 
     public static string EpisodeLabel(EpisodeSortKey key)
         => key.Episode == int.MaxValue ? "-" : $"E{key.Episode:00}";

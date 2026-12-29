@@ -22,11 +22,14 @@ public sealed class SeriesDrillDown
     private SeriesSeason? _season;
     private string? _preferredRoot;
 
+    // The page asks for its rows four times a second, so the order and the names are made once for a season.
+    private SeriesSeason? _rowsOf;
+    private List<(SeriesEpisode Episode, string Number, string Title)> _rows = [];
+
     public SeriesDrillLevel Level { get; private set; } = SeriesDrillLevel.Shows;
     public IReadOnlyList<SeriesShow> Shows => _shows;
     public SeriesShow? Show => _show;
     public SeriesSeason? Season => _season;
-    public string SortLockedLabel => SeriesScanner.SortLockedLabel;
 
     public void ReplaceShows(IEnumerable<SeriesShow> shows)
     {
@@ -41,6 +44,15 @@ public sealed class SeriesDrillDown
         _shows.Insert(0, show);
         _preferredRoot = show.RootPath;
         SelectShow(show);
+    }
+
+    /// <summary>A folder without videos was opened: nothing to list, and it does not stay among the shows.</summary>
+    public void OpenEmpty(string folderPath)
+    {
+        _shows.RemoveAll(s => string.Equals(s.RootPath, folderPath, PathValidator.PathComparison));
+        _show = null;
+        _season = null;
+        Level = SeriesDrillLevel.Shows;
     }
 
     public void OpenShow(SeriesShow show)
@@ -120,16 +132,23 @@ public sealed class SeriesDrillDown
             return [];
         }
 
-        return _season.Episodes
-            .OrderBy(e => e.SortKey)
-            .Select(e =>
+        if (!ReferenceEquals(_rowsOf, _season))
+        {
+            var names = PlaylistText.NamesOf(_season.Episodes.Select(e => e.Path));
+            _rows = [.. _season.Episodes.OrderBy(e => e.SortKey).Select(e => (e, PlaylistText.EpisodeNumber(e, names), PlaylistText.EpisodeName(e.Path, names)))];
+            _rowsOf = _season;
+        }
+
+        return _rows
+            .Select(row =>
             {
+                var e = row.Episode;
                 var saved = resume.Find(e.Path, e.Size);
                 var current = currentPath is not null
                               && string.Equals(currentPath, e.Path, PathValidator.PathComparison);
                 return new SeriesListItem(
-                    EpisodeParser.EpisodeLabel(e.SortKey),
-                    SeriesScanner.EpisodeTitle(e.Path),
+                    row.Number,
+                    row.Title,
                     SeriesScanner.ProgressMark(saved),
                     e.Path,
                     e.Size,
@@ -144,8 +163,6 @@ public sealed class SeriesDrillDown
         => _season is null
             ? ""
             : SeriesScanner.FooterSeason(_season.Name, _season.Episodes.Count);
-
-    public string FooterRight() => SeriesScanner.SortLockedLabel;
 
     private void SelectShow(SeriesShow show)
     {

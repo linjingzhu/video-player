@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using VideoPlayer.Core.Clip;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Shell;
 using VideoPlayer.Core.Subtitles;
@@ -46,7 +47,6 @@ public partial class MainWindow
         }
 
         CloseQuickMenu();
-        ShowMainPage();
         QuickMenuPopup.IsOpen = true;
         RefreshQuickMenuState();
         QuickMenuPanelControl.Dispatcher.BeginInvoke(new Action(QuickMenuPanelControl.FocusFirstAction));
@@ -87,9 +87,7 @@ public partial class MainWindow
     {
         // The follow-up menu opens where the panel was, under the tile that was pressed. The title bar's button is no anchor: that bar is a
         // popup which hides while a video plays, and a menu tied to a hidden element has no place of its own.
-        _quickActionAt = new Point(
-            QuickMenuPopup.HorizontalOffset + (QuickMenuPanelControl.Width * Ui * (int)e.Action / QuickMenuPanel.TileCount),
-            QuickMenuPopup.VerticalOffset);
+        _quickActionAt = new Point(QuickMenuPopup.HorizontalOffset + (e.Left * Ui), QuickMenuPopup.VerticalOffset);
         CloseQuickMenu();
         switch (e.Action)
         {
@@ -159,10 +157,7 @@ public partial class MainWindow
     private void ShowQuickSubtitleMenu()
     {
         if (_session.Current is null || !_engine.IsOpen) return;
-        // Rebind through the session so newly added local tracks appear, without opening
-        // the in-tree sheet beneath the native video HWND.
-        _session.OpenSubtitleSheet();
-        _session.CloseSubtitleSheet();
+        _session.RefreshSubtitleFiles();
         var menu = CreateQuickActionMenu();
         AddQuickSubtitleGroup(menu, _session.Shell.Subtitles.PrimaryHeading,
             _session.Shell.Subtitles.PrimaryRows, secondary: false);
@@ -186,19 +181,24 @@ public partial class MainWindow
         {
             var selected = row.Selected && !embeddedSelected
                 && (row.Path is not null || selectedId is null);
-            group.Items.Add(QuickChoice(row.Label,
-                () => SelectQuickSubtitleFile(row.Path, secondary), selected));
+            var choice = QuickChoice(row.Label,
+                () => SelectQuickSubtitleFile(row.Path, secondary), selected);
+            if (row.Path is not null) ShellMenuHooks.ListName(choice, row.Label, row.Path);
+            group.Items.Add(choice);
         }
         if (_session.EmbeddedSubtitleTracks.Count > 0)
         {
             group.Items.Add(new Separator());
             foreach (var track in _session.EmbeddedSubtitleTracks)
             {
-                var description = string.Join(" · ", new[] { track.Language, track.Title }
+                var description = string.Join(" · ", new[] { AudioTrackMenu.LanguageName(track.Language), track.Title }
                     .Where(value => !string.IsNullOrWhiteSpace(value)));
                 if (description.Length == 0) description = "언어 정보 없음";
-                group.Items.Add(QuickChoice($"내장 {track.Id}: {description}",
-                    () => SelectQuickEmbeddedSubtitle(track.Id, secondary), selectedId == track.Id));
+                var label = $"내장 {track.Id}: {description}";
+                var choice = QuickChoice(label,
+                    () => SelectQuickEmbeddedSubtitle(track.Id, secondary), selectedId == track.Id);
+                ShellMenuHooks.ListName(choice, label);
+                group.Items.Add(choice);
             }
         }
         menu.Items.Add(group);
@@ -220,6 +220,11 @@ public partial class MainWindow
             ReportFailure("자막 파일을 찾을 수 없습니다. 자막 목록을 다시 열어 주세요.");
             return;
         }
+        if (path is not null && string.Equals(path, QuickSubtitlePath(!secondary), StringComparison.OrdinalIgnoreCase))
+        {
+            SaySubtitleIsShown(secondary);
+            return;
+        }
         var previousPath = QuickSubtitlePath(secondary);
         SetQuickSessionSubtitle(path, secondary);
         if (!_engine.SelectSubtitleFile(path, secondary))
@@ -232,8 +237,20 @@ public partial class MainWindow
         RefreshShell();
     }
 
+    // mpv shows a track in one place only and passes over the second wish without a word.
+    private void SaySubtitleIsShown(bool secondary)
+    {
+        _session.Shell.ClipBanner.Show(ClipBannerKind.Info, secondary ? UiCopy.SubtitleIsPrimary : UiCopy.SubtitleIsSecondary);
+        RefreshShell();
+    }
+
     private void SelectQuickEmbeddedSubtitle(int id, bool secondary)
     {
+        if (_engine.SelectedSubtitleTrack(!secondary) == id)
+        {
+            SaySubtitleIsShown(secondary);
+            return;
+        }
         var previousPath = QuickSubtitlePath(secondary);
         SetQuickSessionSubtitle(null, secondary);
         if (!_engine.SelectSubtitleTrack(id, secondary))
@@ -265,7 +282,7 @@ public partial class MainWindow
         {
             if (EditableQuickSubtitlePath() is not { } path)
             {
-                ReportFailure("편집할 로컬 자막 파일을 찾을 수 없습니다. 자막을 다시 선택해 주세요.");
+                ReportFailure("편집할 자막 파일을 찾을 수 없습니다. 자막을 다시 선택해 주세요.");
                 return;
             }
             var start = new ProcessStartInfo("notepad.exe") { UseShellExecute = false };
@@ -281,32 +298,44 @@ public partial class MainWindow
     private void ShowQuickAspectMenu()
     {
         if (_session.Current is null || !_engine.IsOpen) return;
+        ShowMainPage();
         var menu = CreateQuickActionMenu();
+        // 채우기 stretches the picture to the window and mpv then passes over the ratio: none is ticked, and choosing one ends 채우기.
         foreach (var (label, ratio) in new[] { ("원본 비율", "-1"), ("16:9", "16:9"), ("4:3", "4:3") })
         {
             menu.Items.Add(QuickChoice(label, () =>
             {
                 if (_session.IsCapturing) return;
-                if (_engine.SetVideoAspect(ratio)) _quickAspectRatio = ratio;
-                else ReportFailure("화면 비율을 변경할 수 없습니다.");
-            }, _quickAspectRatio == ratio));
+                if (!_engine.SetVideoAspect(ratio))
+                {
+                    ReportFailure("화면 비율을 변경할 수 없습니다.");
+                    return;
+                }
+
+                _quickAspectRatio = ratio;
+                if (_session.FitMode == FitModes.Cover)
+                {
+                    _session.SetFitMode(FitModes.Contain);
+                    RefreshShell();
+                }
+            }, _session.FitMode != FitModes.Cover && _quickAspectRatio == ratio));
         }
         menu.IsOpen = true;
     }
 
     private void AddQuickFitChoices(ContextMenu menu)
     {
-        menu.Items.Add(QuickChoice("전체 보이게 (영상 전체)", () =>
+        menu.Items.Add(QuickChoice(FitModes.ContainChoice, () =>
         {
             _session.SetFitMode("contain");
             RefreshShell();
         }, _session.FitMode == "contain"));
-        menu.Items.Add(QuickChoice("짧은 면 맞춤 (비율 유지)", () =>
+        menu.Items.Add(QuickChoice(FitModes.CropChoice, () =>
         {
             _session.SetFitMode("crop");
             RefreshShell();
         }, _session.FitMode == "crop"));
-        menu.Items.Add(QuickChoice("채우기 (화면 가득)", () =>
+        menu.Items.Add(QuickChoice(FitModes.CoverChoice, () =>
         {
             _session.SetFitMode("cover");
             RefreshShell();
@@ -330,8 +359,10 @@ public partial class MainWindow
     private void ShowQuickAdjustmentMenu()
     {
         if (_session.Current is null || !_engine.IsOpen) return;
+        ShowMainPage();
         var menu = CreateQuickActionMenu();
         AddQuickFitChoices(menu);
+        menu.Items.Add(new Separator());
         menu.Items.Add(QuickChoice("전체화면", ToggleFullscreen, _fullscreen, "Enter / F11"));
         menu.Items.Add(QuickChoice(UiCopy.AlwaysOnTopMenu, ToggleAlwaysOnTop, _session.AlwaysOnTop, "T"));
         menu.Items.Add(new Separator());

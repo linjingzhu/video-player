@@ -18,13 +18,13 @@ public class StillFrameCaptureTests
         Assert.Equal(new[] { CaptureFormat.Png, CaptureFormat.Jpg, CaptureFormat.Webp }, sheet.Formats);
         Assert.Equal("Pictures", StillFrameCapture.PicturesLabel);
         Assert.Equal("Pictures", sheet.FolderLabel);
-        Assert.Equal("1-999", sheet.CountRange);
+        Assert.Equal("1–999장", sheet.CountRange);
         Assert.Equal("1프레임", sheet.IntervalText);
         Assert.Equal("캡처", sheet.Title);
         Assert.Equal(UiCopy.Capture, sheet.Title);
         Assert.DoesNotContain("still frames", sheet.Title, StringComparison.OrdinalIgnoreCase);
         Assert.False(sheet.HasQualityControls);
-        Assert.Equal("현재 위치부터 · 캡처 중 일시정지", sheet.Footer);
+        Assert.Equal("현재 위치부터\n캡처 중 일시정지", sheet.Footer);
         Assert.Equal("시작", sheet.StartLabel);
         Assert.Equal("취소", sheet.CancelLabel);
         Assert.Equal("변경", sheet.ChangeFolderLabel);
@@ -32,8 +32,8 @@ public class StillFrameCaptureTests
         Assert.Equal("#D1D1D6", sheet.StartColor);
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
         Assert.Equal(SkinA.Accent, sheet.StartColor);
-        Assert.Equal(10, sheet.PanelRadius);
-        Assert.Equal(6, sheet.StartRadius);
+        Assert.Equal(8, sheet.PanelRadius);
+        Assert.Equal(4, sheet.StartRadius);
         Assert.True(sheet.StillFramesOnly);
         Assert.True(SkinA.NoEmoji);
         Assert.Equal("캡처", UiCopy.Capture);
@@ -301,6 +301,7 @@ public class StillFrameCaptureTests
         using var workspace = new TempWorkspace();
         var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
         Assert.False(session.SetCaptureFolder("https://example.com/stills"));
+        Assert.False(session.SetCaptureFolder(@"\\server\stills"));
         Assert.Equal("Pictures", session.Shell.Capture.FolderLabel);
     }
 

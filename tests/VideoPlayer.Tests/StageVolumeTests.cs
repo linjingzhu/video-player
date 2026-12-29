@@ -11,8 +11,8 @@ public class StageVolumeTests
         Assert.Equal(0.65, StageVolume.Nudge(0.70, -1), 3);
         Assert.Equal(1, StageVolume.Nudge(0.98, +1), 3);
         Assert.Equal(0, StageVolume.Nudge(0.02, -1), 3);
-        Assert.Equal("볼륨 70", StageVolume.Osd(0.70));
-        Assert.Equal("볼륨 0", StageVolume.Osd(double.NaN));
+        Assert.Equal("음량 70", StageVolume.Osd(0.70));
+        Assert.Equal("음량 0", StageVolume.Osd(double.NaN));
         Assert.Equal(0.05, StageVolume.Step);
 
         Assert.Empty(StageVolume.Collisions);
@@ -33,7 +33,7 @@ public class StageVolumeTests
         session.SetVolume(0.70);
         session.NudgeVolumeBySteps(+1);
         Assert.Equal(0.75, session.Engine.Volume, 3);
-        Assert.Equal("볼륨 75", session.Shell.OverlaySkip);
+        Assert.Equal("음량 75", session.Shell.OverlaySkip);
 
         var xaml = ReadRepoFile(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml"));
         var code = RepoSources.MainWindowCode();

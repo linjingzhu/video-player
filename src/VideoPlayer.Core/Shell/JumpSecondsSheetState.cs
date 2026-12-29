@@ -32,9 +32,6 @@ public sealed class JumpSecondsSheetState
     public int PanelRadius { get; } = SeriesOn.RadiusPanel;
 
     public string ValueText => Draft.ToString();
-    public string QuickMenuPreview => UiCopy.JumpSecondsQuickMenuPreview(Draft);
-    public string OsdPreview => UiCopy.JumpSecondsOsdPreview(Draft);
-    public string ArrowPreview => UiCopy.JumpSecondsArrowPreview(Draft);
 
     public void Bind(int current)
         => Draft = JumpInterval.ClampDraft(JumpInterval.IsInRange(current) ? current : JumpInterval.DefaultSeconds);

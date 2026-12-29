@@ -96,10 +96,6 @@ Language
 https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/action/language/materialiconsround/24px.svg
 SHA-256: 41ea8791f31e264e4f06fcc0b24f92c8284707f9e0612b44690350e625536706
 
-Subtitles
-https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/av/subtitles/materialiconsround/24px.svg
-SHA-256: 8c3c40b2aff1159761f85e39e6352269e4b46667653717a66207a69d4369a0da
-
 Edit
 https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/image/edit/materialiconsround/24px.svg
 SHA-256: 6b8c622a369fa47afd0c5c4f97ca750f49a7ee5120ff08976662bdaebc7f074d

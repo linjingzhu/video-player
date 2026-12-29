@@ -43,12 +43,22 @@ public partial class MainWindow
 
     private void JumpSecondsMinus_Click(object sender, RoutedEventArgs e)
     {
+        if (_jumpMinusHold?.ConsumeClick() == true)
+        {
+            return;
+        }
+
         _session.NudgeJumpSecondsDraft(-1);
         RefreshShell();
     }
 
     private void JumpSecondsPlus_Click(object sender, RoutedEventArgs e)
     {
+        if (_jumpPlusHold?.ConsumeClick() == true)
+        {
+            return;
+        }
+
         _session.NudgeJumpSecondsDraft(1);
         RefreshShell();
     }
@@ -61,8 +71,5 @@ public partial class MainWindow
         var sheet = _session.Shell.Jump;
         JumpSecondsOverlay.Visibility = sheet.Open ? Visibility.Visible : Visibility.Collapsed;
         JumpSecondsValue.Text = sheet.ValueText;
-        JumpPreviewQuick.Text = sheet.QuickMenuPreview;
-        JumpPreviewOsd.Text = sheet.OsdPreview;
-        JumpPreviewArrow.Text = sheet.ArrowPreview;
     }
 }

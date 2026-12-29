@@ -50,6 +50,28 @@ public class PlaylistReorderTests
     }
 
     [Fact]
+    public void The_end_of_the_list_is_the_end_of_the_season_it_shows()
+    {
+        var (session, workspace, files) = ThreeEpisodes();
+        using (workspace)
+        {
+            var second = Path.Combine(workspace.Root, "S02");
+            Directory.CreateDirectory(second);
+            File.WriteAllBytes(Path.Combine(second, "S02E01.mkv"), [9]);
+            session.OpenSeriesFolder(workspace.Root);
+
+            Assert.True(session.MoveEpisode(files[0], null));
+            Assert.Equal(["S01E02.mkv", "S01E03.mkv", "S01E01.mkv", "S02E01.mkv"], Names(session));
+
+            // It is the last of its season now, whatever season follows.
+            Assert.False(session.MoveEpisode(files[0], null));
+            session.Open(files[0]);
+            session.PlayNextEpisode();
+            Assert.Equal("S02E01.mkv", Path.GetFileName(session.Current!.Value.Path));
+        }
+    }
+
+    [Fact]
     public void Dropping_where_the_row_already_is_changes_nothing()
     {
         var (session, workspace, files) = ThreeEpisodes();

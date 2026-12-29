@@ -21,6 +21,17 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Not an argument: the application would take one for a file to open.
+        if (Environment.GetEnvironmentVariable("IESEO_SHOTS") is { Length: > 0 } shots)
+        {
+            if (FindNative("libmpv-2.dll") is { } dll)
+            {
+                NativeMethods.SetDllDirectory(Path.GetDirectoryName(dll)!);
+            }
+
+            return ScreenProbe.Run(shots);
+        }
+
         if (args.Any(static arg => string.Equals(arg, "--window", StringComparison.Ordinal)))
         {
             return RunWindow();
@@ -492,7 +503,8 @@ internal static class Program
             switch (item)
             {
                 case System.Windows.Controls.MenuItem menuItem:
-                    signature.Add($"{menuItem.Tag}|{menuItem.Header}");
+                    // The header of a row in a list of names is a panel; its text is the row's name for a screen reader.
+                    signature.Add($"{menuItem.Tag}|{menuItem.Header}|{System.Windows.Automation.AutomationProperties.GetName(menuItem)}");
                     signature.AddRange(MenuSignature(menuItem).Select(static child => "  " + child));
                     break;
                 case System.Windows.Controls.Separator separator:

@@ -47,7 +47,7 @@ public class FloatingChromeFollowTests
     [Fact]
     public void The_floating_header_is_a_window_style_bar_across_the_full_width_flush_with_the_top_edge()
     {
-        Assert.Contains("CaptionPopup.Width = ActualWidth;", Chrome);
+        Assert.Contains("CaptionPopup.Width = PlayerRoot.ActualWidth;", Chrome);
         Assert.Contains("CaptionPopup.HorizontalOffset = 0;", Chrome);
         Assert.Contains("CaptionPopup.VerticalOffset = 0;", Chrome);
         // Same look as the docked title bar: its fill and divider, the title centered.
@@ -108,11 +108,33 @@ public class GlassChromeTests
         Assert.Contains("InitGlassPopups();", RepoSources.Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs"));
     }
 
-    [Fact]
-    public void The_blurred_window_is_clipped_to_the_panel_radius()
+    // A window region does not clip the tint: without Windows' own rounding the controller stood in a dark square.
+    [Theory]
+    [InlineData(true, false, 2, 0x10DEu, true)] // NVIDIA
+    [InlineData(true, false, 2, 0x1002u, true)] // AMD
+    [InlineData(true, false, 1, 0x8086u, true)] // Intel
+    [InlineData(true, false, 2, 0x4D4F4351u, true)] // Qualcomm
+    [InlineData(false, false, 2, 0x10DEu, false)] // Windows 10 does not know the setting
+    [InlineData(true, true, 2, 0x10DEu, false)] // remote desktop, to a PC with a graphics card too
+    [InlineData(true, false, 0, 0x10DEu, false)] // the graphics card does not draw
+    [InlineData(true, false, 2, 0x1414u, false)] // Microsoft's software adapter: a virtual machine, or no graphics driver. WPF calls it tier 2
+    [InlineData(true, false, 2, 0x15ADu, false)] // the adapter of a virtual machine (VMware)
+    [InlineData(true, false, 2, 0u, false)] // Windows does not say
+    public void Only_a_window_that_Windows_rounds_is_blurred(bool windowsKnowsRounding, bool remoteSession, int renderTier, uint adapterVendor, bool glass)
     {
-        Assert.Contains("CreateRoundRectRgn", Glass);
+        Assert.Equal(glass, FloatingTransport.UsesGlass(windowsKnowsRounding, remoteSession, renderTier, adapterVendor));
+        Assert.Contains("FloatingTransport.UsesGlass(rounds, SystemParameters.IsRemoteSession, RenderCapability.Tier >> 16, DesktopAdapterVendor.Value) && EnableAcrylic(hwnd);", Glass);
+        Assert.Contains("Lazy<uint> DesktopAdapterVendor = new(ReadDesktopAdapterVendor);", Glass); // when the controller first opens, not at the start
         Assert.Contains("SeriesOn.FullscreenTransportRadiusPx", Glass);
+        Assert.DoesNotContain("CreateRoundRectRgn", Glass);
+    }
+
+    [Fact]
+    public void White_icons_stay_readable_over_a_bright_picture_with_and_without_glass()
+    {
+        Assert.Contains("private const uint GlassTint = 0xCC282626;", Glass); // AABBGGRR: #262628 at 80%
+        Assert.Contains("<SolidColorBrush x:Key=\"SeriesOnSolidTransportBrush\" Color=\"#EB262628\"/>", RepoSources.Read("src/VideoPlayer.App/App.xaml")); // 92%
+        Assert.Contains(": _transportIsGlass ? \"SeriesOnFullscreenTransportBrush\" : \"SeriesOnSolidTransportBrush\"", RepoSources.Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs"));
     }
 
     [Fact]
@@ -159,7 +181,7 @@ public class FloatingPlaylistTests
     {
         Assert.Contains("SidebarPopup.HorizontalOffset = ActualWidth + SidebarFloatGap;", Chrome);
         Assert.Contains("rightPx + needsPx <= work.Right", Chrome);
-        Assert.Contains("SidebarPopup.HorizontalOffset = ActualWidth - SidebarPopup.Width - inset;", Chrome);
+        Assert.Contains("SidebarPopup.HorizontalOffset = PlayerRoot.ActualWidth - SidebarPopup.Width - inset;", Chrome);
         Assert.Contains("SidebarPopup, FullscreenTransportPopup", Chrome);
     }
 }

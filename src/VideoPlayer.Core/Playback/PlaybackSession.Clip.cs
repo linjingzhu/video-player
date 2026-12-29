@@ -18,6 +18,7 @@ public sealed partial class PlaybackSession
             return;
         }
 
+        CloseSheets();
         Shell.Clip.Open = true;
         Shell.ClipBanner.Clear();
         ApplyClipSheetOpenDefaults();

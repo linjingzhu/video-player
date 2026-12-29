@@ -40,24 +40,19 @@ public partial class MainWindow
             new MouseButtonEventHandler((_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(FocusStage))),
             handledEventsToo: true);
 
-    // A button of the main window's own chrome: the transport bar, caption bar and sidebar. Sheets and dialogs keep their focus.
-    private bool IsChromeButton(DependencyObject source)
+    // A button of this window: the transport bar, the caption bar, the sidebar and the sheets over the picture. A chip or a stepper that kept the
+    // focus would take the next Enter, which is meant to save or to start. Dialogs are windows of their own and keep their focus.
+    private static bool IsChromeButton(DependencyObject source)
     {
-        ButtonBase? button = null;
         for (var node = source; node is not null; node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
         {
-            if (node is ButtonBase found && button is null)
+            if (node is ButtonBase)
             {
-                button = found;
-            }
-
-            if (ReferenceEquals(node, ClipOverlay) || ReferenceEquals(node, CaptureSheet) || ReferenceEquals(node, JumpSecondsOverlay))
-            {
-                return false;
+                return true;
             }
         }
 
-        return button is not null;
+        return false;
     }
 
     // The window itself takes focus, so Space and the other stage keys act on the player again. An open menu keeps it: this runs after the
@@ -82,17 +77,17 @@ public partial class MainWindow
         RefreshShell();
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {
-            if (SidebarList.Items.Count == 0)
+            // A heading is a row that cannot be chosen; focus on it would be nowhere.
+            var row = SidebarList.Items.OfType<ListBoxItem>().Skip(Math.Max(0, SidebarList.SelectedIndex)).FirstOrDefault(static item => item.IsEnabled);
+            if (row is not null)
             {
-                return;
+                row.IsSelected = true;
             }
 
-            if (SidebarList.SelectedIndex < 0)
+            if (row?.Focus() != true)
             {
-                SidebarList.SelectedIndex = 0;
+                SidebarList.Focus();
             }
-
-            (SidebarList.ItemContainerGenerator.ContainerFromIndex(Math.Max(0, SidebarList.SelectedIndex)) as IInputElement ?? SidebarList).Focus();
         }));
     }
 
