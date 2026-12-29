@@ -347,7 +347,10 @@ internal static class ScreenProbe
         Click("CaptureMenu_Click");
         _session.NudgeCaptureCount(60);
         Call("RefreshShell");
-        await Modal("64-question-capture", () => Click("CaptureStart_Click"));
+        var question = _window.Dispatcher.BeginInvoke(() => Click("CaptureStart_Click"));
+        await Shot("64-question-capture", 900);
+        CloseDialogs();
+        await question;
         if (!_session.Shell.Capture.Open)
         {
             Problems.Add("the capture went on without a yes");
