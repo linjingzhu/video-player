@@ -200,10 +200,8 @@ public class YouTubeListTests
         Assert.Contains("if (_session.YouTubeList.Items.Count > YouTubeListSave.MenuRows)", menu, StringComparison.Ordinal);
         Assert.Contains("Header = YouTubeListSave.MoreLabel(_session.YouTubeList.Items.Count), IsEnabled = false", menu, StringComparison.Ordinal);
 
-        // In a TextBlock the first underscore of a title is not taken for an access key; what is cut off can still be read and heard.
-        Assert.Contains("Header = new TextBlock { Text = title, MaxWidth = 420, TextTrimming = TextTrimming.CharacterEllipsis }", menu, StringComparison.Ordinal);
-        Assert.Contains("ToolTip = title,", menu, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.SetName(entry, title);", menu, StringComparison.Ordinal);
+        // As every list of names in a menu: a long title is cut in the middle, and the whole of it can still be read and heard.
+        Assert.Contains("ShellMenuHooks.ListName(entry, YouTubeListSave.DisplayTitle(item));", menu, StringComparison.Ordinal);
         Assert.DoesNotContain("FileNameSanitizer", menu, StringComparison.Ordinal);
     }
 
