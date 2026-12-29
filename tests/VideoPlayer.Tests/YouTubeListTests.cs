@@ -167,6 +167,18 @@ public class YouTubeListTests
     }
 
     [Fact]
+    public void A_playlist_that_cannot_be_loaded_is_not_called_a_video_that_cannot_be_opened()
+    {
+        var store = new YouTubeListStore();
+
+        var result = YouTubeListSave.Save(store, Watch, null, Exe, new RecordingTextProcess { ExitCode = 1 });
+
+        Assert.False(result.Success);
+        Assert.StartsWith("재생목록을 불러올 수 없습니다.", result.Status);
+        Assert.Empty(store.Items);
+    }
+
+    [Fact]
     public void A_playlist_names_an_empty_list_and_never_renames_one_with_videos()
     {
         var store = new YouTubeListStore();
@@ -263,6 +275,8 @@ public class YouTubeListTests
     {
         public string Output { get; init; } = "";
 
+        public int ExitCode { get; init; }
+
         public int Calls { get; private set; }
 
         public IReadOnlyList<string>? Arguments { get; private set; }
@@ -271,7 +285,7 @@ public class YouTubeListTests
         {
             Calls++;
             Arguments = arguments;
-            return (0, Output);
+            return (ExitCode, Output);
         }
     }
 }

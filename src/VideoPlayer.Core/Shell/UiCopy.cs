@@ -81,6 +81,7 @@ public static class UiCopy
     public const string YtDlpRequired = "유튜브를 열 때 쓰는 yt-dlp.exe가 없습니다. 받은 압축 파일을 다시 풀어 주세요.";
     public const string YouTubeOpening = "유튜브 영상을 불러오는 중… 몇 초 걸릴 수 있습니다.";
     public const string YouTubeLoadFailed = "유튜브 영상을 열 수 없습니다. 인터넷 연결을 확인하세요. 비공개·연령 제한·삭제된 영상은 열 수 없습니다.";
+    public const string YouTubePlaylistFailed = "재생목록을 불러올 수 없습니다. 인터넷 연결을 확인하세요. 비공개이거나 삭제된 재생목록은 불러올 수 없습니다.";
     public const string YouTubeUnknownTitle = "유튜브 영상";
     public const string YouTubeLoadingTitle = "불러오는 중…";
 
@@ -120,8 +121,8 @@ public static class UiCopy
     public const string SecondarySubtitles = "보조 자막 (상단)";
     public const string PrimarySubtitles = "주 자막 (하단)";
     public const string SubtitleOff = "꺼짐";
-    public const string SubtitleIsPrimary = "이미 주 자막으로 보이는 자막입니다.";
-    public const string SubtitleIsSecondary = "이미 보조 자막으로 보이는 자막입니다.";
+    public const string SubtitleIsPrimary = "주 자막으로 이미 선택한 자막입니다.";
+    public const string SubtitleIsSecondary = "보조 자막으로 이미 선택한 자막입니다.";
 
     public const string ClipSave = "구간 저장";
     public const string ClipStart = "시작";
@@ -150,7 +151,7 @@ public static class UiCopy
     public const string CaptionsNotOnYouTube = "유튜브 영상에서는 자막을 쓸 수 없습니다.";
     public const string PlaybackEnded = "영상이 끝났습니다.";
     public const string StreamCutOff = "연결이 끊겨 중간에 멈췄습니다. 재생을 누르면 이어서 시도합니다.";
-    public const string RangeClearHint = " (지우기: Delete 키 · 보기 > 구간 > 구간 지우기)";
+    public const string RangeClearHint = " (지우기: Delete 키 · 화면 우클릭 > 구간 > 구간 지우기)";
     public const string RangeClearHeader = "구간 지우기";
     public const string RangeLabelStart = "시작";
     public const string RangeLabelEnd = "끝";

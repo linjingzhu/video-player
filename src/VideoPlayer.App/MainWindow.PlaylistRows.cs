@@ -179,6 +179,15 @@ public partial class MainWindow
         peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
+    // Over an emptied list the bar has no time of its own. With a row in the list again it goes like after any other removal.
+    private void LetUndoBarGo()
+    {
+        if (PlaylistUndoBar.Visibility == Visibility.Visible && _undoBarTimer is { IsEnabled: false } timer)
+        {
+            timer.Start();
+        }
+    }
+
     private void HideUndoBar()
     {
         _undoBarTimer?.Stop();

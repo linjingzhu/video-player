@@ -72,6 +72,11 @@ public class CrashResilienceTests
         Assert.False(failures.IsNews(first, 12_001));
         Assert.False(failures.IsNews(new IOException("another file"), 12_002));
 
+        // A failed task brings its error in a wrapper. Two of them in a row need not be the same error.
+        Assert.True(failures.IsNews(new AggregateException(new TimeoutException("a page")), 12_003));
+        Assert.True(failures.IsNews(new AggregateException(new NotSupportedException("a picture")), 12_004));
+        Assert.False(failures.IsNews(new AggregateException(new TimeoutException("another page")), 12_005));
+
         static Exception Thrown(Action action)
         {
             try

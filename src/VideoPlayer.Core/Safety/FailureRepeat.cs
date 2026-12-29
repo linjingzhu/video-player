@@ -13,8 +13,10 @@ public sealed class FailureRepeat
     /// <summary><paramref name="now"/> counts milliseconds and never goes back, as <see cref="Environment.TickCount64"/> does.</summary>
     public bool IsNews(Exception exception, long now)
     {
-        // The words of an error can differ each time (a position, a handle); its kind and its place do not.
-        var kind = $"{exception.GetType()} {exception.TargetSite}";
+        // The words of an error can differ each time (a position, a handle); its kind and its place do not. A failed task brings its error in a
+        // wrapper that was never thrown itself and looks like every other: the error inside counts.
+        var cause = ((exception as AggregateException)?.Flatten().InnerExceptions.FirstOrDefault() ?? exception).GetBaseException();
+        var kind = $"{cause.GetType()} {cause.StackTrace}";
         if (_told.TryGetValue(kind, out var at) && now - at < QuietMilliseconds)
         {
             return false;

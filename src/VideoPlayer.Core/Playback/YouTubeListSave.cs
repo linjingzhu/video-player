@@ -348,7 +348,7 @@ public static class YouTubeListSave
             var (exitCode, output) = process.Run(ytdlpPath, arguments);
             if (exitCode != 0)
             {
-                return (Fail(UiCopy.YouTubeLoadFailed), null, []);
+                return (Fail(UiCopy.YouTubePlaylistFailed), null, []);
             }
 
             var (title, items) = Parse(output);
@@ -356,7 +356,7 @@ public static class YouTubeListSave
         }
         catch (Exception)
         {
-            return (Fail(UiCopy.YouTubeLoadFailed), null, []);
+            return (Fail(UiCopy.YouTubePlaylistFailed), null, []);
         }
     }
 

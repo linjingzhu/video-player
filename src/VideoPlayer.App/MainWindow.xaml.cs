@@ -308,6 +308,11 @@ public partial class MainWindow : Window
         }
 
         ClearPlaylistButton.IsEnabled = SidebarList.Items.OfType<ListBoxItem>().Any(item => item.Tag is not null);
+        if (ClearPlaylistButton.IsEnabled)
+        {
+            LetUndoBarGo();
+        }
+
         RefreshWatchedMarks(force: true);
         KeepPlaylistScroll(scrolled);
         if (held is { } place)
@@ -1558,6 +1563,13 @@ public partial class MainWindow : Window
         if (e.Key is not (Key.Left or Key.Right))
         {
             _session.NoteActivity(DateTimeOffset.UtcNow);
+        }
+
+        // One press of Esc ends one thing. Held down it went on from there: out of fullscreen, and then the running job.
+        if (e.Key == Key.Escape && e.IsRepeat)
+        {
+            e.Handled = true;
+            return;
         }
 
         if (QuickMenuPopup.IsOpen)

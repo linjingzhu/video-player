@@ -73,6 +73,10 @@ public class KeyboardAndReaderTests
         Assert.True(rule < handler.IndexOf("SummaryRunning || DownloadRunning", StringComparison.Ordinal));
         Assert.DoesNotContain("ToggleFullscreen()", handler[..rule], StringComparison.Ordinal);
 
+        // Held down it repeats: one press ends one thing, whatever comes after it.
+        var held = handler.IndexOf("if (e.Key == Key.Escape && e.IsRepeat)", StringComparison.Ordinal);
+        Assert.InRange(held, 0, handler.IndexOf("if (QuickMenuPopup.IsOpen)", StringComparison.Ordinal));
+
         var cancel = Named(XDocument.Parse(Read("src/VideoPlayer.App/MainWindow.xaml")), "CancelAutoNextButton");
         Assert.Equal("취소 (Esc)", (string?)cancel.Attribute("ToolTip"));
     }

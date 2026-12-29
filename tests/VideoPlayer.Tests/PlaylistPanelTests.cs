@@ -34,6 +34,14 @@ public class PlaylistPanelTests
     }
 
     [Fact]
+    public void The_offer_over_an_emptied_list_goes_once_the_list_has_a_row_again()
+    {
+        var fill = Between(App("MainWindow.xaml.cs"), "ClearPlaylistButton.IsEnabled = SidebarList.Items", "RefreshWatchedMarks(force: true);");
+        Assert.Contains("if (ClearPlaylistButton.IsEnabled)", fill, StringComparison.Ordinal);
+        Assert.Contains("LetUndoBarGo();", fill, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_list_made_again_gives_the_keyboard_back_to_its_row()
     {
         var fill = Between(App("MainWindow.xaml.cs"), "private void BindSidebar()", "private string PlaylistHeadingFor(");

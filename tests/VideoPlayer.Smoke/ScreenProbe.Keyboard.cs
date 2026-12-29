@@ -111,8 +111,15 @@ internal static partial class ScreenProbe
             Problems.Add($"in fullscreen Tab does not go on from 취소 to the bar: the keyboard is on {Keyboard.FocusedElement}");
         }
 
-        Key(0x1B);
-        await Wait(400);
+        // Held down it is still one press.
+        for (var i = 0; i < 4; i++)
+        {
+            Native.keybd_event(0x1B, 0, 0, 0);
+            await Wait(120);
+        }
+
+        Native.keybd_event(0x1B, 0, 2, 0);
+        await Wait(300);
         if (_session.Shell.NextEpisode.AutoNextPending || _session.Shell.Screen != ShellScreen.Fullscreen)
         {
             Problems.Add("Esc in fullscreen does not cancel only the countdown");
@@ -243,16 +250,35 @@ internal static partial class ScreenProbe
         await PointerOn(Find("PlayButton"));
         await Wait(1000);
         var up = ToolTipIsUp();
-        var other = new System.Windows.Window { Owner = _window, Left = _window.Left + 40, Top = _window.Top + 80, Width = 320, Height = 200 };
-        other.Show();
+        var other = Other();
         await Wait(500);
         var left = ToolTipIsUp();
         other.Close();
         await Wait(500);
         await PointerOn(Find("PlayButton"), 0.7);
-        if (!up || left)
+
+        // The same before the tooltip had its time: it must not come up for a button that is gone.
+        await Pointer(0.5, 0.5);
+        var play = Find("PlayButton");
+        var at = play.PointToScreen(new System.Windows.Point(play.ActualWidth / 2, play.ActualHeight / 2));
+        Native.SetCursorPos((int)at.X, (int)at.Y);
+        await Wait(200);
+        other = Other();
+        await Wait(1500);
+        var late = ToolTipIsUp();
+        other.Close();
+        await Wait(500);
+        await PointerOn(Find("PlayButton"), 0.7);
+        if (!up || left || late)
         {
-            Problems.Add($"the tooltip of 재생: up after a rest {up}, still up with the controller gone {left}");
+            Problems.Add($"the tooltip of 재생: up after a rest {up}, still up with the controller gone {left}, comes up when it is gone {late}");
+        }
+
+        static System.Windows.Window Other()
+        {
+            var window = new System.Windows.Window { Owner = _window, Left = _window.Left + 40, Top = _window.Top + 80, Width = 320, Height = 200 };
+            window.Show();
+            return window;
         }
     }
 

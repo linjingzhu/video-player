@@ -26,13 +26,17 @@ public partial class MainWindow
         {
             isOpen.AddValueChanged(popup, (_, _) =>
             {
-                if (!popup.IsOpen && _toolTipOwner is { } owner && popup.Child?.IsAncestorOf(owner) == true)
+                if (!popup.IsOpen && popup.Child is { } child && HasToolTip(child))
                 {
                     TakeDownToolTip();
                 }
             });
         }
     }
+
+    // One that is up, or one that still waits for its time: that one belongs to what is under the pointer or has the keyboard.
+    private static bool HasToolTip(UIElement child)
+        => child.IsMouseOver || child.IsKeyboardFocusWithin || (_toolTipOwner is { } owner && child.IsAncestorOf(owner));
 
     // WPF does it at every press of a mouse button and has no public call for it. This press reaches an element that is nowhere.
     private static void TakeDownToolTip()
