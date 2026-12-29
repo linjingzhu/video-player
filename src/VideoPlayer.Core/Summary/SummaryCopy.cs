@@ -35,7 +35,7 @@ public static class SummaryCopy
     public const string StageWrite = "파일로 저장하는 중";
 
     public static string ModelDownloadQuestion(string name, long bytes)
-        => $"음성 인식 모델을 내려받을까요?\n\n이 영상에는 자막이 없어 소리를 글로 바꿔야 요약할 수 있습니다.\n모델({name}, 약 {bytes / (1024 * 1024)}MB)은 한 번만 받고, 처리는 인터넷 없이 이 컴퓨터에서 합니다.";
+        => $"음성 인식 모델을 내려받을까요?\n\n자막이 없는 영상은 소리를 글로 바꿔 요약합니다.\n모델({name}, 약 {bytes / (1024 * 1024)}MB)은 한 번만 받습니다.\n처리는 인터넷 없이 이 컴퓨터에서 합니다.";
 
     public static string Done(string fileName) => $"요약을 저장했습니다: {fileName}";
 
