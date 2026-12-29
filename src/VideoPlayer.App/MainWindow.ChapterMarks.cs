@@ -8,7 +8,8 @@ using VideoPlayer.Core.Playback;
 
 namespace VideoPlayer.App;
 
-// The sections of a YouTube video (or the chapters of a file) on the seek bar: a gap in the track where one starts, and its title over the pointer.
+// The seek bar shows the sections of a YouTube video (or the chapters of a file) as gaps in the track. The hint over the pointer says which
+// time is there, in every video, with the title of the section where there is one.
 public partial class MainWindow
 {
     private const double ChapterMarkWidth = 2;
@@ -36,39 +37,60 @@ public partial class MainWindow
             }
         }
 
-        // The controller can hide under a pointer that does not move; its popup then raises no MouseLeave.
-        if (_seekHint is { IsOpen: true } && (!SeekHost.IsMouseOver || !SeekHost.IsVisible || _session.Chapters.Count == 0))
-        {
-            _seekHint.IsOpen = false;
-        }
+        // ← and → on the focused bar go as far as they do on the picture.
+        SeekSlider.SmallChange = _session.JumpSeconds;
+        UpdateSeekHint();
     }
 
-    private void SeekHost_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    private void SeekHost_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e) => UpdateSeekHint();
+
+    private void SeekHost_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e) => UpdateSeekHint();
+
+    /// <summary>Runs on every move over the bar, on every step of a drag and on every tick, because the bar can open or hide under a pointer that rests and raises no event then.</summary>
+    private void UpdateSeekHint()
     {
         var duration = _session.Shell.Transport.Duration;
-        if (_session.Chapters.Count == 0 || duration <= 0 || SeekHost.ActualWidth <= 0)
+        var width = SeekHost.ActualWidth;
+        if (duration <= 0 || width <= 0 || SharedMenusAreOpen || QuickMenuIsUp
+            || !GetCursorPos(out var cursor) || PresentationSource.FromVisual(SeekHost) is null
+            || !(SeekSlider.IsPointerDragging || PointerIsOn(SeekHost, cursor)))
         {
+            if (_seekHint is not null)
+            {
+                _seekHint.IsOpen = false;
+            }
+
             return;
         }
 
-        var x = Math.Clamp(e.GetPosition(SeekHost).X, 0, SeekHost.ActualWidth);
         _seekHint ??= new System.Windows.Controls.ToolTip
         {
             PlacementTarget = SeekHost,
-            Placement = PlacementMode.Top,
-            VerticalOffset = -4,
+            Placement = PlacementMode.Custom,
+            CustomPopupPlacementCallback = PlaceSeekHint,
             IsHitTestVisible = false
         };
-        _seekHint.Content = ChapterMarks.Hint(_session.Chapters, x / SeekHost.ActualWidth * duration);
-        _seekHint.HorizontalOffset = x - (_seekHint.ActualWidth / 2);
+        var along = Math.Clamp(SeekHost.PointFromScreen(new Point(cursor.X, cursor.Y)).X / width, 0, 1);
+        _seekHint.Content = ChapterMarks.Hint(_session.Chapters, SeekSlider.IsPointerDragging ? SeekSlider.Value : along * duration);
+        _seekHint.HorizontalOffset = along; // a share of the bar, not a distance; a new one makes WPF ask PlaceSeekHint again
         _seekHint.IsOpen = true;
     }
 
-    private void SeekHost_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    /// <summary>Centred over the pointer a little above the bar. WPF asks with the measured size, so the first opening is right too, and then keeps the hint on the screen by itself.</summary>
+    private static CustomPopupPlacement[] PlaceSeekHint(Size hint, Size bar, Point along)
+        => [new(new Point((bar.Width * along.X) - (hint.Width / 2), -hint.Height - (bar.Height / 4)), PopupPrimaryAxis.Horizontal)];
+
+    /// <summary>While the bar is dragged the read-out says where the video will go, not where it still is.</summary>
+    private string TimeOnTheBar()
+        => SeekSlider.IsPointerDragging ? _session.Shell.Transport.ReadoutAt(SeekSlider.Value) : _session.Shell.OverlayTime;
+
+    private void SeekSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_seekHint is not null)
+        // Playback moves the slider as well; only a drag is news here.
+        if (SeekSlider is { IsPointerDragging: true })
         {
-            _seekHint.IsOpen = false;
+            OverlayTime.Text = TimeOnTheBar();
+            UpdateSeekHint();
         }
     }
 }

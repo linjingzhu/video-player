@@ -108,11 +108,26 @@ public class GlassChromeTests
         Assert.Contains("InitGlassPopups();", RepoSources.Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs"));
     }
 
-    [Fact]
-    public void The_blurred_window_is_clipped_to_the_panel_radius()
+    // A window region does not clip the tint: without Windows' own rounding the controller stood in a dark square.
+    [Theory]
+    [InlineData(true, 2, true)]
+    [InlineData(true, 1, true)]
+    [InlineData(true, 0, false)] // remote desktop, a virtual machine: no graphics card draws, and nothing is rounded
+    [InlineData(false, 2, false)] // Windows 10 does not know the setting
+    public void Only_a_window_that_Windows_rounds_is_blurred(bool windowsKnowsRounding, int renderTier, bool glass)
     {
-        Assert.Contains("CreateRoundRectRgn", Glass);
+        Assert.Equal(glass, FloatingTransport.UsesGlass(windowsKnowsRounding, renderTier));
+        Assert.Contains("FloatingTransport.UsesGlass(rounds, RenderCapability.Tier >> 16) && EnableAcrylic(hwnd);", Glass);
         Assert.Contains("SeriesOn.FullscreenTransportRadiusPx", Glass);
+        Assert.DoesNotContain("CreateRoundRectRgn", Glass);
+    }
+
+    [Fact]
+    public void White_icons_stay_readable_over_a_bright_picture_with_and_without_glass()
+    {
+        Assert.Contains("private const uint GlassTint = 0xCC282626;", Glass); // AABBGGRR: #262628 at 80%
+        Assert.Contains("<SolidColorBrush x:Key=\"SeriesOnSolidTransportBrush\" Color=\"#EB262628\"/>", RepoSources.Read("src/VideoPlayer.App/App.xaml")); // 92%
+        Assert.Contains(": _transportIsGlass ? \"SeriesOnFullscreenTransportBrush\" : \"SeriesOnSolidTransportBrush\"", RepoSources.Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs"));
     }
 
     [Fact]

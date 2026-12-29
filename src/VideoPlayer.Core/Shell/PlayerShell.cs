@@ -185,6 +185,10 @@ public sealed class TransportState
 
     public string PositionText => Format(Position);
     public string DurationText => Format(Duration);
+
+    /// <summary>The time on the bar for any place in the video: where it is, or where the seek bar is being dragged to.</summary>
+    public string ReadoutAt(double seconds) => $"{Format(seconds)} / {DurationText}";
+
     public string SpeedText => Playback.PlaybackSpeed.Format(Speed);
 
     public static string Format(double seconds)

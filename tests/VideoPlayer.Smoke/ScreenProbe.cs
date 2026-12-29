@@ -326,6 +326,7 @@ internal static class ScreenProbe
             await Wait(2000);
             await Pointer(0.5, 0.5);
             await Shot("43-bright-playing");
+            RequireRoundCorners("TransportBar");
             Click("PlayButton");
             _session.SkipForward();
             Call("RefreshShell");
@@ -347,6 +348,8 @@ internal static class ScreenProbe
             Click("Fullscreen_Click");
             await Wait(400);
         });
+        await Step("pointer and picture: clicks", PictureClicks);
+        await Step("pointer and picture: rest and seek bar", PointerAtRest);
         await Step("upright video", async () =>
         {
             Open(Path.Combine(_media, "기타", "세로 영상.mp4"));
@@ -793,7 +796,7 @@ internal static class ScreenProbe
         Size(1280, 800);
         await Wait(1200);
         var scale = System.Windows.Media.VisualTreeHelper.GetDpi(_window).DpiScaleX * 100;
-        Console.WriteLine($"active={_window.IsActive} screen={System.Windows.SystemParameters.PrimaryScreenWidth:0}x{System.Windows.SystemParameters.PrimaryScreenHeight:0} scale={scale:0}% work area={System.Windows.SystemParameters.WorkArea}");
+        Console.WriteLine($"active={_window.IsActive} screen={System.Windows.SystemParameters.PrimaryScreenWidth:0}x{System.Windows.SystemParameters.PrimaryScreenHeight:0} scale={scale:0}% render tier={System.Windows.Media.RenderCapability.Tier >> 16} work area={System.Windows.SystemParameters.WorkArea}");
         if (Environment.GetEnvironmentVariable("IESEO_SHOTS_SCALE") is { Length: > 0 } wanted && wanted != scale.ToString("0"))
         {
             Problems.Add($"the screen is at {scale:0}%, not at the {wanted}% asked for");
@@ -803,6 +806,161 @@ internal static class ScreenProbe
         {
             Problems.Add("the window did not become active, so the panels over the picture are missing");
         }
+    }
+
+    // One click plays or pauses, two are fullscreen and nothing else. A press that closes a menu, brings the window to the front or drags it is no click.
+    private static async Task PictureClicks()
+    {
+        Open(Path.Combine(_media, "기타", "긴 영상.mp4"));
+        await Wait(1500);
+        await Pointer(0.5, 0.45);
+        Expect(!_session.Shell.IsPaused, "the long video does not play");
+        await ClickHere();
+        Expect(_session.Shell.IsPaused, "a click on the picture did not pause");
+        await ClickHere();
+        Expect(!_session.Shell.IsPaused, "a click on the paused picture did not play");
+
+        await ClickHere(2);
+        Expect(!_session.Shell.SidebarAvailable && !_session.Shell.IsPaused, $"a double click: fullscreen {!_session.Shell.SidebarAvailable}, paused {_session.Shell.IsPaused}");
+        await ClickHere(2);
+        Expect(_session.Shell.SidebarAvailable && !_session.Shell.IsPaused, $"a double click in fullscreen: window {_session.Shell.SidebarAvailable}, paused {_session.Shell.IsPaused}");
+
+        await Pointer(0.5, 0.45);
+        Native.mouse_event(8, 0, 0, 0, 0);
+        Native.mouse_event(16, 0, 0, 0, 0);
+        await Wait(700);
+        var menu = ((Controls.Button)Find("QuickMenuButton")).ContextMenu!;
+        Expect(menu.IsOpen, "a right click on the picture opened no menu");
+        await Pointer(0.3, 0.4);
+        await ClickHere();
+        Expect(!menu.IsOpen && !_session.Shell.IsPaused, $"a click beside the menu: menu open {menu.IsOpen}, paused {_session.Shell.IsPaused}");
+
+        var other = new System.Windows.Window { Width = 200, Height = 120, Left = System.Windows.SystemParameters.PrimaryScreenWidth - 220, Top = 0, ShowInTaskbar = false };
+        other.Show();
+        await Wait(600);
+        Expect(!_window.IsActive, "the second window did not come to the front");
+        await ClickHere();
+        Expect(_window.IsActive && !_session.Shell.IsPaused, $"a click that brings the window to the front: active {_window.IsActive}, paused {_session.Shell.IsPaused}");
+        other.Close();
+
+        var left = _window.Left;
+        var at = System.Windows.Forms.Cursor.Position;
+        Native.mouse_event(2, 0, 0, 0, 0);
+        foreach (var x in new[] { 10, 30, 50 })
+        {
+            await Wait(80);
+            Native.SetCursorPos(at.X + x, at.Y);
+        }
+
+        Native.mouse_event(4, 0, 0, 0, 0);
+        await Wait(System.Windows.Forms.SystemInformation.DoubleClickTime + 400);
+        Expect(_window.Left > left + 10 && !_session.Shell.IsPaused, $"a drag of the picture: moved {_window.Left - left:0}, paused {_session.Shell.IsPaused}");
+        _window.Left = left;
+    }
+
+    // The pointer leaves a playing picture after three idle seconds and is back with the first move. The seek bar says the time under a
+    // pointer that came with two moves and rests, in a video without chapters too, and a key on a focused gauge goes one step of its own.
+    private static async Task PointerAtRest()
+    {
+        await Pointer(0.5, 0.45);
+        var shown = SystemPointer();
+        await Wait(3700);
+        var hidden = (bool)Field("_pointerHidden")!;
+        var away = SystemPointer();
+        var at = System.Windows.Forms.Cursor.Position;
+        Native.SetCursorPos(at.X + 4, at.Y);
+        await Wait(150);
+        var back = !(bool)Field("_pointerHidden")!;
+        Console.WriteLine($"         pointer over the picture: system says {shown}, after the rest {away}, after a move {SystemPointer()}");
+        Expect(hidden && back, $"the pointer over a playing picture: hidden after 3 seconds {hidden}, back with a move {back}");
+
+        await Pointer(0.5, 0.5);
+        var bar = Find("SeekSlider");
+        await PointerOn(bar, 0.4);
+        await Shot("48-seek-hint-plain");
+        var length = _session.Shell.Transport.Duration;
+        Expect(HintIs(0.4 * length), $"the seek bar says '{Hint()}' under a resting pointer, at 40% of {length:0} s");
+        if (Field("_seekHint") is Controls.ToolTip { IsOpen: true } hint)
+        {
+            var middle = hint.PointToScreen(new System.Windows.Point(hint.ActualWidth / 2, 0)).X;
+            var pointer = System.Windows.Forms.Cursor.Position.X;
+            Expect(Math.Abs(middle - pointer) < 3, $"the time over the seek bar is centred on {middle:0}, the pointer is at {pointer}");
+        }
+
+        Native.mouse_event(2, 0, 0, 0, 0);
+        await PointerOn(bar, 0.7);
+        await Shot("49-seek-drag-plain");
+        var reads = ((Controls.TextBlock)Find("OverlayTime")).Text;
+        Expect(HintIs(0.7 * length) && reads.StartsWith(Hint() + " / ", StringComparison.Ordinal), $"dragging to 70% of {length:0} s says '{Hint()}' over the bar and '{reads}' on it");
+        Native.mouse_event(4, 0, 0, 0, 0);
+        await Wait(900);
+
+        bar.Focus();
+        var from = _session.Engine.Position;
+        Key(0x27);
+        await Wait(700);
+        var went = _session.Engine.Position - from;
+        Expect(Math.Abs(went - _session.JumpSeconds - 0.7) < 2, $"→ on the seek bar went {went:0.0} s, one step is {_session.JumpSeconds} s");
+
+        var volume = Find("VolumeSlider");
+        _session.SetVolume(0.5);
+        Call("RefreshShell");
+        volume.Focus();
+        Key(0x26);
+        await Wait(200);
+        var says = ((Controls.TextBlock)Find("OverlaySkip")).Text;
+        Expect(Math.Abs(_session.Engine.Volume - 0.55) < 0.006 && says.EndsWith("55", StringComparison.Ordinal), $"↑ on the volume at 50: {_session.Engine.Volume * 100:0}, the picture says '{says}'");
+        Expect(volume.ActualHeight >= 28, $"the volume gauge can be hit on {volume.ActualHeight:0} px only");
+        _session.SetVolume(1);
+        Call("FocusStage");
+    }
+
+    private static async Task ClickHere(int times = 1)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            Native.mouse_event(2, 0, 0, 0, 0);
+            Native.mouse_event(4, 0, 0, 0, 0);
+            await Wait(80);
+        }
+
+        await Wait(System.Windows.Forms.SystemInformation.DoubleClickTime + 400);
+    }
+
+    private static void Expect(bool holds, string otherwise)
+    {
+        if (!holds)
+        {
+            Problems.Add(otherwise);
+        }
+    }
+
+    private static object? Field(string name)
+        => (_window.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingFieldException(name)).GetValue(_window);
+
+    private static string Hint() => Field("_seekHint") is Controls.ToolTip { IsOpen: true } hint ? hint.Content as string ?? "" : "";
+
+    private static bool HintIs(double seconds) => TimeSpan.TryParse(Hint(), out var says) && Math.Abs(says.TotalSeconds - seconds) < 10;
+
+    private static string SystemPointer()
+    {
+        var info = new Native.CursorInfo { Size = Marshal.SizeOf<Native.CursorInfo>() };
+        return !Native.GetCursorInfo(ref info) ? "nothing" : info.Flags switch { 0 => "hidden", 1 => "showing", _ => "suppressed" };
+    }
+
+    // Glass that Windows does not round stands in a dark square: outside the rounded corner the picture has to show as it does beside the panel.
+    private static void RequireRoundCorners(string name)
+    {
+        var at = Find(name).PointToScreen(new System.Windows.Point(0, 0));
+        using var picture = new System.Drawing.Bitmap(4, 4);
+        using (var graphics = System.Drawing.Graphics.FromImage(picture))
+        {
+            graphics.CopyFromScreen((int)at.X - 3, (int)at.Y - 3, 0, 0, picture.Size);
+        }
+
+        var beside = picture.GetPixel(0, 0).GetBrightness();
+        var corner = picture.GetPixel(3, 3).GetBrightness();
+        Expect(Math.Abs(beside - corner) < 0.15, $"the corner of {name} is not cut away: brightness {corner:0.00}, beside it {beside:0.00}");
     }
 
     // Everything this process shows: the window, its popups, menus and dialogs.
@@ -923,6 +1081,19 @@ internal static class ScreenProbe
             public int Right;
             public int Bottom;
         }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct CursorInfo
+        {
+            public int Size;
+            public int Flags;
+            public nint Cursor;
+            public int X;
+            public int Y;
+        }
+
+        [DllImport("user32.dll")]
+        public static extern bool GetCursorInfo(ref CursorInfo info);
 
         [DllImport("user32.dll")]
         public static extern bool EnumWindows(WindowVisitor visitor, nint state);

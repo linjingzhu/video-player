@@ -244,8 +244,8 @@
         <Grid x:Name="SeekHost" Grid.Row="0" Height="16" VerticalAlignment="Center" Margin="4,0,4,0"
               SizeChanged="SeekHost_SizeChanged" PreviewMouseMove="SeekHost_PreviewMouseMove" MouseLeave="SeekHost_MouseLeave">
           <local:GaugeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0" Height="16" AutomationProperties.Name="재생 위치"
-                  VerticalAlignment="Center" Style="{StaticResource SeriesOnSeekSlider}"
-                  ValueCommitted="SeekSlider_Committed"/>
+                  VerticalAlignment="Center" Style="{StaticResource SeriesOnSeekSlider}" LargeChange="60"
+                  ValueChanged="SeekSlider_ValueChanged" ValueCommitted="SeekSlider_Committed"/>
           <Canvas x:Name="ChapterCanvas" IsHitTestVisible="False" Height="4" VerticalAlignment="Center"/>
           <Canvas x:Name="MarkCanvas" IsHitTestVisible="False" Height="8" VerticalAlignment="Center">
             <Rectangle x:Name="LoopBand" Height="8" Opacity="0.25" Fill="{StaticResource SeriesOnAccentBrush}"
@@ -293,7 +293,7 @@
             </Button>
             <local:GaugeSlider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="1" Value="1" AutomationProperties.Name="음량"
                     VerticalAlignment="Center" Margin="2,0"
-                    Style="{StaticResource SeriesOnVolumeSlider}"
+                    Style="{StaticResource SeriesOnVolumeSlider}" SmallChange="0.05" LargeChange="0.1"
                     PreviewMouseWheel="Volume_MouseWheel"
                     ValueChanged="Volume_Changed"/>
             <TextBlock Tag="FullOnly" x:Name="VolumePercent" Grid.Column="2" Text="100%" Width="28" TextAlignment="Right"
@@ -346,7 +346,7 @@
                   Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Description}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
-          <Button x:Name="SidebarToggle" Click="ToggleSidebar_Click" ToolTip="재생목록 열기 / 닫기 (P)"
+          <Button x:Name="SidebarToggle" Click="ToggleSidebar_Click" ToolTip="재생목록 열기 / 닫기 (P)" ToolTipService.ShowOnDisabled="True"
                   AutomationProperties.Name="재생목록 열기 / 닫기" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Menu}" Width="16" Height="16" Foreground="{StaticResource SeriesOnAccentBrush}"/>
           </Button>
