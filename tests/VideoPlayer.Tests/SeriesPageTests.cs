@@ -66,6 +66,24 @@ public class SeriesPageTests
     }
 
     [Fact]
+    public void Two_seasons_in_one_folder_are_told_apart()
+    {
+        using var workspace = new TempWorkspace();
+        foreach (var name in new[] { "Show.S01E01.mkv", "Show.S01E02.mkv", "Show.S02E01.mkv" })
+        {
+            workspace.File(name, [1]);
+        }
+
+        var session = new PlaybackSession(new FakeMediaEngine { Duration = 40 }, workspace.Data);
+        session.OpenSeriesFolder(workspace.Root);
+
+        var rows = session.Series.ListItems(session.Resume, null);
+        Assert.Equal(["S01E01", "S01E02", "S02E01"], rows.Select(row => row.Episode));
+        Assert.All(rows, row => Assert.Equal("Show", row.Title));
+        Assert.Equal("S01–S02 3화", session.Series.FooterLeft());
+    }
+
+    [Fact]
     public void An_empty_page_says_what_to_do_instead_of_showing_an_empty_table()
     {
         Assert.Contains("Text=\"재생할 수 있는 영상이 없습니다. 영상이 든 폴더를 바로 열어 주세요.\"", App("SeriesPage.xaml"), StringComparison.Ordinal);

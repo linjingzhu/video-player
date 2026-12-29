@@ -347,7 +347,7 @@
             <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{StaticResource SkinATextColor}"/>
           </DataGrid.Resources>
           <DataGrid.Columns>
-            <DataGridTemplateColumn Header="회차" Width="80" CanUserSort="False" ClipboardContentBinding="{Binding Episode}">
+            <DataGridTemplateColumn Header="회차" Width="Auto" MinWidth="80" CanUserSort="False" ClipboardContentBinding="{Binding Episode}">
               <DataGridTemplateColumn.CellStyle>
                 <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
                   <Setter Property="AutomationProperties.Name" Value="{Binding Episode}"/>

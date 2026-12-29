@@ -367,6 +367,16 @@ internal static partial class ScreenProbe
             await Shot("32-playlist-undo");
             Click("ClearPlaylist_Click");
             await Shot("33-playlist-clear");
+            // Closed and opened again, as P does it: the way back is still offered.
+            Call("CloseSidebarToStage");
+            await Wait(300);
+            Call("OpenSidebarWithFocus");
+            await Wait(400);
+            if (!Find("PlaylistUndoBar").IsVisible)
+            {
+                Problems.Add("the undo of an emptied playlist is not offered any more after the panel was closed and opened again");
+            }
+
             Call("UndoPlaylistRemoval");
             Click("ToggleSidebar_Click");
         });

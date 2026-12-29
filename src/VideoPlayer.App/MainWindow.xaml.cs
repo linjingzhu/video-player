@@ -189,8 +189,8 @@ public partial class MainWindow : Window
     {
         if (!_session.Shell.Sidebar.Open)
         {
+            // The undo bar is left as it is: over an emptied list it has to be there when the panel opens again.
             _revealedPath = null;
-            HideUndoBar();
             return;
         }
 
@@ -258,11 +258,11 @@ public partial class MainWindow : Window
         _watchedSlots.Clear();
         _playingRow = null;
         PlaylistHeading.Text = PlaylistHeadingFor(folderEpisodes.Count > 0, season, currentPath);
-        var severalShows = PlaylistText.NamesSeveralShows(folderEpisodes.Select(episode => episode.FileName));
+        var names = PlaylistText.NamesOf(folderEpisodes.Select(episode => episode.FileName));
         if (resume is not null)
         {
             // The heading names the show of the episodes below, not that of a video from another folder.
-            var name = resumeListed ? PlaylistText.EpisodeRow(resume.Label, severalShows) : resumeLabel;
+            var name = resumeListed ? PlaylistText.EpisodeRow(resume.Label, names) : resumeLabel;
             SidebarList.Items.Add(SidebarRow($"{UiCopy.ContinueWatching} · {name}", resume, removable: true, mediaPath: resume.Path, fullName: $"{UiCopy.ContinueWatching} · {resumeLabel}"));
         }
 
@@ -272,7 +272,7 @@ public partial class MainWindow : Window
             foreach (var episode in folderEpisodes)
             {
                 var playing = string.Equals(episode.Path, currentPath, PathValidator.PathComparison);
-                var row = SidebarRow(PlaylistText.EpisodeRow(episode.FileName, severalShows), episode, removable: true, playing: playing, mediaPath: episode.Path, fullName: PlaylistText.Title(episode.FileName));
+                var row = SidebarRow(PlaylistText.EpisodeRow(episode.FileName, names), episode, removable: true, playing: playing, mediaPath: episode.Path, fullName: PlaylistText.Title(episode.FileName));
                 row.ToolTip = episode.FileName;
                 row.IsSelected = playing;
                 _playingRow = playing ? row : _playingRow;
@@ -583,7 +583,8 @@ public partial class MainWindow : Window
 
     private void ClearPlaylist_Click(object sender, RoutedEventArgs e)
     {
-        // No question first: everything that goes comes back with 실행 취소, which stays for as long as the list is empty.
+        // No question first: everything that goes comes back with 실행 취소, which stays for as long as the list is empty. What is gone for good
+        // once something else is opened are shortcuts: the files, their positions and 최근 파일 stay, and a folder comes back when it is opened.
         _session.ClearPlaylist();
         _sidebarKey = null;
         RefreshShell();
