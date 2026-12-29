@@ -39,7 +39,7 @@ internal static partial class ScreenProbe
         {
             // The app writes it down and goes on. Here it would pass unseen, or come back for ever when a layout pass throws. The whole text goes
             // out at once, because a window that hangs does not get to the list of problems.
-            if (caught.Add(e.Exception.Message))
+            if (!_errorsWanted && caught.Add(e.Exception.Message))
             {
                 Console.WriteLine(e.Exception);
                 Problems.Add("the app caught an error: " + e.Exception.Message);
@@ -453,6 +453,7 @@ internal static partial class ScreenProbe
         await Step("a tooltip and another window", ToolTipOfAClosedBar);
         await Step("what a screen reader hears", ScreenReader);
         await Step("a low screen", LowScreen);
+        await Step("the clock of the window after an error", ClockAfterAnError);
 
         await Step("fullscreen", async () =>
         {

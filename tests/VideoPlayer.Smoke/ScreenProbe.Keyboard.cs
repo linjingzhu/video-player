@@ -335,6 +335,38 @@ internal static partial class ScreenProbe
                || Enumerable.Range(0, System.Windows.Media.VisualTreeHelper.GetChildrenCount(at)).Any(i => Has(System.Windows.Media.VisualTreeHelper.GetChild(at, i)));
     }
 
+    private static bool _errorsWanted;
+
+    // WPF forgets a timer whose tick failed. With one thing missing from the window its ticks fail; once it is back the time on the bar has to go on.
+    private static async Task ClockAfterAnError()
+    {
+        var title = _window.GetType().GetField("CaptionTitle", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var kept = title.GetValue(_window);
+        _errorsWanted = true;
+        title.SetValue(_window, null);
+        await Wait(700);
+        title.SetValue(_window, kept);
+        await Wait(300);
+        _errorsWanted = false;
+
+        _session.SeekAbsolute(3);
+        if (_session.Shell.IsPaused)
+        {
+            _session.PlayPause();
+        }
+
+        await Wait(500);
+        var time = (Controls.TextBlock)Find("OverlayTime");
+        var before = time.Text;
+        await Wait(2200);
+        if (time.Text == before)
+        {
+            Problems.Add($"after an error the window stands still at {before}, the video is at {_session.Engine.Position:0.0} s");
+        }
+
+        _session.PlayPause();
+    }
+
     // 1080p at 175 percent leaves 1097x569 above the taskbar. With the work area cut down to that the list of keys scrolls and keeps its button.
     private static async Task LowScreen()
     {

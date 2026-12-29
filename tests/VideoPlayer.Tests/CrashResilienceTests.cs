@@ -103,6 +103,18 @@ public class CrashResilienceTests
     }
 
     [Fact]
+    public void The_clock_of_the_window_goes_on_after_an_error_in_it()
+    {
+        // The picture tour lets one tick fail and looks whether the next ones come.
+        var window = Source("MainWindow.xaml.cs");
+        var clock = window[window.IndexOf("_timer.Tick += ", StringComparison.Ordinal)..];
+        clock = clock[..clock.IndexOf("RefreshShell();", StringComparison.Ordinal)];
+        var caught = clock.IndexOf("catch", StringComparison.Ordinal);
+        Assert.InRange(clock.IndexOf("OnTick();", StringComparison.Ordinal), 0, caught);
+        Assert.InRange(clock.IndexOf("_timer.Stop();", StringComparison.Ordinal), caught, clock.IndexOf("throw;", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_tooltip_goes_down_with_every_popup_of_the_window()
     {
         // WPF compared the pointer with the closed window of the popup, and every movement of the mouse failed.

@@ -67,7 +67,21 @@ public partial class MainWindow : Window
         ApplySidebar();
         AttachStepperRepeat();
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        _timer.Tick += (_, _) => OnTick();
+        _timer.Tick += (_, _) =>
+        {
+            try
+            {
+                OnTick();
+            }
+            catch
+            {
+                // WPF starts a timer again only after a tick that came through. The error is told and the player goes on (see App), but without
+                // this the time on the bar, the notices and the end of a video would stand still until the app is closed.
+                _timer.Stop();
+                _timer.Start();
+                throw;
+            }
+        };
         _timer.Start();
         RefreshShell();
         InitAnnouncements();
