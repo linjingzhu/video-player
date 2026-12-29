@@ -608,15 +608,15 @@ internal static partial class ScreenProbe
         CloseDialogs();
         await shown;
 
-        // Over a player in the corner, and higher than the screen, the sheet still ends up on the screen; and a player that closes does not
-        // wait for the sheet's question.
+        // Over a player in the corner, and higher than the screen (the player says how high it may be), the sheet still ends up on the screen;
+        // and a player that closes does not wait for the sheet's question.
         var work = System.Windows.SystemParameters.WorkArea;
         var player = new System.Windows.Window { Left = work.Right - 200, Top = work.Bottom - 100, Width = 200, Height = 100 };
         player.Show();
-        var over = new VideoPlayer.App.YouTubeListSheet(_session, null) { Owner = player, Height = 2000 };
+        var over = new VideoPlayer.App.YouTubeListSheet(_session, null) { Owner = player, Height = 2000, MaxHeight = work.Height };
         over.Show();
         await Wait(300);
-        var place = new System.Windows.Rect(over.Left, over.Top, over.Width, over.Height);
+        var place = new System.Windows.Rect(over.Left, over.Top, over.ActualWidth, over.ActualHeight);
         work.Inflate(1, 1);
         Press((Controls.Button)over.FindName("ClearButton"));
         Press((Controls.Button)over.FindName("ClearButton"));
