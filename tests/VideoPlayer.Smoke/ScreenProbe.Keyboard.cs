@@ -234,6 +234,37 @@ internal static partial class ScreenProbe
         }
     }
 
+    /// <summary>
+    /// The pointer rests on 재생 with its tooltip up, another window comes to the front and goes again, as with Alt+Tab. The controller is in a new
+    /// window then. WPF still measured against the old one: each movement of the mouse failed, and the player hung. What failed is told by Run.
+    /// </summary>
+    private static async Task ToolTipOfAClosedBar()
+    {
+        await PointerOn(Find("PlayButton"));
+        await Wait(1000);
+        var up = ToolTipIsUp();
+        var other = new System.Windows.Window { Owner = _window, Left = _window.Left + 40, Top = _window.Top + 80, Width = 320, Height = 200 };
+        other.Show();
+        await Wait(500);
+        var left = ToolTipIsUp();
+        other.Close();
+        await Wait(500);
+        await PointerOn(Find("PlayButton"), 0.7);
+        if (!up || left)
+        {
+            Problems.Add($"the tooltip of 재생: up after a rest {up}, still up with the controller gone {left}");
+        }
+    }
+
+    private static bool ToolTipIsUp()
+    {
+        return System.Windows.PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Any(source => source.RootVisual is { } root && Has(root));
+
+        static bool Has(System.Windows.DependencyObject at)
+            => at is Controls.ToolTip { IsOpen: true }
+               || Enumerable.Range(0, System.Windows.Media.VisualTreeHelper.GetChildrenCount(at)).Any(i => Has(System.Windows.Media.VisualTreeHelper.GetChild(at, i)));
+    }
+
     // 1080p at 175 percent leaves 1097x569 above the taskbar. With the work area cut down to that the list of keys scrolls and keeps its button.
     private static async Task LowScreen()
     {

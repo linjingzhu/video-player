@@ -433,6 +433,7 @@ internal static partial class ScreenProbe
         await Step("keyboard only: playlist", PlaylistByKeyboard);
         await Step("keyboard only: fullscreen", () => FullscreenByKeyboard(first));
         await Step("a notice behind another window", NoticeBehindAnotherWindow);
+        await Step("a tooltip and another window", ToolTipOfAClosedBar);
         await Step("what a screen reader hears", ScreenReader);
         await Step("a low screen", LowScreen);
 
