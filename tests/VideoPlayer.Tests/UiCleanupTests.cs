@@ -92,7 +92,7 @@ public class UiCleanupTests
 // Answers: do the chrome files stay inside the agreed type, icon and corner steps? The YouTube list sheet keeps its own theme.
 public class DesignTokenTests
 {
-    private static readonly string[] Files = ["App.xaml", "MainWindow.xaml", "QuickMenuPanel.xaml", "SeriesPage.xaml", "OpenUrlDialog.xaml"];
+    private static readonly string[] Files = ["App.xaml", "MainWindow.xaml", "QuickMenuPanel.xaml", "SeriesPage.xaml", "OpenUrlDialog.xaml", "ShortcutsDialog.xaml", "ConfirmDialog.xaml"];
 
     private static IEnumerable<string> Sources()
         => Files.Select(file => RepoSources.Read(Path.Combine("src", "VideoPlayer.App", file)));

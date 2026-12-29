@@ -16,6 +16,7 @@ public static class SummaryCopy
     public const string WhisperFailed = "음성 인식에 실패했습니다.";
     public const string ModelDeclined = "음성 인식 모델을 내려받지 않아 자막 없는 영상은 요약할 수 없습니다.";
     public const string ModelDownloadFailed = "음성 인식 모델을 내려받지 못했습니다.";
+    public const string ModelDownloadYes = "내려받기";
     public const string AudioFailed = "소리를 가져오지 못했습니다.";
     public const string WriteFailed = "저장 폴더를 만들거나 파일을 쓸 수 없습니다.";
     public const string OllamaOff = "Ollama가 꺼져 있어 AI 요약 없이 대본과 화면으로 만들었습니다.";

@@ -76,7 +76,7 @@ public class SummaryWiringTests
     {
         var code = Read("src", "VideoPlayer.App", "MainWindow.Summary.cs");
         Assert.Contains("var run = Task.Run(() => new VideoSummaryJob(environment)", code, StringComparison.Ordinal);
-        Assert.Contains("MessageBoxButton.YesNo", code, StringComparison.Ordinal);
+        Assert.Matches(new Regex(@"ConfirmDialog\.Ask\(\s*this,\s*SummaryCopy\.ModelDownloadQuestion\([^)]*\),\s*SummaryCopy\.ModelDownloadYes,\s*careful: true\)"), code);
         Assert.Contains("StillFrameCapture.ResolveFolder(_session.Settings.CaptureFolder)", code, StringComparison.Ordinal);
         Assert.Contains("WhisperModel.ModelPath(_session.DataDirectory)", code, StringComparison.Ordinal);
         Assert.Contains("ShowSummaryBanner(ClipBannerKind.Info, text, Path.GetDirectoryName(result.Path));", code, StringComparison.Ordinal);

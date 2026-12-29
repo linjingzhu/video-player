@@ -173,18 +173,9 @@ public partial class MainWindow
 
     private async void CaptureStart_Click(object sender, RoutedEventArgs e)
     {
-        if (_session.Shell.Capture.NeedsConfirm)
+        if (_session.Shell.Capture.NeedsConfirm && !ConfirmDialog.Ask(this, UiCopy.CaptureConfirm, UiCopy.CaptureConfirmYes))
         {
-            var answer = MessageBox.Show(
-                this,
-                UiCopy.CaptureConfirm,
-                UiCopy.Capture,
-                MessageBoxButton.OKCancel,
-                MessageBoxImage.None);
-            if (answer != MessageBoxResult.OK)
-            {
-                return;
-            }
+            return;
         }
 
         // The 시작 button had the keyboard and goes away with its sheet; without handing focus back, Esc would reach nothing.

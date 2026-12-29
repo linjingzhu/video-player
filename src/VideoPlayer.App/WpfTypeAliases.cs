@@ -15,7 +15,6 @@ global using HorizontalAlignment = System.Windows.HorizontalAlignment;
 global using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 global using Label = System.Windows.Controls.Label;
 global using MenuItem = System.Windows.Controls.MenuItem;
-global using MessageBox = System.Windows.MessageBox;
 global using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 global using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 global using Orientation = System.Windows.Controls.Orientation;

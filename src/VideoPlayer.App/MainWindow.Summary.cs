@@ -125,12 +125,12 @@ public partial class MainWindow
             TempRoot = temp,
             FetchYouTube = id => new SubtitleExporter(YtDlpProcessRunner.Instance, ytdlp).FetchTranscript(id),
             ResolveModel = cancel => SummaryModelResolver.ResolveAsync(SummaryHttp, settings.OllamaUrl, settings.SummaryModel, cancel),
-            ConfirmModelDownload = _ => Dispatcher.InvokeAsync(() => System.Windows.MessageBox.Show(
+            // It comes up in the middle of watching, so a key meant for the video must not start a large download.
+            ConfirmModelDownload = _ => Dispatcher.InvokeAsync(() => ConfirmDialog.Ask(
                 this,
                 SummaryCopy.ModelDownloadQuestion(WhisperModel.Name, WhisperModel.Bytes),
-                SummaryCopy.MenuHeader,
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question) == MessageBoxResult.Yes).Task,
+                SummaryCopy.ModelDownloadYes,
+                careful: true)).Task,
             DownloadModel = (progress, cancel) => WhisperModel.DownloadAsync(SummaryHttp, modelPath, progress, cancel),
             Frames = ffmpeg is null ? null : new FfmpegFrames(ToolProcess.Instance, ffmpeg, temp)
         };

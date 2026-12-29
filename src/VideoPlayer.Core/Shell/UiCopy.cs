@@ -26,6 +26,7 @@ public static class UiCopy
     public const string SidebarHiddenInFullscreen = "전체화면에서는 재생목록을 쓸 수 없습니다.";
     public const string ClearPlaylist = "재생목록 비우기";
     public const string ClearPlaylistConfirm = "재생목록을 비울까요?\n\n영상, 이어보기, 최근 시리즈가 목록에서 모두 빠집니다. 파일과 보던 위치는 지워지지 않습니다.";
+    public const string ClearPlaylistYes = "비우기";
     public const string ContinueWatching = "이어보기";
     public const string ResumedAt = "이어서 재생 · {0}부터";
     public const string RecentSeries = "최근 시리즈";
@@ -98,6 +99,7 @@ public static class UiCopy
     public const string CaptureFooter = "현재 위치부터 · 캡처 중 일시정지";
     public const string CaptureShortcut = "Ctrl+Shift+C";
     public const string CaptureConfirm = "60장 이상을 캡처합니다. 계속할까요?";
+    public const string CaptureConfirmYes = "계속";
     public const string CaptureSavedBanner = "{0}장 저장됨 · {1}";
     public const string CaptureIntervalIdle = "2장 이상 캡처할 때 적용됩니다.";
     public const string CaptureNoMedia = "재생 중인 영상이 없습니다.";

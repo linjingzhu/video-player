@@ -5,6 +5,8 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Threading;
 using VideoPlayer.Core.Playback;
+using VideoPlayer.Core.Shell;
+using VideoPlayer.Core.Summary;
 using Controls = System.Windows.Controls;
 
 namespace VideoPlayer.Smoke;
@@ -293,6 +295,8 @@ internal static class ScreenProbe
         await Dialog("62-youtube-list-empty", "YouTubeListSheet_Click");
         _session.AddYouTubeLinks("https://youtu.be/AAAAAAAAAAA https://youtu.be/BBBBBBBBBBB https://youtu.be/CCCCCCCCCCC", null);
         await Dialog("63-youtube-list", "YouTubeListSheet_Click");
+        await Step("questions", Questions);
+        await Step("right-click menu of a text box", TextBoxMenu);
 
         await Step("series page", async () =>
         {
@@ -337,6 +341,52 @@ internal static class ScreenProbe
         Click("ClipCancel_Click");
     }
 
+    // The player asks in its own window. Saying no must change nothing, and Enter alone must not start the large download.
+    private static async Task Questions()
+    {
+        Click("CaptureMenu_Click");
+        _session.NudgeCaptureCount(60);
+        Call("RefreshShell");
+        await Modal("64-question-capture", () => Click("CaptureStart_Click"));
+        if (!_session.Shell.Capture.Open)
+        {
+            Problems.Add("the capture went on without a yes");
+        }
+
+        _session.NudgeCaptureCount(-60);
+        Click("CaptureCancel_Click");
+
+        bool? answer = null;
+        var asked = _window.Dispatcher.BeginInvoke(() => answer = VideoPlayer.App.ConfirmDialog.Ask(
+            _window, SummaryCopy.ModelDownloadQuestion(WhisperModel.Name, WhisperModel.Bytes), SummaryCopy.ModelDownloadYes, careful: true));
+        await Shot("65-question-download", 900);
+        Key(0x0D);
+        await asked;
+        if (answer != false)
+        {
+            Problems.Add("Enter alone said yes to the download");
+        }
+    }
+
+    private static async Task TextBoxMenu()
+    {
+        var shown = _window.Dispatcher.BeginInvoke(() => Click("OpenUrl_Click"));
+        await Wait(700);
+        var box = (Controls.TextBox)System.Windows.Application.Current.Windows.OfType<VideoPlayer.App.OpenUrlDialog>().Single().FindName("UrlBox");
+        box.Text = "https://example.com/video.mp4";
+        await PointerOn(box, 0.2);
+        Native.mouse_event(8, 0, 0, 0, 0);
+        Native.mouse_event(16, 0, 0, 0, 0);
+        await Shot("66-text-box-menu", 700);
+        if (box.ContextMenu is not { IsOpen: true } menu || !menu.Items.OfType<Controls.MenuItem>().Last().IsEnabled)
+        {
+            Problems.Add("the right-click menu of the link box did not open, or cannot select the text");
+        }
+
+        CloseDialogs();
+        await shown;
+    }
+
     private static async Task Step(string name, Func<Task> body)
     {
         Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0}s {name}");
@@ -361,7 +411,7 @@ internal static class ScreenProbe
         await Wait(250);
     }
 
-    // ShowDialog and MessageBox.Show pump their own loop; the picture is taken from inside it.
+    // ShowDialog pumps its own loop; the picture is taken from inside it.
     private static async Task Modal(string name, Action open, int settle = 900)
     {
         var shown = _window.Dispatcher.BeginInvoke(open);

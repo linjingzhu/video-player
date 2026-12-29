@@ -564,7 +564,7 @@ public partial class MainWindow : Window
     private void ClearPlaylist_Click(object sender, RoutedEventArgs e)
     {
         // Recent series and 이어보기 cannot be brought back, and the button sits next to the ones used all the time.
-        if (MessageBox.Show(this, UiCopy.ClearPlaylistConfirm, UiCopy.ClearPlaylist, MessageBoxButton.OKCancel, MessageBoxImage.None) != MessageBoxResult.OK)
+        if (!ConfirmDialog.Ask(this, UiCopy.ClearPlaylistConfirm, UiCopy.ClearPlaylistYes, careful: true))
         {
             return;
         }
