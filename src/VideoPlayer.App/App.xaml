@@ -50,8 +50,9 @@
         <Setter.Value>
           <ControlTemplate TargetType="Control">
             <Grid SnapsToDevicePixels="True" IsHitTestVisible="False">
-              <Rectangle Margin="1" Stroke="{StaticResource SkinATextBrush}" StrokeThickness="1"/>
-              <Rectangle Margin="2" Stroke="{StaticResource SkinAPanelBrush}" StrokeThickness="1"/>
+              <!-- Inside a control with corner radius 4, so 1 px further in the radius is 3, and 2. -->
+              <Rectangle Margin="1" RadiusX="3" RadiusY="3" Stroke="{StaticResource SkinATextBrush}" StrokeThickness="1"/>
+              <Rectangle Margin="2" RadiusX="2" RadiusY="2" Stroke="{StaticResource SkinAPanelBrush}" StrokeThickness="1"/>
             </Grid>
           </ControlTemplate>
         </Setter.Value>
@@ -136,6 +137,9 @@
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -146,6 +150,7 @@
       <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     </Style>
     <Style TargetType="ContextMenu">
+      <Setter Property="UseLayoutRounding" Value="True"/>
       <Setter Property="Background" Value="{StaticResource SkinASurfaceBrush}"/>
       <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
       <Setter Property="BorderBrush" Value="{StaticResource SkinABorderBrush}"/>
@@ -340,6 +345,9 @@
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -390,7 +398,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="0"
+            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="4"
                     BorderBrush="{StaticResource SeriesOnAccentBrush}" BorderThickness="0"
                     Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -404,6 +412,9 @@
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.55"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -438,6 +449,9 @@
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.55"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -519,6 +533,9 @@
                 <Setter TargetName="fill" Property="Background" Value="{StaticResource SkinAFillStrongBrush}"/>
                 <Setter TargetName="fill" Property="BorderThickness" Value="1"/>
               </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="fill" Property="Opacity" Value="0.7"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -543,6 +560,9 @@
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
                 <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -600,6 +620,9 @@
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -615,6 +638,9 @@
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinACloseHoverBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -640,6 +666,9 @@
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -740,6 +769,9 @@
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
               </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -763,6 +795,9 @@
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAHoverBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -792,6 +827,9 @@
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinAFocusFillBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -831,6 +869,9 @@
                 <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource CaptureAccentBrush}"/>
                 <Setter TargetName="bd" Property="BorderThickness" Value="2"/>
               </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -867,6 +908,9 @@
               <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource SkinATextBrush}"/>
                 <Setter TargetName="bd" Property="BorderThickness" Value="2"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -914,6 +958,9 @@
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.6"/>
               </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -950,6 +997,9 @@
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{StaticResource SkinASelectionBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -1043,6 +1093,8 @@
       </Setter>
     </Style>
     <Style TargetType="ToolTip">
+      <Setter Property="MaxWidth" Value="420"/>
+      <Setter Property="UseLayoutRounding" Value="True"/>
       <Setter Property="Background" Value="{StaticResource SkinAPanelBrush}"/>
       <Setter Property="Foreground" Value="{StaticResource SkinATextBrush}"/>
       <Setter Property="BorderBrush" Value="{StaticResource SkinABorderBrush}"/>
@@ -1057,7 +1109,14 @@
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="4" Padding="{TemplateBinding Padding}">
-              <ContentPresenter/>
+              <!-- The title of a video or the path of a file can be wider than the screen. -->
+              <ContentPresenter>
+                <ContentPresenter.Resources>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap"/>
+                  </Style>
+                </ContentPresenter.Resources>
+              </ContentPresenter>
             </Border>
           </ControlTemplate>
         </Setter.Value>

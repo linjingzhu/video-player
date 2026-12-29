@@ -267,6 +267,7 @@ public partial class MainWindow
         ClipBannerText.Text = banner.Text;
         ClipBannerFolderButton.Visibility = banner.HasFolderLink ? Visibility.Visible : Visibility.Collapsed;
         ClipBanner.IsHitTestVisible = banner.HasFolderLink;
+        ClipBanner.Background = Tokens.Brush(banner.Kind == ClipBannerKind.Failure ? "SkinADangerOverlayBrush" : "SkinAOverlayBrush");
         // The bar belongs to the job's own line, not to a notice (구간 시작…) that stands there for a moment.
         var percent = DownloadRunning && banner.Visible && banner.Text == _jobText ? _downloadPercent : null;
         ClipBannerProgress.Visibility = percent is null ? Visibility.Collapsed : Visibility.Visible;

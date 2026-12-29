@@ -153,4 +153,43 @@ public class DesignTokenTests
             .Where(key => Regex.Count(all, $@"(?<![\w.]){Regex.Escape(key)}(?![\w.])") < 2);
         Assert.Empty(unused);
     }
+
+    [Fact]
+    public void A_button_that_answers_the_pointer_answers_the_press_too()
+    {
+        var templates = Sources()
+            .SelectMany(text => Regex.Matches(text, "<ControlTemplate [^>]*TargetType=\"Button\">.*?</ControlTemplate>", RegexOptions.Singleline).Select(match => match.Value))
+            .Where(template => template.Contains("\"IsMouseOver\"", StringComparison.Ordinal))
+            .ToList();
+        Assert.NotEmpty(templates);
+        Assert.All(templates, template => Assert.Contains("\"IsPressed\"", template, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Lines_stay_sharp_between_the_scales_of_windows_and_a_long_tooltip_wraps()
+    {
+        Assert.All(Sources().Where(text => text.StartsWith("<Window", StringComparison.Ordinal)),
+            window => Assert.Contains("UseLayoutRounding=\"True\"", window, StringComparison.Ordinal));
+
+        var app = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "App.xaml"));
+        foreach (var popup in new[] { "ContextMenu", "ToolTip" })
+        {
+            var style = app[app.IndexOf($"<Style TargetType=\"{popup}\">", StringComparison.Ordinal)..];
+            style = style[..style.IndexOf("\n    </Style>", StringComparison.Ordinal)];
+            Assert.Contains("<Setter Property=\"UseLayoutRounding\" Value=\"True\"/>", style, StringComparison.Ordinal);
+            if (popup == "ToolTip")
+            {
+                Assert.Contains("<Setter Property=\"MaxWidth\" Value=\"420\"/>", style, StringComparison.Ordinal);
+                Assert.Contains("<Setter Property=\"TextWrapping\" Value=\"Wrap\"/>", style, StringComparison.Ordinal);
+            }
+        }
+    }
+
+    [Fact]
+    public void Both_banners_are_red_when_something_failed()
+    {
+        var code = RepoSources.MainWindowCode();
+        Assert.Contains("ClipBanner.Background = Tokens.Brush(banner.Kind == ClipBannerKind.Failure ? \"SkinADangerOverlayBrush\" : \"SkinAOverlayBrush\");", code, StringComparison.Ordinal);
+        Assert.Matches(new Regex("CaptureBanner\\.Background = banner\\.Kind == CaptureBannerKind\\.Failure\\s*\\? Tokens\\.Brush\\(\"SkinADangerOverlayBrush\"\\)"), code);
+    }
 }

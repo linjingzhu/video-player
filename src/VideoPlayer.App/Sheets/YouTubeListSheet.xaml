@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:VideoPlayer.App"
         Title="유튜브 목록"
+        UseLayoutRounding="True"
         Width="560" Height="640"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
@@ -10,7 +11,7 @@
         Background="Transparent"
         WindowStyle="None"
         AllowsTransparency="True"
-        FontFamily="Segoe UI"
+        FontFamily="{StaticResource UiFont}"
         FontSize="13">
   <Window.Resources>
     <ResourceDictionary>
