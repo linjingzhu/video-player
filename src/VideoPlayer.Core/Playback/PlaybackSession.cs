@@ -214,7 +214,6 @@ public sealed partial class PlaybackSession
 
     public bool SelectAudioTrack(int id) => Engine.IsOpen && Engine.SelectAudioTrack(id);
 
-    public string? UserSubtitlePath { get; private set; }
     public bool CanChapterSkip => UrlSkipPolicy.CanChapterSkip(Chapters);
     public bool UsesIntroDb => UrlSkipPolicy.UsesIntroDb;
     public bool InventsSkipMarkers => UrlSkipPolicy.AllowsInventedMarkers(SourceKind);
@@ -349,21 +348,6 @@ public sealed partial class PlaybackSession
         return new UrlSaveResult(true, dest.FullPath, "");
     }
 
-    public bool AttachUserSubtitle(string subtitlePath)
-    {
-        var check = SubtitleLocator.AcceptUserPickedSubtitle(SourceKind, Current?.Path, subtitlePath);
-        if (!check.Success || check.FullPath is null)
-        {
-            Shell.Status.Fail(check.Error ?? "자막을 열 수 없습니다.");
-            return false;
-        }
-
-        var parsed = SubtitleParser.ParseFile(check.FullPath);
-        Cues = parsed.Cues;
-        UserSubtitlePath = check.FullPath;
-        return true;
-    }
-
     public bool SkipToNextChapter()
     {
         if (!CanChapterSkip || UrlSkipPolicy.NextChapter(Chapters, Engine.Position) is not { } next)
@@ -489,7 +473,7 @@ public sealed partial class PlaybackSession
         Chapters = [];
         EmbeddedSubtitleTracks = [];
         AudioTracks = [];
-        UserSubtitlePath = null;
+        _pickedSubtitles.Clear();
         SyncFileOnlyFeatures();
     }
 
@@ -544,7 +528,7 @@ public sealed partial class PlaybackSession
         _flatEpisodes = _flatEpisodes.Where(episode => !IsEpisodeRemoved(episode.Path)).ToList();
         Resume.AllowContinue();
         Engine.SetVideoRotation(RotationDegrees);
-        UserSubtitlePath = null;
+        _pickedSubtitles.Clear();
         RefreshStreamTracks();
         _endedHandled = false;
         AutoNextOffer.ResetForNewTitle();

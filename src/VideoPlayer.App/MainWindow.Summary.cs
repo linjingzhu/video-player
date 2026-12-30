@@ -62,7 +62,8 @@ public partial class MainWindow
             videoId is null ? current.Path : null,
             videoId,
             videoId is null ? Path.GetFileNameWithoutExtension(current.Path) : _session.TitleCaption,
-            _session.Shell.Transport.Duration);
+            _session.Shell.Transport.Duration,
+            videoId is null ? _session.Shell.Subtitles.PrimaryPath : null);
         var folder = StillFrameCapture.ResolveFolder(_session.Settings.CaptureFolder);
         var environment = CreateSummaryEnvironment();
 
@@ -133,7 +134,12 @@ public partial class MainWindow
             TempRoot = temp,
             FetchYouTube = (id, cancel) => new SubtitleExporter(YtDlpProcessRunner.Instance, ytdlp).FetchTranscript(id, cancel),
             ResolveModel = cancel => SummaryModelResolver.ResolveAsync(SummaryHttp, settings.OllamaUrl, settings.SummaryModel, cancel),
-            // It comes up in the middle of watching, so a key meant for the video must not start a large download.
+            // Both questions come up in the middle of watching, so a key meant for the video must not say yes.
+            ConfirmWithoutModel = (why, _) => Dispatcher.InvokeAsync(() => ConfirmDialog.Ask(
+                this,
+                SummaryCopy.WithoutModelQuestion(why),
+                SummaryCopy.WithoutModelYes,
+                careful: true)).Task,
             ConfirmModelDownload = _ => Dispatcher.InvokeAsync(() => ConfirmDialog.Ask(
                 this,
                 SummaryCopy.ModelDownloadQuestion(WhisperModel.Name, WhisperModel.Bytes),

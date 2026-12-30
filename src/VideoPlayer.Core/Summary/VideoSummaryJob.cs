@@ -6,7 +6,8 @@ using VideoPlayer.Core.Transcripts;
 namespace VideoPlayer.Core.Summary;
 
 /// <summary>What to summarise: a local file, or a YouTube video by its id.</summary>
-public sealed record SummarySource(string? LocalPath, string? VideoId, string Title, double DurationSeconds)
+/// <param name="SubtitlePath">The subtitle file showing under a local video. It may have any name, so it is not found by looking beside the video.</param>
+public sealed record SummarySource(string? LocalPath, string? VideoId, string Title, double DurationSeconds, string? SubtitlePath = null)
 {
     public bool IsYouTube => !string.IsNullOrEmpty(VideoId);
 }
@@ -31,6 +32,9 @@ public sealed class SummaryEnvironment
 
     /// <summary>The summary model, or null with the reason shown on the page when there is none.</summary>
     public required Func<CancellationToken, Task<(ISummaryModel? Model, string? Note)>> ResolveModel { get; init; }
+
+    /// <summary>Asks whether a page without AI text is wanted; gets the reason why there is no summary model.</summary>
+    public required Func<string, CancellationToken, Task<bool>> ConfirmWithoutModel { get; init; }
 
     /// <summary>Asks the person whether the speech model may be downloaded.</summary>
     public required Func<CancellationToken, Task<bool>> ConfirmModelDownload { get; init; }
@@ -66,6 +70,13 @@ public sealed class VideoSummaryJob(SummaryEnvironment environment)
         Action<string, double?> progress,
         CancellationToken cancel)
     {
+        // Looked for first: without it the person decides before a large download and minutes of speech recognition, not after them.
+        var (model, missing) = await environment.ResolveModel(cancel).ConfigureAwait(false);
+        if (model is null && !await environment.ConfirmWithoutModel(missing ?? SummaryCopy.OllamaOff, cancel).ConfigureAwait(false))
+        {
+            return SummaryRunResult.Fail(SummaryCopy.Cancelled);
+        }
+
         var notes = new List<string>();
         progress(SummaryCopy.StageTranscript, null);
 
@@ -83,10 +94,15 @@ public sealed class VideoSummaryJob(SummaryEnvironment environment)
             return SummaryRunResult.Fail(SummaryCopy.NoTranscript);
         }
 
-        var (model, modelNote) = await environment.ResolveModel(cancel).ConfigureAwait(false);
         if (model is null)
         {
-            notes.Add(modelNote ?? SummaryCopy.NothingSummarised);
+            // It may have been turned on while the transcript was made.
+            (model, missing) = await environment.ResolveModel(cancel).ConfigureAwait(false);
+        }
+
+        if (model is null)
+        {
+            notes.Add(missing ?? SummaryCopy.NothingSummarised);
         }
 
         var headings = new string?[sections.Count];
@@ -163,7 +179,7 @@ public sealed class VideoSummaryJob(SummaryEnvironment environment)
         }
         else if (source.LocalPath is { } path)
         {
-            var local = await LocalSubtitlesAsync(path, cancel).ConfigureAwait(false);
+            var local = await LocalSubtitlesAsync(path, source.SubtitlePath, cancel).ConfigureAwait(false);
             if (local is not null)
             {
                 return new TranscriptResult(local.Value.Lines, local.Value.Label, null, null);
@@ -176,10 +192,10 @@ public sealed class VideoSummaryJob(SummaryEnvironment environment)
             : new TranscriptResult([], "", title, spoken.Error ?? error);
     }
 
-    private async Task<(IReadOnlyList<SubtitleLine> Lines, string Label)?> LocalSubtitlesAsync(string path, CancellationToken cancel)
+    private async Task<(IReadOnlyList<SubtitleLine> Lines, string Label)?> LocalSubtitlesAsync(string path, string? showing, CancellationToken cancel)
     {
         var tracks = SubtitleLocator.FindAllTracks(path);
-        var chosen = SubtitleLocator.PreferPrimary(tracks) ?? tracks.FirstOrDefault();
+        var chosen = showing ?? SubtitleLocator.PreferPrimary(tracks) ?? tracks.FirstOrDefault();
         if (chosen is not null)
         {
             var parsed = SubtitleParser.ParseFile(chosen);
@@ -234,7 +250,7 @@ public sealed class VideoSummaryJob(SummaryEnvironment environment)
     {
         if (environment.Ffmpeg is not { } ffmpeg)
         {
-            return ([], SummaryCopy.NoTranscript);
+            return ([], SummaryCopy.SpeechNeedsFfmpeg);
         }
 
         if (environment.WhisperProgram is not { } program)

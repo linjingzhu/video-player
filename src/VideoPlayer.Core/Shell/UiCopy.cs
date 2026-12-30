@@ -125,6 +125,17 @@ public static class UiCopy
     public const string SubtitleOff = "꺼짐";
     public const string SubtitleIsPrimary = "주 자막으로 이미 선택한 자막입니다.";
     public const string SubtitleIsSecondary = "보조 자막으로 이미 선택한 자막입니다.";
+    public const string OpenSubtitleFile = "자막 파일 열기";
+    public const string SubtitleKinds = "SRT 또는 SMI 자막만 쓸 수 있습니다.";
+    public const string SubtitleFileMissing = "자막 파일을 찾을 수 없습니다. 옮겼거나 이름을 바꿨는지 확인해 주세요.";
+    public const string SubtitleNeedsVideo = "영상을 먼저 연 다음 자막 파일을 여세요.";
+    public const string SubtitleUnreadable = "자막 파일을 읽을 수 없습니다. SRT 또는 SMI 자막이 맞는지 확인해 주세요.";
+    public const string SubtitleFileOpened = "자막 파일을 열었습니다: {0}";
+    public const string SubtitleFilesOpened = "자막 파일 {1}개를 열었습니다. 지금 보이는 자막: {0}";
+    public const string SubtitleReloaded = "고친 자막을 다시 불러왔습니다.";
+    /// <summary>The list looks for the names of the video itself; any other file comes in through 자막 파일 열기.</summary>
+    public const string NoSubtitleFiles = "영상과 이름이 같은 자막 파일이 없습니다.";
+    public const string NoSubtitles = "이 영상에는 고를 자막이 없습니다.";
 
     public const string ClipSave = "구간 저장";
     public const string ClipStart = "시작";

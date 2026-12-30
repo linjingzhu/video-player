@@ -409,6 +409,8 @@ public class VideoSummaryTests
         string? ffmpeg = null,
         string? whisper = null,
         Func<CancellationToken, Task<bool>>? confirm = null,
+        Func<string, Task<bool>>? withoutModel = null,
+        Func<ISummaryModel?>? laterModel = null,
         Func<IProgress<double>, CancellationToken, Task<bool>>? download = null)
         => new()
         {
@@ -422,8 +424,10 @@ public class VideoSummaryTests
             ResolveModel = cancel =>
             {
                 cancel.ThrowIfCancellationRequested();
-                return Task.FromResult((model, note));
+                var found = (model ?? laterModel?.Invoke(), note);
+                return Task.FromResult(found);
             },
+            ConfirmWithoutModel = (why, _) => withoutModel?.Invoke(why) ?? Task.FromResult(true),
             ConfirmModelDownload = confirm ?? (_ => Task.FromResult(false)),
             DownloadModel = download ?? ((_, _) => Task.FromResult(false)),
             Frames = frames
@@ -488,6 +492,79 @@ public class VideoSummaryTests
         Assert.Contains(SummaryCopy.OllamaOff, html, StringComparison.Ordinal);
         Assert.Contains(SummaryCopy.NoFfmpeg, html, StringComparison.Ordinal);
         Assert.DoesNotContain("요약 fake", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Without_a_model_the_person_is_asked_before_the_long_part_and_a_no_ends_it_there()
+    {
+        using var folder = new TempFolder();
+        var video = Path.Combine(folder.Path, "plain.mp4");
+        File.WriteAllText(video, "");
+        var stages = new List<string>();
+        var tools = new FakeTools((_, _) => new ToolResult(1, "", ""));
+        string? asked = null;
+
+        var result = await new VideoSummaryJob(Environment(
+                folder, tools, note: SummaryCopy.OllamaNoModel, ffmpeg: "ffmpeg", whisper: "w.exe",
+                confirm: _ => throw new InvalidOperationException("the speech model comes after the summary model"),
+                withoutModel: why =>
+                {
+                    asked = why;
+                    return Task.FromResult(false);
+                }))
+            .RunAsync(new SummarySource(video, null, "영상", 300), Path.Combine(folder.Path, "out"), (stage, _) => stages.Add(stage), CancellationToken.None);
+
+        Assert.Equal(SummaryCopy.OllamaNoModel, asked);
+        Assert.Equal(SummaryCopy.Cancelled, result.Status);
+        Assert.Empty(stages);
+        Assert.Empty(tools.Calls);
+        Assert.False(Directory.Exists(Path.Combine(folder.Path, "out")));
+    }
+
+    [Fact]
+    public async Task A_model_that_was_turned_on_meanwhile_is_used()
+    {
+        using var folder = new TempFolder();
+        var video = LocalVideoWithSubtitle(folder);
+        var looked = 0;
+
+        var result = await new VideoSummaryJob(Environment(folder, note: SummaryCopy.OllamaOff, frames: new FakeFrames(), laterModel: () => ++looked > 1 ? new FakeModel() : null))
+            .RunAsync(new SummarySource(video, null, "영상", 300), Path.Combine(folder.Path, "out"), (_, _) => { }, CancellationToken.None);
+
+        Assert.Equal(2, looked);
+        Assert.Equal("요약을 저장했습니다: 영상-요약.html", result.Status);
+    }
+
+    [Fact]
+    public void The_question_without_a_model_says_what_is_missing_and_how_to_get_it()
+    {
+        foreach (var why in new[] { SummaryCopy.OllamaOff, SummaryCopy.OllamaNoModel, SummaryCopy.RemoteOllamaRefused })
+        {
+            var question = SummaryCopy.WithoutModelQuestion(why);
+            Assert.StartsWith("AI 요약 없이 만들까요?\n\n", question, StringComparison.Ordinal);
+            Assert.Contains("지금 만들면 대본과 화면만 담깁니다.", question, StringComparison.Ordinal);
+            Assert.EndsWith("다시 만드세요.", question, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("설치해 켜고", SummaryCopy.WithoutModelQuestion(SummaryCopy.OllamaOff), StringComparison.Ordinal);
+        Assert.Contains($"ollama pull {OllamaClient.DefaultModel}", SummaryCopy.WithoutModelQuestion(SummaryCopy.OllamaNoModel), StringComparison.Ordinal);
+        Assert.Contains("127.0.0.1", SummaryCopy.WithoutModelQuestion(SummaryCopy.RemoteOllamaRefused), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_subtitle_file_that_is_showing_is_the_transcript_whatever_it_is_called()
+    {
+        using var folder = new TempFolder();
+        var video = LocalVideoWithSubtitle(folder);
+        var other = Path.Combine(folder.Path, "받은 자막 최종.srt");
+        File.WriteAllText(other, "1\n00:00:05,000 --> 00:00:08,000\n직접 고른 자막입니다\n", Encoding.UTF8);
+
+        var result = await new VideoSummaryJob(Environment(folder, model: new FakeModel(), frames: new FakeFrames()))
+            .RunAsync(new SummarySource(video, null, "영상", 300, other), Path.Combine(folder.Path, "out"), (_, _) => { }, CancellationToken.None);
+
+        var html = File.ReadAllText(result.Path!);
+        Assert.Contains("직접 고른 자막입니다", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("안녕하세요 첫 장면입니다", html, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -687,7 +764,7 @@ public class VideoSummaryTests
             => new VideoSummaryJob(Environment(folder, ffmpeg: ffmpeg, whisper: whisper))
                 .RunAsync(new SummarySource(video, null, "t", 100), Path.Combine(folder.Path, "out"), (_, _) => { }, CancellationToken.None);
 
-        Assert.Equal(SummaryCopy.NoTranscript, (await Run(null, null)).Status);
+        Assert.Equal(SummaryCopy.SpeechNeedsFfmpeg, (await Run(null, null)).Status);
         Assert.Equal(SummaryCopy.WhisperMissing, (await Run("ffmpeg", null)).Status);
     }
 

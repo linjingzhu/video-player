@@ -18,7 +18,7 @@ public sealed record TranscriptExportResult(bool Success, string Status, string?
 public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, string? tempRoot = null)
 {
     public const string NoSubtitles = "이 영상에는 사용할 수 있는 자막이 없습니다.";
-    public const string SubtitleFailed = "자막을 내려받지 못했습니다.";
+    public const string SubtitleFailed = "자막을 다운로드하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.";
     public const string FolderFailed = "저장 폴더를 만들거나 파일을 쓸 수 없습니다.";
     public const string NotVideo = "유튜브 영상 주소가 아닙니다.";
 

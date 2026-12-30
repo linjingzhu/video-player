@@ -66,7 +66,7 @@ public partial class MainWindow
 
         if (DownloadRunning || SummaryRunning)
         {
-            ShowSummaryBanner(ClipBannerKind.Info, DownloadRunning ? "이미 받는 중입니다." : DownloadBusyText);
+            ShowSummaryBanner(ClipBannerKind.Info, DownloadRunning ? "이미 다운로드하는 중입니다. 취소는 Esc." : DownloadBusyText);
             return;
         }
 

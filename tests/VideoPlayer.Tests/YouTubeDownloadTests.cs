@@ -117,9 +117,9 @@ public class YouTubeDownloadTests
     [Fact]
     public void A_section_says_that_there_is_no_percentage_until_a_real_one_arrives()
     {
-        Assert.Equal("유튜브 영상을 받는 중 · 취소는 Esc · 0%", YouTubeDownload.ProgressText(0));
-        Assert.Equal("유튜브 영상을 받는 중 · 취소는 Esc · 43%", YouTubeDownload.ProgressText(42.6));
-        Assert.Equal("구간을 받는 중 · 끝날 때까지 진행률이 나오지 않습니다 · 취소는 Esc", YouTubeDownload.ProgressText(null));
+        Assert.Equal("유튜브 영상을 다운로드하는 중 · 취소는 Esc · 0%", YouTubeDownload.ProgressText(0));
+        Assert.Equal("유튜브 영상을 다운로드하는 중 · 취소는 Esc · 43%", YouTubeDownload.ProgressText(42.6));
+        Assert.Equal("구간을 다운로드하는 중 · 끝날 때까지 진행률이 나오지 않습니다 · 취소는 Esc", YouTubeDownload.ProgressText(null));
 
         var code = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.Download.cs"));
         Assert.Contains("_downloadPercent = range is null ? 0 : null;", code, StringComparison.Ordinal);

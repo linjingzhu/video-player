@@ -510,6 +510,7 @@ internal static partial class ScreenProbe
         });
 
         await Step("subtitles inside the video", SubtitlesInsideTheVideo);
+        await Step("a subtitle file of any name", SubtitleOfAnyName, 40);
         // Two re-encodes beside a playing video: at 150 percent the machine of the tour needed 17 to 46 seconds for it.
         await Step("cancel a clip save", CancelClip, 50);
 
@@ -885,6 +886,11 @@ internal static partial class ScreenProbe
         if (answer != false)
         {
             Problems.Add("Enter alone said yes to the download");
+        }
+
+        foreach (var (name, why) in new[] { ("65-question-no-ai", SummaryCopy.OllamaOff), ("65-question-no-model", SummaryCopy.OllamaNoModel) })
+        {
+            await Modal(name, () => VideoPlayer.App.ConfirmDialog.Ask(_window, SummaryCopy.WithoutModelQuestion(why), SummaryCopy.WithoutModelYes, careful: true));
         }
     }
 

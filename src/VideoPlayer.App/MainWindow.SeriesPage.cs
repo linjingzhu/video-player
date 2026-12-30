@@ -13,6 +13,7 @@ using VideoPlayer.App.Projection;
 using VideoPlayer.Core.Capture;
 using VideoPlayer.Core.Clip;
 using VideoPlayer.Core.Library;
+using VideoPlayer.Core.Media;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Shell;
 using VideoPlayer.Core.Subtitles;
@@ -35,10 +36,11 @@ public partial class MainWindow
         }
     }
 
-    // Files and folders that arrive from outside (drop, command line) end on the page that shows them, as the menu rows do.
+    // What arrives from outside (drop, 파일 열기, command line) ends on the page that shows it.
     private void OpenPaths(IEnumerable<string> paths)
     {
-        var opened = _session.Drop(paths);
+        var files = FilesToOpen.From(paths);
+        var opened = _session.Drop(files.Media);
         if (opened.Count == 0)
         {
             RefreshShell();
@@ -50,6 +52,12 @@ public partial class MainWindow
         else
         {
             ShowMainPage();
+        }
+
+        // Beside a video that did not open they stay out: its message says what is wrong.
+        if (files.Subtitles.Count > 0 && (files.Media.Count == 0 || opened.Any(static result => result.Success && File.Exists(result.Path))))
+        {
+            OpenSubtitleFiles(files.Subtitles);
         }
     }
 

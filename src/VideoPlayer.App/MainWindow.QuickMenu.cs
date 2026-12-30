@@ -163,13 +163,18 @@ public partial class MainWindow
             _session.Shell.Subtitles.PrimaryRows, secondary: false);
         AddQuickSubtitleGroup(menu, _session.Shell.Subtitles.SecondaryHeading,
             _session.Shell.Subtitles.SecondaryRows, secondary: true);
-        if (_session.Shell.Subtitles.AvailablePaths.Count == 0 && _session.EmbeddedSubtitleTracks.Count == 0)
+        menu.Items.Add(new Separator());
+        if (WhyNoSubtitles() is { } nothing)
         {
-            menu.Items.Add(new Separator());
-            menu.Items.Add(new MenuItem { Header = "선택할 자막이 없습니다.", IsEnabled = false });
+            menu.Items.Add(new MenuItem { Header = nothing, IsEnabled = false });
         }
+        menu.Items.Add(QuickChoice(UiCopy.OpenSubtitleFile, () => OpenSubtitleFile_Click(this, new RoutedEventArgs())));
         menu.IsOpen = true;
     }
+
+    private string? WhyNoSubtitles()
+        => _session.Shell.Subtitles.AvailablePaths.Count + _session.EmbeddedSubtitleTracks.Count > 0 ? null
+            : _session.IsUrlSource ? UiCopy.NoSubtitles : UiCopy.NoSubtitleFiles;
 
     private void AddQuickSubtitleGroup(ContextMenu menu, string heading,
         IReadOnlyList<SubtitleTrackRow> rows, bool secondary)
@@ -213,11 +218,11 @@ public partial class MainWindow
         else _session.SelectPrimarySubtitle(path);
     }
 
-    private void SelectQuickSubtitleFile(string? path, bool secondary)
+    private void SelectQuickSubtitleFile(string? path, bool secondary, string? notice = null)
     {
         if (path is not null && !File.Exists(path))
         {
-            ReportFailure("자막 파일을 찾을 수 없습니다. 자막 목록을 다시 열어 주세요.");
+            ReportFailure(UiCopy.SubtitleFileMissing);
             return;
         }
         if (path is not null && string.Equals(path, QuickSubtitlePath(!secondary), StringComparison.OrdinalIgnoreCase))
@@ -230,10 +235,12 @@ public partial class MainWindow
         if (!_engine.SelectSubtitleFile(path, secondary))
         {
             SetQuickSessionSubtitle(previousPath, secondary);
-            ReportFailure("자막을 변경할 수 없습니다.");
+            if (path is not null) _session.ForgetSubtitleFile(path);
+            ReportFailure(path is null ? "자막을 변경할 수 없습니다." : UiCopy.SubtitleUnreadable);
             return;
         }
         if (path is not null) ShowCaptionsForChoice(secondary);
+        if (notice is not null) _session.Shell.ClipBanner.Show(ClipBannerKind.Info, notice);
         RefreshShell();
     }
 
@@ -285,6 +292,7 @@ public partial class MainWindow
                 ReportFailure("편집할 자막 파일을 찾을 수 없습니다. 자막을 다시 선택해 주세요.");
                 return;
             }
+            _editedSubtitle = (path, File.GetLastWriteTimeUtc(path));
             var start = new ProcessStartInfo("notepad.exe") { UseShellExecute = false };
             start.ArgumentList.Add(path);
             Process.Start(start);

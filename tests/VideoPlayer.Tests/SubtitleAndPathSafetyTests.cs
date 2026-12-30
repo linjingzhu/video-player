@@ -52,11 +52,13 @@ public class SubtitleAndPathSafetyTests
             var video = Path.Combine(dir.FullName, "episode.mkv");
             File.WriteAllBytes(video, [1]);
             var outside = Path.Combine(dir.FullName, "..", "secret.srt");
-            var rejected = SubtitleLocator.AcceptExternalSubtitle(video, outside);
-            Assert.False(rejected.Success);
+            File.WriteAllText(Path.Combine(dir.Parent!.FullName, "secret.srt"), "1\n00:00:00,000 --> 00:00:01,000\nHi\n");
+            Assert.False(SubtitleLocator.AcceptUserPickedSubtitle(outside).Success);
+            Assert.Empty(SubtitleLocator.FindAllTracks(video));
         }
         finally
         {
+            File.Delete(Path.Combine(dir.Parent!.FullName, "secret.srt"));
             dir.Delete(true);
         }
     }
@@ -153,25 +155,5 @@ public class SubtitleAndPathSafetyTests
     {
         Assert.Equal(name, FileNameSanitizer.ForDisplay(name));
         Assert.False(FileNameSanitizer.LooksMalicious(name));
-    }
-
-    [Fact]
-    public void External_subtitle_must_share_the_video_folder()
-    {
-        var a = Directory.CreateTempSubdirectory("media-a-");
-        var b = Directory.CreateTempSubdirectory("media-b-");
-        try
-        {
-            var video = Path.Combine(a.FullName, "a.mkv");
-            var sub = Path.Combine(b.FullName, "a.srt");
-            File.WriteAllBytes(video, [1]);
-            File.WriteAllText(sub, "1\n00:00:00,000 --> 00:00:01,000\nHi\n");
-            Assert.False(SubtitleLocator.AcceptExternalSubtitle(video, sub).Success);
-        }
-        finally
-        {
-            a.Delete(true);
-            b.Delete(true);
-        }
     }
 }
