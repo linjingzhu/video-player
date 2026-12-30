@@ -115,6 +115,6 @@ public class MenuRowTests
         Assert.Contains("캡처 장수, 간격, 형식 및 저장 폴더", code, StringComparison.Ordinal);
         Assert.DoesNotContain("포맷", code, StringComparison.Ordinal);
         // 자막 편집 asked for a subtitle file also when no video, or a YouTube video, was open.
-        Assert.Matches("SubtitleEditTile.ToolTip = SubtitleEditTile.IsEnabled \\?[^;]*isYouTube \\?[^;]*hasMedia \\?[^;]*\"동영상을 먼저 열어 주세요.\";", code);
+        Assert.Matches("SubtitleEditTile.ToolTip = SubtitleEditTile.IsEnabled \\?[^;]*isYouTube \\?[^;]*hasMedia \\?[^;]*\"영상을 먼저 열어 주세요.\";", code);
     }
 }

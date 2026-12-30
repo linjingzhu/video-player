@@ -81,7 +81,7 @@ public sealed partial class PlaybackSession
         Chapters = [];
         EmbeddedSubtitleTracks = [];
         AudioTracks = [];
-        UserSubtitlePath = null;
+        _pickedSubtitles.Clear();
         Cues = [];
         SecondaryCues = [];
         Shell.OverlaySubtitle = "";

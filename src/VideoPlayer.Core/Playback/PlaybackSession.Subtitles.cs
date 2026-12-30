@@ -11,6 +11,12 @@ namespace VideoPlayer.Core.Playback;
 
 public sealed partial class PlaybackSession
 {
+    // What the viewer brought for the video that is open. It is not remembered: the next time the video starts with its own files again.
+    private readonly List<string> _pickedSubtitles = [];
+
+    /// <summary>A YouTube picture never shows subtitles in the player; every other source can, an address with a file of the viewer's.</summary>
+    public bool CanShowSubtitles => Engine.IsOpen && Current is not null && !IsYouTube;
+
     public void OpenSubtitleSheet()
     {
         RefreshSubtitleFiles();
@@ -26,6 +32,49 @@ public sealed partial class PlaybackSession
         if (Current is { } current)
         {
             BindSubtitleSheet(current.Path);
+        }
+    }
+
+    /// <summary>
+    /// Takes a subtitle file the viewer chose or dropped into the list of this video. Gives the name under which it can be selected, or null
+    /// with the reason in the status line. Showing it is for the caller, because only the player knows whether it can read the file.
+    /// </summary>
+    public string? AddSubtitleFile(string? path)
+    {
+        if (Current is not { } current || !Engine.IsOpen)
+        {
+            Shell.Status.Fail(UiCopy.SubtitleNeedsVideo);
+            return null;
+        }
+
+        if (IsYouTube)
+        {
+            Shell.Status.Fail(UiCopy.CaptionsNotOnYouTube);
+            return null;
+        }
+
+        var picked = SubtitleLocator.AcceptUserPickedSubtitle(path);
+        if (!picked.Success || picked.FullPath is not { } file)
+        {
+            Shell.Status.Fail(picked.Error ?? UiCopy.SubtitleUnreadable);
+            return null;
+        }
+
+        if (!_pickedSubtitles.Contains(file, StringComparer.OrdinalIgnoreCase))
+        {
+            _pickedSubtitles.Add(file);
+        }
+
+        BindSubtitleSheet(current.Path);
+        return Shell.Subtitles.AvailablePaths.First(listed => string.Equals(listed, file, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>For a file the player could not read: a row that does nothing helps nobody.</summary>
+    public void ForgetSubtitleFile(string path)
+    {
+        if (_pickedSubtitles.RemoveAll(file => string.Equals(file, path, StringComparison.OrdinalIgnoreCase)) > 0)
+        {
+            RefreshSubtitleFiles();
         }
     }
 
@@ -90,12 +139,7 @@ public sealed partial class PlaybackSession
     private void BindSubtitleSheet(string mediaPath)
     {
         var tracks = SubtitleLocator.FindAllTracks(mediaPath).ToList();
-        if (UserSubtitlePath is { } picked
-            && !tracks.Contains(picked, StringComparer.OrdinalIgnoreCase))
-        {
-            tracks.Add(picked);
-        }
-
+        tracks.AddRange(_pickedSubtitles.Where(file => !tracks.Contains(file, StringComparer.OrdinalIgnoreCase)));
         Shell.Subtitles.Bind(tracks, SubtitleLocator.SuggestSecondary(SourceKind, tracks));
     }
 

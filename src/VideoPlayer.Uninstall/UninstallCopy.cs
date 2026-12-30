@@ -7,7 +7,7 @@ internal static class UninstallCopy
     public const string NotInstalled = "이어서 폴더에서 실행해 주세요.\n\nuninstall-files.txt를 찾지 못해 지울 파일을 알 수 없습니다.";
 
     public static string Confirm(string folder, bool running)
-        => $"이어서를 이 컴퓨터에서 제거할까요?\n\n{folder}\n\n이 폴더 안의 이어서 파일만 지우고, 직접 넣어 둔 다른 파일은 그대로 둡니다."
+        => $"이어서를 이 PC에서 제거할까요?\n\n{folder}\n\n이 폴더 안의 이어서 파일만 지우고, 직접 넣어 둔 다른 파일은 그대로 둡니다."
         + (running ? "\n\n실행 중인 이어서는 종료됩니다." : "");
 
     public static string KeepData(string folder)

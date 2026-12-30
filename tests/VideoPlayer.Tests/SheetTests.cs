@@ -124,7 +124,7 @@ public class SheetTests
         => Assert.Equal(first, (string?)Named(sheet).Descendants(Wpf + "Button").First().Attribute(Xaml + "Name"));
 
     [Fact]
-    public void In_the_subtitle_sheet_Tab_reaches_the_main_subtitle_first_and_the_close_button_last()
+    public void In_the_subtitle_sheet_Tab_reaches_the_main_subtitle_first_then_the_file_button_and_the_close_button_last()
     {
         var sheet = Named("SubtitleSheet");
         var list = Assert.Single(sheet.Descendants(Wpf + "ScrollViewer"));
@@ -135,11 +135,14 @@ public class SheetTests
             new[] { "PrimarySubtitleRows", "SecondarySubtitleRows" },
             list.Descendants(Wpf + "StackPanel").Select(rows => (string?)rows.Attribute(Xaml + "Name")).OfType<string>());
 
-        var close = Assert.Single(sheet.Descendants(Wpf + "Button"));
+        var open = Assert.Single(sheet.Descendants(Wpf + "Button"), button => (string?)button.Attribute(Xaml + "Name") == "OpenSubtitleFileButton");
+        Assert.Equal("1", (string?)open.Attribute("TabIndex"));
+
+        var close = Assert.Single(sheet.Descendants(Wpf + "Button"), button => button != open);
         Assert.Equal("SubtitlesClose_Click", (string?)close.Attribute("Click"));
         Assert.Equal("닫기 (Esc)", (string?)close.Attribute("ToolTip"));
         Assert.Equal("자막 닫기", (string?)close.Attribute("AutomationProperties.Name"));
-        Assert.Null(close.Attribute("KeyboardNavigation.TabIndex"));
+        Assert.Null(close.Attribute("KeyboardNavigation.TabIndex") ?? close.Attribute("TabIndex"));
         // Its style gives an icon no colour: without one of its own it is black on the dark panel.
         Assert.Equal("{StaticResource PackTextBrush}", (string?)Assert.Single(close.Elements()).Attribute("Foreground"));
     }

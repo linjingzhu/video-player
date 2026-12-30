@@ -1,6 +1,7 @@
 using VideoPlayer.Core.Media;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Safety;
+using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.Core.Subtitles;
 
@@ -168,8 +169,7 @@ public static class SubtitleLocator
             return false;
         }
 
-        var ext = SupportedFormats.NormalizeExtension(fileName);
-        if (ext is null || !SupportedFormats.SubtitleExtensions.Contains(ext))
+        if (!SupportedFormats.IsSubtitleFile(fileName))
         {
             return false;
         }
@@ -179,42 +179,23 @@ public static class SubtitleLocator
         return tag.Length is > 0 and <= 8 && tag.All(ch => char.IsLetterOrDigit(ch) || ch == '-');
     }
 
-    public static ValidationResult AcceptExternalSubtitle(string mediaPath, string subtitlePath)
-        => AcceptUserPickedSubtitle(MediaSourceKind.LocalFile, mediaPath, subtitlePath);
-
-    public static ValidationResult AcceptUserPickedSubtitle(
-        MediaSourceKind source,
-        string? mediaPath,
-        string subtitlePath)
+    /// <summary>
+    /// A subtitle file the viewer chose or dropped. The automatic lookup above takes only the names of the video beside it; what somebody
+    /// picks by hand may have any name and lie in any folder of this PC.
+    /// </summary>
+    public static ValidationResult AcceptUserPickedSubtitle(string? subtitlePath)
     {
-        var sub = PathValidator.ValidateLocalFilePath(subtitlePath);
-        if (!sub.Success)
+        var picked = PathValidator.ValidateLocalFilePath(subtitlePath);
+        if (!picked.Success)
         {
-            return sub;
+            return picked;
         }
 
-        var ext = SupportedFormats.NormalizeExtension(sub.FullPath);
-        if (ext is null || !SupportedFormats.SubtitleExtensions.Contains(ext))
+        if (!SupportedFormats.IsSubtitleFile(picked.FullPath))
         {
-            return ValidationResult.Fail("SRT 또는 SMI 자막만 사용할 수 있습니다.");
+            return ValidationResult.Fail(UiCopy.SubtitleKinds);
         }
 
-        if (source == MediaSourceKind.HttpUrl)
-        {
-            return sub;
-        }
-
-        var media = PathValidator.ValidateLocalFilePath(mediaPath);
-        if (!media.Success)
-        {
-            return media;
-        }
-
-        if (!PathValidator.IsSameDirectory(media.FullPath!, sub.FullPath!))
-        {
-            return ValidationResult.Fail("자막은 영상과 같은 폴더에 있어야 합니다.");
-        }
-
-        return sub;
+        return File.Exists(picked.FullPath) ? picked : ValidationResult.Fail(UiCopy.SubtitleFileMissing);
     }
 }

@@ -169,7 +169,7 @@ Q-17 · Intermittent ignored seek keys after an episode change (investigated: NO
 
 - R-5 (focus policy) → Q-7a, Q-7b. R-6 (UI polish) → Q-8a to Q-13, now that a defect list exists. R-7 (scenario scoring) → Q-14, done by persona runs instead of self-assessment.
 - R-10b (speech-to-text) stays proposed and untouched: it needs its own approval and a large download decision.
-- Not changed on purpose: the YouTube sheet keeps its light yt2txt look (user decision 2026-12-15). The Open-URL dialog keeps its hint drawn in white (user rule recorded in the README); the evaluators' note that it looks like typed text is a known trade-off.
+- Not changed on purpose: the YouTube sheet keeps its light yt2txt look (user decision 2026-12-15; replaced on 2026-12-30: it stays dark like the other windows, as it has been since #80). The Open-URL dialog keeps its hint drawn in white (user rule recorded in the README); the evaluators' note that it looks like typed text is a known trade-off.
 - Not covered by evaluators and left `NOT VERIFIED`: real mouse, hover tooltips, wheel, drag-and-drop, speech-to-text, a real screen reader, GPU decoding differences, long videos.
 
 ### Order and conflict map
@@ -192,7 +192,7 @@ Write sets (two items never write one file at once):
 - No persona reached 90. Reports: `%TEMP%\ieseo-qa\sessions\r1..r5\REPORT.md` (P3's agent could not write its file; its report was returned in chat).
 - Real defects found and fixed on the branch: P4 D-1 blocker (saving with 정확히 or webp froze the window: ffmpeg's stderr pipe was read only after exit, and the call ran on the UI thread; now drained while it runs, run on a worker thread, a "저장하는 중" banner shows; live: a 23 s webp took about 26 s and the window kept answering); P4 D-2 (a second save with the same name overwrote the first; now " (2)" is added); P4 D-7 (구간 시작/끝 표시 had no menu entry or key hint; added with I and O); P1/P2/P5 sidebar list for a lone file (the folder's videos now list); P3 loading notice for YouTube (also after an automatic next) and failure reasons in the export summary; P5 readable slider values and menu reasons for screen readers, Esc from the sidebar toggle; P2 how to clear a range (hint on the second mark).
 - Not reproduced and probably a harness effect: P1 D-2 and P5 D-3/D-4 (keys dead, sheet opens without focus). Five agents shared one desktop, so the app window was not the active window; with the window inactive, posted keys did not act in a fullscreen test here either. Round 3 runs one evaluator at a time.
-- Left as decided or out of reach: slider focus look (user rule: no border); YouTube load time of 13 to 50 s (yt-dlp and network); the light sheet skin (user decision); quick-menu tile names without spaces (tile width).
+- Left as decided or out of reach: slider focus look (user rule: no border); YouTube load time of 13 to 50 s (yt-dlp and network); the light sheet skin (user decision, replaced on 2026-12-30: dark); quick-menu tile names without spaces (tile width).
 
 ### Round 3 and calibration runs (AI evaluators, one at a time on an idle desktop; same scenario files `%TEMP%\ieseo-qa\personas\P1..P5.md` for every condition)
 
@@ -321,7 +321,7 @@ Conditions on the new skin (builds in `%TEMP%\ieseo-qa`): `app-base2` = `origin/
 
 ### UI design pass (the user's "ui design 검토 및 재귀적 자기 개선 실행", 2026-12-29 to 12-30)
 
-- Two rounds of review and repair of the whole interface, checked on Windows runners with pictures at 100 % and 150 %. What ran, the results and the open findings with their places in the code are in `.ai/reports/2026-12-30-ui-design-pass.md`. Next to take, in this order: a subtitle file of any name (P1), 요약 says before the long work that there is no AI (P1), then the P2 list.
+- Two rounds of review and repair of the whole interface, checked on Windows runners with pictures at 100 % and 150 %. What ran, the results and the open findings with their places in the code are in `.ai/reports/2026-12-30-ui-design-pass.md`. The two P1 findings of that list (a subtitle file of any name, 요약 says before the long work that there is no AI) were taken on 2026-12-30, followed by the bar that hides in fullscreen and the P2 list; the report says finding by finding what is done.
 
 ## NOT VERIFIED (running)
 

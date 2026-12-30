@@ -13,7 +13,9 @@ using VideoPlayer.App.Projection;
 using VideoPlayer.Core.Capture;
 using VideoPlayer.Core.Clip;
 using VideoPlayer.Core.Library;
+using VideoPlayer.Core.Media;
 using VideoPlayer.Core.Playback;
+using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Shell;
 using VideoPlayer.Core.Subtitles;
 using Path = System.IO.Path;
@@ -28,6 +30,8 @@ public partial class MainWindow
     // and release, and with it the click, and the keyboard focus.
     private void BindSubtitleRows()
     {
+        NoSubtitlesText.Text = WhyNoSubtitles() ?? "";
+        NoSubtitlesText.Visibility = NoSubtitlesText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         var primary = SubtitleRows(secondary: false);
         var secondary = SubtitleRows(secondary: true);
         var key = string.Join('\n', primary.Concat(secondary).Select(row => $"{row.Path}\t{row.TrackId}\t{row.Label}\t{row.Selected}"));
@@ -83,13 +87,8 @@ public partial class MainWindow
                 ToolTip = row.ShortLabel == row.Label ? null : row.Label,
                 Style = (Style)FindResource("SubtitleRowButton")
             };
+            // The tick alone says which one is chosen, as in the menus: a light outline would read as the keyboard focus.
             System.Windows.Automation.AutomationProperties.SetName(button, SubtitleSheetState.SpokenName(row, secondary));
-            if (row.Selected)
-            {
-                button.BorderBrush = (System.Windows.Media.Brush)FindResource("PackAccentBrush");
-                button.BorderThickness = new Thickness(1.5);
-            }
-
             button.Click += (_, _) => SelectSubtitleRow(row, secondary);
             host.Children.Add(button);
         }
@@ -105,6 +104,76 @@ public partial class MainWindow
         {
             SelectQuickSubtitleFile(row.Path, secondary);
         }
+    }
+
+    private void OpenSubtitleFile_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = UiCopy.OpenSubtitleFile,
+            Filter = SupportedFormats.SubtitleFileFilter,
+            Multiselect = true,
+            InitialDirectory = _session.IsUrlSource ? null : Path.GetDirectoryName(_session.Current?.Path)
+        };
+        if (dialog.ShowDialog(this) == true)
+        {
+            OpenSubtitleFiles(dialog.FileNames);
+        }
+    }
+
+    /// <summary>
+    /// Subtitle files the viewer chose or dropped, of any name and from any folder. The one that suits as 주 자막 shows at once and the notice
+    /// names it, because its first line may be minutes away; the others stand in the list.
+    /// </summary>
+    private void OpenSubtitleFiles(IEnumerable<string> paths)
+    {
+        var added = paths.Select(_session.AddSubtitleFile).OfType<string>().ToList();
+        if ((SubtitleLocator.PreferPrimary(added) ?? added.FirstOrDefault()) is not { } shown)
+        {
+            RefreshShell();
+            return;
+        }
+
+        ShowMainPage();
+        SelectQuickSubtitleFile(shown, secondary: false, string.Format(added.Count > 1 ? UiCopy.SubtitleFilesOpened : UiCopy.SubtitleFileOpened,
+            FileNameSanitizer.ForDisplay(Path.GetFileName(shown)), added.Count));
+    }
+
+    // 자막 편집 hands the file to Notepad. What was saved there is read again when this window is used again.
+    private (string Path, DateTime Written)? _editedSubtitle;
+
+    private void ReadEditedSubtitleAgain()
+    {
+        if (_editedSubtitle is not { } edited || !File.Exists(edited.Path))
+        {
+            return;
+        }
+
+        var written = File.GetLastWriteTimeUtc(edited.Path);
+        if (written == edited.Written)
+        {
+            return;
+        }
+
+        _editedSubtitle = (edited.Path, written);
+        var read = _engine.ReloadSubtitleFile(edited.Path);
+        var secondary = string.Equals(edited.Path, QuickSubtitlePath(secondary: true), StringComparison.OrdinalIgnoreCase);
+        if (!secondary && !string.Equals(edited.Path, QuickSubtitlePath(secondary: false), StringComparison.OrdinalIgnoreCase))
+        {
+            // Another subtitle or another video is showing by now.
+            return;
+        }
+
+        // A file that could not be read the last time is gone from the player and has to be added again.
+        if (!read && !_engine.SelectSubtitleFile(edited.Path, secondary))
+        {
+            ReportFailure(UiCopy.SubtitleUnreadable);
+            return;
+        }
+
+        SetQuickSessionSubtitle(edited.Path, secondary);
+        _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.SubtitleReloaded);
+        RefreshShell();
     }
 
     private void SubtitlesClose_Click(object sender, RoutedEventArgs e)

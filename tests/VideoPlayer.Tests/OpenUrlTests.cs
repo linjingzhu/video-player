@@ -380,8 +380,9 @@ public class OpenUrlTests
         Assert.Single(session.EmbeddedSubtitleTracks);
         Assert.Equal("ko", session.EmbeddedSubtitleTracks[0].Language);
 
-        Assert.True(session.AttachUserSubtitle(picked));
-        Assert.Equal(picked, session.UserSubtitlePath);
+        Assert.True(session.CanShowSubtitles);
+        Assert.Equal(picked, session.AddSubtitleFile(picked));
+        session.SelectPrimarySubtitle(picked);
         Assert.NotEmpty(session.Cues);
         Assert.Equal("사용자 자막", session.Cues[0].Text);
     }

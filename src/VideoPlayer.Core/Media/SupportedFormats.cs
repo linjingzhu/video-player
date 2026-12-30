@@ -2,7 +2,12 @@ namespace VideoPlayer.Core.Media;
 
 public static class SupportedFormats
 {
-    public const string VideoFileFilter = "Videos|*.mp4;*.mkv;*.avi;*.wmv;*.mov;*.webm|All files|*.*";
+    /// <summary>For saving under another name. The open dialogs have their own, because a subtitle can be opened as well.</summary>
+    public const string VideoFileFilter = "영상 파일|" + VideoPattern + "|모든 파일|*.*";
+    public const string OpenFileFilter = "영상과 자막|" + VideoPattern + ";" + SubtitlePattern + "|모든 파일|*.*";
+    public const string SubtitleFileFilter = "자막 파일|" + SubtitlePattern;
+    private const string VideoPattern = "*.mp4;*.mkv;*.avi;*.wmv;*.mov;*.webm";
+    private const string SubtitlePattern = "*.srt;*.smi;*.sami";
 
     public static readonly IReadOnlySet<string> Containers = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -49,6 +54,12 @@ public static class SupportedFormats
     {
         var ext = NormalizeExtension(pathOrExtension);
         return ext is not null && Containers.Contains(ext);
+    }
+
+    public static bool IsSubtitleFile(string? pathOrExtension)
+    {
+        var ext = NormalizeExtension(pathOrExtension);
+        return ext is not null && SubtitleExtensions.Contains(ext);
     }
 
     public static bool IsOutOfScopeContainer(string? pathOrExtension)

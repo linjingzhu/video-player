@@ -37,6 +37,8 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
     private bool _dispatching;
     private bool _dispatchAgain;
     private bool _restoreAfterRetry;
+    // Loading the file again drops the subtitle files that were added to it.
+    private (string? First, string? Second) _subtitleFilesBeforeRetry;
     private double _displayWidth;
     private double _displayHeight;
     private bool _sideways;
@@ -441,6 +443,26 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         return id is not null && SelectSubtitleTrack(id, secondary);
     }
 
+    /// <summary>
+    /// Reads a subtitle file again after it was changed. mpv does it by adding the file anew: it gets another number and is put in the first
+    /// place, so both places are set again to what they showed.
+    /// </summary>
+    public bool ReloadSubtitleFile(string path)
+    {
+        if (!_available || !IsOpen || ExternalSubtitleTrackId(path) is not { } before)
+        {
+            return false;
+        }
+
+        var first = SelectedSubtitleTrack();
+        var second = SelectedSubtitleTrack(secondary: true);
+        var read = MpvNative.Command(_mpv, "sub-reload", before.ToString(CultureInfo.InvariantCulture)) >= 0;
+        var now = read ? ExternalSubtitleTrackId(path) : null;
+        // First the first place: as long as it has the new track, the second cannot get it.
+        var set = SelectSubtitleTrack(first == before ? now : first);
+        return SelectSubtitleTrack(second == before ? now : second, secondary: true) && set && now is not null;
+    }
+
     public bool SelectAudioTrack(int id)
     {
         var known = AudioTracks;
@@ -457,28 +479,34 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
 
     private int? ExternalSubtitleTrackId(string path)
     {
-        if (!int.TryParse(MpvNative.ReadString(_mpv, "track-list/count"), out var count))
-        {
-            return null;
-        }
-
         var fullPath = Path.GetFullPath(path);
-        for (var index = 0; index < count; index++)
+        foreach (var (id, file) in SubtitleFileTracks())
         {
-            var externalPath = MpvNative.ReadString(_mpv, $"track-list/{index}/external-filename");
-            if (string.IsNullOrEmpty(externalPath)
-                || !Path.IsPathFullyQualified(externalPath)
-                || !string.Equals(Path.GetFullPath(externalPath), fullPath, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (int.TryParse(MpvNative.ReadString(_mpv, $"track-list/{index}/id"), out var id))
+            if (string.Equals(file, fullPath, StringComparison.OrdinalIgnoreCase))
             {
                 return id;
             }
         }
+
         return null;
+    }
+
+    private string? SelectedSubtitleFile(bool secondary)
+        => SelectedSubtitleTrack(secondary) is { } shown ? SubtitleFileTracks().FirstOrDefault(track => track.Id == shown).File : null;
+
+    private IEnumerable<(int Id, string File)> SubtitleFileTracks()
+    {
+        _ = int.TryParse(MpvNative.ReadString(_mpv, "track-list/count"), out var count);
+        for (var index = 0; index < count; index++)
+        {
+            if (MpvNative.ReadString(_mpv, $"track-list/{index}/type") == "sub"
+                && MpvNative.ReadString(_mpv, $"track-list/{index}/external-filename") is { Length: > 0 } file
+                && Path.IsPathFullyQualified(file)
+                && int.TryParse(MpvNative.ReadString(_mpv, $"track-list/{index}/id"), out var id))
+            {
+                yield return (id, Path.GetFullPath(file));
+            }
+        }
     }
 
     public void SetHdrMode(HdrMode mode)
@@ -756,6 +784,7 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         {
             _pendingSeek ??= Position > 0 ? Position : null;
             _restoreAfterRetry = true;
+            _subtitleFilesBeforeRetry = (SelectedSubtitleFile(secondary: false), SelectedSubtitleFile(secondary: true));
         }
 
         MpvNative.Set(_mpv, "hwdec", OpenFailureWatch.HwdecOption(attempt));
@@ -795,6 +824,15 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         _restoreAfterRetry = false;
         MpvNative.Set(_mpv, "speed", _desiredSpeed.ToString("0.###", CultureInfo.InvariantCulture));
         MpvNative.Set(_mpv, "pause", _wantPause ? "yes" : "no");
+        if (_subtitleFilesBeforeRetry.First is { } first)
+        {
+            SelectSubtitleFile(first);
+        }
+
+        if (_subtitleFilesBeforeRetry.Second is { } second)
+        {
+            SelectSubtitleFile(second, secondary: true);
+        }
     }
 
     private void ApplyHdrOptions(HdrMode mode, bool beforeInitialize)
