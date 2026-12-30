@@ -1,3 +1,4 @@
+using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.Tests;
@@ -25,19 +26,62 @@ public class SidebarAvailabilityTests
     }
 
     [Fact]
-    public void The_controller_floats_only_in_a_window_with_media_and_is_docked_in_fullscreen()
+    public void With_media_the_controls_lie_over_the_picture_compact_in_a_window_and_whole_in_fullscreen()
     {
         var shell = PlayerShell.Boot();
-        Assert.False(shell.IsImmersive); // empty stage: docked
+        Assert.False(shell.ControlsOverPicture); // empty stage: docked
+        shell.EnterFullscreen();
+        Assert.False(shell.ControlsOverPicture);
+        shell.ExitFullscreen();
 
         shell.StageEmpty = false;
-        Assert.True(shell.IsImmersive); // windowed with media: floating
+        Assert.True(shell.ControlsOverPicture);
+        Assert.True(shell.IsImmersive); // the compact controller
 
         shell.EnterFullscreen();
-        Assert.False(shell.IsImmersive); // fullscreen: docked
+        Assert.True(shell.ControlsOverPicture);
+        Assert.False(shell.IsImmersive); // the whole bar
 
-        shell.ExitFullscreen();
-        Assert.True(shell.IsImmersive);
+        shell.ShowSeries();
+        Assert.False(shell.ControlsOverPicture); // the folder page has no picture
+    }
+
+    // Decided by the owner on 2026-12-30: in fullscreen the bar goes after three seconds without the mouse, as in a window.
+    [Fact]
+    public void In_fullscreen_the_bar_leaves_a_playing_picture_after_three_seconds_and_comes_back()
+    {
+        using var workspace = new TempWorkspace();
+        var engine = new FakeMediaEngine { Duration = 600 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        Assert.True(session.Open(workspace.File("film.mp4", [1])).Success);
+        session.EnterFullscreen();
+        var now = DateTimeOffset.UtcNow;
+        session.NoteActivity(now);
+
+        session.Tick(now.AddSeconds(2.9));
+        Assert.True(session.Shell.ChromeVisible);
+        session.Tick(now.AddSeconds(3.1));
+        Assert.False(session.Shell.ChromeVisible);
+
+        session.NoteActivity(now.AddSeconds(4)); // the mouse moved
+        session.Tick(now.AddSeconds(4.1));
+        Assert.True(session.Shell.ChromeVisible);
+
+        session.Tick(now.AddSeconds(9));
+        Assert.False(session.Shell.ChromeVisible);
+        engine.Pause();
+        session.Tick(now.AddSeconds(9.1));
+        Assert.True(session.Shell.ChromeVisible);
+    }
+
+    [Fact]
+    public void In_fullscreen_the_bar_is_the_docked_one_over_a_picture_that_keeps_the_whole_screen()
+    {
+        var chrome = RepoSources.Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs");
+        Assert.Contains("var width = _compactTransport ? FloatingTransport.Width(PlayerRoot.ActualWidth, Ui) : PlayerRoot.ActualWidth;", chrome, StringComparison.Ordinal);
+        Assert.Matches(@"if \(overPicture\)\s*\{\s*TransportDockSlot\.Height = 0;\s*TransportDockSlot\.Visibility = Visibility\.Collapsed;", chrome);
+        // Neither glass nor round corners from edge to edge.
+        Assert.Contains("var panel = popup == FullscreenTransportPopup && _compactTransport;", RepoSources.Read("src/VideoPlayer.App/MainWindow.Glass.cs"), StringComparison.Ordinal);
     }
 
     [Fact]
