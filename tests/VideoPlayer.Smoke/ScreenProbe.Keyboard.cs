@@ -97,6 +97,62 @@ internal static partial class ScreenProbe
         }
     }
 
+    // A message or another program closes the popups. Afterwards the keyboard is where it was, in the playlist or in a sheet. Up and down go
+    // through the rows of a sheet and leave the volume alone, and M held down is one press.
+    private static async Task KeyboardComesBack()
+    {
+        Call("OpenSidebarWithFocus");
+        await Wait(700);
+        var row = Keyboard.FocusedElement;
+        await AnotherWindow();
+        Expect(row == Keyboard.FocusedElement, $"after another window the keyboard is on {Keyboard.FocusedElement}, not on the playlist row {row}");
+        Key(0x1B);
+        await Wait(300);
+        Expect(!_session.Shell.Sidebar.Open, "Esc does not close the playlist after another window");
+
+        Click("CaptureMenu_Click");
+        await Wait(500);
+        Key(0x09);
+        await Wait(200);
+        var level = _session.Engine.Volume;
+        var first = Keyboard.FocusedElement;
+        await AnotherWindow();
+        var back = Keyboard.FocusedElement;
+        Key(0x28);
+        await Wait(200);
+        var down = Keyboard.FocusedElement;
+        await Shot("49-sheet-by-keyboard", 100);
+        Key(0x26);
+        await Wait(200);
+        Expect(Find("CaptureSheet").IsKeyboardFocusWithin && back == first && down != first && Keyboard.FocusedElement == first && _session.Engine.Volume == level,
+            $"in the capture sheet the keyboard started on {first}, was on {back} after another window, on {down} after Down and on {Keyboard.FocusedElement} after Up; the volume went from {level} to {_session.Engine.Volume}");
+        Key(0x1B);
+        await Wait(300);
+
+        Call("FocusStage");
+        var muted = _session.Shell.Volume.Muted;
+        for (var i = 0; i < 4; i++)
+        {
+            Native.keybd_event(0x4D, 0, 0, 0);
+            await Wait(60);
+        }
+
+        Native.keybd_event(0x4D, 0, 2, 0);
+        await Wait(200);
+        Expect(_session.Shell.Volume.Muted != muted, "M held down for a moment switched the sound more than once");
+        Key(0x4D);
+        await Wait(200);
+
+        static async Task AnotherWindow()
+        {
+            var other = new System.Windows.Window { Owner = _window, Width = 320, Height = 200 };
+            other.Show();
+            await Wait(500);
+            other.Close();
+            await Wait(600);
+        }
+    }
+
     // In fullscreen Esc also leaves: the countdown comes first, then the bar that has the keyboard, and Tab goes through both.
     private static async Task FullscreenByKeyboard(string first)
     {
@@ -210,6 +266,13 @@ internal static partial class ScreenProbe
             }
 
             Expect("after a screenshot", afterScreenshot, notice);
+
+            Click("JumpSecondsMenu_Click");
+            await Wait(1200);
+            Expect("when a sheet opens", Heard(), $"이동 간격(초). {UiCopy.SheetEntry}");
+            Key(0x1B);
+            await Wait(300);
+            Heard();
 
             Call("FocusStage");
             for (var i = 0; i < 5; i++)

@@ -14,6 +14,8 @@ internal static partial class ScreenProbe
 
     private static readonly ConcurrentQueue<(long At, string What)> Work = new();
     private static readonly ConcurrentDictionary<DispatcherOperation, (string What, long Since)> AtWork = new();
+    // The longest the window waited for each question to mpv, in milliseconds.
+    private static readonly ConcurrentDictionary<string, long> Waited = new();
     private static long _clockRan;
     private static bool _clockIsWatched = true;
 
@@ -43,13 +45,33 @@ internal static partial class ScreenProbe
             Remember($"message 0x{message.message:X} to {new string(name, 0, GetClassNameW(message.hwnd, name, name.Length))}");
         };
 
+        var asking = _window.GetType().Assembly.GetType("VideoPlayer.App.Playback.MpvNative", throwOnError: true)!
+            .GetField("_asking", BindingFlags.Static | BindingFlags.NonPublic)!;
         new Thread(() =>
         {
             var told = 0;
+            var asked = (What: "", Since: 0L);
+            var looked = 0L;
             while (true)
             {
-                Thread.Sleep(500);
+                Thread.Sleep(20);
                 var now = Environment.TickCount64;
+                var what = asking.GetValue(null) as string ?? "";
+                if (what != asked.What)
+                {
+                    asked = (what, now);
+                }
+                else if (what.Length > 0)
+                {
+                    Waited.AddOrUpdate(what, now - asked.Since, (_, longest) => Math.Max(longest, now - asked.Since));
+                }
+
+                if (now - looked < 500)
+                {
+                    continue;
+                }
+
+                looked = now;
                 var still = now - Interlocked.Read(ref _clockRan);
                 if (still < ClockMayWait || !_clockIsWatched)
                 {
@@ -63,6 +85,7 @@ internal static partial class ScreenProbe
                     var most = second.GroupBy(static entry => entry.What).OrderByDescending(static group => group.Count()).Take(12).Select(static group => $"{group.Count()}x {group.Key}");
                     var turn = next.GetValue(clock) as DispatcherOperation;
                     var text = $"the clock of the window stands still for {still / 1000.0:0.0} s: on {clock.IsEnabled}, next turn {turn?.Priority.ToString() ?? "none"}; "
+                        + (what.Length > 0 ? $"it waits for mpv to answer '{what}' for {now - asked.Since} ms; " : "it waits for no answer of mpv; ")
                         + $"at work: {string.Join(", ", AtWork.Values.Select(item => $"{item.What} for {now - item.Since} ms"))}; in the last second {second.Count}: {string.Join(", ", most)}";
                     Console.WriteLine("         " + text);
                     if (told == 1)
@@ -89,6 +112,9 @@ internal static partial class ScreenProbe
             }
         }
     }
+
+    private static void TellWaits()
+        => Console.WriteLine("         the longest waits for mpv: " + string.Join(", ", Waited.OrderByDescending(static wait => wait.Value).Take(8).Select(static wait => $"{wait.Key} {wait.Value} ms")));
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetClassNameW(IntPtr window, [Out] char[] name, int size);
