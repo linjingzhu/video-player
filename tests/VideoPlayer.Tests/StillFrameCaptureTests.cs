@@ -16,8 +16,8 @@ public class StillFrameCaptureTests
         Assert.Equal(1, sheet.IntervalFrames);
         Assert.Equal(CaptureFormat.Png, sheet.Format);
         Assert.Equal(new[] { CaptureFormat.Png, CaptureFormat.Jpg, CaptureFormat.Webp }, sheet.Formats);
-        Assert.Equal("Pictures", StillFrameCapture.PicturesLabel);
-        Assert.Equal("Pictures", sheet.FolderLabel);
+        Assert.Equal("사진", StillFrameCapture.PicturesLabel);
+        Assert.Equal("사진", sheet.FolderLabel);
         Assert.Equal("1–999장", sheet.CountRange);
         Assert.Equal("1프레임", sheet.IntervalText);
         Assert.Equal("캡처", sheet.Title);
@@ -40,8 +40,7 @@ public class StillFrameCaptureTests
         Assert.Equal("Ctrl+Shift+C", UiCopy.CaptureShortcut);
         Assert.Equal(90, StillFrameCapture.JpegQuality);
         Assert.Equal(80, StillFrameCapture.WebpQuality);
-        Assert.Equal("8장 중 3장", StillFrameCapture.EofBanner(8, 3));
-        Assert.Equal("{0}장 중 {1}장", UiCopy.CaptureEofBanner);
+        Assert.Equal("영상이 끝나 8장 중 3장만 저장했습니다.", StillFrameCapture.EofBanner(8, 3));
     }
 
     [Fact]
@@ -109,7 +108,7 @@ public class StillFrameCaptureTests
     [Fact]
     public void Folder_label_is_pictures_until_changed()
     {
-        Assert.Equal("Pictures", StillFrameCapture.FolderLabel(StillFrameCapture.DefaultFolderPath()));
+        Assert.Equal("사진", StillFrameCapture.FolderLabel(StillFrameCapture.DefaultFolderPath()));
         using var workspace = new TempWorkspace();
         var other = Path.Combine(workspace.Root, "Stills");
         Directory.CreateDirectory(other);
@@ -163,7 +162,8 @@ public class StillFrameCaptureTests
         var engine = new FakeMediaEngine { Duration = 100, FrameDuration = 0.1 };
         var session = new PlaybackSession(engine, workspace.Data);
         session.Open(video);
-        session.SetCaptureFolder(Path.Combine(workspace.Root, "frames"));
+        // A folder that is not there is not used: the run would write into the real picture folder of this PC.
+        session.SetCaptureFolder(Directory.CreateDirectory(Path.Combine(workspace.Root, "frames")).FullName);
         session.OpenCaptureSheet();
         session.Shell.Capture.Count = 50;
         var seen = new List<string>();
@@ -235,7 +235,7 @@ public class StillFrameCaptureTests
     {
         using var workspace = new TempWorkspace();
         var video = workspace.File("end.mkv", [1]);
-        var dest = Path.Combine(workspace.Root, "tail");
+        var dest = Directory.CreateDirectory(Path.Combine(workspace.Root, "tail")).FullName;
         var engine = new FakeMediaEngine { Duration = 1.0, FrameDuration = 0.25 };
         var session = new PlaybackSession(engine, workspace.Data);
         session.Open(video);
@@ -252,8 +252,9 @@ public class StillFrameCaptureTests
         Assert.True(result.Saved >= 1);
         Assert.Equal(CaptureBannerKind.Info, result.BannerKind);
         Assert.Equal(StillFrameCapture.EofBanner(8, result.Saved), result.Banner);
-        Assert.Equal($"{8}장 중 {result.Saved}장", result.Banner);
         Assert.True(session.Shell.CaptureBanner.Visible);
+        // The pictures that were saved are one press away here too, not only after a full run.
+        Assert.Equal(Path.GetFullPath(dest), Path.GetFullPath(session.Shell.CaptureBanner.FolderPath!));
         Assert.Equal(CaptureBannerKind.Info, session.Shell.CaptureBanner.Kind);
         Assert.Equal(result.Banner, session.Shell.CaptureBanner.Text);
         Assert.False(session.Shell.Capture.Open);
@@ -280,6 +281,26 @@ public class StillFrameCaptureTests
         Assert.Equal(UiCopy.CaptureSaveFailed, result.Banner);
         Assert.True(session.Shell.CaptureBanner.Visible);
         Assert.Equal(CaptureBannerKind.Failure, session.Shell.CaptureBanner.Kind);
+        Assert.Null(session.Shell.CaptureBanner.FolderPath);
+    }
+
+    /// <summary>"저장할 수 없습니다." alone left the viewer with nothing to try.</summary>
+    [Fact]
+    public void Every_failed_save_says_what_to_look_at()
+    {
+        foreach (var text in new[] { UiCopy.CaptureSaveFailed, UiCopy.SnapshotFailed, UiCopy.ClipSaveFailed, UiCopy.ClipEncodeFailed, string.Format(UiCopy.CapturePartialFailBanner, 2, 5) })
+        {
+            Assert.Contains("남은 공간", text, StringComparison.Ordinal);
+        }
+
+        Assert.StartsWith("캡처를 마치지 못했습니다. 5장 중 2장 저장됨", string.Format(UiCopy.CapturePartialFailBanner, 2, 5), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_folder_is_called_as_Windows_calls_it_and_stays_the_real_one()
+    {
+        Assert.Equal("사진", StillFrameCapture.FolderLabel(StillFrameCapture.DefaultFolderPath()));
+        Assert.EndsWith("Pictures", StillFrameCapture.DefaultFolderPath().TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -302,7 +323,7 @@ public class StillFrameCaptureTests
         var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
         Assert.False(session.SetCaptureFolder("https://example.com/stills"));
         Assert.False(session.SetCaptureFolder(@"\\server\stills"));
-        Assert.Equal("Pictures", session.Shell.Capture.FolderLabel);
+        Assert.Equal("사진", session.Shell.Capture.FolderLabel);
     }
 
     [Fact]
@@ -315,7 +336,7 @@ public class StillFrameCaptureTests
         var engine = new FakeMediaEngine { Duration = 40 };
         var session = new PlaybackSession(engine, workspace.Data);
         session.Open(video);
-        Assert.Equal("Pictures", session.Shell.Capture.FolderLabel);
+        Assert.Equal("사진", session.Shell.Capture.FolderLabel);
 
         Assert.True(session.SetCaptureFolder(dest));
         var settingsPath = Path.Combine(workspace.Data, AppSettings.FileName);
@@ -329,7 +350,7 @@ public class StillFrameCaptureTests
 
         Directory.Delete(dest);
         var missing = new PlaybackSession(new FakeMediaEngine { Duration = 40 }, workspace.Data);
-        Assert.Equal("Pictures", missing.Shell.Capture.FolderLabel);
+        Assert.Equal("사진", missing.Shell.Capture.FolderLabel);
         Assert.Equal(StillFrameCapture.DefaultFolderPath(), missing.Shell.Capture.FolderPath);
     }
 

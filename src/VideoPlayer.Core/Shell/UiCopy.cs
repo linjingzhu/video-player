@@ -104,20 +104,20 @@ public static class UiCopy
     public const string CaptureSavedBanner = "{0}장 저장됨 · {1}";
     public const string CaptureIntervalIdle = "2장 이상 캡처할 때 적용됩니다.";
     public const string CaptureNoMedia = "재생 중인 영상이 없습니다.";
-    public const string CaptureSaveFailed = "저장할 수 없습니다.";
+    public const string CaptureSaveFailed = "캡처를 저장할 수 없습니다. 남은 공간과 폴더 권한을 확인하거나 다른 폴더를 고르세요.";
     /// <summary>Said by both 변경 buttons; a network path is the only folder the picker can give that the app refuses.</summary>
     public const string FolderRefused = "네트워크 폴더에는 저장할 수 없습니다. 이 PC의 폴더를 고르세요.";
-    public const string CaptureEofBanner = "{0}장 중 {1}장";
+    public const string CaptureEofBanner = "영상이 끝나 {0}장 중 {1}장만 저장했습니다.";
     public const string CaptureRunning = "캡처 중 · {1}장 중 {0}장 · 취소는 Esc";
     public const string SnapshotSaved = "스크린샷 저장 · 클립보드에 복사됨 · {0}";
     public const string SnapshotNotCopied = "스크린샷 저장 · 클립보드 복사 실패 · {0}";
-    public const string SnapshotFailed = "스크린샷을 저장할 수 없습니다.";
+    public const string SnapshotFailed = "스크린샷을 저장할 수 없습니다. 남은 공간과 폴더 권한을 확인하세요.";
     public const string CaptureStalled = "영상을 불러오지 못해 캡처를 멈췄습니다. {0}장 저장됨";
     public const string CaptureCancelled = "캡처를 멈췄습니다. {0}장 저장됨";
     public const string SaveAsRunning = "영상을 저장하는 중 · 취소는 Esc";
     public const string SaveAsCancelled = "저장을 취소했습니다.";
     public const string SaveAsDone = "저장을 마쳤습니다: {0}";
-    public const string CapturePartialFailBanner = "캡처 실패 · {0}장 저장됨 (요청 {1}장)";
+    public const string CapturePartialFailBanner = "캡처를 마치지 못했습니다. {1}장 중 {0}장 저장됨 · 남은 공간을 확인하세요.";
 
     public const string Subtitles = "자막";
     public const string SecondarySubtitles = "보조 자막 (상단)";
@@ -195,7 +195,9 @@ public static class UiCopy
     public const string ClipSaveBlocked = "시작과 끝을 지정해 주세요. 구간은 1초 이상이어야 합니다.";
     public const string ClipNoMedia = "재생 중인 영상이 없습니다.";
     public const string ClipTooShort = "구간은 1초 이상이어야 합니다.";
-    public const string ClipSaveFailed = "저장할 수 없습니다.";
+    public const string ClipSaveFailed = "구간을 저장할 수 없습니다. 남은 공간과 폴더 권한을 확인하거나 다른 폴더를 고르세요.";
+    /// <summary>ffmpeg ended without a file. The folder was there, so the format is the next thing to change.</summary>
+    public const string ClipEncodeFailed = "구간을 저장하지 못했습니다. 남은 공간을 확인하거나 다른 형식으로 저장해 보세요.";
     public const string ClipFfmpegMissing = "구간 저장에 쓰는 ffmpeg.exe가 없습니다. 받은 압축 파일을 다시 풀어 주세요.";
 
     public const string Hdr = "HDR";

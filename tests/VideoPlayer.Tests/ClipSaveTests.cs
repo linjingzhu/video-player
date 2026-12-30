@@ -54,8 +54,8 @@ public class ClipSaveTests
         Assert.Equal("변경", sheet.ChangeFolderLabel);
         Assert.Equal("저장", sheet.SaveLabel);
         Assert.Equal("취소", sheet.CancelLabel);
-        Assert.Equal(@"Videos\구간", sheet.FolderLabel);
-        Assert.Equal(@"Videos\구간", ClipSave.DefaultFolderLabel);
+        Assert.Equal(@"동영상\구간", sheet.FolderLabel);
+        Assert.Equal(@"동영상\구간", ClipSave.DefaultFolderLabel);
         Assert.Equal("#1C1C1E", sheet.PanelColor);
         Assert.Equal("#D1D1D6", sheet.SaveColor);
         Assert.Equal(SkinA.Panel, sheet.PanelColor);
@@ -206,10 +206,62 @@ public class ClipSaveTests
         Assert.True(clip.CanSave);
         Assert.Equal("show_000015-000140.mkv", clip.PreviewFileName);
 
+        // Nobody chose these two: they go with the sheet, or 구간 반복 (L) would repeat them.
         session.CloseClipSheet();
         Assert.False(session.Shell.Clip.ShowStartHandle);
-        Assert.True(session.Shell.Clip.ShowInTick);
+        Assert.False(session.Shell.Clip.ShowInTick);
+        Assert.False(session.HasRange);
+        Assert.False(session.LoopMenuEnabled);
+    }
+
+    [Fact]
+    public void Closing_the_sheet_keeps_the_marks_the_viewer_set_and_drops_the_ones_it_filled_in()
+    {
+        using var workspace = new TempWorkspace();
+        var engine = new FakeMediaEngine { Duration = 100 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        session.Open(workspace.File("show.mkv", [1]));
+
+        // Set before the sheet: the start stays, the end was filled in.
+        session.SeekAbsolute(15);
+        session.SetInMark();
+        session.OpenClipSheet();
+        Assert.Equal(100, session.Shell.Clip.OutMark);
+        session.CloseClipSheet();
         Assert.Equal(15, session.Shell.Clip.InMark);
+        Assert.Null(session.Shell.Clip.OutMark);
+
+        // Moved in the sheet: it is the viewer's now.
+        session.OpenClipSheet();
+        session.MoveClipHandle(ClipHandle.End, 40);
+        session.CloseClipSheet();
+        Assert.Equal(15, session.Shell.Clip.InMark);
+        Assert.Equal(40, session.Shell.Clip.OutMark);
+
+        // 지금 in the sheet sets a mark just as the key does.
+        session.ClearRange();
+        session.OpenClipSheet();
+        session.SeekAbsolute(60);
+        session.SetInMark();
+        session.CloseClipSheet();
+        Assert.Equal(60, session.Shell.Clip.InMark);
+        Assert.Null(session.Shell.Clip.OutMark);
+    }
+
+    [Fact]
+    public void A_saved_part_stays_marked_for_the_next_format()
+    {
+        using var workspace = new TempWorkspace();
+        var session = new PlaybackSession(new FakeMediaEngine { Duration = 100 }, workspace.Data);
+        session.Open(workspace.File("show.mkv", [1]));
+        session.SeekAbsolute(15);
+        session.OpenClipSheet();
+        var job = session.PrepareClipSave(out _);
+        session.FinishClipSave(job!, new ClipRunResult(true, workspace.File("out.mkv", [1]), ClipBannerKind.None, "", false, []));
+
+        session.CloseClipSheet();
+        Assert.Equal(15, session.Shell.Clip.InMark);
+        Assert.Equal(100, session.Shell.Clip.OutMark);
     }
 
     [Fact]
@@ -760,7 +812,7 @@ public class ClipSaveTests
     {
         using var workspace = new TempWorkspace();
         var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
-        Assert.Equal(@"Videos\구간", session.Shell.Clip.FolderLabel);
+        Assert.Equal(@"동영상\구간", session.Shell.Clip.FolderLabel);
         Assert.Equal(ClipSave.DefaultFolderPath(), session.Shell.Clip.FolderPath);
         Assert.DoesNotContain("Pictures", session.Shell.Clip.FolderLabel, StringComparison.Ordinal);
         Assert.DoesNotContain("captureFolder", session.Settings.ToJson(), StringComparison.Ordinal);
@@ -784,7 +836,7 @@ public class ClipSaveTests
         var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
         Assert.False(session.SetClipFolder("https://example.com/clips"));
         Assert.False(session.SetClipFolder(@"\\server\clips"));
-        Assert.Equal(@"Videos\구간", session.Shell.Clip.FolderLabel);
+        Assert.Equal(@"동영상\구간", session.Shell.Clip.FolderLabel);
     }
 
     [Fact]

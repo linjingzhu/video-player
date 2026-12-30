@@ -35,7 +35,7 @@
       <MenuItem Tag="saveAs" Header="다른 이름으로 저장" Click="SaveAs_Click" IsEnabled="False"
                 Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="youtube" Header="유튜브" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
-        <MenuItem Tag="youtubeSaved" Header="저장된 유튜브" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+        <MenuItem Tag="youtubeSaved" Header="목록에 있는 영상" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
         <MenuItem Tag="youtubeDownload" Header="유튜브 다운로드" Click="YouTubeDownload_Click"
                   Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
         <MenuItem Tag="youtubeSection" Header="구간 다운로드" Click="YouTubeSectionDownload_Click"
@@ -508,7 +508,7 @@
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="폴더" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource UiFont}"/>
                       <local:MaterialIcon Grid.Column="1" Data="{StaticResource Material.Folder}" Width="16" Height="16" Foreground="{StaticResource CaptureTextBrush}"/>
-                      <TextBlock x:Name="CaptureFolderText" Grid.Column="2" Text="Pictures" VerticalAlignment="Center" Margin="6,0,8,0"
+                      <TextBlock x:Name="CaptureFolderText" Grid.Column="2" Text="사진" VerticalAlignment="Center" Margin="6,0,8,0"
                                  FontFamily="{StaticResource UiFont}" FontSize="13" TextTrimming="CharacterEllipsis"
                                  Foreground="{StaticResource CaptureTextBrush}"/>
                       <Button Grid.Column="3" Content="변경" Click="CaptureChangeFolder_Click" Style="{StaticResource CaptureSheetButton}"
@@ -741,7 +741,7 @@
                              Foreground="{StaticResource ClipTextBrush}" FontFamily="{StaticResource UiFont}"/>
                   <Border x:Name="ClipFolderBorder" Grid.Column="1" Background="{StaticResource SkinAPanelBrush}" BorderBrush="{StaticResource ClipBorderBrush}"
                           BorderThickness="1" CornerRadius="4" Padding="8,4" Margin="0,0,8,0">
-                    <TextBlock x:Name="ClipFolderText" Text="Videos\구간" VerticalAlignment="Center"
+                    <TextBlock x:Name="ClipFolderText" Text="동영상\구간" VerticalAlignment="Center"
                                FontFamily="{StaticResource UiFont}" FontSize="13" TextTrimming="CharacterEllipsis"
                                Foreground="{StaticResource ClipTextBrush}"/>
                   </Border>

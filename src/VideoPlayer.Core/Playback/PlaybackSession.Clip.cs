@@ -28,6 +28,7 @@ public sealed partial class PlaybackSession
     public void CloseClipSheet()
     {
         Shell.Clip.Open = false;
+        Shell.Clip.DropFilledMarks();
         SyncClipSheet();
     }
 
@@ -38,7 +39,7 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        Shell.Clip.InMark = ClipSave.ClampMark(Engine.Position, Engine.Duration);
+        Shell.Clip.SetInMark(ClipSave.ClampMark(Engine.Position, Engine.Duration));
         Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RangeStartSet, TransportState.Format(Shell.Clip.InMark ?? 0)) + ClearHint());
         SyncClipSheet();
     }
@@ -50,7 +51,7 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        Shell.Clip.OutMark = ClipSave.ClampMark(Engine.Position, Engine.Duration);
+        Shell.Clip.SetOutMark(ClipSave.ClampMark(Engine.Position, Engine.Duration));
         Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RangeEndSet, TransportState.Format(Shell.Clip.OutMark ?? 0)) + ClearHint());
         SyncClipSheet();
     }
@@ -192,11 +193,11 @@ public sealed partial class PlaybackSession
         var value = ClipSave.ClampMark(seconds, Engine.Duration);
         if (handle == ClipHandle.Start)
         {
-            Shell.Clip.InMark = value;
+            Shell.Clip.SetInMark(value);
         }
         else
         {
-            Shell.Clip.OutMark = value;
+            Shell.Clip.SetOutMark(value);
         }
 
         SyncClipSheet();
@@ -315,6 +316,7 @@ public sealed partial class PlaybackSession
             if (sameMedia)
             {
                 Shell.Clip.Open = false;
+                Shell.Clip.KeepFilledMarks();
             }
 
             Shell.ClipBanner.Clear();
@@ -361,8 +363,7 @@ public sealed partial class PlaybackSession
         }
 
         var range = ClipSave.SheetOpenRange(Shell.Clip.InMark, Shell.Clip.OutMark, Engine.Position, Engine.Duration);
-        Shell.Clip.InMark = range.Start;
-        Shell.Clip.OutMark = range.End;
+        Shell.Clip.FillMissingMarks(range.Start, range.End);
     }
 
     private void SyncClipSheet()
