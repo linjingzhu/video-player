@@ -376,7 +376,9 @@
       <Setter Property="CornerRadius" Value="4"/>
       <Setter Property="Background" Value="{StaticResource SkinAPanelBrush}"/>
     </Style>
-    <SolidColorBrush x:Key="SeriesOnTrackRestBrush" Color="#FF5A5A5E"/>
+    <!-- 3:1 against the bar. With the keyboard on the slider the empty part gets lighter too: at 0 there is no filled part to show it. -->
+    <SolidColorBrush x:Key="SeriesOnTrackRestBrush" Color="#FF747479"/>
+    <SolidColorBrush x:Key="SeriesOnTrackRestFocusBrush" Color="#FF8E8E93"/>
     <Style x:Key="SeriesOnDivider" TargetType="Rectangle">
       <Setter Property="Width" Value="1"/>
       <Setter Property="Height" Value="12"/>
@@ -468,7 +470,9 @@
           <ControlTemplate TargetType="Slider">
             <!-- The hit area is the whole 16 px; the visible track is 4 px and square, in the middle. -->
             <Grid VerticalAlignment="Stretch" Background="Transparent" MinHeight="16">
-              <Border Height="4" VerticalAlignment="Center" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
+              <Border x:Name="rest" Height="4" VerticalAlignment="Center" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
+              <!-- The filled part never looks shorter than this while the slider has the keyboard. -->
+              <Rectangle x:Name="start" Width="4" Height="4" HorizontalAlignment="Left" Fill="{StaticResource SeriesOnFocusFillBrush}" Visibility="Collapsed"/>
               <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
                   <local:SliderHelperButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False">
@@ -503,6 +507,12 @@
                 </Track.IncreaseRepeatButton>
               </Track>
             </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="rest" Property="Background" Value="{StaticResource SeriesOnTrackRestFocusBrush}"/>
+                <Setter TargetName="start" Property="Visibility" Value="Visible"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -687,7 +697,9 @@
           <ControlTemplate TargetType="Slider">
             <!-- The hit area is the whole 28 px of the button row; the visible track is 2 px and square, in the middle. -->
             <Grid VerticalAlignment="Center" Background="Transparent" MinHeight="28">
-              <Border Height="2" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
+              <Border x:Name="rest" Height="2" Background="{StaticResource SeriesOnTrackRestBrush}" CornerRadius="0"/>
+              <!-- The filled part never looks shorter than this while the slider has the keyboard. -->
+              <Rectangle x:Name="start" Width="4" Height="2" HorizontalAlignment="Left" Fill="{StaticResource SeriesOnFocusFillBrush}" Visibility="Collapsed"/>
               <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                 <Track.DecreaseRepeatButton>
                   <local:SliderHelperButton Command="Slider.DecreaseLarge" IsHitTestVisible="False" Focusable="False" IsTabStop="False">
@@ -720,6 +732,12 @@
                 </Track.IncreaseRepeatButton>
               </Track>
             </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="rest" Property="Background" Value="{StaticResource SeriesOnTrackRestFocusBrush}"/>
+                <Setter TargetName="start" Property="Visibility" Value="Visible"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
