@@ -69,7 +69,7 @@ public class UiScaleTests
         Assert.Contains("if (!IsActive || QuickMenuPopup.IsOpen || SharedMenusAreOpen)", focus, StringComparison.Ordinal);
 
         var chrome = Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs");
-        Assert.Contains("FullscreenTransportPopup.IsOpen = floating && show && (IsActive || SharedMenusAreOpen);", chrome, StringComparison.Ordinal);
+        Assert.Contains("FullscreenTransportPopup.IsOpen = overPicture && show && (IsActive || SharedMenusAreOpen);", chrome, StringComparison.Ordinal);
     }
 }
 

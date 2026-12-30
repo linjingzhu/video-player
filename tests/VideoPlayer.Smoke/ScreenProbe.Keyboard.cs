@@ -97,7 +97,7 @@ internal static partial class ScreenProbe
         }
     }
 
-    // In fullscreen the bar is docked and Esc also leaves: the countdown comes first, and Tab goes through both.
+    // In fullscreen Esc also leaves: the countdown comes first, then the bar that has the keyboard, and Tab goes through both.
     private static async Task FullscreenByKeyboard(string first)
     {
         Click("Fullscreen_Click");
@@ -127,10 +127,14 @@ internal static partial class ScreenProbe
         }
 
         Key(0x1B);
+        await Wait(300);
+        Expect(_window.IsKeyboardFocused && _session.Shell.Screen == ShellScreen.Fullscreen,
+            $"the second Esc in fullscreen: {_session.Shell.Screen}, the keyboard on {KeyboardAt()}");
+        Key(0x1B);
         await Wait(500);
         if (_session.Shell.Screen == ShellScreen.Fullscreen)
         {
-            Problems.Add("the second Esc does not leave fullscreen");
+            Problems.Add("the third Esc does not leave fullscreen");
             Click("Fullscreen_Click");
         }
     }

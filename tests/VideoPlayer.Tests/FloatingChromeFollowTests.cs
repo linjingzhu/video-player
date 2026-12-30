@@ -41,7 +41,8 @@ public class FloatingChromeFollowTests
         Assert.DoesNotContain("new RectangleGeometry(", Chrome);
         // The window manager must not round its window either.
         var glass = RepoSources.Read("src/VideoPlayer.App/MainWindow.Glass.cs");
-        Assert.Contains("popup == CaptionPopup ? DwmDoNotRound : DwmRoundCorners", glass);
+        Assert.Contains("var panel = popup == FullscreenTransportPopup && _compactTransport;", glass);
+        Assert.Contains("var round = panel ? DwmRoundCorners : DwmDoNotRound;", glass);
     }
 
     [Fact]
@@ -64,8 +65,10 @@ public class FloatingChromeFollowTests
     {
         Assert.Contains("_captionClickUntil = DateTimeOffset.UtcNow.AddSeconds(SeriesOn.FullscreenIdleHideSeconds);", Chrome);
         Assert.Contains("(show && CaptionShownByClick)", Chrome);
-        // Window mode only: fullscreen has no title bar at all.
-        Assert.Contains("_session.Shell.IsImmersive && !_fullscreen", Chrome);
+        // Window mode only: fullscreen has no title bar at all, there the click brings the bar.
+        var click = Chrome[Chrome.IndexOf("if (_session.Shell.ControlsOverPicture)", StringComparison.Ordinal)..Chrome.IndexOf("_engine.Host.MouseUp", StringComparison.Ordinal)];
+        Assert.Matches(@"if \(!_fullscreen\)\s*\{\s*_captionClickUntil", click);
+        Assert.Contains("_session.NoteActivity(DateTimeOffset.UtcNow);", click);
     }
 
     [Fact]

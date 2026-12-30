@@ -34,7 +34,8 @@ public class WindowCornerTests
         Assert.Equal(2, chrome.Split("CaptionBar.CornerRadius = CaptionCornerRadius;").Length - 1);
 
         var glass = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.Glass.cs");
-        Assert.Contains("if (popup != CaptionPopup)\n        {\n            _transportIsGlass = ", glass.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.Contains("var panel = popup == FullscreenTransportPopup && _compactTransport;", glass, StringComparison.Ordinal);
+        Assert.Contains("if (panel)\n        {\n            _transportIsGlass = ", glass.Replace("\r\n", "\n"), StringComparison.Ordinal);
         Assert.Equal(2, glass.Split("EnableAcrylic(").Length - 1); // that one call and the method itself
     }
 
@@ -122,7 +123,7 @@ public class WindowCornerTests
         var dpi = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.Dpi.cs");
         Assert.Contains("ReferenceEquals(e.OriginalSource, this)", dpi, StringComparison.Ordinal);
         Assert.Contains("focusWasInPopup |= popup.Child is { IsKeyboardFocusWithin: true }", dpi, StringComparison.Ordinal);
-        Assert.Contains("focused.Focus()", dpi, StringComparison.Ordinal);
+        Assert.Contains("FocusAgain(focused);", dpi, StringComparison.Ordinal);
     }
 
     private static string ReadRepoFile(params string[] parts)
