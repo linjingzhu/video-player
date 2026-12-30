@@ -25,8 +25,8 @@ public class KeyboardAndReaderTests
 
     [Theory]
     [InlineData("캡처 중 · 120장 중 3장 · 취소는 Esc", "캡처 중 · 120장 중 4장 · 취소는 Esc", true)]
-    [InlineData("유튜브 영상을 받는 중 · 취소는 Esc", "유튜브 영상을 받는 중 · 취소는 Esc · 5%", true)]
-    [InlineData("유튜브 영상을 받는 중 · 취소는 Esc · 99%", "유튜브 영상을 저장했습니다.", false)]
+    [InlineData("유튜브 영상을 다운로드하는 중 · 취소는 Esc", "유튜브 영상을 다운로드하는 중 · 취소는 Esc · 5%", true)]
+    [InlineData("유튜브 영상을 다운로드하는 중 · 취소는 Esc · 99%", "유튜브 영상을 저장했습니다.", false)]
     [InlineData("", "캡처 중 · 120장 중 1장 · 취소는 Esc", false)]
     public void Another_number_in_the_same_sentence_is_not_news(string before, string after, bool same)
         => Assert.Equal(same, NoticeText.SameWording(before, after));
