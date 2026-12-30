@@ -147,6 +147,7 @@ public partial class MainWindow : Window
         ApplyJumpSecondsChrome();
         EmptyStageCover.Visibility = shell.StageEmpty ? Visibility.Visible : Visibility.Collapsed;
         PlayerHost.Visibility = shell.StageEmpty ? Visibility.Hidden : Visibility.Visible;
+        RefreshStartPage();
         // With nothing open the transport buttons have nothing to act on, so they are disabled rather than silently doing nothing.
         var hasMedia = !shell.StageEmpty;
         foreach (var button in new[] { PlayButton, StopButton, SkipBackButton, SkipForwardButton })
@@ -166,7 +167,8 @@ public partial class MainWindow : Window
             BindSubtitleRows();
         }
         NextCtaButton.Content = shell.NextEpisode.Label;
-        System.Windows.Automation.AutomationProperties.SetName(NextCtaButton, shell.NextEpisode.AutoNextPending ? UiCopy.NextEpisodeSoon : UiCopy.NextEpisode);
+        System.Windows.Automation.AutomationProperties.SetName(NextCtaButton, shell.NextEpisode.SpokenName);
+        System.Windows.Automation.AutomationProperties.SetName(CancelAutoNextButton, $"{shell.NextEpisode.Name} {shell.NextEpisode.CancelLabel}");
         NextCtaPanel.Visibility = shell.NextEpisode.ShowCta ? Visibility.Visible : Visibility.Collapsed;
         CancelAutoNextButton.Visibility = shell.NextEpisode.AutoNextPending ? Visibility.Visible : Visibility.Collapsed;
         if (shell.StageEmpty || shell.Transport.Duration <= 0)
@@ -975,6 +977,38 @@ public partial class MainWindow : Window
             ShowMainPage();
             RefreshShell();
         }
+    }
+
+    // Looked up when the start page appears or the video of the row changes, not with every refresh: it asks the disk.
+    private ContinueWatching? _offered;
+
+    private void RefreshStartPage()
+    {
+        var pointer = _session.Shell.StageEmpty ? _session.Resume.Continue : null;
+        if (ReferenceEquals(pointer, _offered))
+        {
+            return;
+        }
+
+        _offered = pointer;
+        var offer = pointer is null ? null : _session.ContinueOffer();
+        EmptyResumeButton.Visibility = offer is null ? Visibility.Collapsed : Visibility.Visible;
+        if (offer is { } last)
+        {
+            EmptyResumeTitle.Text = $"{UiCopy.ContinueWatching} · {last.Title}";
+            EmptyResumePlace.Text = string.Format(UiCopy.ContinueFrom, TransportState.Format(last.Position));
+            EmptyResumeButton.ToolTip = last.Title;
+            System.Windows.Automation.AutomationProperties.SetName(EmptyResumeButton, $"{EmptyResumeTitle.Text} · {EmptyResumePlace.Text}");
+        }
+    }
+
+    private void EmptyResume_Click(object sender, RoutedEventArgs e)
+    {
+        _session.ContinueWatching();
+        ShowMainPage();
+        // If it could not be opened, look again whether the file is there.
+        _offered = null;
+        RefreshShell();
     }
 
     private void OpenFile_Click(object sender, RoutedEventArgs e)

@@ -38,10 +38,16 @@ public static class UiCopy
     public const string JumpSecondsConfirm = "확인";
     public const string JumpSecondsMinus = "−";
     public const string JumpSecondsPlus = "+";
+    /// <summary>Behind the title that the start page offers to go on with.</summary>
+    public const string ContinueFrom = "{0}부터";
     public const string NextEpisode = "다음 화";
-    public const string NextEpisodeCta = "다음 화 >";
-    // What a screen reader says for the button that counts down; the number on it is for the eyes.
+    /// <summary>What comes next in the YouTube list is a video, not an episode.</summary>
+    public const string NextVideo = "다음 영상";
+    /// <summary>The button that counts down. The seconds come first: "다음 화 (4)" read as the fourth episode.</summary>
+    public const string NextIn = "{0}초 뒤 {1}";
+    // What a screen reader says for that button; the number on it is for the eyes.
     public const string NextEpisodeSoon = "5초 뒤 다음 화를 재생합니다. 취소는 Esc";
+    public const string NextVideoSoon = "5초 뒤 다음 영상을 재생합니다. 취소는 Esc";
     public const string NextEpisodeCancel = "취소";
     public const string PreviousEpisodeIcon = "⏮";
     public const string NextEpisodeIcon = "⏭";

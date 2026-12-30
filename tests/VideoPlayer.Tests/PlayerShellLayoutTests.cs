@@ -90,8 +90,7 @@ public class PlayerShellLayoutTests
         Assert.True(shell.Transport.NextEpisodeIconOnly);
         Assert.Equal(UiCopy.NextEpisodeIcon, shell.Transport.NextIcon);
         Assert.NotEqual(UiCopy.NextEpisode, shell.Transport.NextIcon);
-        Assert.Equal("다음 화 >", shell.NextEpisode.Label);
-        Assert.Equal("다음 화 >", UiCopy.NextEpisodeCta);
+        Assert.Equal("다음 화", shell.NextEpisode.Label);
     }
 
     [Fact]

@@ -212,6 +212,16 @@
                       </StackPanel>
                     </Button>
                   </StackPanel>
+                  <!-- As wide as the three tiles at most. The place stays readable when the title is cut. -->
+                  <Button x:Name="EmptyResumeButton" Click="EmptyResume_Click" Style="{StaticResource SkinATextButton}" HorizontalAlignment="Center"
+                          MaxWidth="428" Margin="0,16,0,0" Visibility="Collapsed">
+                    <DockPanel>
+                      <local:MaterialIcon DockPanel.Dock="Left" Data="{StaticResource Material.PlayArrow}" Width="16" Height="16" Margin="0,0,4,0"
+                                          Foreground="{StaticResource SkinATextBrush}" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="EmptyResumePlace" DockPanel.Dock="Right" Foreground="{StaticResource SeriesOnSecondaryBrush}" Margin="8,0,0,0"/>
+                      <TextBlock x:Name="EmptyResumeTitle" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                  </Button>
                   <TextBlock Text="영상 파일을 여기에 놓아도 됩니다 · 화면 우클릭: 전체 메뉴 · F1: 단축키" Foreground="{StaticResource SeriesOnSecondaryBrush}"
                              HorizontalAlignment="Center" Margin="0,16,0,0"/>
                 </StackPanel>
@@ -434,10 +444,10 @@
                 <!-- Background #01000000: a layered (transparent) popup lets the mouse through every pixel whose alpha is 0,
                      so a button with a Transparent fill would pass the click on to the video. Alpha 1 is invisible and catches it. -->
                 <StackPanel x:Name="NextCtaPanel" HorizontalAlignment="Right" Visibility="Collapsed" Background="{StaticResource SkinAHitTestBrush}">
-                  <Button x:Name="NextCtaButton" Content="다음 화 >" Click="Next_Click" AutomationProperties.LiveSetting="Assertive" Style="{StaticResource NextCtaButton}"/>
+                  <Button x:Name="NextCtaButton" Content="다음 화" Click="Next_Click" AutomationProperties.LiveSetting="Assertive" Style="{StaticResource NextCtaButton}"/>
                   <Button x:Name="CancelAutoNextButton" Content="취소" Click="CancelAutoNext_Click" Margin="0,8,0,0"
                           ToolTip="취소 (Esc)" AutomationProperties.Name="다음 화 취소"
-                          Style="{StaticResource NextCtaButton}" BorderBrush="Transparent" Visibility="Collapsed"/>
+                          Style="{StaticResource NextCtaButton}" Visibility="Collapsed"/>
                 </StackPanel>
               </StackPanel>
       </Grid>

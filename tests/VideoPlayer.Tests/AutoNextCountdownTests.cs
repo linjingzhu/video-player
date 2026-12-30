@@ -1,4 +1,5 @@
 using VideoPlayer.Core.Playback;
+using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.Tests;
 
@@ -163,7 +164,9 @@ public class AutoNextCountdownTests
             }
 
             Assert.Equal(first, session.Current?.Path);
-            Assert.EndsWith("(5)", session.Shell.NextEpisode.Label, StringComparison.Ordinal);
+            // The seconds first: "다음 화 (5)" read as the fifth episode.
+            Assert.Equal("5초 뒤 다음 화", session.Shell.NextEpisode.Label);
+            Assert.Equal(UiCopy.NextEpisodeSoon, session.Shell.NextEpisode.SpokenName);
 
             session.Tick(t0.AddSeconds(64));
             Assert.Equal(first, session.Current?.Path);
