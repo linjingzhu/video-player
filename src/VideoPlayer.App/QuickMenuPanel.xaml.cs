@@ -25,15 +25,15 @@ public partial class QuickMenuPanel : UserControl
     public void SetMediaState(bool hasMedia, bool canCapture, bool canEditSubtitle, bool isYouTube)
     {
         SubtitleLanguageTile.IsEnabled = hasMedia && !isYouTube;
-        SubtitleLanguageTile.ToolTip = isYouTube ? "유튜브 영상은 자막을 표시할 수 없습니다." : hasMedia ? "주 자막과 보조 자막의 언어 및 파일 선택" : "동영상을 먼저 열어 주세요.";
+        SubtitleLanguageTile.ToolTip = isYouTube ? "유튜브 영상은 자막을 표시할 수 없습니다." : hasMedia ? "주 자막과 보조 자막의 언어 및 파일 선택" : "영상을 먼저 열어 주세요.";
         SubtitleEditTile.IsEnabled = hasMedia && canEditSubtitle;
         SubtitleEditTile.ToolTip = SubtitleEditTile.IsEnabled ? "선택한 자막 파일을 메모장에서 편집"
             : isYouTube ? "유튜브 영상은 자막을 표시할 수 없습니다."
-            : hasMedia ? "자막 파일을 먼저 선택해 주세요. 내장 자막은 편집할 수 없습니다." : "동영상을 먼저 열어 주세요.";
+            : hasMedia ? "자막 파일을 먼저 선택해 주세요. 내장 자막은 편집할 수 없습니다." : "영상을 먼저 열어 주세요.";
         AspectRatioTile.IsEnabled = hasMedia;
-        AspectRatioTile.ToolTip = hasMedia ? "원본, 16:9 또는 4:3 화면 비율" : "동영상을 먼저 열어 주세요.";
+        AspectRatioTile.ToolTip = hasMedia ? "원본, 16:9 또는 4:3 화면 비율" : "영상을 먼저 열어 주세요.";
         VideoAdjustmentTile.IsEnabled = hasMedia;
-        VideoAdjustmentTile.ToolTip = hasMedia ? "화면 맞춤, 전체화면, 항상 위 및 HDR" : "동영상을 먼저 열어 주세요.";
+        VideoAdjustmentTile.ToolTip = hasMedia ? "화면 맞춤, 전체화면, 항상 위 및 HDR" : "영상을 먼저 열어 주세요.";
         ScreenshotTile.IsEnabled = canCapture;
         ScreenshotTile.ToolTip = canCapture ? "현재 영상의 캡처 장수, 간격, 형식 및 저장 폴더" : "파일이나 유튜브 영상을 열면 쓸 수 있습니다. 유튜브는 불러온 뒤에 켜집니다.";
     }

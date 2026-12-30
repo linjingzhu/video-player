@@ -421,7 +421,7 @@ public partial class MainWindow
         InitMaximizedInset();
         InitToolTipsInPopups();
         // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
-        Activated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
+        Activated += (_, _) => { ReadEditedSubtitleAgain(); ApplyChromeVisibility(); UpdateOverlayPopup(); };
         Deactivated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
         StateChanged += (_, _) => { ApplyStageEdgeInset(); UpdateOverlayPopup(); };
         // Fullscreen, maximize and resize change the picture area; the overlay window follows at once, not on the next tick.

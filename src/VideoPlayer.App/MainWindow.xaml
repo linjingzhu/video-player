@@ -212,7 +212,7 @@
                       </StackPanel>
                     </Button>
                   </StackPanel>
-                  <TextBlock Text="동영상 파일을 여기에 놓아도 됩니다 · 화면 우클릭: 전체 메뉴 · F1: 단축키" Foreground="{StaticResource SeriesOnSecondaryBrush}"
+                  <TextBlock Text="영상 파일을 여기에 놓아도 됩니다 · 화면 우클릭: 전체 메뉴 · F1: 단축키" Foreground="{StaticResource SeriesOnSecondaryBrush}"
                              HorizontalAlignment="Center" Margin="0,16,0,0"/>
                 </StackPanel>
               </Border>
@@ -552,9 +552,14 @@
                                FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                                Foreground="{StaticResource PackTextBrush}"/>
                   </DockPanel>
+                  <Button x:Name="OpenSubtitleFileButton" DockPanel.Dock="Bottom" Content="자막 파일 열기" Margin="0,8,0,0" HorizontalAlignment="Left"
+                          Click="OpenSubtitleFile_Click" Style="{StaticResource CaptureSheetButton}" TabIndex="1"
+                          ToolTip="다른 이름이나 다른 폴더의 SRT·SMI 파일을 고릅니다. 파일을 창에 놓아도 됩니다."/>
                   <!-- TabIndex: 닫기 stands before the rows, but the first Tab has to land on a subtitle. -->
                   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="0">
                     <StackPanel>
+                      <TextBlock x:Name="NoSubtitlesText" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource PackTextBrush}"
+                                 FontFamily="{StaticResource UiFont}" Margin="0,0,0,12" Visibility="Collapsed"/>
                       <TextBlock Text="주 자막 (하단)" FontSize="11" Foreground="{StaticResource PackMutedBrush}"
                                  FontFamily="{StaticResource UiFont}" Margin="0,0,0,6"/>
                       <StackPanel x:Name="PrimarySubtitleRows"/>

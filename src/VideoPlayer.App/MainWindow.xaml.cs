@@ -710,8 +710,7 @@ public partial class MainWindow : Window
             // A YouTube picture never shows subtitles in the player, so the row is not offered as a switch that is on.
             SetMenuEnabled(menu, "captions", !_session.IsYouTube);
             SetMenuChecked(menu, "captions", _session.Shell.Transport.CaptionsOn && !_session.IsYouTube);
-            var localFileOpen = _session.CanAutoloadSidecars && _session.Engine.IsOpen;
-            SetMenuEnabled(menu, "subtitles", localFileOpen);
+            SetMenuEnabled(menu, "subtitles", _session.CanShowSubtitles);
         }
 
         ShellMenuHooks.Apply(this);
@@ -981,14 +980,12 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFileDialog
         {
-            Filter = SupportedFormats.VideoFileFilter,
+            Filter = SupportedFormats.OpenFileFilter,
             Multiselect = true
         };
         if (dialog.ShowDialog(this) == true)
         {
-            _session.Drop(dialog.FileNames);
-            ShowMainPage();
-            RefreshShell();
+            OpenPaths(dialog.FileNames);
         }
     }
 
@@ -1942,6 +1939,8 @@ public partial class MainWindow : Window
         if (e.Data.GetDataPresent(DataFormats.FileDrop)
             && e.Data.GetData(DataFormats.FileDrop) is string[] files)
         {
+            // The window the files came from has the keyboard still. The controls and the notices over the picture show only while this one has it.
+            Activate();
             OpenPaths(files);
         }
     }
