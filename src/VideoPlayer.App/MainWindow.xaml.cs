@@ -131,7 +131,7 @@ public partial class MainWindow : Window
         UpdateSnapshotButton();
         // A failure message wins; otherwise a YouTube video that has not started shows the loading notice, also after an automatic next.
         var loading = !shell.Status.Visible && _session.IsLoadingStream;
-        StatusText.Text = loading ? UiCopy.YouTubeOpening : shell.Status.Text;
+        Say(StatusText, loading ? UiCopy.YouTubeOpening : shell.Status.Text);
         StatusBar.Visibility = shell.Status.Visible || loading ? Visibility.Visible : Visibility.Collapsed;
         OverlayTime.Text = TimeOnTheBar();
         // A screen reader gets the readable value, not the raw 0..duration number of the slider.
@@ -953,7 +953,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        StatusText.Text = UiCopy.YouTubeOpening;
+        Say(StatusText, UiCopy.YouTubeOpening);
         StatusBar.Visibility = Visibility.Visible;
         UpdateOverlayPopup();
         Mouse.OverrideCursor = Cursors.Wait;
@@ -1605,7 +1605,11 @@ public partial class MainWindow : Window
     /// Esc closes what lies on top: a sheet, the playlist that has the keyboard, fullscreen. A job can be many minutes of work,
     /// so it is cancelled only when there is nothing left to close.
     /// </summary>
-    private bool EscClosesSomething => AnySheetOpen() || PlaylistHasKeyboard || _fullscreen;
+    private bool EscClosesSomething => AnySheetOpen() || PlaylistHasKeyboard || _fullscreen || SeriesPage.IsVisible;
+
+    /// <summary>One press does one thing: held down, these would switch on and off many times a second. The arrows and the speed go on while they are held.</summary>
+    private static bool ActsOncePerPress(Key key)
+        => key is Key.Space or Key.Enter or Key.F11 or Key.M or Key.T or Key.P or Key.L or Key.V or Key.I or Key.O or Key.R;
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -1707,6 +1711,18 @@ public partial class MainWindow : Window
         {
             return;
         }
+        if (e.IsRepeat && ActsOncePerPress(e.Key))
+        {
+            e.Handled = true;
+            return;
+        }
+        // In a sheet up and down go from row to row, round and round; the volume is for the player.
+        if (e.Key is Key.Up or Key.Down && Keyboard.Modifiers == ModifierKeys.None && OpenSheet() is { IsKeyboardFocusWithin: true })
+        {
+            (Keyboard.FocusedElement as UIElement)?.MoveFocus(new TraversalRequest(e.Key == Key.Up ? FocusNavigationDirection.Up : FocusNavigationDirection.Down));
+            e.Handled = true;
+            return;
+        }
         // F10 arrives as a system key; the Menu key and Shift+F10 are Windows' keys for the context menu.
         var pressed = e.Key == Key.System ? e.SystemKey : e.Key;
         if (!IsStageMenuKey(pressed))
@@ -1770,6 +1786,12 @@ public partial class MainWindow : Window
                 if (_session.Shell.Clip.CanSave)
                 {
                     ClipSave_Click(this, new RoutedEventArgs());
+                }
+                else if (!_clipSaving)
+                {
+                    // 저장 is grey and says why only under the pointer.
+                    _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.ClipSaveBlocked);
+                    RefreshShell();
                 }
 
                 e.Handled = true;
@@ -1913,6 +1935,11 @@ public partial class MainWindow : Window
             case Key.Escape when _session.Shell.Jump.Open:
                 _session.CloseJumpSecondsSheet();
                 RefreshShell();
+                e.Handled = true;
+                break;
+            case Key.Escape when SeriesPage.IsVisible:
+                ShowMainPage();
+                FocusStage();
                 e.Handled = true;
                 break;
             case Key.Escape when _fullscreen:

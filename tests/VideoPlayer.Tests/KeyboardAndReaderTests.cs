@@ -41,7 +41,9 @@ public class KeyboardAndReaderTests
             Assert.Equal(name == "StatusText" ? "Assertive" : "Polite", (string?)Named(window, name).Attribute("AutomationProperties.LiveSetting"));
         }
 
-        foreach (var name in Notices.Concat(["CaptureCountText", "CaptureIntervalText", "ClipFpsText", "JumpSecondsValue"]))
+        string[] sheets = ["ClipSheetTitle", "CaptureSheetTitle", "SubtitleSheetTitle", "JumpSheetTitle"];
+        Assert.All(sheets, name => Assert.Equal("Polite", (string?)Named(window, name).Attribute("AutomationProperties.LiveSetting")));
+        foreach (var name in Notices.Concat(sheets).Concat(["CaptureCountText", "CaptureIntervalText", "ClipFpsText", "JumpSecondsValue"]))
         {
             Named(window, name);
             Assert.Contains(name, announce, StringComparison.Ordinal);
@@ -90,11 +92,60 @@ public class KeyboardAndReaderTests
 
         var window = XDocument.Parse(Read("src/VideoPlayer.App/MainWindow.xaml"));
         Assert.Equal("취소 (Esc)", (string?)Named(window, "CancelAutoNextButton").Attribute("ToolTip"));
+        // Without an outline it was a word on the picture, and only the pointer showed that it is a button.
+        Assert.Null(Named(window, "CancelAutoNextButton").Attribute("BorderBrush"));
 
         // It starts by itself, so a screen reader says it once, with the way out of it; not every second of it.
         Assert.Equal("Assertive", (string?)Named(window, "NextCtaButton").Attribute("AutomationProperties.LiveSetting"));
         Assert.StartsWith($"{AutoNextOffer.CancelWindow.TotalSeconds:0}초 뒤 다음 화", UiCopy.NextEpisodeSoon);
+        Assert.StartsWith($"{AutoNextOffer.CancelWindow.TotalSeconds:0}초 뒤 다음 영상", UiCopy.NextVideoSoon);
         Assert.Contains("CancelAutoNextButton.IsVisibleChanged += (_, _) => announce();", Read("src/VideoPlayer.App/MainWindow.Announce.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Held_down_a_switch_works_once_and_a_step_goes_on()
+    {
+        var handler = KeyHandler();
+        Assert.Contains("if (e.IsRepeat && ActsOncePerPress(e.Key))", handler, StringComparison.Ordinal);
+        var once = Read("src/VideoPlayer.App/MainWindow.xaml.cs").Split('\n').Single(static line => line.Contains("=> key is Key.Space", StringComparison.Ordinal));
+        Assert.All(new[] { "Space", "Enter", "F11", "M", "T", "P", "L", "V", "I", "O", "R" }, key => Assert.Contains($"Key.{key}", once, StringComparison.Ordinal));
+        Assert.All(new[] { "Left", "Right", "Up", "Down", "Oem" }, key => Assert.DoesNotContain($"Key.{key}", once, StringComparison.Ordinal));
+    }
+
+    // Answers: with the keyboard in a sheet, do up and down go through its rows instead of changing the volume?
+    [Fact]
+    public void Up_and_down_in_a_sheet_go_from_row_to_row()
+    {
+        Assert.Contains("if (e.Key is Key.Up or Key.Down && Keyboard.Modifiers == ModifierKeys.None && OpenSheet() is { IsKeyboardFocusWithin: true })", KeyHandler(), StringComparison.Ordinal);
+        var window = XDocument.Parse(Read("src/VideoPlayer.App/MainWindow.xaml"));
+        foreach (var layer in new[] { "OverlayTopRightLayer", "OverlayRightLayer", "OverlayCenterLayer" })
+        {
+            Assert.Equal("Cycle", (string?)Named(window, layer).Attribute("KeyboardNavigation.DirectionalNavigation"));
+        }
+    }
+
+    [Fact]
+    public void Esc_on_the_folder_page_goes_back_to_the_video_and_fullscreen_stays()
+    {
+        var code = Read("src/VideoPlayer.App/MainWindow.xaml.cs");
+        var page = code.IndexOf("case Key.Escape when SeriesPage.IsVisible:", StringComparison.Ordinal);
+        Assert.InRange(page, 1, code.IndexOf("case Key.Escape when _fullscreen:", StringComparison.Ordinal));
+        Assert.StartsWith("ShowMainPage();\n                FocusStage();", code[page..].Split(":\n", 2)[1].TrimStart(), StringComparison.Ordinal);
+    }
+
+    // Answers: after a message or another program, is the keyboard back in the playlist or the sheet it was in? The tour does it with a real dialog.
+    [Fact]
+    public void The_keyboard_comes_back_to_the_popup_it_was_in_after_the_popup_is_open_again()
+    {
+        var activated = Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs").Split('\n').Single(static line => line.Contains("Activated += ", StringComparison.Ordinal) && line.Contains("TakeKeyboardBack", StringComparison.Ordinal));
+        foreach (var opens in new[] { "ApplyChromeVisibility();", "UpdateOverlayPopup();", "ApplySidebar();" })
+        {
+            Assert.InRange(activated.IndexOf(opens, StringComparison.Ordinal), 0, activated.IndexOf("TakeKeyboardBack();", StringComparison.Ordinal));
+        }
+
+        var remember = Method(Read("src/VideoPlayer.App/MainWindow.Focus.cs"), "void RememberKeyboardInPopups()");
+        Assert.Contains("e.NewFocus is null", remember, StringComparison.Ordinal);
+        Assert.Contains("Keyboard.GotKeyboardFocusEvent", remember, StringComparison.Ordinal);
     }
 
     [Fact]

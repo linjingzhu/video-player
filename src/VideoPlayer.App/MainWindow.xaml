@@ -461,7 +461,7 @@
                       Effect="{StaticResource CaptureSheetShadow}"
                       Visibility="Collapsed">
                 <StackPanel>
-                  <TextBlock x:Name="CaptureSheetTitle" Text="캡처"
+                  <TextBlock x:Name="CaptureSheetTitle" Text="캡처" AutomationProperties.LiveSetting="Polite"
                              FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                              Foreground="{StaticResource CaptureTextBrush}" Margin="0,0,0,14"/>
                   <StackPanel>
@@ -558,7 +558,7 @@
                   <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                     <Button x:Name="SubtitlesCloseButton" DockPanel.Dock="Right" Click="SubtitlesClose_Click" Style="{StaticResource RailButton}"
                             ToolTip="닫기 (Esc)" AutomationProperties.Name="자막 닫기"><local:MaterialIcon Data="{StaticResource Material.Close}" Width="16" Height="16" Foreground="{StaticResource PackTextBrush}"/></Button>
-                    <TextBlock Text="자막" VerticalAlignment="Center"
+                    <TextBlock x:Name="SubtitleSheetTitle" Text="자막" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
                                FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                                Foreground="{StaticResource PackTextBrush}"/>
                   </DockPanel>
@@ -593,7 +593,7 @@
                         Effect="{StaticResource JumpSheetShadow}"
                         MouseLeftButtonDown="JumpSecondsSheet_EatClick">
                   <StackPanel>
-                    <TextBlock Text="이동 간격(초)"
+                    <TextBlock x:Name="JumpSheetTitle" Text="이동 간격(초)" AutomationProperties.LiveSetting="Polite"
                                FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                                Foreground="{StaticResource JumpTextBrush}" Margin="0,0,0,14"/>
                     <StackPanel>
@@ -640,7 +640,7 @@
                   Effect="{StaticResource ClipSheetShadow}"
                   MouseLeftButtonDown="ClipSheet_EatClick">
             <StackPanel>
-              <TextBlock Text="구간 저장"
+              <TextBlock x:Name="ClipSheetTitle" Text="구간 저장" AutomationProperties.LiveSetting="Polite"
                          FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                          Foreground="{StaticResource ClipTextBrush}" Margin="0,0,0,14"/>
               <StackPanel>

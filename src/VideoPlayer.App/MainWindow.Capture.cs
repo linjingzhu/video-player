@@ -47,13 +47,13 @@ public partial class MainWindow
 
         var banner = _session.Shell.CaptureBanner;
         CaptureBanner.Visibility = banner.Visible ? Visibility.Visible : Visibility.Collapsed;
-        if (banner.Visible && CaptureBannerText.Text != banner.Text)
+        if (banner.Visible && WholeWordsLine.Sentence(CaptureBannerText) != banner.Text)
         {
             _captureBannerSince = DateTimeOffset.UtcNow;
         }
 
-        CaptureBannerText.Text = banner.Text;
         CaptureBannerFolderButton.Visibility = banner.HasFolderLink ? Visibility.Visible : Visibility.Collapsed;
+        Say(CaptureBannerText, banner.Text);
         CaptureBanner.IsHitTestVisible = banner.HasFolderLink;
         CaptureBanner.Background = banner.Kind == CaptureBannerKind.Failure
             ? Tokens.Brush("SkinADangerOverlayBrush")

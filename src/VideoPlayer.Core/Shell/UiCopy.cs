@@ -143,6 +143,8 @@ public static class UiCopy
     public const string NoSubtitleFiles = "영상과 이름이 같은 자막 파일이 없습니다.";
     public const string NoSubtitles = "이 영상에는 고를 자막이 없습니다.";
 
+    /// <summary>Behind the name of a sheet, for a screen reader only: the sheet does not take the keyboard by itself.</summary>
+    public const string SheetEntry = "Tab을 누르면 창 안으로 들어갑니다.";
     public const string ClipSave = "구간 저장";
     public const string ClipStart = "시작";
     public const string ClipEnd = "끝";
