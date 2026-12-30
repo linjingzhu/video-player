@@ -48,15 +48,9 @@ public partial class MainWindow
 
         ApplyChromeVisibility();
         UpdateOverlayPopup();
-        if (focusWasInPopup && focused is not null)
+        if (focusWasInPopup)
         {
-            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
-            {
-                if (focused.IsVisible)
-                {
-                    focused.Focus();
-                }
-            }));
+            FocusAgain(focused);
         }
     }
 

@@ -31,7 +31,7 @@ public partial class MainWindow
         [
             (OverlayTopPopup, OverlayTopLayer, (size, area) => new Point((area.Width - size.Width) / 2, BelowCaption(NoticeGap))),
             // In a narrow window the controller reaches the corner, so 다음 화 in the bottom right corner has to sit above it.
-            (OverlayBottomRightPopup, OverlayBottomRightLayer, (size, area) => new Point(area.Width - size.Width, area.Height - size.Height - (_transportInPopup ? FloatingTransport.Reach(Ui) : 0))),
+            (OverlayBottomRightPopup, OverlayBottomRightLayer, (size, area) => new Point(area.Width - size.Width, area.Height - size.Height - ControlsReach)),
             (OverlayTopLeftPopup, OverlayTopLeftLayer, (size, area) => new Point(0, BelowCaption(NoticeGap) + BannerInTheWay(size, area))),
             // The capture sheet hangs from the top right, where the caption bar keeps 퀵메뉴 and the window buttons: the whole popup starts below
             // them, because the shadow around the sheet takes clicks as well.
