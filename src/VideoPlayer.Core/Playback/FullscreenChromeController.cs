@@ -9,9 +9,9 @@ public static class FullscreenChromeController
     /// <summary>The controller stays up for the last stretch of a video so the end is never a surprise.</summary>
     public static readonly TimeSpan EndForceShow = TimeSpan.FromSeconds(30);
 
-    public static bool ShouldShow(bool immersive, bool paused, DateTimeOffset now, DateTimeOffset lastActivity, TimeSpan? remaining = null)
+    public static bool ShouldShow(bool overPicture, bool paused, DateTimeOffset now, DateTimeOffset lastActivity, TimeSpan? remaining = null)
     {
-        if (!immersive)
+        if (!overPicture)
         {
             return true;
         }

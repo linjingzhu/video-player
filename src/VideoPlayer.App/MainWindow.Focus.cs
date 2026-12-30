@@ -67,6 +67,23 @@ public partial class MainWindow
         Keyboard.Focus(this);
     }
 
+    /// <summary>A popup that closes takes the keyboard focus inside it along; the element gets it back once its popup is open again, unless something else has it by then.</summary>
+    private void FocusAgain(UIElement? element)
+    {
+        if (element is null)
+        {
+            return;
+        }
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (element.IsVisible && (Keyboard.FocusedElement is null || ReferenceEquals(Keyboard.FocusedElement, this)))
+            {
+                element.Focus();
+            }
+        }));
+    }
+
     private void OpenSidebarWithFocus()
     {
         if (!_session.Shell.Sidebar.Open)

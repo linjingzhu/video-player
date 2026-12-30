@@ -85,11 +85,13 @@ public partial class MainWindow
         }
 
         var hwnd = source.Handle;
-        var round = popup == CaptionPopup ? DwmDoNotRound : DwmRoundCorners;
-        var rounds = DwmSetWindowAttribute(hwnd, DwmWindowCornerPreference, ref round, sizeof(int)) == 0;
         // The title bar is opaque and rounds only its top corners in its own drawing (see CaptionCornerRadius). The acrylic would
         // paint its tint over the whole window rectangle, the cut-away corners too, and Windows can only round all four corners.
-        if (popup != CaptionPopup)
+        // The bar of fullscreen is the docked one, opaque and square from edge to edge.
+        var panel = popup == FullscreenTransportPopup && _compactTransport;
+        var round = panel ? DwmRoundCorners : DwmDoNotRound;
+        var rounds = DwmSetWindowAttribute(hwnd, DwmWindowCornerPreference, ref round, sizeof(int)) == 0;
+        if (panel)
         {
             _transportIsGlass = FloatingTransport.UsesGlass(rounds, SystemParameters.IsRemoteSession, RenderCapability.Tier >> 16, DesktopAdapterVendor.Value) && EnableAcrylic(hwnd);
             ApplyChromeVisibility();

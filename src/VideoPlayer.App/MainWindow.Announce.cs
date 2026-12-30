@@ -30,7 +30,7 @@ public partial class MainWindow
             var announce = WhenQuiet(500, () =>
             {
                 // With the floating controller the level also stands over the picture (음량 75), and that line has just been read.
-                if (gauge != VolumeSlider || !_transportInPopup)
+                if (gauge != VolumeSlider || !_compactTransport)
                 {
                     (UIElementAutomationPeer.FromElement(gauge) as GaugeSliderAutomationPeer)?.RaiseValueChanged();
                 }

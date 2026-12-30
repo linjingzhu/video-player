@@ -117,8 +117,8 @@ public class PointerAndPictureTests
         session.NudgeVolumeFromWheel(-0.05, showOsd: true);
         Assert.Equal(StageVolume.Osd(0.35), session.Shell.OverlaySkip);
 
-        Assert.Contains("_session.SetVolume(e.NewValue, showOsd: _transportInPopup);", Main, StringComparison.Ordinal);
-        Assert.Contains("_session.NudgeVolumeFromWheel(e.Delta > 0 ? 0.05 : -0.05, showOsd: _transportInPopup);", Main, StringComparison.Ordinal);
+        Assert.Contains("_session.SetVolume(e.NewValue, showOsd: _compactTransport);", Main, StringComparison.Ordinal);
+        Assert.Contains("_session.NudgeVolumeFromWheel(e.Delta > 0 ? 0.05 : -0.05, showOsd: _compactTransport);", Main, StringComparison.Ordinal);
     }
 
     private static XElement Named(string name)

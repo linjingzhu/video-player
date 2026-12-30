@@ -40,7 +40,9 @@ public sealed class PlayerShell
     public string OverlaySecondarySubtitle { get; set; } = "";
     public bool IsPaused { get; set; } = true;
     public bool ChromeVisible { get; set; } = true;
-    /// <summary>Windowed with media loaded: chrome floats over the video and hides while playing. Fullscreen docks the controller instead.</summary>
+    /// <summary>With media loaded the controls lie over the picture and hide while it plays, in a window as in fullscreen.</summary>
+    public bool ControlsOverPicture => Screen is ShellScreen.Main or ShellScreen.Fullscreen && !StageEmpty;
+    /// <summary>Windowed with media loaded: the title bar floats, and the controls are the compact controller. In fullscreen they are the whole bar.</summary>
     public bool IsImmersive => Screen == ShellScreen.Main && !StageEmpty;
     /// <summary>The 재생목록 panel can be opened everywhere except fullscreen (windowed playback shows it beside the picture).</summary>
     public bool SidebarAvailable => Screen != ShellScreen.Fullscreen;

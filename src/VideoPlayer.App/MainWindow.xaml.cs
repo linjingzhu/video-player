@@ -1477,7 +1477,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        _session.SetVolume(e.NewValue, showOsd: _transportInPopup);
+        _session.SetVolume(e.NewValue, showOsd: _compactTransport);
         VolumePercent.Text = _session.Shell.Volume.PercentText + "%";
         ShowFloatingVolume();
     }
@@ -1499,7 +1499,7 @@ public partial class MainWindow : Window
 
     private void Volume_MouseWheel(object sender, MouseWheelEventArgs e)
     {
-        _session.NudgeVolumeFromWheel(e.Delta > 0 ? 0.05 : -0.05, showOsd: _transportInPopup);
+        _session.NudgeVolumeFromWheel(e.Delta > 0 ? 0.05 : -0.05, showOsd: _compactTransport);
         SyncVolumeUi();
         ShowFloatingVolume();
         e.Handled = true;

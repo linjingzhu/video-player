@@ -16,6 +16,8 @@ namespace VideoPlayer.App;
 /// QuickTime-style chrome: with media loaded the title bar and transport leave the layout and float over the
 /// video as translucent, compact panels. They appear while the pointer moves (or the video is paused) and
 /// disappear again after <see cref="SeriesOn.FullscreenIdleHideSeconds"/> seconds of stillness.
+/// Fullscreen has no title bar, and its transport is the whole bar along the bottom edge; it comes and goes the same way,
+/// over a picture that always has the whole screen.
 /// Popups have their own HWND, so they also draw above the native mpv window.
 /// </summary>
 public partial class MainWindow
@@ -42,6 +44,9 @@ public partial class MainWindow
 
     private bool CaptionShownByClick => DateTimeOffset.UtcNow < _captionClickUntil;
     private bool _captionInPopup;
+
+    /// <summary>The bar is the small controller of the window now, not the whole one.</summary>
+    private bool _compactTransport;
     private NativePoint _lastCursor;
     private List<UIElement>? _fullOnlyItems;
 
@@ -97,23 +102,34 @@ public partial class MainWindow
     private void ApplyChromeVisibility()
     {
         var shell = _session.Shell;
+        var overPicture = shell.ControlsOverPicture;
         var floating = shell.IsImmersive;
         // Keyboard focus inside the controller keeps it on screen: hiding it would drop the focus.
-        var show = !floating || shell.ChromeVisible || FloatingChromeHasKeyboardFocus() || SharedMenusAreOpen;
+        var show = !overPicture || shell.ChromeVisible || FloatingChromeHasKeyboardFocus() || SharedMenusAreOpen;
+        var keyboardOn = TransportBar.IsKeyboardFocusWithin ? Keyboard.FocusedElement as UIElement : null;
+        var wasInPopup = _transportInPopup;
 
-        // Transport: docked bar <-> floating popup.
-        if (floating && !_transportInPopup)
+        // Transport: docked bar <-> popup over the picture.
+        if (overPicture && !_transportInPopup)
         {
             PlayerRoot.Children.Remove(TransportBar);
             FullscreenTransportPopup.Child = TransportBar;
             _transportInPopup = true;
         }
-        else if (!floating && _transportInPopup)
+        else if (!overPicture && _transportInPopup)
         {
             FullscreenTransportPopup.IsOpen = false;
             FullscreenTransportPopup.Child = null;
             PlayerRoot.Children.Add(TransportBar);
             _transportInPopup = false;
+        }
+
+        if (wasInPopup != _transportInPopup || _compactTransport != floating)
+        {
+            // The small rounded controller and the whole bar are two sizes and two kinds of window, and a window gets both when it opens.
+            FullscreenTransportPopup.IsOpen = false;
+            _compactTransport = floating;
+            FocusAgain(keyboardOn);
         }
 
         // Caption: docked bar <-> floating pill. Fullscreen has no caption at all.
@@ -150,7 +166,7 @@ public partial class MainWindow
         TransportBar.Margin = new Thickness(0, 0, 0, 0);
 
         PlaceFloatingTransport();
-        FullscreenTransportPopup.IsOpen = floating && show && (IsActive || SharedMenusAreOpen);
+        FullscreenTransportPopup.IsOpen = overPicture && show && (IsActive || SharedMenusAreOpen);
 
         if (captionFloats)
         {
@@ -188,7 +204,7 @@ public partial class MainWindow
             chrome.CaptionHeight = captionFloats ? 0 : (CaptionHeight * Ui) + PlayerRoot.Margin.Top;
         }
 
-        if (floating)
+        if (overPicture)
         {
             TransportDockSlot.Height = 0;
             TransportDockSlot.Visibility = Visibility.Collapsed;
@@ -205,7 +221,11 @@ public partial class MainWindow
         RestPointer();
     }
 
-    /// <summary>Compact and centred at the bottom of the window.</summary>
+    /// <summary>From the bottom edge of the picture to the top of the controls that lie over it, shown or not: what stands in the lower part of the picture stays above this.</summary>
+    private double ControlsReach
+        => !_transportInPopup ? 0 : _compactTransport ? FloatingTransport.Reach(Ui) : SeriesOn.TransportHeightPx * Ui;
+
+    /// <summary>Compact and centred at the bottom of the window; in fullscreen from edge to edge.</summary>
     private void PlaceFloatingTransport()
     {
         if (!_transportInPopup)
@@ -213,10 +233,10 @@ public partial class MainWindow
             return;
         }
 
-        var width = FloatingTransport.Width(PlayerRoot.ActualWidth, Ui);
+        var width = _compactTransport ? FloatingTransport.Width(PlayerRoot.ActualWidth, Ui) : PlayerRoot.ActualWidth;
         FullscreenTransportPopup.Width = width;
         FullscreenTransportPopup.HorizontalOffset = (PlayerRoot.ActualWidth - width) / 2;
-        FullscreenTransportPopup.VerticalOffset = Math.Max(0, PlayerRoot.ActualHeight - FloatingTransport.Reach(Ui));
+        FullscreenTransportPopup.VerticalOffset = Math.Max(0, PlayerRoot.ActualHeight - ControlsReach);
     }
 
     /// <summary>The floating caption sits in a popup, so the window caption no longer drags it.</summary>
@@ -307,9 +327,13 @@ public partial class MainWindow
                         DropPictureClick();
                     }
 
-                    if (_session.Shell.IsImmersive && !_fullscreen)
+                    if (_session.Shell.ControlsOverPicture)
                     {
-                        _captionClickUntil = DateTimeOffset.UtcNow.AddSeconds(SeriesOn.FullscreenIdleHideSeconds);
+                        if (!_fullscreen)
+                        {
+                            _captionClickUntil = DateTimeOffset.UtcNow.AddSeconds(SeriesOn.FullscreenIdleHideSeconds);
+                        }
+
                         _session.NoteActivity(DateTimeOffset.UtcNow);
                         ApplyChromeVisibility();
                     }
@@ -619,7 +643,7 @@ public partial class MainWindow
                 return false;
             }
 
-            // The docked bar (fullscreen, or nothing open) has the ordinary order, which never gets into a notice: go through both by hand.
+            // The docked bar (nothing open) has the ordinary order, which never gets into a notice: go through both by hand.
             CollectTabStops(PlayerRoot, stops);
         }
 
@@ -635,7 +659,7 @@ public partial class MainWindow
             return false; // focus is in some other control of the window; its own order applies
         }
 
-        if (retry && _session.Shell.IsImmersive && !FullscreenTransportPopup.IsOpen)
+        if (retry && _session.Shell.ControlsOverPicture && !FullscreenTransportPopup.IsOpen)
         {
             // The controller is hidden after idle seconds; a key press wakes it, but the popup opens on the next refresh.
             _session.UpdateChromeVisibility(DateTimeOffset.UtcNow);

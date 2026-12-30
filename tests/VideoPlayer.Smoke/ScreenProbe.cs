@@ -468,16 +468,7 @@ internal static partial class ScreenProbe
         await Step("the clock of the window after an error", ClockAfterAnError);
         await Step("a letter in Korean typing mode", LetterInKoreanMode);
 
-        await Step("fullscreen", async () =>
-        {
-            Open(first);
-            await Wait(1200);
-            Click("Fullscreen_Click");
-            await Pointer(0.5, 0.6);
-            await Shot("50-fullscreen");
-            Click("Fullscreen_Click");
-            await Wait(400);
-        });
+        await Step("fullscreen", FullscreenBar, 40);
         await Step("pointer and picture: clicks", PictureClicks);
         await Step("pointer and picture: rest and seek bar", PointerAtRest);
         await Step("upright video", async () =>
