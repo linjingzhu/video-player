@@ -12,7 +12,7 @@ internal static partial class ScreenProbe
         var video = Path.Combine(_media, "기타", "긴 영상.mp4");
         var folder = Directory.CreateTempSubdirectory("ieseo-subtitles-").FullName;
         var file = Path.Combine(folder, "받은 자막 최종 수정본.srt");
-        File.WriteAllText(file, "1\n00:00:00,000 --> 00:20:00,000\n다른 폴더에서 가져온 자막\n");
+        File.WriteAllText(file, "1\n00:00:00,000 --> 01:00:00,000\n다른 폴더에서 가져온 자막\n");
         var broken = Path.Combine(folder, "자막이 아닌 파일.srt");
         File.WriteAllBytes(broken, [0, 1, 2, 3, 0xff, 0xfe, 0, 9]);
 
@@ -48,7 +48,7 @@ internal static partial class ScreenProbe
         var editor = new System.Windows.Window { Width = 200, Height = 120, Left = 0, Top = 0, ShowInTaskbar = false };
         editor.Show();
         await Wait(400);
-        File.WriteAllText(file, "1\n00:00:00,000 --> 00:20:00,000\n메모장에서 고친 자막\n");
+        File.WriteAllText(file, "1\n00:00:00,000 --> 01:00:00,000\n메모장에서 고친 자막\n");
         File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddSeconds(5));
         editor.Close();
         _window.Activate();
