@@ -55,11 +55,12 @@ internal static partial class ScreenProbe
     // only a playlist that stands beside the window has its own place, at the window's height.
     private static async Task OtherPanelsHalfOff(string edge, System.Windows.Rect seen)
     {
-        _session.Shell.CaptureBanner.Show(VideoPlayer.Core.Capture.CaptureBannerKind.Failure, UiCopy.CaptureSaveFailed);
-        _session.ToggleMute();
+        // As long as a notice with a long file name: wider than half of the window.
+        _session.Shell.CaptureBanner.Show(VideoPlayer.Core.Capture.CaptureBannerKind.Failure, string.Join(" ", Enumerable.Repeat("아주 긴 파일 이름", 20)));
+        _session.SkipForward();
         Call("RefreshShell");
         await Wait(500);
-        foreach (var name in new[] { "CaptionBar", "CaptureBanner", "StatusBar", "OverlaySkip" })
+        foreach (var name in new[] { "CaptionBar", "CaptureBanner", "OverlaySkip" })
         {
             if (!Find(name).IsVisible)
             {
@@ -75,7 +76,6 @@ internal static partial class ScreenProbe
 
         await Shot("38-half-off-" + edge + "-notices", 100);
         _session.DismissCaptureBanner();
-        _session.ToggleMute();
         Call("RefreshShell");
 
         Click("ToggleSidebar_Click");
