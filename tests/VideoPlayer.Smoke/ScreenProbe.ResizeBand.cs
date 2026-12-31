@@ -37,8 +37,8 @@ internal static partial class ScreenProbe
     {
         var bar = OnScreen("TransportBar").Height;
         Console.WriteLine($"         controller {bar:0.#} px high");
-        Expect(Math.Abs(bar - (SeriesOn.TransportHeightPx * SeriesOn.UiScale)) <= 1.5,
-            $"the controller is {bar:0.#} px high instead of {SeriesOn.TransportHeightPx}");
+        var design = SeriesOn.TransportHeightPx * SeriesOn.UiScale * SeriesOn.ChromePixelScale;
+        Expect(Math.Abs(bar - design) <= 1.5, $"the controller is {bar:0.#} px high instead of {design:0}");
     }
 
     [StructLayout(LayoutKind.Sequential)]

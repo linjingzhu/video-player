@@ -48,7 +48,7 @@ internal static partial class ScreenProbe
             await Wait(500);
         }
 
-        Expect(Math.Abs(OnScreen("TransportBar").Width - Math.Min(FloatingTransport.Width(whole.Width / scale, SeriesOn.UiScale / scale) * scale, whole.Width)) <= 2,
+        Expect(Math.Abs(OnScreen("TransportBar").Width - Math.Min(FloatingTransport.Width(whole.Width / scale, SeriesOn.UiScale * SeriesOn.ChromePixelScale / scale) * scale, whole.Width)) <= 2,
             $"back on the screen the controller is {OnScreen("TransportBar").Width:0} wide");
     }
 
