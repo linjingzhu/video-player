@@ -72,6 +72,7 @@ public partial class MainWindow
         };
         var along = Math.Clamp(SeekHost.PointFromScreen(new Point(cursor.X, cursor.Y)).X / width, 0, 1);
         _seekHint.Content = ChapterMarks.Hint(_session.Chapters, SeekSlider.IsPointerDragging ? SeekSlider.Value : along * duration);
+        _seekHint.LayoutTransform = UiScaleTransform;
         _seekHint.HorizontalOffset = along; // a share of the bar, not a distance; a new one makes WPF ask PlaceSeekHint again
         _seekHint.IsOpen = true;
     }

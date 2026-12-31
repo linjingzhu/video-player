@@ -28,6 +28,7 @@ public partial class MainWindow
         // A one-pixel change of the stage's padding gives the video panel a new rectangle, so it is placed again at the new scale.
         var padding = VideoHostBorder.Padding;
         VideoHostBorder.Padding = new Thickness(padding.Left, padding.Top, padding.Right + 1, padding.Bottom);
+        FollowMonitorScale();
         VideoHostBorder.UpdateLayout();
         VideoHostBorder.Padding = padding;
         VideoHostBorder.UpdateLayout();
@@ -47,6 +48,7 @@ public partial class MainWindow
         }
 
         ApplyChromeVisibility();
+        ApplySidebar();
         UpdateOverlayPopup();
         if (focusWasInPopup)
         {

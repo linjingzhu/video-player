@@ -25,9 +25,10 @@ public class FirstScreenTests
             Assert.Contains($"AutomationProperties.Name=\"{label}\"", cover, StringComparison.Ordinal);
         }
 
-        // Icons are the bundled Material Rounded ones, one tile style for all three, scaled with the rest of the chrome.
+        // Icons are the bundled Material Rounded ones and, for an address, the YouTube mark; one tile style for all three, scaled with the rest of the chrome.
         Assert.Equal(3, Regex.Matches(cover, "Style=\"\\{StaticResource SeriesOnStartTile\\}\"").Count);
-        Assert.Equal(3, Regex.Matches(cover, "<local:MaterialIcon Data=\"\\{StaticResource Material\\.").Count);
+        Assert.Equal(2, Regex.Matches(cover, "<local:MaterialIcon Data=\"\\{StaticResource Material\\.").Count);
+        Assert.Contains("Fill=\"{StaticResource Brand.YouTube}\"", cover, StringComparison.Ordinal);
         var scale = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.UiScale.cs"));
         Assert.Contains("EmptyStartPanel", scale, StringComparison.Ordinal);
 

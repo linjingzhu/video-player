@@ -10,7 +10,7 @@ public class UiScaleTests
     public void The_chrome_is_drawn_at_its_design_size_and_one_constant_can_scale_it()
     {
         Assert.Equal(1.0, SeriesOn.UiScale);
-        Assert.Contains("private const double Ui = SeriesOn.UiScale;", Read("src/VideoPlayer.App/MainWindow.UiScale.cs"), StringComparison.Ordinal);
+        Assert.Contains("private double Ui => SeriesOn.UiScale / _monitorScale;", Read("src/VideoPlayer.App/MainWindow.UiScale.cs"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class UiScaleTests
         var open = xaml.IndexOf("Click=\"OpenFile_Click\" ToolTip=\"파일 열기 (Ctrl+O)\"", StringComparison.Ordinal);
         Assert.True(link > 0 && link < open, "the address button must come before the open-file button");
         Assert.Contains("Click=\"OpenUrl_Click\"", xaml[link..open], StringComparison.Ordinal);
-        Assert.Contains("Material.Link", xaml[link..open], StringComparison.Ordinal);
+        Assert.Contains("Brand.YouTube", xaml[link..open], StringComparison.Ordinal);
         // The floating controller hides every FullOnly item; the address button must stay in it.
         Assert.DoesNotContain("Tag=\"FullOnly\"", xaml[(link - 40)..link], StringComparison.Ordinal);
     }
@@ -82,7 +82,7 @@ public class GlassCornerTests
     {
         var glass = Read("src/VideoPlayer.App/MainWindow.Glass.cs");
         Assert.Contains("DwmSetWindowAttribute(hwnd, DwmWindowCornerPreference, ref round, sizeof(int))", glass, StringComparison.Ordinal);
-        Assert.Contains("private const double PanelRadius = DwmCornerRadiusDip / Ui;", glass, StringComparison.Ordinal);
+        Assert.Contains("private double PanelRadius => DwmCornerRadiusDip / Ui;", glass, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public class TitleHoverTests
     [Fact]
     public void The_title_bar_comes_up_while_the_pointer_is_in_a_strip_at_the_top_of_the_window()
     {
-        Assert.Contains("private const double TitleHoverZone = CaptionHeight * Ui + FloatingGap;", Chrome, StringComparison.Ordinal);
+        Assert.Contains("private double TitleHoverZone => CaptionHeight * Ui + FloatingGap;", Chrome, StringComparison.Ordinal);
         Assert.Contains("_pointerInTopZone = inside && local.Y <= TitleHoverZone;", Chrome, StringComparison.Ordinal);
         Assert.Contains("CaptionPopup.IsOpen = (IsActive || SharedMenusAreOpen) && ((show && shell.IsPaused) || _pointerInTopZone || (show && CaptionShownByClick) || QuickMenuIsUp);", Chrome, StringComparison.Ordinal);
     }

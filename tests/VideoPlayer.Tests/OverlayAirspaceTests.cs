@@ -93,10 +93,8 @@ public class OverlayAirspaceTests
     }
 
     [Fact]
-    public void Each_popup_is_placed_inside_the_picture_area_without_the_resize_strip()
+    public void Each_popup_is_placed_inside_the_picture_area()
     {
-        // The stage keeps a thin padding strip so WindowChrome can resize from it; a popup over that strip would take the
-        // clicks meant for resizing.
         var code = Overlay();
         // Relative placement with offsets set before the popup opens, like the floating controller: a popup placed by a custom
         // callback was created on the monitor to the left when the window was maximized and drew at 100% scale, too small.
@@ -127,7 +125,7 @@ public class OverlayAirspaceTests
         // Resize, maximize, fullscreen and a change in what the popup holds must place it again at once.
         var chrome = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.FloatingChrome.cs"));
         Assert.Contains("VideoHostBorder.SizeChanged += (_, _) => { PlaceFloatingTransport(); UpdateOverlayPopup(); };", chrome, StringComparison.Ordinal);
-        Assert.Contains("StateChanged += (_, _) => { ApplyStageEdgeInset(); UpdateOverlayPopup(); };", chrome, StringComparison.Ordinal);
+        Assert.Contains("StateChanged += (_, _) => UpdateOverlayPopup();", chrome, StringComparison.Ordinal);
         Assert.Contains("InitOverlayPopups();", chrome, StringComparison.Ordinal);
         Assert.Contains("layer.SizeChanged += (_, _) => PlaceOverlays();", code, StringComparison.Ordinal);
         Assert.Contains("MatchPopupScale(layer);", code, StringComparison.Ordinal);

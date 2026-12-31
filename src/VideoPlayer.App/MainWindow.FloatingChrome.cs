@@ -35,7 +35,7 @@ public partial class MainWindow
     private const double CaptionHeight = 24;
 
     /// <summary>Height of the strip at the top of the window where the pointer brings the title bar up while a video plays: the bar itself and a little below it, so the bar does not flicker at its lower edge.</summary>
-    private const double TitleHoverZone = CaptionHeight * Ui + FloatingGap;
+    private double TitleHoverZone => CaptionHeight * Ui + FloatingGap;
 
     private bool _pointerInTopZone;
 
@@ -212,7 +212,6 @@ public partial class MainWindow
             TransportDockSlot.Visibility = Visibility.Visible;
         }
 
-        ApplyStageEdgeInset();
         PlaceFloatingTransport();
         ApplySidebar();
         RestPointer();
@@ -336,6 +335,7 @@ public partial class MainWindow
     private void InitStageDrag()
     {
         _pictureClick.Tick += (_, _) => PlayPauseFromPicture();
+        InitResizeBand();
         // The native mpv panel raises WinForms events, not WPF ones, so it gets its own handlers.
         _engine.Host.MouseDown += (_, e) =>
         {
@@ -433,12 +433,6 @@ public partial class MainWindow
         };
     }
 
-    /// <summary>
-    /// The native video panel would swallow the mouse at the window edge, so keep a thin strip of WPF
-    /// surface around it; WindowChrome turns that strip into the resize border. Fullscreen/maximized: no strip.
-    /// </summary>
-    private void ApplyStageEdgeInset()
-        => VideoHostBorder.Padding = new Thickness(CanDragWindow && !_session.Shell.StageEmpty ? ResizeEdge : 0);
 }
 
 public partial class MainWindow
@@ -479,7 +473,7 @@ public partial class MainWindow
         // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
         Activated += (_, _) => { ReadEditedSubtitleAgain(); ApplyChromeVisibility(); ApplySidebar(); UpdateOverlayPopup(); TakeKeyboardBack(); };
         Deactivated += (_, _) => { KeepKeyboardPlace(); ApplyChromeVisibility();UpdateOverlayPopup(); };
-        StateChanged += (_, _) => { ApplyStageEdgeInset(); UpdateOverlayPopup(); };
+        StateChanged += (_, _) => UpdateOverlayPopup();
         // Fullscreen, maximize and resize change the picture area; the overlay window follows at once, not on the next tick.
         VideoHostBorder.SizeChanged += (_, _) => { PlaceFloatingTransport(); UpdateOverlayPopup(); };
         // The floating panels are placed from the window size and position: lay them out again the moment either changes.
@@ -744,7 +738,7 @@ public partial class MainWindow
 
 public partial class MainWindow
 {
-    private const double SidebarFloatWidth = SeriesOn.FloatingPlaylistWidthPx * Ui;
+    private double SidebarFloatWidth => SeriesOn.FloatingPlaylistWidthPx * Ui;
     private const double SidebarFloatGap = 8;
 
     /// <summary>
@@ -779,7 +773,7 @@ public partial class MainWindow
             {
                 // Below the title bar: on top of it the panel would hide 퀵메뉴 and the window buttons of a maximized window.
                 const double inset = 8;
-                const double top = (CaptionHeight * Ui) + inset;
+                var top = (CaptionHeight * Ui) + inset;
                 var seen = PictureOnScreen();
                 SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, seen.Width - inset * 2));
                 SidebarPopup.Height = Math.Max(0, seen.Height - top - inset - FloatingTransport.Reach(Ui));
