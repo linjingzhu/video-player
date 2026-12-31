@@ -36,8 +36,12 @@ public partial class MainWindow
         }
 
         PlayerHost.UpdateWindowPos();
-        // The panel fills the window that holds it, but is laid out again only when that one changes its size.
-        _engine.Host.Parent?.PerformLayout();
+        // The panel fills the window that holds it, but is given its size only when that one changes, so it is given it here.
+        if (_engine.Host.Parent is { } holder)
+        {
+            _engine.Host.Bounds = holder.ClientRectangle;
+        }
+
         if (!IsVideoOnStage())
         {
             PlaceVideoAgain();
