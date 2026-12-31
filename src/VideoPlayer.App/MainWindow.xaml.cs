@@ -326,6 +326,8 @@ public partial class MainWindow : Window
         }
 
         ClearPlaylistButton.IsEnabled = SidebarList.Items.OfType<ListBoxItem>().Any(item => item.Tag is not null);
+        // No heading over a list with nothing in it.
+        PlaylistHeading.Visibility = ClearPlaylistButton.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
         if (ClearPlaylistButton.IsEnabled)
         {
             LetUndoBarGo();
@@ -452,7 +454,8 @@ public partial class MainWindow : Window
         var item = new ListBoxItem { Content = content, ToolTip = fullName ?? label, Tag = tag };
         if (thumbs)
         {
-            item.Padding = new Thickness(10, 6, 6, 6);
+            // The right edge of list view (14), so the × stays where it is when the view changes.
+            item.Padding = new Thickness(10, 6, 14, 6);
         }
 
         _watchedSlots.Add((watched, item, tag));

@@ -35,6 +35,10 @@ public partial class MainWindow
         CaptureIntervalRow.IsEnabled = !intervalIdle;
         CaptureIntervalRow.Opacity = intervalIdle ? 0.45 : 1;
         CaptureIntervalRow.ToolTip = intervalIdle ? UiCopy.CaptureIntervalIdle : null;
+        DimAtLimit(CaptureCountMinusButton, sheet.Count <= StillFrameCapture.MinCount);
+        DimAtLimit(CaptureCountPlusButton, sheet.Count >= StillFrameCapture.MaxCount);
+        DimAtLimit(CaptureIntervalMinusButton, !intervalIdle && sheet.IntervalFrames <= StillFrameCapture.MinInterval);
+        DimAtLimit(CaptureIntervalPlusButton, !intervalIdle && sheet.IntervalFrames >= StillFrameCapture.MaxInterval);
         foreach (var (chip, format) in new[] { (FormatPng, CaptureFormat.Png), (FormatJpg, CaptureFormat.Jpg), (FormatWebp, CaptureFormat.Webp) })
         {
             StyleChip(chip, UiCopy.Choice(CaptureFormats.SpokenName(format), sheet.Format == format), sheet.Format == format);
@@ -59,6 +63,9 @@ public partial class MainWindow
             ? Tokens.Brush("SkinADangerOverlayBrush")
             : Tokens.Brush("SkinAOverlayBrush");
     }
+
+    /// <summary>A − or + with nothing left to do looks it. It stays enabled: a button that goes grey under the keyboard loses it.</summary>
+    private static void DimAtLimit(Button stepper, bool atLimit) => stepper.Opacity = atLimit ? 0.4 : 1;
 
     /// <summary>One look for the options of every sheet: the chosen one is filled with the accent, the others keep the thin outline of their style.</summary>
     private static void StyleChip(Button chip, string spokenName, bool chosen)
@@ -200,7 +207,7 @@ public partial class MainWindow
 
     private async void CaptureStart_Click(object sender, RoutedEventArgs e)
     {
-        if (_session.Shell.Capture.NeedsConfirm && !ConfirmDialog.Ask(this, UiCopy.CaptureConfirm, UiCopy.CaptureConfirmYes))
+        if (_session.Shell.Capture.NeedsConfirm && !ConfirmDialog.Ask(this, string.Format(UiCopy.CaptureConfirm, _session.Shell.Capture.Count), UiCopy.CaptureConfirmYes))
         {
             return;
         }

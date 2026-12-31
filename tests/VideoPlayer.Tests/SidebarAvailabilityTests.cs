@@ -78,7 +78,7 @@ public class SidebarAvailabilityTests
     public void In_fullscreen_the_bar_is_the_docked_one_over_a_picture_that_keeps_the_whole_screen()
     {
         var chrome = RepoSources.Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs");
-        Assert.Contains("var width = _compactTransport ? FloatingTransport.Width(PlayerRoot.ActualWidth, Ui) : PlayerRoot.ActualWidth;", chrome, StringComparison.Ordinal);
+        Assert.Contains("var width = _compactTransport ? FloatingTransport.Width(seen.Width, Ui) : seen.Width;", chrome, StringComparison.Ordinal);
         Assert.Matches(@"if \(overPicture\)\s*\{\s*TransportDockSlot\.Height = 0;\s*TransportDockSlot\.Visibility = Visibility\.Collapsed;", chrome);
         // Neither glass nor round corners from edge to edge.
         Assert.Contains("var panel = popup == FullscreenTransportPopup && _compactTransport;", RepoSources.Read("src/VideoPlayer.App/MainWindow.Glass.cs"), StringComparison.Ordinal);

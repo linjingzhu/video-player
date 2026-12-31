@@ -86,7 +86,7 @@ public class StillFrameCaptureTests
         var sheet = PlayerShell.Boot().Capture;
         sheet.Count = 60;
         Assert.True(sheet.NeedsConfirm);
-        Assert.Equal("60장 이상을 캡처합니다. 계속할까요?", UiCopy.CaptureConfirm);
+        Assert.Equal("{0}장을 캡처합니다. 계속할까요?", UiCopy.CaptureConfirm);
     }
 
     [Fact]

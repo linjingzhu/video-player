@@ -414,6 +414,7 @@ internal static partial class ScreenProbe
             Call("UndoPlaylistRemoval");
             Click("ToggleSidebar_Click");
         });
+        await Step("half off the screen", HalfOffScreen);
         await Step("maximized window", Maximized);
 
         await Step("notices", async () =>

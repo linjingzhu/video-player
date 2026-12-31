@@ -225,7 +225,8 @@ public partial class MainWindow
     private double ControlsReach
         => !_transportInPopup ? 0 : _compactTransport ? FloatingTransport.Reach(Ui) : SeriesOn.TransportHeightPx * Ui;
 
-    /// <summary>Compact and centred at the bottom of the window; in fullscreen from edge to edge.</summary>
+    /// <summary>Compact and centred at the bottom of the window; in fullscreen from edge to edge. Of a window that hangs over an edge
+    /// of the screen only the part on the screen counts: WPF would push the popup back there on its own, away from the picture.</summary>
     private void PlaceFloatingTransport()
     {
         if (!_transportInPopup)
@@ -233,10 +234,30 @@ public partial class MainWindow
             return;
         }
 
-        var width = _compactTransport ? FloatingTransport.Width(PlayerRoot.ActualWidth, Ui) : PlayerRoot.ActualWidth;
+        var seen = PictureOnScreen();
+        var width = _compactTransport ? FloatingTransport.Width(seen.Width, Ui) : seen.Width;
         FullscreenTransportPopup.Width = width;
-        FullscreenTransportPopup.HorizontalOffset = (PlayerRoot.ActualWidth - width) / 2;
-        FullscreenTransportPopup.VerticalOffset = Math.Max(0, PlayerRoot.ActualHeight - ControlsReach);
+        FullscreenTransportPopup.HorizontalOffset = seen.Left + ((seen.Width - width) / 2);
+        FullscreenTransportPopup.VerticalOffset = seen.Top + Math.Max(0, seen.Height - ControlsReach);
+    }
+
+    /// <summary>The part of <c>PlayerRoot</c> that is on its monitor, in its own units. The taskbar lies over the popup of a window, so in a
+    /// window the monitor ends at the taskbar; fullscreen covers it.</summary>
+    private ScreenArea PictureOnScreen()
+    {
+        var whole = new ScreenArea(0, 0, PlayerRoot.ActualWidth, PlayerRoot.ActualHeight);
+        if (PresentationSource.FromVisual(PlayerRoot) is null || WindowState == WindowState.Minimized)
+        {
+            return whole;
+        }
+
+        // Compared in device pixels, where monitors of different scales share one coordinate system.
+        var from = PlayerRoot.PointToScreen(new Point(0, 0));
+        var to = PlayerRoot.PointToScreen(new Point(whole.Width, whole.Height));
+        var monitors = System.Windows.Forms.Screen.AllScreens
+            .Select(screen => _fullscreen ? screen.Bounds : screen.WorkingArea)
+            .Select(area => new ScreenArea(area.X, area.Y, area.Width, area.Height));
+        return FloatingTransport.VisiblePart(new ScreenArea(from.X, from.Y, to.X - from.X, to.Y - from.Y), monitors, whole.Width, whole.Height);
     }
 
     /// <summary>The floating caption sits in a popup, so the window caption no longer drags it.</summary>
@@ -688,6 +709,8 @@ public partial class MainWindow
     /// </summary>
     private void FollowWindowMove()
     {
+        // At an edge of the screen the part of the picture that can be seen changes with every step.
+        PlaceFloatingTransport();
         PlaceSidebarPopup(_session.Shell.SidebarAvailable && _session.Shell.Sidebar.Open);
         foreach (var popup in new[] { SidebarPopup, FullscreenTransportPopup, CaptionPopup, OverlayTopPopup, OverlayTopLeftPopup, OverlayBottomRightPopup, OverlayTopRightPopup, OverlayRightPopup, OverlayCenterPopup })
         {

@@ -38,6 +38,8 @@ public partial class MainWindow
             ShellMenuHooks.Style(atStart, muted: false);
             atStart.Click += YouTubeOpenAtStart_Click;
             parent.Items.Add(atStart);
+            // The setting, then the videos.
+            parent.Items.Add(new Separator());
             if (_session.YouTubeList.Items.Count == 0)
             {
                 var empty = new MenuItem { Header = YouTubeListSave.EmptyLabel, IsEnabled = false };
