@@ -16,7 +16,7 @@ internal static partial class ScreenProbe
 
         await Pointer(0.5, 0.5);
         await Wait(600);
-        var screen = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
+        var screen = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea; // the taskbar would lie over the controller
         var whole = OnScreen("PlayerRoot");
         var gap = whole.Bottom - OnScreen("TransportBar").Bottom;
         var (left, top) = (_window.Left, _window.Top);
