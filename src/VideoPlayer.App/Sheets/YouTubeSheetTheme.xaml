@@ -35,7 +35,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Border x:Name="bd" Background="{DynamicResource SkinAPanelBrush}" BorderBrush="{DynamicResource SkinAOutlineBrush}"
-                  BorderThickness="1" CornerRadius="4" Padding="14,6" MinHeight="30">
+                  BorderThickness="1" CornerRadius="4" Padding="16,8" MinHeight="30">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
               <ContentPresenter x:Name="content" VerticalAlignment="Center"/>
             </StackPanel>
@@ -61,7 +61,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="bd" Background="{DynamicResource SkinAAccentBrush}" CornerRadius="4" Padding="16,6" MinHeight="30">
+          <Border x:Name="bd" Background="{DynamicResource SkinAAccentBrush}" CornerRadius="4" Padding="16,8" MinHeight="30">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>

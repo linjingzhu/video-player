@@ -9,6 +9,17 @@ namespace VideoPlayer.Core.Playback;
 /// </summary>
 public static class OpenUrlRules
 {
+    /// <summary>
+    /// A YouTube link as people copy it, without its https://, is completed, as the YouTube list takes it. Everything else stays as typed.
+    /// </summary>
+    public static string Completed(string? value)
+    {
+        var trimmed = value?.Trim() ?? "";
+        return !trimmed.Contains("://", StringComparison.Ordinal) && YouTubeUrl.IsYouTube("https://" + trimmed)
+            ? "https://" + trimmed
+            : trimmed;
+    }
+
     public static bool IsAcceptedHttpUrl(string? value)
         => Validate(value).Success;
 

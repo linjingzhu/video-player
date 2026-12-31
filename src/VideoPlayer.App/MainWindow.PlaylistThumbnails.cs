@@ -76,7 +76,8 @@ public partial class MainWindow
             Height = ThumbHeight,
             CornerRadius = (CornerRadius)FindResource("RadiusControl"),
             Background = Tokens.Brush("SkinAPanelBrush"),
-            ClipToBounds = true,
+            // A corner radius alone does not round what lies inside: without this a picture is square beside round placeholders.
+            Clip = new RectangleGeometry(new Rect(0, 0, ThumbWidth, ThumbHeight), ((CornerRadius)FindResource("RadiusControl")).TopLeft, ((CornerRadius)FindResource("RadiusControl")).TopLeft),
             VerticalAlignment = VerticalAlignment.Center,
             Child = new Grid { Children = { placeholder, picture } }
         };

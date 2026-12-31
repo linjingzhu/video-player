@@ -71,5 +71,7 @@ public partial class MainWindow
         var sheet = _session.Shell.Jump;
         JumpSecondsOverlay.Visibility = sheet.Open ? Visibility.Visible : Visibility.Collapsed;
         JumpSecondsValue.Text = sheet.ValueText;
+        DimAtLimit(JumpSecondsMinusButton, sheet.Draft <= JumpInterval.MinSeconds);
+        DimAtLimit(JumpSecondsPlusButton, sheet.Draft >= JumpInterval.MaxSeconds);
     }
 }

@@ -21,9 +21,9 @@
     </ResourceDictionary>
   </Window.Resources>
   <Border Background="{DynamicResource SkinAPanelBrush}" BorderBrush="{DynamicResource SkinABorderBrush}"
-          BorderThickness="1" CornerRadius="8" Padding="20,16">
+          BorderThickness="1" CornerRadius="8" Padding="24,16">
     <DockPanel>
-      <Grid DockPanel.Dock="Top" Margin="0,0,0,12" MouseLeftButtonDown="Title_MouseLeftButtonDown" Background="Transparent"
+      <Grid DockPanel.Dock="Top" Margin="0,0,0,16" MouseLeftButtonDown="Title_MouseLeftButtonDown" Background="Transparent"
             KeyboardNavigation.TabIndex="5">
         <TextBlock Text="유튜브 목록" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Style="{StaticResource YtText}"/>
         <Button x:Name="CloseButton" Style="{StaticResource YtIconButton}" HorizontalAlignment="Right"
@@ -86,7 +86,7 @@
 
       <!-- What the sheet answers and asks; the lines that always stand there are the grey ones. -->
       <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Style="{StaticResource YtText}" Margin="0,8,0,0"
-                 TextWrapping="Wrap" MaxHeight="96" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                 TextWrapping="Wrap" LineHeight="18" LineStackingStrategy="BlockLineHeight" MaxHeight="108" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
 
       <Border KeyboardNavigation.TabIndex="3" Background="{DynamicResource SkinASurfaceBrush}" BorderBrush="{DynamicResource SkinABorderBrush}"
               BorderThickness="1" CornerRadius="8">
