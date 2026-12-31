@@ -102,6 +102,7 @@ public partial class MainWindow : Window
     private void OnTick()
     {
         ExpireBanners();
+        KeepVideoOnStage();
         TrackPointerActivity();
         if (!OverlayTopLeftPopup.IsOpen)
         {

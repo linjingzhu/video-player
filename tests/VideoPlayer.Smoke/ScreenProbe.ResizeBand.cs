@@ -31,6 +31,19 @@ internal static partial class ScreenProbe
         Expect(WindowFromPoint(new ScreenPoint { X = midX, Y = midY }) != window, "the middle of the picture no longer takes the mouse itself");
     }
 
+    // A drag to a monitor with another scale can leave the video panel at the other size. One monitor cannot do that, so the
+    // panel is given a wrong size here and has to be back within a few ticks.
+    private static async Task PutsTheVideoBackOnItsStage()
+    {
+        var panel = ((System.Windows.Forms.Integration.WindowsFormsHost)Find("PlayerHost")).Child;
+        var right = panel.Size;
+        panel.Size = new System.Drawing.Size(right.Width * 2 / 3, right.Height * 2 / 3);
+        await Wait(900);
+        Console.WriteLine($"         video panel made {right.Width * 2 / 3}x{right.Height * 2 / 3}, now {panel.Width}x{panel.Height} (was {right.Width}x{right.Height})");
+        Expect(Math.Abs(panel.Width - right.Width) <= 2 && Math.Abs(panel.Height - right.Height) <= 2,
+            $"a video panel of the wrong size stayed at {panel.Width}x{panel.Height} instead of {right.Width}x{right.Height}");
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct ScreenPoint
     {
