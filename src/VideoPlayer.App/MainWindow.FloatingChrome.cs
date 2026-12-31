@@ -446,7 +446,7 @@ public partial class MainWindow
         InitToolTipsInPopups();
         // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
         Activated += (_, _) => { ReadEditedSubtitleAgain(); ApplyChromeVisibility(); ApplySidebar(); UpdateOverlayPopup(); TakeKeyboardBack(); };
-        Deactivated += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); };
+        Deactivated += (_, _) => { KeepKeyboardPlace(); ApplyChromeVisibility();UpdateOverlayPopup(); };
         StateChanged += (_, _) => { ApplyStageEdgeInset(); UpdateOverlayPopup(); };
         // Fullscreen, maximize and resize change the picture area; the overlay window follows at once, not on the next tick.
         VideoHostBorder.SizeChanged += (_, _) => { PlaceFloatingTransport(); UpdateOverlayPopup(); };

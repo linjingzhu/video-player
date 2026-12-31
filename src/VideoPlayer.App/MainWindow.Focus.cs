@@ -16,7 +16,6 @@ public partial class MainWindow
     {
         ReturnFocusAfterMouseOnGauge(SeekSlider);
         ReturnFocusAfterMouseOnGauge(VolumeSlider);
-        RememberKeyboardInPopups();
         // Tunnelling mouse-down tells a mouse press from Space or Enter, which only raise Click on key-up.
         PreviewMouseLeftButtonDown += (_, e) =>
             _mouseDrivenChromeClick = e.OriginalSource is DependencyObject source && IsChromeButton(source);
@@ -86,21 +85,14 @@ public partial class MainWindow
     }
 
     // The popups close when another window comes to the front, and the keyboard that was in one of them (the playlist, a sheet, the controller)
-    // goes to nothing with it. Windows gives it back to the main window only, so the place in the popup is kept here.
+    // goes with it: to nothing, or on to the main window, which is the logical parent of them all. So the place is read before they close.
     private UIElement? _keyboardLeft;
 
-    private void RememberKeyboardInPopups()
-    {
-        AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) =>
-        {
-            if (e.NewFocus is null && e.OldFocus is UIElement left)
-            {
-                _keyboardLeft = ReferenceEquals(PresentationSource.FromVisual(left), PresentationSource.FromVisual(this)) ? null : left;
-            }
-        }), handledEventsToo: true);
-        // Back on something while the window is in front: whatever closed meanwhile was closed by the viewer.
-        AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, _) => _keyboardLeft = null), handledEventsToo: true);
-    }
+    /// <summary>The window stops being in front and its popups are still open.</summary>
+    private void KeepKeyboardPlace()
+        => _keyboardLeft = Keyboard.FocusedElement is UIElement at && !ReferenceEquals(PresentationSource.FromVisual(at), PresentationSource.FromVisual(this))
+            ? at
+            : null;
 
     /// <summary>The window is in front again and its popups are open: the keyboard goes back to where it was.</summary>
     private void TakeKeyboardBack()

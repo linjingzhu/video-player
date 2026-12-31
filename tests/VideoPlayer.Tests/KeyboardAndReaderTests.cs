@@ -143,9 +143,12 @@ public class KeyboardAndReaderTests
             Assert.InRange(activated.IndexOf(opens, StringComparison.Ordinal), 0, activated.IndexOf("TakeKeyboardBack();", StringComparison.Ordinal));
         }
 
-        var remember = Method(Read("src/VideoPlayer.App/MainWindow.Focus.cs"), "void RememberKeyboardInPopups()");
-        Assert.Contains("e.NewFocus is null", remember, StringComparison.Ordinal);
-        Assert.Contains("Keyboard.GotKeyboardFocusEvent", remember, StringComparison.Ordinal);
+        // The place is read while the popups are still open: afterwards the keyboard may already be on the window.
+        var deactivated = Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs").Split('\n').Single(static line => line.Contains("Deactivated += ", StringComparison.Ordinal) && line.Contains("KeepKeyboardPlace", StringComparison.Ordinal));
+        foreach (var closes in new[] { "ApplyChromeVisibility();", "UpdateOverlayPopup();" })
+        {
+            Assert.InRange(deactivated.IndexOf("KeepKeyboardPlace();", StringComparison.Ordinal), 0, deactivated.IndexOf(closes, StringComparison.Ordinal));
+        }
     }
 
     [Fact]
