@@ -36,6 +36,8 @@ public partial class MainWindow
         }
 
         PlayerHost.UpdateWindowPos();
+        // The panel fills the window that holds it, but is laid out again only when that one changes its size.
+        _engine.Host.Parent?.PerformLayout();
         if (!IsVideoOnStage())
         {
             PlaceVideoAgain();
