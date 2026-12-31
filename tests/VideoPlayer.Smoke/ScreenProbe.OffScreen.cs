@@ -74,6 +74,12 @@ internal static partial class ScreenProbe
                 $"half off the {edge} edge {name} is at {at}, outside the picture that can be seen at {seen}");
         }
 
+        if (Find("CaptureBanner").IsVisible && Find("OverlaySkip").IsVisible)
+        {
+            var (banner, skip) = (OnScreen("CaptureBanner"), OnScreen("OverlaySkip"));
+            Expect(!banner.IntersectsWith(skip), $"half off the {edge} edge the skip text at {skip} lies on the notice at {banner}");
+        }
+
         await Shot("38-half-off-" + edge + "-notices", 100);
         _session.DismissCaptureBanner();
         Call("RefreshShell");
