@@ -15,11 +15,11 @@ internal static partial class ScreenProbe
         await Pointer(0.5, 0.45);
         await Shot("50-fullscreen", 300);
         var bar = Find("TransportBar");
-        var screen = Find("PlayerRoot");
-        var picture = Find("VideoHostBorder");
         RequireDrawn("TransportBar");
-        Expect(Math.Abs(bar.ActualWidth - screen.ActualWidth) < 1 && Math.Abs(picture.ActualHeight - screen.ActualHeight) < 1,
-            $"in fullscreen the bar is {bar.ActualWidth:0} wide and the picture {picture.ActualHeight:0} high, the screen is {screen.ActualWidth:0}x{screen.ActualHeight:0}");
+        // In screen pixels: the bar is drawn smaller than it is laid out on a scaled screen.
+        var (barAt, screenAt, pictureAt) = (OnScreen("TransportBar"), OnScreen("PlayerRoot"), OnScreen("VideoHostBorder"));
+        Expect(Math.Abs(barAt.Width - screenAt.Width) <= 2 && Math.Abs(pictureAt.Height - screenAt.Height) <= 2,
+            $"in fullscreen the bar is {barAt.Width:0} wide and the picture {pictureAt.Height:0} high, the screen is {screenAt.Width:0}x{screenAt.Height:0}");
 
         await Wait(3700);
         Expect(!bar.IsVisible, "in fullscreen the bar is still there after the mouse rested for 3 seconds");

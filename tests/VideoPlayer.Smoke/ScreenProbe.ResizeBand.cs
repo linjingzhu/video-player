@@ -32,25 +32,13 @@ internal static partial class ScreenProbe
         Expect(WindowFromPoint(new ScreenPoint { X = midX, Y = midY }) != window, "the middle of the picture no longer takes the mouse itself");
     }
 
-    // A drag to a monitor with another scale can leave the video panel at the other size. One monitor cannot do that, so the
-    // panel is given a wrong size here and has to be back within a few ticks.
-    private static async Task PutsTheVideoBackOnItsStage()
-    {
-        var panel = ((System.Windows.Forms.Integration.WindowsFormsHost)Find("PlayerHost")).Child;
-        var right = panel.Size;
-        panel.Size = new System.Drawing.Size(right.Width * 2 / 3, right.Height * 2 / 3);
-        await Wait(900);
-        Console.WriteLine($"         video panel made {right.Width * 2 / 3}x{right.Height * 2 / 3}, now {panel.Width}x{panel.Height} (was {right.Width}x{right.Height})");
-        Expect(Math.Abs(panel.Width - right.Width) <= 2 && Math.Abs(panel.Height - right.Height) <= 2,
-            $"a video panel of the wrong size stayed at {panel.Width}x{panel.Height} instead of {right.Width}x{right.Height}");
-    }
-
-    // The interface has one size in screen pixels whatever the scale of the monitor: the title bar is its design height.
+    // The interface has one size in screen pixels whatever the scale of the monitor: the controller has its design height.
     private static void KeepsTheSameSizeAtEveryScale()
     {
-        var bar = OnScreen("CaptionBar").Height;
-        Console.WriteLine($"         title bar {bar:0.#} px high");
-        Expect(Math.Abs(bar - (24 * SeriesOn.UiScale)) <= 1.5, $"the title bar is {bar:0.#} px high instead of 24");
+        var bar = OnScreen("TransportBar").Height;
+        Console.WriteLine($"         controller {bar:0.#} px high");
+        Expect(Math.Abs(bar - (SeriesOn.TransportHeightPx * SeriesOn.UiScale)) <= 1.5,
+            $"the controller is {bar:0.#} px high instead of {SeriesOn.TransportHeightPx}");
     }
 
     [StructLayout(LayoutKind.Sequential)]

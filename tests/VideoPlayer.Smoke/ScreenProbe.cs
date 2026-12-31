@@ -100,7 +100,6 @@ internal static partial class ScreenProbe
             await Pointer(0.5, 0.5);
             await Shot("04-playing");
             ResizesFromTheEdgesOfThePicture();
-            await PutsTheVideoBackOnItsStage();
             KeepsTheSameSizeAtEveryScale();
             await PointerOn(Find("SeekSlider"), 0.4);
             await Shot("05-hover-seek");

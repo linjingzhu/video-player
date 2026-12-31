@@ -23,63 +23,15 @@ public partial class MainWindow
             }
         };
 
-    /// <summary>
-    /// A window dragged to another monitor can change its pixel size after the scale change was followed, and then the video
-    /// panel keeps the other monitor's size: the picture ends short of the window or hangs out of it. Asked on every tick,
-    /// so it does not matter in which order Windows told.
-    /// </summary>
-    private void KeepVideoOnStage()
-    {
-        if (WindowState == WindowState.Minimized || !PlayerHost.IsVisible || IsVideoOnStage())
-        {
-            return;
-        }
-
-        PlayerHost.UpdateWindowPos();
-        // The panel fills the window that holds it, but is given its size only when that one changes, so it is given it here.
-        if (_engine.Host.Parent is { } holder)
-        {
-            _engine.Host.Bounds = holder.ClientRectangle;
-        }
-
-        if (!IsVideoOnStage())
-        {
-            PlaceVideoAgain();
-        }
-    }
-
-    private bool IsVideoOnStage()
-    {
-        var from = PlayerHost.PointToScreen(new Point(0, 0));
-        var to = PlayerHost.PointToScreen(new Point(PlayerHost.ActualWidth, PlayerHost.ActualHeight));
-        foreach (var handle in new[] { PlayerHost.Handle, _engine.Host.Handle })
-        {
-            // Two pixels: layout in DIP does not land on whole pixels at every scale.
-            if (GetWindowRect(handle, out var shown)
-                && (Math.Abs(shown.Left - from.X) > 2 || Math.Abs(shown.Top - from.Y) > 2
-                    || Math.Abs(shown.Right - to.X) > 2 || Math.Abs(shown.Bottom - to.Y) > 2))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private void PlaceVideoAgain()
+    private void FollowDpiChange()
     {
         // A one-pixel change of the stage's padding gives the video panel a new rectangle, so it is placed again at the new scale.
         var padding = VideoHostBorder.Padding;
         VideoHostBorder.Padding = new Thickness(padding.Left, padding.Top, padding.Right + 1, padding.Bottom);
+        FollowMonitorScale();
         VideoHostBorder.UpdateLayout();
         VideoHostBorder.Padding = padding;
         VideoHostBorder.UpdateLayout();
-    }
-
-    private void FollowDpiChange()
-    {
-        FollowMonitorScale();
-        PlaceVideoAgain();
 
         // A popup window is created on its monitor at that monitor's scale; open ones are opened again on the new monitor.
         // Closing a popup destroys its window and the keyboard focus inside it; the focused element gets it back afterwards.
