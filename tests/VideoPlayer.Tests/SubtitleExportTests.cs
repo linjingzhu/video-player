@@ -103,12 +103,40 @@ public class SubtitleExportTests
     }
 
     [Fact]
-    public void Choices_are_empty_without_an_original_language_or_without_tracks()
+    public void Choices_are_empty_without_a_usable_track()
     {
-        Assert.Empty(SubtitleTracks.Choices(Info("""{"subtitles":{"ko":[{"ext":"vtt"}]}}"""), null));
         Assert.Empty(SubtitleTracks.Choices(Info("""{"language":"ko","subtitles":{"ko":[]}}"""), null));
         Assert.Equal("ko", Assert.Single(SubtitleTracks.Choices(Info("""{"subtitles":{"ko":[{"ext":"vtt"}]}}"""), "ko")).Lang);
     }
+
+    [Theory]
+    [InlineData("""{"ko":[{"ext":"vtt"}],"en-US":[{"ext":"vtt"}],"en":[{"ext":"vtt"}]}""", "en")]
+    [InlineData("""{"ko":[{"ext":"vtt"}],"en-US":[{"ext":"vtt"}]}""", "en-US")]
+    [InlineData("""{"ja":[{"ext":"vtt"}],"en-GB":[{"ext":"vtt"}]}""", "en-GB")]
+    [InlineData("""{"en":[],"ko":[{"ext":"vtt"}],"en-GB":[{"ext":"vtt"}]}""", "en-GB")]
+    [InlineData("""{"live_chat":[{"ext":"json"}],"ko":[{"ext":"vtt"}],"de":[{"ext":"vtt"}]}""", "ko")]
+    [InlineData("""{"fr":[],"ja":[{"ext":"vtt"}],"de":[{"ext":"vtt"}]}""", "ja")]
+    public void Without_an_original_language_the_english_or_else_first_manual_track_is_used(string subtitles, string expected)
+    {
+        var info = Info($$$"""{"subtitles":{{{subtitles}}},"automatic_captions":{"en":[{"ext":"vtt"}]}}""");
+
+        var choice = Assert.Single(SubtitleTracks.Choices(info, null));
+
+        Assert.Equal(("manual", expected), (choice.Kind, choice.Lang));
+    }
+
+    [Theory]
+    [InlineData("""{"automatic_captions":{"en":[{"ext":"vtt"}]}}""")]
+    [InlineData("""{"subtitles":{},"automatic_captions":{"en":[{"ext":"vtt"}]}}""")]
+    [InlineData("""{"subtitles":{"live_chat":[{"ext":"json"}]}}""")]
+    public void Without_an_original_language_automatic_captions_and_live_chat_are_not_used(string json)
+        => Assert.Empty(SubtitleTracks.Choices(Info(json), null));
+
+    [Theory]
+    [InlineData("""{"language":"ko","subtitles":{"en":[{"ext":"vtt"}]}}""", null)]
+    [InlineData("""{"subtitles":{"en":[{"ext":"vtt"}]}}""", "ko")]
+    public void A_known_or_requested_language_does_not_fall_back_to_another(string json, string? lang)
+        => Assert.Empty(SubtitleTracks.Choices(Info(json), lang));
 
     [Theory]
     [InlineData("en", new[] { "en-US", "en", "en-orig" }, "en")]

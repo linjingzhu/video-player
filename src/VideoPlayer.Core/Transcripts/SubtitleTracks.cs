@@ -10,11 +10,15 @@ public sealed record SubtitleChoice(string Kind, string Lang)
 
 /// <summary>
 /// Picks the subtitle track to use from a yt-dlp info JSON. Ported from yt2txt's subtitles.py:
-/// the video's original language only, manual captions before automatic ones.
+/// the video's original language only, manual captions before automatic ones. A video whose original
+/// language is unknown gives one manual track instead: English, else the first one.
 /// </summary>
 public static class SubtitleTracks
 {
     private const string OrigSuffix = "-orig";
+
+    // yt-dlp lists the chat replay among the subtitles.
+    private const string LiveChat = "live-chat";
 
     private static string Norm(string code) => code.Trim().ToLowerInvariant().Replace('_', '-');
 
@@ -130,13 +134,34 @@ public static class SubtitleTracks
             .FirstOrDefault();
     }
 
-    /// <summary>Manual track first, then automatic. With no <paramref name="lang"/> only the original language is used.</summary>
+    private static SubtitleChoice? ManualWithoutLanguage(JsonElement info)
+    {
+        // Read from the JSON itself: "first" means the order of the video's table.
+        if (info.ValueKind != JsonValueKind.Object
+            || !info.TryGetProperty("subtitles", out var group)
+            || group.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var keys = group.EnumerateObject()
+            .Where(track => Norm(track.Name) != LiveChat && HasFormats(track.Value))
+            .Select(track => track.Name)
+            .ToList();
+        var key = MatchLanguageKey(keys, "en") ?? keys.FirstOrDefault();
+        return key is null ? null : new SubtitleChoice("manual", key);
+    }
+
+    /// <summary>
+    /// Manual track first, then automatic. With no <paramref name="lang"/> the original language is used; when that
+    /// is unknown too, only a manual track is offered (see <see cref="ManualWithoutLanguage"/>).
+    /// </summary>
     public static IReadOnlyList<SubtitleChoice> Choices(JsonElement info, string? lang)
     {
         var target = string.IsNullOrWhiteSpace(lang) ? OriginalLanguage(info) : lang.Trim();
         if (string.IsNullOrEmpty(target))
         {
-            return [];
+            return ManualWithoutLanguage(info) is { } manual ? [manual] : [];
         }
 
         var choices = new List<SubtitleChoice>();

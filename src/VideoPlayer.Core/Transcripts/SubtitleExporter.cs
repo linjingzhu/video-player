@@ -12,7 +12,7 @@ public sealed record TranscriptExportResult(bool Success, string Status, string?
 
 /// <summary>
 /// Saves one YouTube video's subtitles as a text file: reads the info with <c>-J --no-playlist</c>, picks the
-/// original-language track (manual before automatic) and fetches it with <c>--write-subs</c> or
+/// track by <see cref="SubtitleTracks.Choices"/> and fetches it with <c>--write-subs</c> or
 /// <c>--write-auto-subs</c>. Nothing here uses cookies, a login, headers or a range.
 /// </summary>
 public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, string? tempRoot = null)
@@ -54,7 +54,7 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
         return Write(outputFolder, videoId, fetched.Title, content, fetched.Kind!);
     }
 
-    /// <summary>The video's original-language subtitles as timed lines, manual before automatic. Nothing is written.</summary>
+    /// <summary>The video's subtitles, picked by <see cref="SubtitleTracks.Choices"/>, as timed lines. Nothing is written.</summary>
     public TranscriptFetch FetchTranscript(string videoId, CancellationToken cancel = default)
     {
         if (YouTubeUrl.TryGetVideoId(YouTubeUrl.WatchUrl(videoId)) != videoId)
