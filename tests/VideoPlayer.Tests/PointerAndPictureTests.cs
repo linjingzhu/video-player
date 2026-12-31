@@ -49,7 +49,7 @@ public class PointerAndPictureTests
     [Fact]
     public void A_double_click_a_drag_and_a_press_with_other_work_are_no_click_on_the_picture()
     {
-        var stage = Slice(Chrome, "private void InitStageDrag()", "private void ApplyStageEdgeInset()");
+        var stage = Slice(Chrome, "private void InitStageDrag()", "public partial class MainWindow");
         Assert.Contains("_pictureClick.Tick += (_, _) => PlayPauseFromPicture();", stage, StringComparison.Ordinal);
         Assert.Matches(@"if \(e\.Clicks == 1\)\s*\{\s*BeginPictureClick\(\);\s*\}\s*else\s*\{\s*DropPictureClick\(\);", stage);
         Assert.Matches(@"if \(CloseSheetFromPictureClick\(\)\)\s*\{\s*DropPictureClick\(\);", stage);

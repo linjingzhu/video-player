@@ -200,7 +200,7 @@
                     <Button x:Name="EmptyOpenUrlButton" Click="OpenUrl_Click" Style="{StaticResource SeriesOnStartTile}"
                             ToolTip="영상 주소 또는 유튜브 링크로 열기" AutomationProperties.Name="주소로 열기">
                       <StackPanel>
-                        <local:MaterialIcon Data="{StaticResource Material.Link}" Width="32" Height="32" Foreground="{StaticResource SkinATextBrush}"/>
+                        <Rectangle Fill="{StaticResource Brand.YouTube}" Width="32" Height="22.5" Margin="0,4.75"/>
                         <TextBlock Text="주소로 열기" HorizontalAlignment="Center" Margin="0,8,0,0"/>
                       </StackPanel>
                     </Button>
@@ -351,7 +351,7 @@
           </Button>
           <Button x:Name="OpenUrlButton" Click="OpenUrl_Click" ToolTip="주소로 열기 (Ctrl+U)" AutomationProperties.Name="주소로 열기"
                   Style="{StaticResource SeriesOnIconButton}">
-            <local:MaterialIcon Data="{StaticResource Material.Link}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
+            <Rectangle Fill="{StaticResource Brand.YouTube}" Width="18" Height="12.7"/>
           </Button>
           <Button Click="OpenFile_Click" ToolTip="파일 열기 (Ctrl+O)" AutomationProperties.Name="파일 열기"
                   Style="{StaticResource SeriesOnIconButton}">
@@ -474,7 +474,7 @@
                       <TextBlock Text="장수" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource UiFont}"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="CaptureCountMinusButton" Click="CaptureCountMinus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 장수 줄이기" AutomationProperties.Name="캡처 장수 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
-                        <TextBlock x:Name="CaptureCountText" Text="1" Width="40" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"
+                        <TextBlock x:Name="CaptureCountText" Text="1" Width="64" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"
                                    VerticalAlignment="Center" FontFamily="{StaticResource UiFont}" FontSize="13"/>
                         <Button x:Name="CaptureCountPlusButton" Click="CaptureCountPlus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 장수 늘리기" AutomationProperties.Name="캡처 장수 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
                       </StackPanel>
@@ -490,7 +490,7 @@
                       <TextBlock Text="간격" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource UiFont}"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="CaptureIntervalMinusButton" Click="CaptureIntervalMinus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 간격 줄이기" AutomationProperties.Name="캡처 간격 줄이기"><local:MaterialIcon Data="{StaticResource Material.Remove}" Width="16" Height="16"/></Button>
-                        <TextBlock x:Name="CaptureIntervalText" Text="1프레임" MinWidth="64" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"
+                        <TextBlock x:Name="CaptureIntervalText" Text="1프레임" Width="64" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"
                                    VerticalAlignment="Center" FontFamily="{StaticResource UiFont}" FontSize="13"/>
                         <Button x:Name="CaptureIntervalPlusButton" Click="CaptureIntervalPlus_Click" Style="{StaticResource CaptureStepperButton}" ToolTip="캡처 간격 늘리기" AutomationProperties.Name="캡처 간격 늘리기"><local:MaterialIcon Data="{StaticResource Material.Add}" Width="16" Height="16"/></Button>
                         <Button x:Name="CaptureUnitFrames" Content="프레임" Tag="Frames" Margin="8,0,6,0" Click="CaptureUnit_Click" Style="{StaticResource CaptureFormatButton}"/>
@@ -503,11 +503,11 @@
                         <ColumnDefinition Width="*"/>
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="형식" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource UiFont}"/>
-                      <StackPanel Grid.Column="1" Orientation="Horizontal">
+                      <UniformGrid Grid.Column="1" Rows="1">
                         <Button x:Name="FormatPng" Content="png" Tag="png" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
                         <Button x:Name="FormatJpg" Content="jpg" Tag="jpg" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
-                        <Button x:Name="FormatWebp" Content="webp" Tag="webp" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}"/>
-                      </StackPanel>
+                        <Button x:Name="FormatWebp" Content="webp" Tag="webp" Click="CaptureFormat_Click" Style="{StaticResource CaptureFormatButton}" Margin="0"/>
+                      </UniformGrid>
                     </Grid>
                     <Grid>
                       <Grid.ColumnDefinitions>
@@ -530,11 +530,15 @@
                       <ColumnDefinition Width="*"/>
                       <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="현재 위치부터&#10;캡처 중 일시정지"
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto"/>
+                      <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="현재 위치부터 · 캡처 중 일시정지" Grid.ColumnSpan="2" Margin="0,0,0,10"
                                FontFamily="{StaticResource UiFont}" FontSize="11"
                                Foreground="{StaticResource CaptureMutedBrush}"
-                               VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                               />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
                       <Button x:Name="CaptureStartButton" Content="시작" Click="CaptureStart_Click" Margin="0,0,8,0" Style="{StaticResource JumpConfirmButton}"
                               ToolTip="캡처 시작 (Enter)" AutomationProperties.Name="캡처 시작"/>
                       <Button x:Name="CaptureCancelButton" Content="취소" Click="CaptureCancel_Click" Style="{StaticResource JumpSheetButton}"

@@ -79,7 +79,7 @@ public partial class MainWindow
             _chosenHeight = ActualHeight;
         }
 
-        var (width, height) = WindowFit.Size(aspect, _chosenHeight, ResizeEdge * 2, MinWidth, MinHeight, work.Width, work.Height);
+        var (width, height) = WindowFit.Size(aspect, _chosenHeight, 0, MinWidth, MinHeight, work.Width, work.Height);
         if (Math.Abs(width - ActualWidth) < 1 && Math.Abs(height - ActualHeight) < 1)
         {
             return;
@@ -104,7 +104,7 @@ public partial class MainWindow
                 var rect = Marshal.PtrToStructure<NativeRect>(lParam);
                 var kept = WindowFit.Drag(
                     new SizingRect(rect.Left, rect.Top, rect.Right, rect.Bottom),
-                    (SizingEdge)(int)wParam, aspect, ResizeEdge * 2 * dpi, MinWidth * dpi, MinHeight * dpi);
+                    (SizingEdge)(int)wParam, aspect, 0, MinWidth * dpi, MinHeight * dpi);
                 Marshal.StructureToPtr(new NativeRect { Left = kept.Left, Top = kept.Top, Right = kept.Right, Bottom = kept.Bottom }, lParam, false);
                 handled = true;
                 return 1;

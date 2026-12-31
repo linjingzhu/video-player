@@ -57,7 +57,7 @@ public class UiScaleTests
         var open = xaml.IndexOf("Click=\"OpenFile_Click\" ToolTip=\"파일 열기 (Ctrl+O)\"", StringComparison.Ordinal);
         Assert.True(link > 0 && link < open, "the address button must come before the open-file button");
         Assert.Contains("Click=\"OpenUrl_Click\"", xaml[link..open], StringComparison.Ordinal);
-        Assert.Contains("Material.Link", xaml[link..open], StringComparison.Ordinal);
+        Assert.Contains("Brand.YouTube", xaml[link..open], StringComparison.Ordinal);
         // The floating controller hides every FullOnly item; the address button must stay in it.
         Assert.DoesNotContain("Tag=\"FullOnly\"", xaml[(link - 40)..link], StringComparison.Ordinal);
     }

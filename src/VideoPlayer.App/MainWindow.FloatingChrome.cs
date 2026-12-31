@@ -212,7 +212,6 @@ public partial class MainWindow
             TransportDockSlot.Visibility = Visibility.Visible;
         }
 
-        ApplyStageEdgeInset();
         PlaceFloatingTransport();
         ApplySidebar();
         RestPointer();
@@ -336,6 +335,7 @@ public partial class MainWindow
     private void InitStageDrag()
     {
         _pictureClick.Tick += (_, _) => PlayPauseFromPicture();
+        InitResizeBand();
         // The native mpv panel raises WinForms events, not WPF ones, so it gets its own handlers.
         _engine.Host.MouseDown += (_, e) =>
         {
@@ -433,12 +433,6 @@ public partial class MainWindow
         };
     }
 
-    /// <summary>
-    /// The native video panel would swallow the mouse at the window edge, so keep a thin strip of WPF
-    /// surface around it; WindowChrome turns that strip into the resize border. Fullscreen/maximized: no strip.
-    /// </summary>
-    private void ApplyStageEdgeInset()
-        => VideoHostBorder.Padding = new Thickness(CanDragWindow && !_session.Shell.StageEmpty ? ResizeEdge : 0);
 }
 
 public partial class MainWindow
@@ -479,7 +473,7 @@ public partial class MainWindow
         // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
         Activated += (_, _) => { ReadEditedSubtitleAgain(); ApplyChromeVisibility(); ApplySidebar(); UpdateOverlayPopup(); TakeKeyboardBack(); };
         Deactivated += (_, _) => { KeepKeyboardPlace(); ApplyChromeVisibility();UpdateOverlayPopup(); };
-        StateChanged += (_, _) => { ApplyStageEdgeInset(); UpdateOverlayPopup(); };
+        StateChanged += (_, _) => UpdateOverlayPopup();
         // Fullscreen, maximize and resize change the picture area; the overlay window follows at once, not on the next tick.
         VideoHostBorder.SizeChanged += (_, _) => { PlaceFloatingTransport(); UpdateOverlayPopup(); };
         // The floating panels are placed from the window size and position: lay them out again the moment either changes.
