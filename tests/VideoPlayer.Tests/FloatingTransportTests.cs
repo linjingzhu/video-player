@@ -49,7 +49,7 @@ public class FloatingTransportTests
         var chrome = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.FloatingChrome.cs"));
         Assert.Contains("=> !_transportInPopup ? 0 : _compactTransport ? FloatingTransport.Reach(Ui) : SeriesOn.TransportHeightPx * Ui;", chrome, StringComparison.Ordinal);
         Assert.Contains("seen.Height - ControlsReach", chrome, StringComparison.Ordinal);
-        Assert.Contains("PlayerRoot.ActualHeight - top - inset - FloatingTransport.Reach(Ui)", chrome, StringComparison.Ordinal);
+        Assert.Contains("seen.Height - top - inset - FloatingTransport.Reach(Ui)", chrome, StringComparison.Ordinal);
     }
 }
 
