@@ -30,10 +30,10 @@ public partial class MainWindow
     {
         _overlayParts =
         [
-            (OverlayTopPopup, OverlayTopLayer, (size, area) => new Point((area.Width - size.Width) / 2, BelowCaption(NoticeGap))),
+            (OverlayTopPopup, OverlayTopLayer, (size, area) => new Point(CentredOnSeen(size.Width, area.Width), HiddenTop() + BelowCaption(NoticeGap))),
             // In a narrow window the controller reaches the corner, so 다음 화 in the bottom right corner has to sit above it.
             (OverlayBottomRightPopup, OverlayBottomRightLayer, (size, area) => new Point(area.Width - size.Width, area.Height - size.Height - ControlsReach)),
-            (OverlayTopLeftPopup, OverlayTopLeftLayer, (size, area) => new Point(0, BelowCaption(NoticeGap) + BannerInTheWay(size, area))),
+            (OverlayTopLeftPopup, OverlayTopLeftLayer, (size, area) => new Point(SeenAcross(area.Width).From, HiddenTop() + BelowCaption(NoticeGap) + BannerInTheWay(size, area))),
             // The capture sheet hangs from the top right, where the caption bar keeps 퀵메뉴 and the window buttons: the whole popup starts below
             // them, because the shadow around the sheet takes clicks as well.
             (OverlayTopRightPopup, OverlayTopRightLayer, (size, area) => new Point(area.Width - size.Width, _captionInPopup ? CaptionHeight * Ui : 0)),
@@ -82,6 +82,33 @@ public partial class MainWindow
     /// </summary>
     private double BelowCaption(double margin) => _captionInPopup ? Math.Max(0, (CaptionHeight * Ui) + 8 - (margin * Ui)) : 0;
 
+    /// <summary>Where the picture area begins, from the left of <c>PlayerRoot</c>.</summary>
+    private double AreaLeft => VideoHostBorder.TranslatePoint(new Point(0, 0), PlayerRoot).X + VideoHostBorder.Padding.Left;
+
+    /// <summary>
+    /// How much of the picture area is over the top edge of the screen. The title bar stands at the top of what can be seen, so what
+    /// hangs from the top is counted from there.
+    /// </summary>
+    private double HiddenTop()
+        => Math.Max(0, PictureOnScreen().Top - VideoHostBorder.TranslatePoint(new Point(0, 0), PlayerRoot).Y - VideoHostBorder.Padding.Top);
+
+    /// <summary>
+    /// What of the picture area's width can be seen, from its left edge: a window may hang over a side of the screen. A notice is centred
+    /// on this part and no wider than it; WPF would otherwise push it back to the edge of the screen, past the edge of the window.
+    /// </summary>
+    private (double From, double To) SeenAcross(double width)
+    {
+        var seen = PictureOnScreen();
+        var from = Math.Clamp(seen.Left - AreaLeft, 0, width);
+        return (from, Math.Clamp(seen.Left + seen.Width - AreaLeft, from, width));
+    }
+
+    private double CentredOnSeen(double size, double width)
+    {
+        var (from, to) = SeenAcross(width);
+        return from + ((to - from - size) / 2);
+    }
+
     /// <summary>A long notice reaches the corner in a narrow window; the status text then goes below it instead of behind it.</summary>
     private double BannerInTheWay(Size text, Size area)
     {
@@ -91,7 +118,7 @@ public partial class MainWindow
         }
 
         var banner = ContentSize(OverlayTopLayer);
-        return (area.Width - banner.Width) / 2 < text.Width ? banner.Height : 0;
+        return CentredOnSeen(banner.Width, area.Width) - SeenAcross(area.Width).From < text.Width ? banner.Height : 0;
     }
 
     private static Size ContentSize(FrameworkElement layer)
@@ -183,7 +210,8 @@ public partial class MainWindow
         }
 
         // A popup is not cut at the window's edge, it hangs out of it: a long file name wraps inside the picture instead.
-        var room = Math.Max(240, ((VideoHostBorder.ActualWidth - UnderPlaylist()) / Ui) - (NoticeGap * 2));
+        var (from, to) = SeenAcross(Math.Max(0, VideoHostBorder.ActualWidth - UnderPlaylist()));
+        var room = Math.Max(240, ((to - from) / Ui) - (NoticeGap * 2));
         CaptureBanner.MaxWidth = ClipBanner.MaxWidth = Math.Min(720, room);
         StatusBar.MaxWidth = Math.Min(640, room);
         foreach (var line in new[] { StatusText, CaptureBannerText, ClipBannerText })

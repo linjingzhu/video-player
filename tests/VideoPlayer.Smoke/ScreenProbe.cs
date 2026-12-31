@@ -13,7 +13,7 @@ namespace VideoPlayer.Smoke;
 
 /// <summary>
 /// Opens the real application, puts it in each state a person meets and saves what the screen shows as PNG files, for a design review.
-/// It answers "what does this screen look like" on an SDR runner at 100% and 150% scale. The pictures are looked at, not compared; the run
+/// It answers "what does this screen look like" on an SDR runner at 100%, 125%, 150% and 175% scale. The pictures are looked at, not compared; the run
 /// fails only when a step throws or one of its few behaviour checks does. Started by IESEO_SHOTS=&lt;folder&gt;; IESEO_SHOTS_MEDIA holds the clips.
 /// </summary>
 internal static partial class ScreenProbe
@@ -414,7 +414,7 @@ internal static partial class ScreenProbe
             Call("UndoPlaylistRemoval");
             Click("ToggleSidebar_Click");
         });
-        await Step("half off the screen", HalfOffScreen);
+        await Step("half off the screen", HalfOffScreen, 60);
         await Step("maximized window", Maximized);
 
         await Step("notices", async () =>

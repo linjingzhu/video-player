@@ -177,10 +177,7 @@ public partial class MainWindow
             CaptionBar.CornerRadius = CaptionCornerRadius;
             CaptionBar.BorderThickness = new Thickness(0, 0, 0, 1);
             CaptionBar.BorderBrush = (Brush)FindResource("SeriesOnDividerBrush");
-            // The full width, flush with the top edge.
-            CaptionPopup.Width = PlayerRoot.ActualWidth;
-            CaptionPopup.HorizontalOffset = 0;
-            CaptionPopup.VerticalOffset = 0;
+            PlaceFloatingCaption();
             CaptionTitleHost.HorizontalAlignment = HorizontalAlignment.Center;
             CaptionTitleHost.Margin = new Thickness(156, 0, 156, 0);
             // The header stays out of the way while playing; it appears when playback is paused or the pointer is at the top of the window.
@@ -239,6 +236,20 @@ public partial class MainWindow
         FullscreenTransportPopup.Width = width;
         FullscreenTransportPopup.HorizontalOffset = seen.Left + ((seen.Width - width) / 2);
         FullscreenTransportPopup.VerticalOffset = seen.Top + Math.Max(0, seen.Height - ControlsReach);
+    }
+
+    /// <summary>The full width of the picture that can be seen, flush with its top edge.</summary>
+    private void PlaceFloatingCaption()
+    {
+        if (!_captionInPopup)
+        {
+            return;
+        }
+
+        var seen = PictureOnScreen();
+        CaptionPopup.Width = seen.Width;
+        CaptionPopup.HorizontalOffset = seen.Left;
+        CaptionPopup.VerticalOffset = seen.Top;
     }
 
     /// <summary>The part of <c>PlayerRoot</c> that is on its monitor, in its own units. The taskbar lies over the popup of a window, so in a
@@ -711,6 +722,7 @@ public partial class MainWindow
     {
         // At an edge of the screen the part of the picture that can be seen changes with every step.
         PlaceFloatingTransport();
+        PlaceFloatingCaption();
         PlaceSidebarPopup(_session.Shell.SidebarAvailable && _session.Shell.Sidebar.Open);
         foreach (var popup in new[] { SidebarPopup, FullscreenTransportPopup, CaptionPopup, OverlayTopPopup, OverlayTopLeftPopup, OverlayBottomRightPopup, OverlayTopRightPopup, OverlayRightPopup, OverlayCenterPopup })
         {
@@ -723,6 +735,9 @@ public partial class MainWindow
             popup.HorizontalOffset = offset + 1;
             popup.HorizontalOffset = offset;
         }
+
+        // The notices wrap and stand on the part of the picture that can be seen.
+        UpdateOverlayPopup();
     }
 
 }
@@ -735,6 +750,7 @@ public partial class MainWindow
     /// <summary>
     /// The playlist is a floating panel with the player's own corner radius. It sits beside the window on the right with a small gap and
     /// the window's height; when the screen has no room there it floats over the picture's right edge instead, so it is never off screen.
+    /// Of a window that hangs over an edge of the screen it takes the height, or the part of the picture, that is on the screen.
     /// </summary>
     private void PlaceSidebarPopup(bool open)
     {
@@ -754,19 +770,21 @@ public partial class MainWindow
             if (beside)
             {
                 SidebarPopup.Width = SidebarFloatWidth;
-                SidebarPopup.Height = Math.Max(0, ActualHeight);
+                var from = Math.Max(Top, work.Top / dpi);
+                SidebarPopup.Height = Math.Max(0, Math.Min(Top + ActualHeight, work.Bottom / dpi) - from);
                 SidebarPopup.HorizontalOffset = ActualWidth + SidebarFloatGap;
-                SidebarPopup.VerticalOffset = 0;
+                SidebarPopup.VerticalOffset = from - Top;
             }
             else
             {
                 // Below the title bar: on top of it the panel would hide 퀵메뉴 and the window buttons of a maximized window.
                 const double inset = 8;
                 const double top = (CaptionHeight * Ui) + inset;
-                SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, PlayerRoot.ActualWidth - inset * 2));
-                SidebarPopup.Height = Math.Max(0, PlayerRoot.ActualHeight - top - inset - FloatingTransport.Reach(Ui));
-                SidebarPopup.HorizontalOffset = PlayerRoot.ActualWidth - SidebarPopup.Width - inset;
-                SidebarPopup.VerticalOffset = top;
+                var seen = PictureOnScreen();
+                SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, seen.Width - inset * 2));
+                SidebarPopup.Height = Math.Max(0, seen.Height - top - inset - FloatingTransport.Reach(Ui));
+                SidebarPopup.HorizontalOffset = seen.Left + seen.Width - SidebarPopup.Width - inset;
+                SidebarPopup.VerticalOffset = seen.Top + top;
             }
         }
 
