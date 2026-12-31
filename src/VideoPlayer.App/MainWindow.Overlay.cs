@@ -30,10 +30,10 @@ public partial class MainWindow
     {
         _overlayParts =
         [
-            (OverlayTopPopup, OverlayTopLayer, (size, area) => new Point(CentredOnSeen(size.Width, area.Width), BelowCaption(NoticeGap))),
+            (OverlayTopPopup, OverlayTopLayer, (size, area) => new Point(CentredOnSeen(size.Width, area.Width), HiddenTop() + BelowCaption(NoticeGap))),
             // In a narrow window the controller reaches the corner, so 다음 화 in the bottom right corner has to sit above it.
             (OverlayBottomRightPopup, OverlayBottomRightLayer, (size, area) => new Point(area.Width - size.Width, area.Height - size.Height - ControlsReach)),
-            (OverlayTopLeftPopup, OverlayTopLeftLayer, (size, area) => new Point(SeenAcross(area.Width).From, BelowCaption(NoticeGap) + BannerInTheWay(size, area))),
+            (OverlayTopLeftPopup, OverlayTopLeftLayer, (size, area) => new Point(SeenAcross(area.Width).From, HiddenTop() + BelowCaption(NoticeGap) + BannerInTheWay(size, area))),
             // The capture sheet hangs from the top right, where the caption bar keeps 퀵메뉴 and the window buttons: the whole popup starts below
             // them, because the shadow around the sheet takes clicks as well.
             (OverlayTopRightPopup, OverlayTopRightLayer, (size, area) => new Point(area.Width - size.Width, _captionInPopup ? CaptionHeight * Ui : 0)),
@@ -84,6 +84,13 @@ public partial class MainWindow
 
     /// <summary>Where the picture area begins, from the left of <c>PlayerRoot</c>.</summary>
     private double AreaLeft => VideoHostBorder.TranslatePoint(new Point(0, 0), PlayerRoot).X + VideoHostBorder.Padding.Left;
+
+    /// <summary>
+    /// How much of the picture area is over the top edge of the screen. The title bar stands at the top of what can be seen, so what
+    /// hangs from the top is counted from there.
+    /// </summary>
+    private double HiddenTop()
+        => Math.Max(0, PictureOnScreen().Top - VideoHostBorder.TranslatePoint(new Point(0, 0), PlayerRoot).Y - VideoHostBorder.Padding.Top);
 
     /// <summary>
     /// What of the picture area's width can be seen, from its left edge: a window may hang over a side of the screen. A notice is centred
