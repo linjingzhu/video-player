@@ -61,6 +61,9 @@ public sealed class YtDlpProcessRunner : IYtDlpRunner
         {
             // Here and not in a callback of the token: that would run on the thread that cancels, and that is the window's.
             ToolProcess.Kill(process);
+            // Kill returns before the programs are gone, and on a busy PC they hold their files for more than a second longer.
+            // They share these pipes, so the pipes close when the last of them has ended; the temporary folder can be deleted then.
+            Task.WhenAll(stdout, stderr).Wait(TimeSpan.FromSeconds(5));
             cancel.ThrowIfCancellationRequested();
             return new YtDlpRun(-1, "", TimeoutMarker);
         }
