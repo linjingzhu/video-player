@@ -85,6 +85,9 @@ public static class SeriesOn
     public const int FloatingPlaylistWidthPx = 314;
     /// <summary>One factor for the size of the player chrome (header, controller, quick menu, playlist, sheets). 1.0 means no enlargement: the chrome is drawn at the design sizes above.</summary>
     public const double UiScale = 1.0;
+
+    /// <summary>Screen pixels per design unit of the chrome, on every monitor: its size on a 150% screen.</summary>
+    public const double ChromePixelScale = 1.5;
     public const int FullscreenIdleHideSeconds = 3;
     public const bool StageDoubleClickTogglesFullscreen = true;
     public const bool TransportDoubleClickTogglesFullscreen = false;
