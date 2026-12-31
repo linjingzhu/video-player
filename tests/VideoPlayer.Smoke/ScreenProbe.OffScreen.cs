@@ -25,7 +25,8 @@ internal static partial class ScreenProbe
                  {
                      ("right", (screen.Right / scale) - (_window.ActualWidth / 2), top),
                      ("left", (screen.Left / scale) - (_window.ActualWidth / 2), top),
-                     ("bottom", left, (screen.Bottom / scale) - (_window.ActualHeight / 2))
+                     ("bottom", left, (screen.Bottom / scale) - (_window.ActualHeight / 2)),
+                     ("top", left, (screen.Top / scale) - (_window.ActualHeight / 2))
                  })
         {
             // Moved while the controller is up, as a drag does it: it has to follow.
@@ -80,6 +81,16 @@ internal static partial class ScreenProbe
             Expect(!banner.IntersectsWith(skip), $"half off the {edge} edge the skip text at {skip} lies on the notice at {banner}");
         }
 
+        if (Find("CaptionBar").IsVisible)
+        {
+            var title = OnScreen("CaptionBar");
+            foreach (var name in new[] { "CaptureBanner", "OverlaySkip" }.Where(static name => Find(name).IsVisible))
+            {
+                var at = OnScreen(name);
+                Expect(!title.IntersectsWith(at), $"half off the {edge} edge {name} at {at} lies on the title bar at {title}");
+            }
+        }
+
         await Shot("38-half-off-" + edge + "-notices", 100);
         _session.DismissCaptureBanner();
         Call("RefreshShell");
@@ -92,7 +103,7 @@ internal static partial class ScreenProbe
         var beside = panel.Left >= window.Right - 1;
         Console.WriteLine($"         half off {edge}: playlist {panel}, window {window}, beside {beside}");
         Expect(beside
-                ? Math.Abs(panel.Top - window.Top) <= 2 && panel.Right <= work.Right + 1
+                ? Math.Abs(panel.Top - Math.Max(window.Top, work.Top)) <= 2 && panel.Right <= work.Right + 1
                 : panel.Left >= seen.Left - 1 && panel.Right <= seen.Right + 1 && panel.Top >= seen.Top - 1 && panel.Bottom <= seen.Bottom + 1,
             $"half off the {edge} edge the playlist is at {panel} (beside {beside}), the window at {window}, the picture that can be seen at {seen}");
         await Shot("38-half-off-" + edge + "-playlist", 100);
