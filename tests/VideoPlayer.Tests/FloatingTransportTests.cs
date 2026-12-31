@@ -13,6 +13,32 @@ public class FloatingTransportTests
     public void The_controller_stays_compact(double window, double expected)
         => Assert.Equal(expected, FloatingTransport.Width(window, 1), 3);
 
+    private static readonly ScreenArea Left = new(0, 0, 1920, 1080);
+    private static readonly ScreenArea Right = new(1920, 0, 2560, 1440);
+
+    [Theory]
+    [InlineData(100, 100, 0, 0, 1280, 800)]       // all on the screen
+    [InlineData(-640, 100, 640, 0, 640, 800)]     // half over the left edge
+    [InlineData(100, -200, 0, 200, 1280, 600)]    // over the top edge
+    [InlineData(100, 680, 0, 0, 1280, 400)]       // over the bottom edge
+    [InlineData(-9000, 100, 0, 0, 1280, 800)]     // on no monitor: as a whole
+    public void Only_the_part_of_the_picture_on_the_screen_counts(double x, double y, double left, double top, double width, double height)
+        => Assert.Equal(new ScreenArea(left, top, width, height),
+            FloatingTransport.VisiblePart(new ScreenArea(x, y, 1280, 800), [Left], 1280, 800));
+
+    [Theory]
+    [InlineData(1000, 0, 920)]     // most of it on the left monitor
+    [InlineData(1600, 320, 960)]   // most of it on the right one
+    public void Across_two_monitors_the_one_with_most_of_the_picture_counts(double x, double left, double width)
+        => Assert.Equal(new ScreenArea(left, 0, width, 800),
+            FloatingTransport.VisiblePart(new ScreenArea(x, 100, 1280, 800), [Left, Right], 1280, 800));
+
+    /// <summary>At 150% a pixel is two thirds of the picture's unit; a monitor left of the main one has negative places.</summary>
+    [Fact]
+    public void The_part_is_given_in_the_units_of_the_picture()
+        => Assert.Equal(new ScreenArea(640, 0, 640, 620),
+            FloatingTransport.VisiblePart(new ScreenArea(-2880, 150, 1920, 1200), [new ScreenArea(-1920, 0, 1920, 1080)], 1280, 800));
+
     /// <summary>In a narrow window the controller reaches the right corner, where 다음 화 and a playlist floating over the picture are.</summary>
     [Fact]
     public void What_sits_in_the_bottom_right_corner_stays_above_the_controller()
@@ -22,7 +48,7 @@ public class FloatingTransportTests
         Assert.Contains("area.Height - size.Height - ControlsReach", overlay, StringComparison.Ordinal);
         var chrome = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.FloatingChrome.cs"));
         Assert.Contains("=> !_transportInPopup ? 0 : _compactTransport ? FloatingTransport.Reach(Ui) : SeriesOn.TransportHeightPx * Ui;", chrome, StringComparison.Ordinal);
-        Assert.Contains("PlayerRoot.ActualHeight - ControlsReach", chrome, StringComparison.Ordinal);
+        Assert.Contains("seen.Height - ControlsReach", chrome, StringComparison.Ordinal);
         Assert.Contains("PlayerRoot.ActualHeight - top - inset - FloatingTransport.Reach(Ui)", chrome, StringComparison.Ordinal);
     }
 }

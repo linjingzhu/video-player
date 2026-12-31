@@ -219,7 +219,8 @@ public partial class MainWindow
         ClipOverlay.Visibility = clip.Open ? Visibility.Visible : Visibility.Collapsed;
         ClipStartText.Text = clip.StartText;
         ClipEndText.Text = clip.EndText;
-        ClipDurationText.Text = clip.DurationText;
+        // From the two times as they are shown, or the length can be a second off what they say.
+        ClipDurationText.Text = TransportState.Format(Math.Floor(clip.EndSeconds) - Math.Floor(clip.StartSeconds));
         ClipFpsText.Text = clip.FpsText;
         ClipFolderText.Text = clip.FolderLabel;
         ClipPreviewName.Text = clip.PreviewFileName;
@@ -254,6 +255,8 @@ public partial class MainWindow
             _session.LoopMenuEnabled ? "구간 반복" : "반복 재생");
         ClipFpsMinus.IsEnabled = clip.FpsEnabled;
         ClipFpsPlus.IsEnabled = clip.FpsEnabled;
+        DimAtLimit(ClipFpsMinus, clip.FpsEnabled && clip.Fps is null);
+        DimAtLimit(ClipFpsPlus, clip.FpsEnabled && clip.Fps >= ClipSave.MaxFps);
         ClipFpsRow.Opacity = clip.FpsEnabled ? 1 : 0.45;
         ClipPingPongToggle.IsEnabled = clip.PingPongEnabled;
         ClipPingPongRow.Opacity = clip.PingPongEnabled ? 1 : 0.45;

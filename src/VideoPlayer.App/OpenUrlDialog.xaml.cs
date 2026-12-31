@@ -23,7 +23,7 @@ public partial class OpenUrlDialog : Window
 
     public OpenUrlDialogState State => _state;
 
-    public string Url => UrlBox.Text.Trim();
+    public string Url => OpenUrlRules.Completed(UrlBox.Text);
 
     private void UrlBox_TextChanged(object sender, TextChangedEventArgs e)
     {

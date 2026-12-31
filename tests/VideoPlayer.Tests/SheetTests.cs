@@ -71,23 +71,23 @@ public class SheetTests
     [Fact]
     public void The_options_say_which_one_is_chosen()
     {
-        Assert.Equal("원본복사 형식, 선택됨", UiCopy.Choice(ClipFormats.SpokenName(ClipFormat.StreamCopy), chosen: true));
+        Assert.Equal("원본 복사 형식, 선택됨", UiCopy.Choice(ClipFormats.SpokenName(ClipFormat.StreamCopy), chosen: true));
         Assert.Equal("정확히 자르기 형식", UiCopy.Choice(ClipFormats.SpokenName(ClipFormat.Exact), chosen: false));
         Assert.Equal("jpg 형식", CaptureFormats.SpokenName(CaptureFormat.Jpg));
         Assert.Equal("간격을 초로", CaptureSheetState.SpokenName(CaptureIntervalUnit.Seconds));
         Assert.Equal("간격을 프레임으로", CaptureSheetState.SpokenName(CaptureIntervalUnit.Frames));
 
         var clip = new ClipSheetState { Format = ClipFormat.Gif };
-        Assert.Equal("핑퐁 끔", clip.PingPongSpokenName);
+        Assert.Equal("왕복 끔", clip.PingPongSpokenName);
         clip.PingPong = true;
-        Assert.Equal("핑퐁 켬", clip.PingPongSpokenName);
+        Assert.Equal("왕복 켬", clip.PingPongSpokenName);
         Assert.False(clip.EncodingLockHintVisible);
 
         // These two formats write the frames as they are: the toggle is off there whatever was chosen before, and the sheet says so.
         foreach (var format in new[] { ClipFormat.StreamCopy, ClipFormat.Exact })
         {
             clip.Format = format;
-            Assert.Equal("핑퐁 끔", clip.PingPongSpokenName);
+            Assert.Equal("왕복 끔", clip.PingPongSpokenName);
             Assert.True(clip.EncodingLockHintVisible);
         }
     }

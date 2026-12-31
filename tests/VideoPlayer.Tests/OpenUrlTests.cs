@@ -386,4 +386,17 @@ public class OpenUrlTests
         Assert.NotEmpty(session.Cues);
         Assert.Equal("사용자 자막", session.Cues[0].Text);
     }
+
+    [Theory]
+    [InlineData(" youtu.be/abcdeFGHI_1 ", "https://youtu.be/abcdeFGHI_1")]
+    [InlineData("www.youtube.com/watch?v=abcdeFGHI_1", "https://www.youtube.com/watch?v=abcdeFGHI_1")]
+    [InlineData("example.com/a.mp4", "example.com/a.mp4")]
+    [InlineData("http://youtu.be/abcdeFGHI_1", "http://youtu.be/abcdeFGHI_1")]
+    public void A_youtube_link_without_https_is_completed(string typed, string opened)
+    {
+        Assert.Equal(opened, OpenUrlRules.Completed(typed));
+        var dialog = new OpenUrlDialogState();
+        dialog.SetText(typed);
+        Assert.Equal(opened.StartsWith("http", StringComparison.Ordinal), dialog.CanOpen);
+    }
 }
