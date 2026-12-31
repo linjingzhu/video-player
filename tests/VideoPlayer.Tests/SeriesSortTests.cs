@@ -55,6 +55,26 @@ public class SeriesSortTests
     }
 
     [Fact]
+    public void Scanned_episodes_carry_the_size_of_their_own_file()
+    {
+        // The size is part of the resume key, and it comes from the folder listing.
+        var root = Directory.CreateTempSubdirectory("series-size-");
+        try
+        {
+            File.WriteAllBytes(Path.Combine(root.FullName, "E01.mkv"), new byte[3]);
+            File.WriteAllBytes(Path.Combine(root.FullName, "E02.mkv"), new byte[5000]);
+            var first = Path.Combine(root.FullName, "E01.mkv");
+
+            Assert.Equal([3L, 5000L], SeriesScanner.Siblings(first).Select(episode => episode.Size));
+            Assert.Equal([3L, 5000L], SeriesScanner.Scan(root.FullName).Seasons.Single().Episodes.Select(episode => episode.Size));
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void Scanner_sorts_mixed_folder_as_season()
     {
         var root = Directory.CreateTempSubdirectory("series-sort-");
