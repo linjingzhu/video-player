@@ -35,7 +35,7 @@ public partial class MainWindow
     private const double CaptionHeight = 24;
 
     /// <summary>Height of the strip at the top of the window where the pointer brings the title bar up while a video plays: the bar itself and a little below it, so the bar does not flicker at its lower edge.</summary>
-    private const double TitleHoverZone = CaptionHeight * Ui + FloatingGap;
+    private double TitleHoverZone => CaptionHeight * Ui + FloatingGap;
 
     private bool _pointerInTopZone;
 
@@ -738,7 +738,7 @@ public partial class MainWindow
 
 public partial class MainWindow
 {
-    private const double SidebarFloatWidth = SeriesOn.FloatingPlaylistWidthPx * Ui;
+    private double SidebarFloatWidth => SeriesOn.FloatingPlaylistWidthPx * Ui;
     private const double SidebarFloatGap = 8;
 
     /// <summary>
@@ -773,7 +773,7 @@ public partial class MainWindow
             {
                 // Below the title bar: on top of it the panel would hide 퀵메뉴 and the window buttons of a maximized window.
                 const double inset = 8;
-                const double top = (CaptionHeight * Ui) + inset;
+                var top = (CaptionHeight * Ui) + inset;
                 var seen = PictureOnScreen();
                 SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, seen.Width - inset * 2));
                 SidebarPopup.Height = Math.Max(0, seen.Height - top - inset - FloatingTransport.Reach(Ui));

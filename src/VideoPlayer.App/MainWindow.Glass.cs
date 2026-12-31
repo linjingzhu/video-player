@@ -43,7 +43,7 @@ public partial class MainWindow
     private const double DwmCornerRadiusDip = SeriesOn.FullscreenTransportRadiusPx;
 
     /// <summary>The floating panels are drawn with the radius Windows rounds their window by, so the two edges coincide after the scale.</summary>
-    private const double PanelRadius = DwmCornerRadiusDip / Ui;
+    private double PanelRadius => DwmCornerRadiusDip / Ui;
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);

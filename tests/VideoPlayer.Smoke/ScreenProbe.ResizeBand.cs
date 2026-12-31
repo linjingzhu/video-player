@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
+using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.Smoke;
 
@@ -42,6 +43,14 @@ internal static partial class ScreenProbe
         Console.WriteLine($"         video panel made {right.Width * 2 / 3}x{right.Height * 2 / 3}, now {panel.Width}x{panel.Height} (was {right.Width}x{right.Height})");
         Expect(Math.Abs(panel.Width - right.Width) <= 2 && Math.Abs(panel.Height - right.Height) <= 2,
             $"a video panel of the wrong size stayed at {panel.Width}x{panel.Height} instead of {right.Width}x{right.Height}");
+    }
+
+    // The interface has one size in screen pixels whatever the scale of the monitor: the title bar is its design height.
+    private static void KeepsTheSameSizeAtEveryScale()
+    {
+        var bar = OnScreen("CaptionBar").Height;
+        Console.WriteLine($"         title bar {bar:0.#} px high");
+        Expect(Math.Abs(bar - (24 * SeriesOn.UiScale)) <= 1.5, $"the title bar is {bar:0.#} px high instead of 24");
     }
 
     [StructLayout(LayoutKind.Sequential)]

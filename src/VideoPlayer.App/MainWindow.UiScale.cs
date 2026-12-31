@@ -6,34 +6,39 @@ using VideoPlayer.Core.Shell;
 namespace VideoPlayer.App;
 
 /// <summary>
-/// The chrome is drawn at its design size and enlarged by <see cref="SeriesOn.UiScale"/> with a layout transform, so the
-/// token sizes in <see cref="SeriesOn"/> stay the design values and one constant changes every panel. The video host is
-/// never scaled; only the WPF panels around and over it.
+/// The chrome is drawn at its design size times <see cref="SeriesOn.UiScale"/> in screen pixels, on every monitor: the
+/// monitor's own scale is taken out with a layout transform, so a 150% screen does not make the panels larger than a 100%
+/// one. The video host is never scaled; only the WPF panels around and over it.
 /// </summary>
 public partial class MainWindow
 {
-    private const double Ui = SeriesOn.UiScale;
+    private double _monitorScale = 1;
 
-    private static readonly ScaleTransform UiScaleTransform = CreateUiScaleTransform();
+    private double Ui => SeriesOn.UiScale / _monitorScale;
 
-    private static ScaleTransform CreateUiScaleTransform()
+    // Not frozen: a move to a monitor with another scale changes it, and every panel that holds it is laid out again.
+    private readonly ScaleTransform UiScaleTransform = new(SeriesOn.UiScale, SeriesOn.UiScale);
+
+    private void FollowMonitorScale()
     {
-        var transform = new ScaleTransform(Ui, Ui);
-        transform.Freeze();
-        return transform;
+        _monitorScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        UiScaleTransform.ScaleX = Ui;
+        UiScaleTransform.ScaleY = Ui;
     }
 
     private void ApplyUiScale()
     {
         foreach (FrameworkElement panel in new FrameworkElement[]
                  {
-                     CaptionBar, TransportBar, QuickMenuPanelControl, SidebarPanel, EmptyStartPanel,
+                     CaptionBar, TransportBar, QuickMenuPanelControl, SidebarPanel, EmptyStartPanel, SeriesPage,
                      OverlayTopLayer, OverlayTopLeftLayer, OverlayBottomRightLayer, OverlayTopRightLayer, OverlayRightLayer, OverlayCenterLayer,
                  })
         {
             panel.LayoutTransform = UiScaleTransform;
         }
+
+        SourceInitialized += (_, _) => FollowMonitorScale();
     }
 
-    private static void ScaleMenu(ContextMenu menu) => menu.LayoutTransform = UiScaleTransform;
+    private void ScaleMenu(ContextMenu menu) => menu.LayoutTransform = UiScaleTransform;
 }

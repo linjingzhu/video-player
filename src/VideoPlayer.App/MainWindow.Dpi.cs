@@ -78,6 +78,7 @@ public partial class MainWindow
 
     private void FollowDpiChange()
     {
+        FollowMonitorScale();
         PlaceVideoAgain();
 
         // A popup window is created on its monitor at that monitor's scale; open ones are opened again on the new monitor.
@@ -95,6 +96,7 @@ public partial class MainWindow
         }
 
         ApplyChromeVisibility();
+        ApplySidebar();
         UpdateOverlayPopup();
         if (focusWasInPopup)
         {

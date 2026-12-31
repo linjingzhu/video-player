@@ -121,7 +121,7 @@ public partial class MainWindow
         return CentredOnSeen(banner.Width, area.Width) - SeenAcross(area.Width).From < text.Width ? banner.Height : 0;
     }
 
-    private static Size ContentSize(FrameworkElement layer)
+    private Size ContentSize(FrameworkElement layer)
     {
         if (layer.IsLoaded && layer.ActualWidth > 0)
         {
@@ -134,8 +134,8 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Puts every popup at its position inside the picture area: the stage minus the thin strip at the window edge that
-    /// WindowChrome keeps for resizing (a popup over that strip would take the clicks meant for the border). The offset
+    /// Puts every popup at its position inside the picture area: the stage inside its padding, which is none today.
+    /// The offset
     /// is set before the popup opens, like the floating controller's, so the window is created where it will stay.
     /// </summary>
     private void PlaceOverlays()
