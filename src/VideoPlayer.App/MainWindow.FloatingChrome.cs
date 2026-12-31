@@ -735,6 +735,9 @@ public partial class MainWindow
             popup.HorizontalOffset = offset + 1;
             popup.HorizontalOffset = offset;
         }
+
+        // The notices wrap and stand on the part of the picture that can be seen.
+        UpdateOverlayPopup();
     }
 
 }
