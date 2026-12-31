@@ -41,6 +41,7 @@ internal static partial class ScreenProbe
                     && Math.Abs((seen.Bottom - bar.Bottom) - gap) <= 2,
                 $"half off the {name} edge the controller is at {bar}, the picture that can be seen at {seen} (it stands {gap:0} above the bottom when all is seen)");
             await Shot("38-half-off-" + name);
+            await OtherPanelsHalfOff(name, seen);
             _window.Left = left;
             _window.Top = top;
             await Wait(500);
@@ -48,5 +49,48 @@ internal static partial class ScreenProbe
 
         Expect(Math.Abs(OnScreen("TransportBar").Width - Math.Min(FloatingTransport.Width(whole.Width / scale, SeriesOn.UiScale) * scale, whole.Width)) <= 2,
             $"back on the screen the controller is {OnScreen("TransportBar").Width:0} wide");
+    }
+
+    // The title bar, the notices and the playlist are popups as well. Each has to stay over the part of the picture that can be seen;
+    // only a playlist that stands beside the window has its own place, at the window's height.
+    private static async Task OtherPanelsHalfOff(string edge, System.Windows.Rect seen)
+    {
+        _session.Shell.CaptureBanner.Show(VideoPlayer.Core.Capture.CaptureBannerKind.Failure, UiCopy.CaptureSaveFailed);
+        _session.ToggleMute();
+        Call("RefreshShell");
+        await Wait(500);
+        foreach (var name in new[] { "CaptionBar", "CaptureBanner", "StatusBar", "OverlaySkip" })
+        {
+            if (!Find(name).IsVisible)
+            {
+                Console.WriteLine($"         half off {edge}: {name} is not showing");
+                continue;
+            }
+
+            var at = OnScreen(name);
+            Console.WriteLine($"         half off {edge}: {name} {at}");
+            Expect(at.Left >= seen.Left - 1 && at.Right <= seen.Right + 1 && at.Top >= seen.Top - 1 && at.Bottom <= seen.Bottom + 1,
+                $"half off the {edge} edge {name} is at {at}, outside the picture that can be seen at {seen}");
+        }
+
+        await Shot("38-half-off-" + edge + "-notices", 100);
+        _session.DismissCaptureBanner();
+        _session.ToggleMute();
+        Call("RefreshShell");
+
+        Click("ToggleSidebar_Click");
+        await Wait(700);
+        var panel = OnScreen("SidebarPanel");
+        var window = OnScreen("PlayerRoot");
+        var work = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea;
+        var beside = panel.Left >= window.Right - 1;
+        Console.WriteLine($"         half off {edge}: playlist {panel}, window {window}, beside {beside}");
+        Expect(beside
+                ? Math.Abs(panel.Top - window.Top) <= 2 && panel.Right <= work.Right + 1
+                : panel.Left >= seen.Left - 1 && panel.Right <= seen.Right + 1 && panel.Top >= seen.Top - 1 && panel.Bottom <= seen.Bottom + 1,
+            $"half off the {edge} edge the playlist is at {panel} (beside {beside}), the window at {window}, the picture that can be seen at {seen}");
+        await Shot("38-half-off-" + edge + "-playlist", 100);
+        Click("ToggleSidebar_Click");
+        await Wait(300);
     }
 }

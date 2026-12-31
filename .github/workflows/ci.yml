@@ -61,7 +61,7 @@ jobs:
         run: dotnet run --project tests/VideoPlayer.Smoke/VideoPlayer.Smoke.csproj -c Release --no-build
 
   # Pictures of every screen of the real app, for a design review. They are looked at, not compared.
-  # Once at the size a desktop has, once enlarged to 150 percent like most laptops.
+  # Once at the size a desktop has, then enlarged to 125, 150 and 175 percent like laptops.
   screens:
     name: ${{ matrix.name }}
     runs-on: windows-latest
@@ -72,8 +72,12 @@ jobs:
         include:
           - name: screens
             scale: 100
+          - name: screens-125
+            scale: 125
           - name: screens-150
             scale: 150
+          - name: screens-175
+            scale: 175
     steps:
       - name: Checkout
         uses: actions/checkout@v4
