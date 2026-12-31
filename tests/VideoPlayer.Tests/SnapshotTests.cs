@@ -63,7 +63,7 @@ public sealed class SnapshotTests : IDisposable
     {
         var (session, engine) = Open();
         engine.Duration = 100;
-        session.SetCaptureFolder(Path.Combine(_root, "frames"));
+        session.SetCaptureFolder(Directory.CreateDirectory(Path.Combine(_root, "frames")).FullName);
         session.OpenCaptureSheet();
         session.Shell.Capture.Count = 3;
         var checks = 0;

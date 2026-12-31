@@ -127,10 +127,11 @@ public partial class MainWindow : Window
             ? $"{UiCopy.AppTitle} — {(_session.IsYouTube ? _session.TitleCaption : _session.IsUrlSource ? OpenUrlRules.DisplayName(cur.Path) : Path.GetFileName(cur.Path))}"
             : UiCopy.AppTitle;
         UpdateYouTubeChrome();
+        _youTubeListSheet?.FollowPlayer();
         UpdateSnapshotButton();
         // A failure message wins; otherwise a YouTube video that has not started shows the loading notice, also after an automatic next.
         var loading = !shell.Status.Visible && _session.IsLoadingStream;
-        StatusText.Text = loading ? UiCopy.YouTubeOpening : shell.Status.Text;
+        Say(StatusText, loading ? UiCopy.YouTubeOpening : shell.Status.Text);
         StatusBar.Visibility = shell.Status.Visible || loading ? Visibility.Visible : Visibility.Collapsed;
         OverlayTime.Text = TimeOnTheBar();
         // A screen reader gets the readable value, not the raw 0..duration number of the slider.
@@ -146,6 +147,7 @@ public partial class MainWindow : Window
         ApplyJumpSecondsChrome();
         EmptyStageCover.Visibility = shell.StageEmpty ? Visibility.Visible : Visibility.Collapsed;
         PlayerHost.Visibility = shell.StageEmpty ? Visibility.Hidden : Visibility.Visible;
+        RefreshStartPage();
         // With nothing open the transport buttons have nothing to act on, so they are disabled rather than silently doing nothing.
         var hasMedia = !shell.StageEmpty;
         foreach (var button in new[] { PlayButton, StopButton, SkipBackButton, SkipForwardButton })
@@ -165,7 +167,8 @@ public partial class MainWindow : Window
             BindSubtitleRows();
         }
         NextCtaButton.Content = shell.NextEpisode.Label;
-        System.Windows.Automation.AutomationProperties.SetName(NextCtaButton, shell.NextEpisode.AutoNextPending ? UiCopy.NextEpisodeSoon : UiCopy.NextEpisode);
+        System.Windows.Automation.AutomationProperties.SetName(NextCtaButton, shell.NextEpisode.SpokenName);
+        System.Windows.Automation.AutomationProperties.SetName(CancelAutoNextButton, $"{shell.NextEpisode.Name} {shell.NextEpisode.CancelLabel}");
         NextCtaPanel.Visibility = shell.NextEpisode.ShowCta ? Visibility.Visible : Visibility.Collapsed;
         CancelAutoNextButton.Visibility = shell.NextEpisode.AutoNextPending ? Visibility.Visible : Visibility.Collapsed;
         if (shell.StageEmpty || shell.Transport.Duration <= 0)
@@ -950,7 +953,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        StatusText.Text = UiCopy.YouTubeOpening;
+        Say(StatusText, UiCopy.YouTubeOpening);
         StatusBar.Visibility = Visibility.Visible;
         UpdateOverlayPopup();
         Mouse.OverrideCursor = Cursors.Wait;
@@ -974,6 +977,38 @@ public partial class MainWindow : Window
             ShowMainPage();
             RefreshShell();
         }
+    }
+
+    // Looked up when the start page appears or the video of the row changes, not with every refresh: it asks the disk.
+    private ContinueWatching? _offered;
+
+    private void RefreshStartPage()
+    {
+        var pointer = _session.Shell.StageEmpty ? _session.Resume.Continue : null;
+        if (ReferenceEquals(pointer, _offered))
+        {
+            return;
+        }
+
+        _offered = pointer;
+        var offer = pointer is null ? null : _session.ContinueOffer();
+        EmptyResumeButton.Visibility = offer is null ? Visibility.Collapsed : Visibility.Visible;
+        if (offer is { } last)
+        {
+            EmptyResumeTitle.Text = $"{UiCopy.ContinueWatching} · {last.Title}";
+            EmptyResumePlace.Text = string.Format(UiCopy.ContinueFrom, TransportState.Format(last.Position));
+            EmptyResumeButton.ToolTip = last.Title;
+            System.Windows.Automation.AutomationProperties.SetName(EmptyResumeButton, $"{EmptyResumeTitle.Text} · {EmptyResumePlace.Text}");
+        }
+    }
+
+    private void EmptyResume_Click(object sender, RoutedEventArgs e)
+    {
+        _session.ContinueWatching();
+        ShowMainPage();
+        // If it could not be opened, look again whether the file is there.
+        _offered = null;
+        RefreshShell();
     }
 
     private void OpenFile_Click(object sender, RoutedEventArgs e)
@@ -1570,7 +1605,11 @@ public partial class MainWindow : Window
     /// Esc closes what lies on top: a sheet, the playlist that has the keyboard, fullscreen. A job can be many minutes of work,
     /// so it is cancelled only when there is nothing left to close.
     /// </summary>
-    private bool EscClosesSomething => AnySheetOpen() || PlaylistHasKeyboard || _fullscreen;
+    private bool EscClosesSomething => AnySheetOpen() || PlaylistHasKeyboard || _fullscreen || SeriesPage.IsVisible;
+
+    /// <summary>One press does one thing: held down, these would switch on and off many times a second. The arrows and the speed go on while they are held.</summary>
+    private static bool ActsOncePerPress(Key key)
+        => key is Key.Space or Key.Enter or Key.F11 or Key.M or Key.T or Key.P or Key.L or Key.V or Key.I or Key.O or Key.R;
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -1592,6 +1631,14 @@ public partial class MainWindow : Window
 
         // One press of Esc ends one thing. Held down it went on from there: out of fullscreen, and then the running job.
         if (e.Key == Key.Escape && e.IsRepeat)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        // A button that has the keyboard is pressed once however long Enter or Space is held; a stepper goes on, as under the held mouse button.
+        if (e.IsRepeat && e.Key is Key.Enter or Key.Space
+            && Keyboard.FocusedElement is System.Windows.Controls.Primitives.ButtonBase pressedButton && !RepeatOnHold.IsAttached(pressedButton))
         {
             e.Handled = true;
             return;
@@ -1672,6 +1719,18 @@ public partial class MainWindow : Window
         {
             return;
         }
+        if (e.IsRepeat && ActsOncePerPress(e.Key))
+        {
+            e.Handled = true;
+            return;
+        }
+        // In a sheet up and down go from row to row, round and round; the volume is for the player.
+        if (e.Key is Key.Up or Key.Down && Keyboard.Modifiers == ModifierKeys.None && OpenSheet() is { IsKeyboardFocusWithin: true })
+        {
+            (Keyboard.FocusedElement as UIElement)?.MoveFocus(new TraversalRequest(e.Key == Key.Up ? FocusNavigationDirection.Up : FocusNavigationDirection.Down));
+            e.Handled = true;
+            return;
+        }
         // F10 arrives as a system key; the Menu key and Shift+F10 are Windows' keys for the context menu.
         var pressed = e.Key == Key.System ? e.SystemKey : e.Key;
         if (!IsStageMenuKey(pressed))
@@ -1735,6 +1794,12 @@ public partial class MainWindow : Window
                 if (_session.Shell.Clip.CanSave)
                 {
                     ClipSave_Click(this, new RoutedEventArgs());
+                }
+                else if (!_clipSaving)
+                {
+                    // 저장 is grey and says why only under the pointer.
+                    _session.Shell.ClipBanner.Show(ClipBannerKind.Info, UiCopy.ClipSaveBlocked);
+                    RefreshShell();
                 }
 
                 e.Handled = true;
@@ -1878,6 +1943,11 @@ public partial class MainWindow : Window
             case Key.Escape when _session.Shell.Jump.Open:
                 _session.CloseJumpSecondsSheet();
                 RefreshShell();
+                e.Handled = true;
+                break;
+            case Key.Escape when SeriesPage.IsVisible:
+                ShowMainPage();
+                FocusStage();
                 e.Handled = true;
                 break;
             case Key.Escape when _fullscreen:

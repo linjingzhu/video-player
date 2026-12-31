@@ -66,6 +66,9 @@ public sealed partial class PlaybackSession
         PersistYouTubeList();
     }
 
+    /// <summary>The open video stands in the YouTube list, so it can have one before and one after it.</summary>
+    public bool InYouTubeList => YouTubeUrl.TryGetVideoId(Current?.Path) is { } id && YouTubeList.Items.Any(item => item.Id == id);
+
     private string? YouTubeNeighborUrl(int offset)
     {
         if (Current is not { Kind: MediaSourceKind.HttpUrl } current

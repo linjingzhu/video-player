@@ -273,8 +273,8 @@ public partial class MainWindow
 
         var banner = _session.Shell.ClipBanner;
         ClipBanner.Visibility = banner.Visible ? Visibility.Visible : Visibility.Collapsed;
-        ClipBannerText.Text = banner.Text;
         ClipBannerFolderButton.Visibility = banner.HasFolderLink ? Visibility.Visible : Visibility.Collapsed;
+        Say(ClipBannerText, banner.Text);
         ClipBanner.IsHitTestVisible = banner.HasFolderLink;
         ClipBanner.Background = Tokens.Brush(banner.Kind == ClipBannerKind.Failure ? "SkinADangerOverlayBrush" : "SkinAOverlayBrush");
         // The bar belongs to the job's own line, not to a notice (구간 시작…) that stands there for a moment.

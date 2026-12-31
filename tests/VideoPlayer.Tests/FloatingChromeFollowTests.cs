@@ -17,7 +17,8 @@ public class FloatingChromeFollowTests
     [Fact]
     public void A_resize_places_the_floating_panels_again_at_once()
     {
-        Assert.Contains("SizeChanged += (_, _) => { ApplyChromeVisibility(); UpdateOverlayPopup(); ApplySidebar(); };", Chrome);
+        // The playlist first: the notices and sheets are placed beside it when it lies over the picture.
+        Assert.Contains("SizeChanged += (_, _) => { ApplyChromeVisibility(); ApplySidebar(); UpdateOverlayPopup(); };", Chrome);
     }
 
     [Fact]

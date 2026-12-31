@@ -67,6 +67,7 @@ internal static partial class ScreenProbe
             Console.WriteLine("FAIL: screens: " + problem);
         }
 
+        TellWaits();
         var count = Directory.GetFiles(_out, "*.png").Length;
         Console.WriteLine($"SCREENS: {count} pictures, {Problems.Count} problems");
         return Problems.Count == 0 && count > 0 ? 0 : 1;
@@ -91,7 +92,10 @@ internal static partial class ScreenProbe
 
         await Step("playing", async () =>
         {
+            var opening = Stopwatch.StartNew();
             Open(first);
+            Console.WriteLine($"         opening the first video held the window for {opening.ElapsedMilliseconds} ms");
+            TellWaits();
             await Wait(2500);
             await Pointer(0.5, 0.5);
             await Shot("04-playing");
@@ -455,11 +459,22 @@ internal static partial class ScreenProbe
             Native.mouse_event(0x800, 0, 0, unchecked((uint)-120), 0);
             await Shot("45-bright-volume");
         });
+        var last = _session.Current?.Path;
         await Step("a file that is not there", async () => { Open(Path.Combine(_media, "없는 영상.mp4")); await Shot("46-open-failed"); });
         await Step("an address without yt-dlp", async () => { _session.OpenUrl("https://youtu.be/AAAAAAAAAAA"); await Shot("47-youtube-missing", 1200); });
+        await Step("the last video from the start page", async () =>
+        {
+            Find("EmptyResumeButton").Focus();
+            await Shot("47-start-resume");
+            var offered = Find("EmptyResumeButton").IsVisible;
+            Key(0x0D);
+            await Wait(1500);
+            Expect(offered && _session.Current?.Path == last, $"the start page offers the last video: {offered}; Enter on it opened '{_session.Current?.Path}'");
+        });
 
         await Step("keyboard only", () => KeyboardOnly(first));
         await Step("keyboard only: playlist", PlaylistByKeyboard);
+        await Step("keyboard only: a sheet, a held key and another window", KeyboardComesBack);
         await Step("keyboard only: fullscreen", () => FullscreenByKeyboard(first));
         await Step("a notice behind another window", NoticeBehindAnotherWindow);
         await Step("a tooltip and another window", ToolTipOfAClosedBar);
@@ -512,6 +527,21 @@ internal static partial class ScreenProbe
         await Dialog("62-youtube-list-empty", "YouTubeListSheet_Click");
         _session.AddYouTubeLinks("https://youtu.be/AAAAAAAAAAA https://youtu.be/BBBBBBBBBBB https://youtu.be/CCCCCCCCCCC", null);
         await Dialog("63-youtube-list", "YouTubeListSheet_Click");
+        await Step("63-youtube-list-playing", async () =>
+        {
+            // YouTube cannot play here: the player is told that the second one does.
+            var current = typeof(PlaybackSession).GetProperty(nameof(PlaybackSession.Current))!;
+            var before = _session.Current;
+            current.SetValue(_session, MediaIdentity.FromUrl("https://www.youtube.com/watch?v=BBBBBBBBBBB"));
+            try
+            {
+                await Modal("63-youtube-list-playing", () => Click("YouTubeListSheet_Click"));
+            }
+            finally
+            {
+                current.SetValue(_session, before);
+            }
+        });
         await Step("questions", Questions);
         await Step("right-click menu of a text box", TextBoxMenu);
 
@@ -539,6 +569,9 @@ internal static partial class ScreenProbe
             await Shot("71-series-small");
             Call("OpenFolderPage", Directory.CreateDirectory(Path.Combine(_media, "빈 폴더")).FullName);
             await Shot("72-series-empty");
+            Key(0x1B);
+            await Wait(300);
+            Expect(!Find("SeriesPage").IsVisible && _window.IsKeyboardFocused, $"Esc on the folder page: still there {Find("SeriesPage").IsVisible}, the keyboard is on {KeyboardAt()}");
 
             // Without a mouse: back to the folders, down to the next one, into its list, play.
             Call("OpenFolderPage", _media);
@@ -805,6 +838,7 @@ internal static partial class ScreenProbe
         Click("ToggleSidebar_Click");
         await Pointer(0.3, 0.01);
         await Shot("34-playlist-maximized", 700);
+        await BesideThePlaylist();
         var screen = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea;
         var close = OnScreen("CloseWindowButton");
         if (close.Right > screen.Right + 0.5 || close.Top < screen.Top - 0.5)
@@ -848,6 +882,43 @@ internal static partial class ScreenProbe
         _window.WindowState = System.Windows.WindowState.Normal;
         Size(1280, 800);
         await Wait(500);
+    }
+
+    // The playlist lies over the picture here. It hid the countdown with its 취소 and the sheets that hang on the right.
+    private static async Task BesideThePlaylist()
+    {
+        var list = OnScreen("SidebarPanel");
+        foreach (var (sheet, open, closed) in new[]
+                 {
+                     ("CaptureSheet", "CaptureMenu_Click", "CaptureCancel_Click"), ("SubtitleSheet", "SubtitlesMenu_Click", "SubtitlesClose_Click"), ("JumpSecondsSheet", "JumpSecondsMenu_Click", "JumpSecondsCancel_Click")
+                 })
+        {
+            Click(open);
+            await Wait(500);
+            var at = OnScreen(sheet);
+            Expect(Find(sheet).IsVisible && !at.IntersectsWith(list), $"{sheet} at {at} (visible {Find(sheet).IsVisible}) lies under the playlist at {list}");
+            if (sheet == "CaptureSheet")
+            {
+                await Shot("34-sheet-beside-playlist", 100);
+            }
+
+            Click(closed);
+            await Wait(200);
+        }
+
+        _session.Shell.CaptureBanner.Show(VideoPlayer.Core.Capture.CaptureBannerKind.Failure, $"{UiCopy.CaptureSaveFailed} {UiCopy.CaptureSaveFailed}");
+        _session.Shell.CaptureBanner.FolderPath = _media;
+        Call("RefreshShell");
+        await Wait(400);
+        var notice = OnScreen("CaptureBanner");
+        var line = (Controls.TextBlock)Find("CaptureBannerText");
+        var lines = line.Text.Split('\n').Length;
+        // A line of 13 px is about 17 px high. More would mean that Windows broke a line of its own, and that is inside a word.
+        Expect(!notice.IntersectsWith(list) && lines > 1 && line.ActualHeight / lines < 22,
+            $"a long notice at {notice} beside the playlist at {list}: {lines} lines are {line.ActualHeight:0} px high");
+        await Shot("34-notice-beside-playlist", 100);
+        _session.DismissCaptureBanner();
+        Call("RefreshShell");
     }
 
     // The player asks in its own window. Saying no must change nothing, and Enter alone must not start the large download.

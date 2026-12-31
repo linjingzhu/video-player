@@ -168,6 +168,9 @@ public class YouTubeListPlaybackTests
         Assert.True(session.AutoNextOffer.Pending);
         Assert.Equal(YouTubeUrl.WatchUrl(B), session.AutoNextOffer.NextPath);
         session.Tick(t0.AddSeconds(4));
+        // A list of videos has no episodes.
+        Assert.Equal("1초 뒤 다음 영상", session.Shell.NextEpisode.Label);
+        Assert.Contains("다음 영상을", session.Shell.NextEpisode.SpokenName, StringComparison.Ordinal);
         Assert.Equal(YouTubeUrl.WatchUrl(A), session.Current!.Value.Path);
         session.Tick(t0.AddSeconds(6));
         Assert.Equal(YouTubeUrl.WatchUrl(B), session.Current!.Value.Path);

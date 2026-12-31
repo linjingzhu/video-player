@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -124,12 +125,41 @@ public partial class MainWindow
         var area = new Size(
             Math.Max(0, VideoHostBorder.ActualWidth - pad.Left - pad.Right),
             Math.Max(0, VideoHostBorder.ActualHeight - pad.Top - pad.Bottom));
+        var beside = new Size(Math.Max(0, area.Width - UnderPlaylist()), area.Height);
         foreach (var (popup, layer, at) in _overlayParts)
         {
-            var spot = at(ContentSize(layer), area);
+            var size = ContentSize(layer);
+            var spot = at(size, size.Width <= beside.Width ? beside : area);
             popup.HorizontalOffset = stage.X + pad.Left + spot.X;
             popup.VerticalOffset = stage.Y + pad.Top + spot.Y;
         }
+    }
+
+    /// <summary>
+    /// How much of the picture lies under the playlist, from the right: it stands there when it has no room beside the window (maximized, or a
+    /// large window). The countdown with its 취소, the sheets and the notices go beside it then, as long as they fit.
+    /// </summary>
+    private double UnderPlaylist()
+        => SidebarPopup.IsOpen ? Math.Max(0, PlayerRoot.ActualWidth - VideoHostBorder.Padding.Right - SidebarPopup.HorizontalOffset) : 0;
+
+    /// <summary>Puts a notice into its line; the lines end between words. Read out is the sentence, not its lines.</summary>
+    private void Say(TextBlock line, string sentence) => WholeWordsLine.Show(line, sentence, RoomFor(line));
+
+    private double RoomFor(TextBlock line)
+        => line == StatusText ? StatusBar.MaxWidth
+            : line == CaptureBannerText ? RoomIn(CaptureBanner, CaptureBannerFolderButton)
+            : RoomIn(ClipBanner, ClipBannerFolderButton);
+
+    private static double RoomIn(Border banner, Button folder)
+    {
+        var room = banner.MaxWidth - banner.Padding.Left - banner.Padding.Right - (banner.BorderThickness.Left * 2);
+        if (folder.Visibility == Visibility.Visible)
+        {
+            folder.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            room -= folder.DesiredSize.Width;
+        }
+
+        return room;
     }
 
     private bool AnyOverlayVisible()
@@ -153,9 +183,14 @@ public partial class MainWindow
         }
 
         // A popup is not cut at the window's edge, it hangs out of it: a long file name wraps inside the picture instead.
-        var room = Math.Max(240, (VideoHostBorder.ActualWidth / Ui) - (NoticeGap * 2));
+        var room = Math.Max(240, ((VideoHostBorder.ActualWidth - UnderPlaylist()) / Ui) - (NoticeGap * 2));
         CaptureBanner.MaxWidth = ClipBanner.MaxWidth = Math.Min(720, room);
         StatusBar.MaxWidth = Math.Min(640, room);
+        foreach (var line in new[] { StatusText, CaptureBannerText, ClipBannerText })
+        {
+            Say(line, WholeWordsLine.Sentence(line));
+        }
+
         // Centred on the picture, the subtitle sheet ends above the controller; the rest of a long list scrolls.
         SubtitleSheet.MaxHeight = Math.Max(240, (VideoHostBorder.ActualHeight - (2 * (FloatingTransport.Reach(Ui) + 8))) / Ui);
 

@@ -191,7 +191,7 @@ public class SkinATokenTests
         Assert.True(shell.NoLetterboxChrome);
         Assert.True(shell.NextEpisode.EndRegionOnly);
         Assert.False(shell.NextEpisode.OnTransport);
-        Assert.Equal("다음 화 >", shell.NextEpisode.Label);
+        Assert.Equal("다음 화", shell.NextEpisode.Label);
         Assert.Equal("-10초", shell.Transport.SkipBackLabel);
         Assert.Equal("+10초", shell.Transport.SkipForwardLabel);
         Assert.Equal("1.0x", UiCopy.SpeedDefault);

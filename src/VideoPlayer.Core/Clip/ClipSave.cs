@@ -149,7 +149,8 @@ public static partial class ClipSave
 
     /// <summary>Rounds each side of the picture down to an even number; yuv420p cannot hold an odd width or height.</summary>
     public const string EvenSizeFilter = "scale=trunc(iw/2)*2:trunc(ih/2)*2";
-    public const string DefaultFolderLabel = @"Videos\구간";
+    /// <summary>The names Korean Windows shows for the folder; on the disk it is Videos\구간.</summary>
+    public const string DefaultFolderLabel = @"동영상\구간";
     public const string DefaultFolderLeaf = "구간";
     public const ClipFormat DefaultFormat = ClipFormat.StreamCopy;
     public const bool DefaultPingPong = false;
@@ -538,7 +539,7 @@ public static partial class ClipSave
         {
             // The name was free before ffmpeg started, so whatever sits there now is this run's unfinished file (a failed or timed-out run leaves one).
             DeleteUnfinished(output);
-            return Fail(UiCopy.ClipSaveFailed, args);
+            return Fail(UiCopy.ClipEncodeFailed, args);
         }
 
         double? actual = null;
@@ -716,10 +717,49 @@ public sealed class ClipSheetState
     public int BodySize => SkinA.BodySize;
     public int MetaSize => SkinA.MetaSize;
 
+    // The sheet fills in a mark that is missing. While nobody changes it, it is not the viewer's: it goes when the sheet is closed
+    // without saving, or 구간 반복 (L) would repeat a part nobody chose.
+    private bool _inFilled;
+    private bool _outFilled;
+
+    public void SetInMark(double seconds)
+    {
+        InMark = seconds;
+        _inFilled = false;
+    }
+
+    public void SetOutMark(double seconds)
+    {
+        OutMark = seconds;
+        _outFilled = false;
+    }
+
+    public void FillMissingMarks(double start, double end)
+    {
+        _inFilled = InMark is null;
+        _outFilled = OutMark is null;
+        InMark = start;
+        OutMark = end;
+    }
+
+    /// <summary>A mark is there only because the open sheet needed one.</summary>
+    public bool HasFilledMarks => _inFilled || _outFilled;
+
+    /// <summary>A save of the part was started, so it was chosen: it stays when the sheet closes and for the next format.</summary>
+    public void KeepFilledMarks() => _inFilled = _outFilled = false;
+
+    public void DropFilledMarks()
+    {
+        InMark = _inFilled ? null : InMark;
+        OutMark = _outFilled ? null : OutMark;
+        KeepFilledMarks();
+    }
+
     public void ClearMarks()
     {
         InMark = null;
         OutMark = null;
+        KeepFilledMarks();
     }
 
     public void NudgeFps(int delta) => Fps = ClipSave.NudgeFps(Fps, delta);

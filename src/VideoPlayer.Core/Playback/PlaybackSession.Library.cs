@@ -127,14 +127,17 @@ public sealed partial class PlaybackSession
         }
     }
 
+    /// <summary>Also takes the 이어보기 row away: the start page names that video, and whoever empties this list does not want to read it there.</summary>
     public void ClearRecentFiles()
     {
-        if (Recent.Items.Count == 0)
+        if (Recent.Items.Count == 0 && Resume.Continue is null)
         {
             return;
         }
 
         Recent.Clear();
+        Resume.DismissContinue(Current?.Key);
+        RefreshSidebar();
         Persist();
     }
 }

@@ -84,6 +84,24 @@ public partial class MainWindow
         }));
     }
 
+    // The popups close when another window comes to the front, and the keyboard that was in one of them (the playlist, a sheet, the controller)
+    // goes with it: to nothing, or on to the main window, which is the logical parent of them all. So the place is read before they close.
+    private UIElement? _keyboardLeft;
+
+    /// <summary>The window stops being in front and its popups are still open.</summary>
+    private void KeepKeyboardPlace()
+        => _keyboardLeft = Keyboard.FocusedElement is UIElement at && !ReferenceEquals(PresentationSource.FromVisual(at), PresentationSource.FromVisual(this))
+            ? at
+            : null;
+
+    /// <summary>The window is in front again and its popups are open: the keyboard goes back to where it was.</summary>
+    private void TakeKeyboardBack()
+    {
+        var left = _keyboardLeft;
+        _keyboardLeft = null;
+        FocusAgain(left);
+    }
+
     private void OpenSidebarWithFocus()
     {
         if (!_session.Shell.Sidebar.Open)

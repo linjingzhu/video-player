@@ -99,7 +99,9 @@ public static class StillFrameCapture
     /// <summary>How long one picture of a stream may take to load before the run gives up.</summary>
     public static readonly TimeSpan LoadWait = TimeSpan.FromSeconds(20);
 
-    public const string PicturesLabel = "Pictures";
+    /// <summary>The name Korean Windows shows for the folder; on the disk it is Pictures.</summary>
+    public const string PicturesLabel = "사진";
+    private const string PicturesFolder = "Pictures";
     public const CaptureFormat DefaultFormat = CaptureFormat.Png;
 
     public static bool NeedsConfirm(int count) => ClampCount(count) >= ConfirmAt;
@@ -138,8 +140,8 @@ public static class StillFrameCapture
 
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         return string.IsNullOrWhiteSpace(home)
-            ? PicturesLabel
-            : Path.Combine(home, PicturesLabel);
+            ? PicturesFolder
+            : Path.Combine(home, PicturesFolder);
     }
 
     public static string FolderLabel(string? folderPath)

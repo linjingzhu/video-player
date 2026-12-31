@@ -110,11 +110,23 @@ public partial class YouTubeListSheet : Window
         }
     }
 
+    // The video that carries the mark 재생 중. The player goes on under this window, also to the next video of the list.
+    private string? _playing;
+
+    internal void FollowPlayer()
+    {
+        if (IsVisible && YouTubeUrl.TryGetVideoId(_session.Current?.Path) != _playing)
+        {
+            RefreshList();
+        }
+    }
+
     private void RefreshList()
     {
         var focused = FocusedRowButton();
+        _playing = YouTubeUrl.TryGetVideoId(_session.Current?.Path);
         var items = _session.YouTubeList.Items
-            .Select((item, index) => new Row(item.Id, RowText(item, index)))
+            .Select((item, index) => new Row(item.Id, RowText(item, index), item.Id == _playing))
             .ToList();
         ItemList.ItemsSource = items;
         // Later than the input queue: when the focused button is removed WPF re-checks focus there and would move it to the window again.
@@ -124,7 +136,7 @@ public partial class YouTubeListSheet : Window
         }
 
         EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        SummaryText.Text = $"저장된 영상 {items.Count}개";
+        SummaryText.Text = YouTubeListSave.CountLabel(items.Count);
         ClearButton.IsEnabled = items.Count > 0 && !_busy;
         ExportButton.IsEnabled = items.Count > 0 && !_busy;
     }
@@ -542,13 +554,18 @@ public partial class YouTubeListSheet : Window
     }
 
     // ToString is what assistive technology reads for a row.
-    private sealed class Row(string id, string title) : INotifyPropertyChanged
+    private sealed class Row(string id, string title, bool playing) : INotifyPropertyChanged
     {
         private string _title = title;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
         public string Id { get; } = id;
+
+        /// <summary>The video that is open in the player, marked as in the playlist beside the picture.</summary>
+        public string State { get; } = playing ? UiCopy.NowPlaying : "";
+
+        public FontWeight Weight { get; } = playing ? FontWeights.SemiBold : FontWeights.Normal;
 
         public string Title
         {
@@ -563,7 +580,7 @@ public partial class YouTubeListSheet : Window
             }
         }
 
-        public override string ToString() => Title;
+        public override string ToString() => State.Length > 0 ? $"{State} · {Title}" : Title;
     }
 
     private sealed class Win32Owner(IntPtr handle) : System.Windows.Forms.IWin32Window

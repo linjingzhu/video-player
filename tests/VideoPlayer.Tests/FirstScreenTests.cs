@@ -15,7 +15,8 @@ public class FirstScreenTests
         Assert.True(start > 0 && end > start);
         var cover = xaml[start..end];
 
-        Assert.Equal(3, Regex.Matches(cover, "<Button ").Count);
+        // Below the tiles there is one more: the video that was stopped last (StartPageTests).
+        Assert.Equal(4, Regex.Matches(cover, "<Button ").Count);
         Assert.Contains("Click=\"OpenFile_Click\"", cover, StringComparison.Ordinal);
         Assert.Contains("Click=\"OpenUrl_Click\"", cover, StringComparison.Ordinal);
         Assert.Contains("Click=\"YouTubeListSheet_Click\"", cover, StringComparison.Ordinal);

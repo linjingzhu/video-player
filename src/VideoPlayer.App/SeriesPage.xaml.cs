@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Series;
@@ -22,6 +23,14 @@ public partial class SeriesPage : UserControl
     public SeriesPage()
     {
         InitializeComponent();
+        // The keyboard starts on 폴더 열기 then, and nothing said why.
+        EmptyText.IsVisibleChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            if (EmptyText.IsVisible)
+            {
+                MainWindow.Announce(EmptyText);
+            }
+        }));
     }
 
     public event RoutedEventHandler? BackRequested;

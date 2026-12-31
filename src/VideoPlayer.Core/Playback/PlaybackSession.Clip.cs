@@ -28,6 +28,7 @@ public sealed partial class PlaybackSession
     public void CloseClipSheet()
     {
         Shell.Clip.Open = false;
+        Shell.Clip.DropFilledMarks();
         SyncClipSheet();
     }
 
@@ -38,7 +39,7 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        Shell.Clip.InMark = ClipSave.ClampMark(Engine.Position, Engine.Duration);
+        Shell.Clip.SetInMark(ClipSave.ClampMark(Engine.Position, Engine.Duration));
         Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RangeStartSet, TransportState.Format(Shell.Clip.InMark ?? 0)) + ClearHint());
         SyncClipSheet();
     }
@@ -50,7 +51,7 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        Shell.Clip.OutMark = ClipSave.ClampMark(Engine.Position, Engine.Duration);
+        Shell.Clip.SetOutMark(ClipSave.ClampMark(Engine.Position, Engine.Duration));
         Shell.ClipBanner.Show(ClipBannerKind.Info, string.Format(UiCopy.RangeEndSet, TransportState.Format(Shell.Clip.OutMark ?? 0)) + ClearHint());
         SyncClipSheet();
     }
@@ -93,7 +94,8 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        if (FileLoopEnabled)
+        // Marks the sheet filled in are not a range the viewer chose: the whole-file repeat is not turned into one for them.
+        if (FileLoopEnabled && !Shell.Clip.HasFilledMarks)
         {
             FileLoopEnabled = false;
             LoopEnabled = true;
@@ -192,11 +194,11 @@ public sealed partial class PlaybackSession
         var value = ClipSave.ClampMark(seconds, Engine.Duration);
         if (handle == ClipHandle.Start)
         {
-            Shell.Clip.InMark = value;
+            Shell.Clip.SetInMark(value);
         }
         else
         {
-            Shell.Clip.OutMark = value;
+            Shell.Clip.SetOutMark(value);
         }
 
         SyncClipSheet();
@@ -280,6 +282,7 @@ public sealed partial class PlaybackSession
             return null;
         }
 
+        Shell.Clip.KeepFilledMarks();
         return new ClipJob(
             Current.Value.Path,
             Shell.Clip.Stem,
@@ -361,8 +364,7 @@ public sealed partial class PlaybackSession
         }
 
         var range = ClipSave.SheetOpenRange(Shell.Clip.InMark, Shell.Clip.OutMark, Engine.Position, Engine.Duration);
-        Shell.Clip.InMark = range.Start;
-        Shell.Clip.OutMark = range.End;
+        Shell.Clip.FillMissingMarks(range.Start, range.End);
     }
 
     private void SyncClipSheet()

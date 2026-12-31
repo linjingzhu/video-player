@@ -40,7 +40,7 @@ public class SummaryWiringTests
     {
         var code = RepoSources.MainWindowCode();
         // Many minutes of work must not go with the key that closes a sheet, the playlist or fullscreen: those come first, everywhere.
-        Assert.Contains("private bool EscClosesSomething => AnySheetOpen() || PlaylistHasKeyboard || _fullscreen;", code, StringComparison.Ordinal);
+        Assert.Contains("private bool EscClosesSomething => AnySheetOpen() || PlaylistHasKeyboard || _fullscreen || SeriesPage.IsVisible;", code, StringComparison.Ordinal);
         Assert.DoesNotContain("case Key.Escape when SummaryRunning", code, StringComparison.Ordinal);
         // Only a notice runs out; the line of the job that is running does not.
         Assert.Contains("&& clip.Text != RunningJobText", code, StringComparison.Ordinal);

@@ -143,6 +143,13 @@ public sealed partial class PlaybackSession
         }
     }
 
+    /// <summary>What the start page offers to go on with: the video of the 이어보기 row. Null when there is none, or when its file is not there any more. Asks the disk.</summary>
+    public (string Title, double Position)? ContinueOffer()
+        => Resume.Continue is not { } pointer ? null
+            : OpenUrlRules.IsAcceptedHttpUrl(pointer.Path) ? (UrlLabel(pointer.Path), pointer.PositionSeconds)
+            : File.Exists(pointer.Path) ? (PlaylistText.Title(Path.GetFileName(pointer.Path)), pointer.PositionSeconds)
+            : null;
+
     public void ContinueWatching()
     {
         if (Resume.Continue is { } pointer)
@@ -179,9 +186,12 @@ public sealed partial class PlaybackSession
                           && NextEpisodePath() is not null;
         Shell.NextEpisode.ShowCta = inEndRegion || AutoNextOffer.Pending;
         Shell.NextEpisode.AutoNextPending = AutoNextOffer.Pending;
+        var name = IsUrlSource ? UiCopy.NextVideo : UiCopy.NextEpisode;
+        Shell.NextEpisode.Name = name;
         Shell.NextEpisode.Label = AutoNextOffer.Pending
-            ? $"{UiCopy.NextEpisode} ({Math.Ceiling(AutoNextOffer.Remaining(now).TotalSeconds):0})"
-            : UiCopy.NextEpisodeCta;
+            ? string.Format(UiCopy.NextIn, $"{Math.Ceiling(AutoNextOffer.Remaining(now).TotalSeconds):0}", name)
+            : name;
+        Shell.NextEpisode.SpokenName = !AutoNextOffer.Pending ? name : IsUrlSource ? UiCopy.NextVideoSoon : UiCopy.NextEpisodeSoon;
     }
 
     private void PlayAdjacentEpisode(int offset)

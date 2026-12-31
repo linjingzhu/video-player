@@ -23,6 +23,20 @@ public partial class MainWindow
             AnnounceChanges(value);
         }
 
+        // A sheet opens beside the keyboard, not under it: what opened is read out, and that Tab leads in.
+        foreach (var heading in new[] { ClipSheetTitle, CaptureSheetTitle, SubtitleSheetTitle, JumpSheetTitle })
+        {
+            System.Windows.Automation.AutomationProperties.SetName(heading, $"{heading.Text}. {UiCopy.SheetEntry}");
+            var announce = WhenQuiet(300, () =>
+            {
+                if (heading.IsVisible)
+                {
+                    Announce(heading);
+                }
+            });
+            heading.IsVisibleChanged += (_, _) => announce();
+        }
+
         AnnounceCountdown();
         foreach (var gauge in new[] { SeekSlider, VolumeSlider })
         {
@@ -58,17 +72,19 @@ public partial class MainWindow
         // A held key changes 음량 or +10초 many times a second: only what is left standing is read.
         var announce = WhenQuiet(300, () =>
         {
-            if (line.IsVisible && line.Text.Length > 0)
+            if (line.IsVisible && WholeWordsLine.Sentence(line).Length > 0)
             {
                 Announce(line);
             }
         });
-        var before = line.Text;
+        var before = WholeWordsLine.Sentence(line);
         DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock)).AddValueChanged(line, (_, _) =>
         {
-            var countedOn = CountsUp(line) && NoticeText.SameWording(before, line.Text);
-            before = line.Text;
-            if (line.IsVisible && !countedOn)
+            // The same sentence in other lines, because the window got another width, is no news.
+            var now = WholeWordsLine.Sentence(line);
+            var known = now == before || (CountsUp(line) && NoticeText.SameWording(before, now));
+            before = now;
+            if (line.IsVisible && !known)
             {
                 announce();
             }
