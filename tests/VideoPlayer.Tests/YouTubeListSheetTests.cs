@@ -171,6 +171,34 @@ public class YouTubeListSheetTests
         Assert.Contains("IESEO_SKIP_STARTUP_SHEET", RepoSources.Read(Path.Combine("tests", "VideoPlayer.Smoke", "Program.cs")), StringComparison.Ordinal);
     }
 
+    /// <summary>With the list of a whole series nobody could see where it had got to; the playlist beside the picture always said it.</summary>
+    [Fact]
+    public void The_row_of_the_open_video_says_so_and_follows_the_player()
+    {
+        var code = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeListSheet.xaml.cs"));
+        var sheet = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeListSheet.xaml"));
+
+        Assert.Contains("playing ? UiCopy.NowPlaying : \"\"", code, StringComparison.Ordinal);
+        Assert.Contains("ToString() => State.Length > 0 ? $\"{State} · {Title}\" : Title;", code, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding State}\"", sheet, StringComparison.Ordinal);
+        // The window is open while the player goes on to the next video of the list.
+        Assert.Contains("_youTubeListSheet?.FollowPlayer();", RepoSources.MainWindowCode(), StringComparison.Ordinal);
+    }
+
+    /// <summary>저장 is a file on the disk everywhere else in the player, and nothing of these videos is on the disk.</summary>
+    [Fact]
+    public void A_video_stands_in_the_list_and_is_not_called_saved()
+    {
+        Assert.Equal("목록에 있는 영상 3개", YouTubeListSave.CountLabel(3));
+        Assert.Equal("목록에 영상이 없습니다.", YouTubeListSave.EmptyLabel);
+        foreach (var file in new[] { "MainWindow.xaml", "YouTubeListMenu.cs", Path.Combine("Sheets", "YouTubeListSheet.xaml"), Path.Combine("Sheets", "YouTubeListSheet.xaml.cs") })
+        {
+            var text = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", file));
+            Assert.DoesNotContain("저장된 유튜브", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("저장된 영상", text, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void The_sheet_offers_only_what_can_work_and_names_its_rows_for_assistive_technology()
     {
@@ -178,8 +206,7 @@ public class YouTubeListSheetTests
         var code = RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "Sheets", "YouTubeListSheet.xaml.cs"));
 
         Assert.Contains("ExportButton.IsEnabled = items.Count > 0 && !_busy;", code, StringComparison.Ordinal);
-        Assert.Contains("public override string ToString() => Title;", code, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.Name=\"저장된 유튜브 목록\"", sheet, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.Name=\"목록에 있는 영상\"", sheet, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.Name=\"{Binding Title, StringFormat=재생 · {0}}\"", sheet, StringComparison.Ordinal);
 
         // Tab order follows reading order: link box, add, the list, then the footer (empty list, save, close), the title X last.

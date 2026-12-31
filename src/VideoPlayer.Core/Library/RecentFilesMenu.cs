@@ -13,6 +13,9 @@ public static class RecentFilesMenu
 
     public readonly record struct Entry(string Path, string Label, bool Missing);
 
+    /// <summary>Emptying the list also takes the resume offer away, so there is something to empty while either is there.</summary>
+    public static bool CanClear(int entries, bool resumeOffered) => entries > 0 || resumeOffered;
+
     public static IReadOnlyList<Entry> Build(IEnumerable<RecentItem> items, Func<string, bool> exists)
     {
         var result = new List<Entry>();

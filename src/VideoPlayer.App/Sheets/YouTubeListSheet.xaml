@@ -81,8 +81,8 @@
         </Button>
       </DockPanel>
 
-      <!-- Above the buttons, not beside them: beside four buttons it was cut to "저장된 영상 2". -->
-      <TextBlock x:Name="SummaryText" DockPanel.Dock="Bottom" Style="{StaticResource YtMutedText}" Margin="0,8,0,0" Text="저장된 영상 0개"/>
+      <!-- Above the buttons, not beside them: beside four buttons it was cut in the middle. -->
+      <TextBlock x:Name="SummaryText" DockPanel.Dock="Bottom" Style="{StaticResource YtMutedText}" Margin="0,8,0,0" Text="목록에 있는 영상 0개"/>
 
       <!-- What the sheet answers and asks; the lines that always stand there are the grey ones. -->
       <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Style="{StaticResource YtText}" Margin="0,8,0,0"
@@ -91,10 +91,10 @@
       <Border KeyboardNavigation.TabIndex="3" Background="{DynamicResource SkinASurfaceBrush}" BorderBrush="{DynamicResource SkinABorderBrush}"
               BorderThickness="1" CornerRadius="8">
         <Grid>
-          <TextBlock x:Name="EmptyText" Text="저장된 영상이 없습니다." Style="{StaticResource YtFieldHint}"
+          <TextBlock x:Name="EmptyText" Text="목록에 영상이 없습니다." Style="{StaticResource YtFieldHint}"
                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4" Focusable="False">
-            <ItemsControl x:Name="ItemList" AutomationProperties.Name="저장된 유튜브 목록" Focusable="False" IsTabStop="False">
+            <ItemsControl x:Name="ItemList" AutomationProperties.Name="목록에 있는 영상" Focusable="False" IsTabStop="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Border BorderBrush="{DynamicResource SkinABorderBrush}" BorderThickness="0,0,0,1" Padding="8,2">
@@ -103,15 +103,18 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                       </Grid.ColumnDefinitions>
-                      <TextBlock Grid.Column="0" Text="{Binding Title}" Style="{StaticResource YtText}"
+                      <TextBlock Grid.Column="0" Text="{Binding Title}" FontWeight="{Binding Weight}" Style="{StaticResource YtText}"
                                  TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"
                                  ToolTip="{Binding Title}"/>
-                      <Button Grid.Column="1" Style="{StaticResource YtIconButton}" Tag="{Binding Id}" Click="Play_Click"
+                      <TextBlock Grid.Column="1" Text="{Binding State}" Style="{StaticResource YtText}" Foreground="{DynamicResource SkinAAccentBrush}"
+                                 VerticalAlignment="Center" Margin="0,0,8,0"/>
+                      <Button Grid.Column="2" Style="{StaticResource YtIconButton}" Tag="{Binding Id}" Click="Play_Click"
                               ToolTip="재생" AutomationProperties.Name="{Binding Title, StringFormat=재생 · {0}}" Foreground="{DynamicResource SkinAAccentBrush}">
                         <local:MaterialIcon Data="{StaticResource Material.PlayArrow}" Width="16" Height="16" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>
                       </Button>
-                      <Button Grid.Column="2" Style="{StaticResource YtIconButton}" Tag="{Binding Id}" Click="Remove_Click"
+                      <Button Grid.Column="3" Style="{StaticResource YtIconButton}" Tag="{Binding Id}" Click="Remove_Click"
                               ToolTip="목록에서 빼기" AutomationProperties.Name="{Binding Title, StringFormat=목록에서 빼기 · {0}}"
                               Foreground="{DynamicResource SkinASecondaryBrush}">
                         <local:MaterialIcon Data="{StaticResource Material.Close}" Width="16" Height="16" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}"/>

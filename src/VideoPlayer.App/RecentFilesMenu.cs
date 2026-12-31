@@ -24,7 +24,8 @@ public partial class MainWindow
             return;
         }
 
-        var key = string.Join('\n', _session.Recent.Items.Select(item => item.Path));
+        var resumeOffered = _session.Resume.Continue is not null;
+        var key = string.Join('\n', _session.Recent.Items.Select(item => item.Path).Prepend(resumeOffered ? "resume" : ""));
         if (key == _recentMenuKey)
         {
             return;
@@ -65,7 +66,7 @@ public partial class MainWindow
             var clear = new MenuItem
             {
                 Header = RecentFilesMenu.ClearLabel,
-                IsEnabled = entries.Count > 0,
+                IsEnabled = RecentFilesMenu.CanClear(entries.Count, resumeOffered),
                 Tag = "recentClear"
             };
             ShellMenuHooks.Style(clear, muted: false);

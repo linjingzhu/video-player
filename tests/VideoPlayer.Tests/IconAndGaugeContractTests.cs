@@ -49,8 +49,14 @@ public class IconAndGaugeContractTests
         var track = Assert.Single(template.Descendants(Wpf + "Track"));
         Assert.Equal("PART_Track", (string?)track.Attribute(Xaml + "Name"));
         Assert.Empty(track.Descendants().Attributes("Margin"));
-        var hitSurface = Assert.Single(template.Elements());
+        var hitSurface = Assert.Single(template.Elements(), element => element.Name.LocalName != "ControlTemplate.Triggers");
         Assert.Equal("Transparent", (string?)hitSurface.Attribute("Background"));
+
+        // The keyboard shows on the track itself, never as a border; at 0 there is no filled part, so the empty part gets lighter and a start mark shows.
+        var focus = Assert.Single(template.Descendants(Wpf + "Trigger"), trigger => (string?)trigger.Attribute("Property") == "IsKeyboardFocused");
+        Assert.Equal(["rest.Background", "start.Visibility"],
+            focus.Elements(Wpf + "Setter").Select(setter => $"{(string?)setter.Attribute("TargetName")}.{(string?)setter.Attribute("Property")}").Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(focus.Elements(Wpf + "Setter"), setter => ((string?)setter.Attribute("Property"))!.StartsWith("Border", StringComparison.Ordinal));
     }
 
     [Fact]

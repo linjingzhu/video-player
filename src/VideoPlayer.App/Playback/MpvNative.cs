@@ -34,9 +34,15 @@ internal static class MpvNative
 
     public static byte[] Utf8(string value) => Encoding.UTF8.GetBytes(value + "\0");
 
+    // What mpv is asked at this moment. It answers between two steps of its own work (starting the video output is one), and the window waits
+    // that long. The picture tour reads this to tell which question the window waited for.
+    private static volatile string? _asking;
+
     public static string? ReadString(IntPtr ctx, string name)
     {
+        _asking = name;
         var ptr = mpv_get_property_string(ctx, Utf8(name));
+        _asking = null;
         if (ptr == IntPtr.Zero)
         {
             return null;
@@ -53,7 +59,12 @@ internal static class MpvNative
     }
 
     public static int Set(IntPtr ctx, string name, string value)
-        => mpv_set_property_string(ctx, Utf8(name), Utf8(value));
+    {
+        _asking = name;
+        var code = mpv_set_property_string(ctx, Utf8(name), Utf8(value));
+        _asking = null;
+        return code;
+    }
 
     public static int Option(IntPtr ctx, string name, string value)
         => mpv_set_option_string(ctx, Utf8(name), Utf8(value));
@@ -74,7 +85,10 @@ internal static class MpvNative
                 list[i] = Marshal.StringToCoTaskMemUTF8(args[i]);
             }
 
-            return mpv_command(ctx, list);
+            _asking = args[0];
+            var code = mpv_command(ctx, list);
+            _asking = null;
+            return code;
         }
         finally
         {

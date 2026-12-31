@@ -114,10 +114,10 @@ public sealed class YouTubeListStore
 public static class YouTubeListSave
 {
     public const string MenuHeader = "유튜브 목록에 추가";
-    public const string SavedHeader = "저장된 유튜브";
+    public const string SavedHeader = "목록에 있는 영상";
     public const string OpenAtStartLabel = "시작할 때 목록 열기";
-    public const string EmptyLabel = "저장된 영상이 없습니다.";
-    public const string EmptyList = "저장할 영상이 없습니다.";
+    public const string EmptyLabel = "목록에 영상이 없습니다.";
+    public const string EmptyList = "그 재생목록에는 영상이 없습니다.";
     public const string NoLinks = "유튜브 링크가 없습니다.";
 
     public const string AlreadyListed = "이미 목록에 있는 영상입니다.";
@@ -129,13 +129,15 @@ public static class YouTubeListSave
         => status == AlreadyListed || status.StartsWith("이미 있는 ", StringComparison.Ordinal);
     public const string ListFull = "목록은 최대 200개까지 저장됩니다.";
 
-    /// <summary>How many videos the 저장된 유튜브 submenu lists. The row above them counts the rest.</summary>
+    /// <summary>How many videos the 목록에 있는 영상 submenu lists. The row above them counts the rest.</summary>
     public const int MenuRows = 15;
 
     /// <summary>The end of the list, in its order: a new video goes to the end, and the one just added is the one looked for.</summary>
     public static IReadOnlyList<YouTubeListItem> MenuItems(IReadOnlyList<YouTubeListItem> items) => items.TakeLast(MenuRows).ToList();
 
     public static string MoreLabel(int count) => $"외 {count - MenuRows}개 · 유튜브 목록 열기에서 모두 보기";
+
+    public static string CountLabel(int count) => $"{SavedHeader} {count}개";
 
     /// <summary>What a row shows. A video without a title shows its id and why; that text is never saved as its title.</summary>
     public static string DisplayTitle(YouTubeListItem item, bool loading = false)

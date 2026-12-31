@@ -35,7 +35,7 @@
       <MenuItem Tag="saveAs" Header="다른 이름으로 저장" Click="SaveAs_Click" IsEnabled="False"
                 Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
       <MenuItem Tag="youtube" Header="유튜브" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}">
-        <MenuItem Tag="youtubeSaved" Header="저장된 유튜브" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
+        <MenuItem Tag="youtubeSaved" Header="목록에 있는 영상" Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
         <MenuItem Tag="youtubeDownload" Header="유튜브 다운로드" Click="YouTubeDownload_Click"
                   Background="{StaticResource SkinASurfaceBrush}" Foreground="{StaticResource SkinATextBrush}"/>
         <MenuItem Tag="youtubeSection" Header="구간 다운로드" Click="YouTubeSectionDownload_Click"
@@ -212,6 +212,16 @@
                       </StackPanel>
                     </Button>
                   </StackPanel>
+                  <!-- As wide as the three tiles at most. The place stays readable when the title is cut. -->
+                  <Button x:Name="EmptyResumeButton" Click="EmptyResume_Click" Style="{StaticResource SkinATextButton}" HorizontalAlignment="Center"
+                          MaxWidth="428" Margin="0,16,0,0" Visibility="Collapsed">
+                    <DockPanel>
+                      <local:MaterialIcon DockPanel.Dock="Left" Data="{StaticResource Material.PlayArrow}" Width="16" Height="16" Margin="0,0,4,0"
+                                          Foreground="{StaticResource SkinATextBrush}" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="EmptyResumePlace" DockPanel.Dock="Right" Foreground="{StaticResource SeriesOnSecondaryBrush}" Margin="8,0,0,0"/>
+                      <TextBlock x:Name="EmptyResumeTitle" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                  </Button>
                   <TextBlock Text="영상 파일을 여기에 놓아도 됩니다 · 화면 우클릭: 전체 메뉴 · F1: 단축키" Foreground="{StaticResource SeriesOnSecondaryBrush}"
                              HorizontalAlignment="Center" Margin="0,16,0,0"/>
                 </StackPanel>
@@ -434,10 +444,10 @@
                 <!-- Background #01000000: a layered (transparent) popup lets the mouse through every pixel whose alpha is 0,
                      so a button with a Transparent fill would pass the click on to the video. Alpha 1 is invisible and catches it. -->
                 <StackPanel x:Name="NextCtaPanel" HorizontalAlignment="Right" Visibility="Collapsed" Background="{StaticResource SkinAHitTestBrush}">
-                  <Button x:Name="NextCtaButton" Content="다음 화 >" Click="Next_Click" AutomationProperties.LiveSetting="Assertive" Style="{StaticResource NextCtaButton}"/>
+                  <Button x:Name="NextCtaButton" Content="다음 화" Click="Next_Click" AutomationProperties.LiveSetting="Assertive" Style="{StaticResource NextCtaButton}"/>
                   <Button x:Name="CancelAutoNextButton" Content="취소" Click="CancelAutoNext_Click" Margin="0,8,0,0"
                           ToolTip="취소 (Esc)" AutomationProperties.Name="다음 화 취소"
-                          Style="{StaticResource NextCtaButton}" BorderBrush="Transparent" Visibility="Collapsed"/>
+                          Style="{StaticResource NextCtaButton}" Visibility="Collapsed"/>
                 </StackPanel>
               </StackPanel>
       </Grid>
@@ -451,7 +461,7 @@
                       Effect="{StaticResource CaptureSheetShadow}"
                       Visibility="Collapsed">
                 <StackPanel>
-                  <TextBlock x:Name="CaptureSheetTitle" Text="캡처"
+                  <TextBlock x:Name="CaptureSheetTitle" Text="캡처" AutomationProperties.LiveSetting="Polite"
                              FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                              Foreground="{StaticResource CaptureTextBrush}" Margin="0,0,0,14"/>
                   <StackPanel>
@@ -508,7 +518,7 @@
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="폴더" VerticalAlignment="Center" Foreground="{StaticResource CaptureTextBrush}" FontFamily="{StaticResource UiFont}"/>
                       <local:MaterialIcon Grid.Column="1" Data="{StaticResource Material.Folder}" Width="16" Height="16" Foreground="{StaticResource CaptureTextBrush}"/>
-                      <TextBlock x:Name="CaptureFolderText" Grid.Column="2" Text="Pictures" VerticalAlignment="Center" Margin="6,0,8,0"
+                      <TextBlock x:Name="CaptureFolderText" Grid.Column="2" Text="사진" VerticalAlignment="Center" Margin="6,0,8,0"
                                  FontFamily="{StaticResource UiFont}" FontSize="13" TextTrimming="CharacterEllipsis"
                                  Foreground="{StaticResource CaptureTextBrush}"/>
                       <Button Grid.Column="3" Content="변경" Click="CaptureChangeFolder_Click" Style="{StaticResource CaptureSheetButton}"
@@ -548,7 +558,7 @@
                   <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                     <Button x:Name="SubtitlesCloseButton" DockPanel.Dock="Right" Click="SubtitlesClose_Click" Style="{StaticResource RailButton}"
                             ToolTip="닫기 (Esc)" AutomationProperties.Name="자막 닫기"><local:MaterialIcon Data="{StaticResource Material.Close}" Width="16" Height="16" Foreground="{StaticResource PackTextBrush}"/></Button>
-                    <TextBlock Text="자막" VerticalAlignment="Center"
+                    <TextBlock x:Name="SubtitleSheetTitle" Text="자막" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
                                FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                                Foreground="{StaticResource PackTextBrush}"/>
                   </DockPanel>
@@ -583,7 +593,7 @@
                         Effect="{StaticResource JumpSheetShadow}"
                         MouseLeftButtonDown="JumpSecondsSheet_EatClick">
                   <StackPanel>
-                    <TextBlock Text="이동 간격(초)"
+                    <TextBlock x:Name="JumpSheetTitle" Text="이동 간격(초)" AutomationProperties.LiveSetting="Polite"
                                FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                                Foreground="{StaticResource JumpTextBrush}" Margin="0,0,0,14"/>
                     <StackPanel>
@@ -630,7 +640,7 @@
                   Effect="{StaticResource ClipSheetShadow}"
                   MouseLeftButtonDown="ClipSheet_EatClick">
             <StackPanel>
-              <TextBlock Text="구간 저장"
+              <TextBlock x:Name="ClipSheetTitle" Text="구간 저장" AutomationProperties.LiveSetting="Polite"
                          FontFamily="{StaticResource UiFont}" FontSize="16" FontWeight="SemiBold"
                          Foreground="{StaticResource ClipTextBrush}" Margin="0,0,0,14"/>
               <StackPanel>
@@ -741,7 +751,7 @@
                              Foreground="{StaticResource ClipTextBrush}" FontFamily="{StaticResource UiFont}"/>
                   <Border x:Name="ClipFolderBorder" Grid.Column="1" Background="{StaticResource SkinAPanelBrush}" BorderBrush="{StaticResource ClipBorderBrush}"
                           BorderThickness="1" CornerRadius="4" Padding="8,4" Margin="0,0,8,0">
-                    <TextBlock x:Name="ClipFolderText" Text="Videos\구간" VerticalAlignment="Center"
+                    <TextBlock x:Name="ClipFolderText" Text="동영상\구간" VerticalAlignment="Center"
                                FontFamily="{StaticResource UiFont}" FontSize="13" TextTrimming="CharacterEllipsis"
                                Foreground="{StaticResource ClipTextBrush}"/>
                   </Border>

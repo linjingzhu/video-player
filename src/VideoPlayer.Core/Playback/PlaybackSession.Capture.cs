@@ -121,12 +121,10 @@ public sealed partial class PlaybackSession
                     Shell.CaptureBanner.Show(
                         CaptureBannerKind.Info,
                         string.Format(UiCopy.CaptureSavedBanner, result.Saved, PathDisplay.Shorten(Shell.Capture.FolderPath)));
-                    Shell.CaptureBanner.FolderPath = Shell.Capture.FolderPath;
                 }
-                else if (result.Cancelled)
-                {
-                    Shell.CaptureBanner.FolderPath = Shell.Capture.FolderPath;
-                }
+
+                // However the run ended, the pictures it saved are there.
+                Shell.CaptureBanner.FolderPath = Shell.Capture.FolderPath;
             }
 
             SyncTransport();

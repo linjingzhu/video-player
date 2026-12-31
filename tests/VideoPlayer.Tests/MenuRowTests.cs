@@ -50,7 +50,8 @@ public class MenuRowTests
     {
         var menu = Method("RecentFilesMenu.cs", "ApplyRecentMenu");
         Assert.Contains($"{nameof(RecentFilesMenu)}.{nameof(RecentFilesMenu.EmptyLabel)}, IsEnabled = false", menu, StringComparison.Ordinal);
-        Assert.Contains("IsEnabled = entries.Count > 0,", menu, StringComparison.Ordinal);
+        Assert.Contains("IsEnabled = RecentFilesMenu.CanClear(entries.Count, resumeOffered),", menu, StringComparison.Ordinal);
+        Assert.False(RecentFilesMenu.CanClear(0, resumeOffered: false));
     }
 
     [Fact]
@@ -79,6 +80,11 @@ public class MenuRowTests
     [InlineData("youtubeSection", "_session.LoopMenuEnabled ? \"끝이 시작보다 1초 이상 뒤여야 함\" : \"시작·끝을 먼저 표시\"")]
     [InlineData("audio", "loading ? \"불러온 뒤 사용\"")]
     [InlineData("chapters", "loading ? \"불러온 뒤 사용\" : \"챕터 없음\"")]
+    // The row below it does the same for YouTube, so the grey one names it.
+    [InlineData("clip", "_session.IsYouTube ? \"유튜브는 구간 다운로드 사용\" : FileVideoOnly")]
+    // "첫 번째 영상" and "마지막 영상" were said of a video that stands in no list at all.
+    [InlineData("prev", "NoNeighbours ?? \"첫 번째 영상\"")]
+    [InlineData("next", "NoNeighbours ?? \"마지막 영상\"")]
     public void A_grey_row_says_what_is_true_for_a_YouTube_video(string tag, string reason)
     {
         var code = App("MenuReasons.cs");

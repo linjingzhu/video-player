@@ -159,7 +159,7 @@ public static class SeriesScanner
     private static List<SeriesEpisode> EnumerateVideos(string folder, Func<string, long>? sizeProvider, int season)
     {
         var list = new List<SeriesEpisode>();
-        IEnumerable<string> files;
+        IEnumerable<FileInfo> files;
         try
         {
             if (!Directory.Exists(folder))
@@ -167,15 +167,17 @@ public static class SeriesScanner
                 return list;
             }
 
-            files = Directory.EnumerateFiles(folder);
+            // The listing brings each size with it. Asking per file is one more trip to a network drive for every video there.
+            files = new DirectoryInfo(folder).EnumerateFiles();
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
         {
             return list;
         }
 
-        foreach (var file in files)
+        foreach (var info in files)
         {
+            var file = info.FullName;
             if (!SupportedFormats.IsSupportedContainer(file) || SupportedFormats.IsOutOfScopeContainer(file))
             {
                 continue;
@@ -195,7 +197,7 @@ public static class SeriesScanner
             long size;
             try
             {
-                size = sizeProvider?.Invoke(check.FullPath) ?? new FileInfo(check.FullPath).Length;
+                size = sizeProvider?.Invoke(check.FullPath) ?? info.Length;
             }
             catch (IOException)
             {

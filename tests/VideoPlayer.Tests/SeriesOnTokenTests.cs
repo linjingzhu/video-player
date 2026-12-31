@@ -386,7 +386,7 @@ public class SeriesOnTokenTests
         Assert.True(shell.NextEpisode.OverlayOnly);
         Assert.True(shell.NextEpisode.EndRegionOnly);
         Assert.False(shell.NextEpisode.OnTransport);
-        Assert.Equal("다음 화 >", shell.NextEpisode.Label);
+        Assert.Equal("다음 화", shell.NextEpisode.Label);
         Assert.Equal("#D1D1D6", SkinC.Accent);
         Assert.True(shell.Series.Enabled);
         Assert.False(shell.Series.PlaylistButton);

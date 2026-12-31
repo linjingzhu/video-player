@@ -284,7 +284,10 @@ public sealed class NextEpisodeChrome
     public bool EndRegionOnly { get; } = true;
     public bool OnTransport { get; } = false;
     public OverlayAnchor Anchor { get; } = OverlayAnchor.BottomRight;
-    public string Label { get; set; } = UiCopy.NextEpisodeCta;
+    /// <summary>다음 화, or 다음 영상 in the YouTube list.</summary>
+    public string Name { get; set; } = UiCopy.NextEpisode;
+    public string Label { get; set; } = UiCopy.NextEpisode;
+    public string SpokenName { get; set; } = UiCopy.NextEpisode;
     public string CancelLabel { get; } = UiCopy.NextEpisodeCancel;
 }
 
