@@ -94,7 +94,8 @@ public sealed partial class PlaybackSession
             return;
         }
 
-        if (FileLoopEnabled)
+        // Marks the sheet filled in are not a range the viewer chose: the whole-file repeat is not turned into one for them.
+        if (FileLoopEnabled && !Shell.Clip.HasFilledMarks)
         {
             FileLoopEnabled = false;
             LoopEnabled = true;
@@ -281,6 +282,7 @@ public sealed partial class PlaybackSession
             return null;
         }
 
+        Shell.Clip.KeepFilledMarks();
         return new ClipJob(
             Current.Value.Path,
             Shell.Clip.Stem,
@@ -316,7 +318,6 @@ public sealed partial class PlaybackSession
             if (sameMedia)
             {
                 Shell.Clip.Open = false;
-                Shell.Clip.KeepFilledMarks();
             }
 
             Shell.ClipBanner.Clear();

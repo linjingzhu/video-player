@@ -112,6 +112,31 @@ public class KeyboardAndReaderTests
         Assert.All(new[] { "Left", "Right", "Up", "Down", "Oem" }, key => Assert.DoesNotContain($"Key.{key}", once, StringComparison.Ordinal));
     }
 
+    // Answers: does a focused button stay pressed once while Enter or Space is held, also in the quick menu, and do the steppers go on?
+    [Fact]
+    public void Held_down_on_a_focused_button_only_a_stepper_repeats()
+    {
+        var handler = KeyHandler();
+        var held = handler.IndexOf("if (e.IsRepeat && e.Key is Key.Enter or Key.Space", StringComparison.Ordinal);
+        Assert.InRange(held, 0, handler.IndexOf("if (QuickMenuPopup.IsOpen)", StringComparison.Ordinal));
+        Assert.Contains("!RepeatOnHold.IsAttached(pressedButton)", handler, StringComparison.Ordinal);
+        Assert.Contains("button.SetValue(AttachedProperty, true);", Read("src/VideoPlayer.App/RepeatOnHold.cs"), StringComparison.Ordinal);
+    }
+
+    // Answers: can the list be emptied when all there is to take away is the resume offer, and is the menu built again when that changes?
+    [Fact]
+    public void The_recent_list_can_be_emptied_while_a_resume_is_offered()
+    {
+        Assert.True(VideoPlayer.Core.Library.RecentFilesMenu.CanClear(0, resumeOffered: true));
+        Assert.True(VideoPlayer.Core.Library.RecentFilesMenu.CanClear(1, resumeOffered: false));
+        Assert.False(VideoPlayer.Core.Library.RecentFilesMenu.CanClear(0, resumeOffered: false));
+
+        var menu = Read("src/VideoPlayer.App/RecentFilesMenu.cs");
+        Assert.Contains("var resumeOffered = _session.Resume.Continue is not null;", menu, StringComparison.Ordinal);
+        Assert.Contains("Prepend(resumeOffered ?", menu, StringComparison.Ordinal);
+        Assert.Contains("IsEnabled = RecentFilesMenu.CanClear(entries.Count, resumeOffered),", menu, StringComparison.Ordinal);
+    }
+
     // Answers: with the keyboard in a sheet, do up and down go through its rows instead of changing the volume?
     [Fact]
     public void Up_and_down_in_a_sheet_go_from_row_to_row()

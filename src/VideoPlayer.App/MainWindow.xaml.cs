@@ -1636,6 +1636,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        // A button that has the keyboard is pressed once however long Enter or Space is held; a stepper goes on, as under the held mouse button.
+        if (e.IsRepeat && e.Key is Key.Enter or Key.Space
+            && Keyboard.FocusedElement is System.Windows.Controls.Primitives.ButtonBase pressedButton && !RepeatOnHold.IsAttached(pressedButton))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (QuickMenuPopup.IsOpen)
         {
             if (e.Key == Key.Escape)

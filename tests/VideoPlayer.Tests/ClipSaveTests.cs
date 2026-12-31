@@ -178,6 +178,43 @@ public class ClipSaveTests
     }
 
     [Fact]
+    public void Looking_at_the_sheet_leaves_the_whole_file_repeat_on()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("show.mkv", [1]);
+        var engine = new FakeMediaEngine { Duration = 80 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        session.Open(video);
+        session.TogglePlaybackLoop();
+        session.OpenClipSheet();
+        session.EnforceLoopRange();
+        session.CloseClipSheet();
+        session.EnforceLoopRange();
+
+        Assert.True(session.FileLoopEnabled);
+        Assert.False(session.LoopEnabled);
+    }
+
+    [Fact]
+    public void Closing_the_sheet_while_a_save_runs_keeps_the_marks_that_are_being_saved()
+    {
+        using var workspace = new TempWorkspace();
+        var video = workspace.File("show.mkv", [1]);
+        var engine = new FakeMediaEngine { Duration = 100 };
+        var session = new PlaybackSession(engine, workspace.Data);
+        session.Open(video);
+        session.SetClipFolder(Path.Combine(workspace.Root, "clips"));
+        session.OpenClipSheet();
+        var job = session.PrepareClipSave(out _)!;
+
+        session.CloseClipSheet();
+        session.FinishClipSave(job, ClipSave.Run(job, new FakeClipProcessRunner()));
+
+        Assert.Equal(0, session.Shell.Clip.InMark);
+        Assert.Equal(100, session.Shell.Clip.OutMark);
+    }
+
+    [Fact]
     public void Sheet_open_defaults_playhead_to_media_end()
     {
         using var workspace = new TempWorkspace();

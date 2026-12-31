@@ -742,7 +742,10 @@ public sealed class ClipSheetState
         OutMark = end;
     }
 
-    /// <summary>The part was saved, so it was chosen: it stays for the next format.</summary>
+    /// <summary>A mark is there only because the open sheet needed one.</summary>
+    public bool HasFilledMarks => _inFilled || _outFilled;
+
+    /// <summary>A save of the part was started, so it was chosen: it stays when the sheet closes and for the next format.</summary>
     public void KeepFilledMarks() => _inFilled = _outFilled = false;
 
     public void DropFilledMarks()

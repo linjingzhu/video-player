@@ -50,7 +50,8 @@ public class MenuRowTests
     {
         var menu = Method("RecentFilesMenu.cs", "ApplyRecentMenu");
         Assert.Contains($"{nameof(RecentFilesMenu)}.{nameof(RecentFilesMenu.EmptyLabel)}, IsEnabled = false", menu, StringComparison.Ordinal);
-        Assert.Contains("IsEnabled = entries.Count > 0,", menu, StringComparison.Ordinal);
+        Assert.Contains("IsEnabled = RecentFilesMenu.CanClear(entries.Count, resumeOffered),", menu, StringComparison.Ordinal);
+        Assert.False(RecentFilesMenu.CanClear(0, resumeOffered: false));
     }
 
     [Fact]
