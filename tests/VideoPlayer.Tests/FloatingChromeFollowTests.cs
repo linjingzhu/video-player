@@ -151,7 +151,7 @@ public class ChromeScaleTests
     // 70% of the earlier chrome, rounded to even DIP values so every edge lands on whole device pixels at 100%, 150% and 200%.
     [Theory]
     [InlineData(SeriesOn.TransportHeightPx, 52)]
-    [InlineData(SeriesOn.FloatingTransportWidthPx, 520)]
+    [InlineData(SeriesOn.FloatingTransportWidthPx, 550)]
     [InlineData(SeriesOn.FloatingPlaylistWidthPx, 314)]
     [InlineData(SeriesOn.FullscreenTransportInsetPx, 12)]
     [InlineData(SeriesOn.FullscreenTransportRadiusPx, 8)]

@@ -120,6 +120,17 @@ public sealed class SnapshotTests : IDisposable
         Assert.DoesNotContain("FullOnly", xaml[(snapshot - 40)..download], StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void The_text_button_stands_beside_download()
+    {
+        var xaml = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml");
+        var download = xaml.IndexOf("x:Name=\"YouTubeDownloadButton\"", StringComparison.Ordinal);
+        var text = xaml.IndexOf("x:Name=\"YouTubeTextButton\"", StringComparison.Ordinal);
+        var next = xaml.IndexOf("x:Name=\"OpenUrlButton\"", StringComparison.Ordinal);
+        Assert.True(download > 0 && download < text && text < next);
+        Assert.Contains("Material.Subtitles", xaml[text..next], StringComparison.Ordinal);
+    }
+
     private (PlaybackSession Session, FakeMediaEngine Engine) Open()
     {
         var video = Path.Combine(_root, "Movie.2026.mp4");

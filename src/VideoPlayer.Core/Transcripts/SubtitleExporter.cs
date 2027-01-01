@@ -54,6 +54,28 @@ public sealed class SubtitleExporter(IYtDlpRunner runner, string? ytdlpPath, str
         return Write(outputFolder, videoId, fetched.Title, content, fetched.Kind!);
     }
 
+    /// <summary>As <see cref="Export"/>, into a file the user named. Returns null when it was saved, else why not.</summary>
+    public string? SaveTo(string videoId, string path, CancellationToken cancel = default)
+    {
+        var fetched = FetchTranscript(videoId, cancel);
+        if (!fetched.Success)
+        {
+            return fetched.Status;
+        }
+
+        var content = TranscriptDocument.Render(fetched.SourceLabel!, fetched.Lines, timestamps: false);
+        cancel.ThrowIfCancellationRequested();
+        try
+        {
+            File.WriteAllText(path, content, new UTF8Encoding(false));
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return FolderFailed;
+        }
+    }
+
     /// <summary>The video's subtitles, picked by <see cref="SubtitleTracks.Choices"/>, as timed lines. Nothing is written.</summary>
     public TranscriptFetch FetchTranscript(string videoId, CancellationToken cancel = default)
     {

@@ -349,6 +349,10 @@
                   ToolTip="유튜브 다운로드 (전체)" AutomationProperties.Name="유튜브 다운로드" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Download}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
+          <Button x:Name="YouTubeTextButton" Visibility="Collapsed" Click="YouTubeTextButton_Click"
+                  ToolTip="자막을 텍스트로 저장" AutomationProperties.Name="자막을 텍스트로 저장" Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.Subtitles}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
+          </Button>
           <Button x:Name="OpenUrlButton" Click="OpenUrl_Click" ToolTip="주소로 열기 (Ctrl+U)" AutomationProperties.Name="주소로 열기"
                   Style="{StaticResource SeriesOnIconButton}">
             <Rectangle Fill="{StaticResource Brand.YouTube}" Width="18" Height="12.7"/>
