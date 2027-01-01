@@ -68,7 +68,7 @@ public sealed partial class PlaybackSession
             AutoNextOffer.ResetForNewTitle();
         }
 
-        if (!PlaybackLoopOn && Engine.IsOpen && Engine.HasEnded)
+        if (!PlaybackLoopOn && !IsImage && Engine.IsOpen && Engine.HasEnded)
         {
             if (!_endedHandled)
             {
@@ -182,6 +182,7 @@ public sealed partial class PlaybackSession
         var inEndRegion = !PlaybackLoopOn
                           && Engine.IsOpen
                           && !IsUrlSource
+                          && !IsImage
                           && CompletionPolicy.IsInLastTenSeconds(Engine.Position, Engine.Duration)
                           && NextEpisodePath() is not null;
         Shell.NextEpisode.ShowCta = inEndRegion || AutoNextOffer.Pending;

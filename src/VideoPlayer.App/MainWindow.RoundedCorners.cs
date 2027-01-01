@@ -32,11 +32,8 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The title bar rounds only its top corners, with the window's radius: docked it lies under the window's rounded top edge, and
-    /// floating it is its own window flush with that edge. A maximized window has square corners, so the bar does too.
+    /// The title bar draws square corners: docked it lies inside the window's region, and floating its own window is cut
+    /// the same way (see <c>CutCaption</c>).
     /// </summary>
-    private CornerRadius CaptionCornerRadius
-        => WindowState == WindowState.Maximized
-            ? new CornerRadius(0)
-            : new CornerRadius(SeriesOn.RadiusWindow, SeriesOn.RadiusWindow, 0, 0);
+    private static CornerRadius CaptionCornerRadius => default;
 }

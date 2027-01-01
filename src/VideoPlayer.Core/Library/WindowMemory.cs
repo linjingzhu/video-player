@@ -5,7 +5,7 @@ namespace VideoPlayer.Core.Library;
 
 public sealed record WindowBounds(double X, double Y, double Width, double Height)
 {
-    public static WindowBounds Default { get; } = new(80, 80, 1280, 800);
+    public static WindowBounds Default { get; } = new(80, 80, 1280, 720);
 
     public WindowBounds Sanitize()
     {

@@ -49,7 +49,7 @@ public class FloatingChromeFollowTests
     [Fact]
     public void The_floating_header_is_a_window_style_bar_across_the_full_width_flush_with_the_top_edge()
     {
-        Assert.Contains("CaptionPopup.Width = seen.Width;", Chrome);
+        Assert.Contains("CaptionPopup.Width = seen.Width * factor;", Chrome);
         Assert.Contains("CaptionPopup.HorizontalOffset = seen.Left;", Chrome);
         Assert.Contains("CaptionPopup.VerticalOffset = seen.Top;", Chrome);
         // Same look as the docked title bar: its fill and divider, the title centered.
@@ -185,7 +185,7 @@ public class FloatingPlaylistTests
     {
         Assert.Contains("SidebarPopup.HorizontalOffset = ActualWidth + SidebarFloatGap;", Chrome);
         Assert.Contains("rightPx + needsPx <= work.Right", Chrome);
-        Assert.Contains("SidebarPopup.HorizontalOffset = seen.Left + seen.Width - SidebarPopup.Width - inset;", Chrome);
+        Assert.Contains("SidebarPopup.HorizontalOffset = seen.Left + seen.Width - width - inset;", Chrome);
         Assert.Contains("SidebarPopup, FullscreenTransportPopup", Chrome);
     }
 }

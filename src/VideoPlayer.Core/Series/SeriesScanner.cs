@@ -110,6 +110,15 @@ public static class SeriesScanner
     /// A folder with a single video gives a list of one (no next).
     /// </summary>
     public static IReadOnlyList<SeriesEpisode> Siblings(string filePath, Func<string, long>? sizeProvider = null)
+        => Beside(filePath, sizeProvider, SupportedFormats.IsSupportedContainer);
+
+    /// <summary>The pictures beside one opened picture, by name. Videos are not among them, and pictures are not among the videos.</summary>
+    public static IReadOnlyList<SeriesEpisode> ImageSiblings(string filePath, Func<string, long>? sizeProvider = null)
+        => Beside(filePath, sizeProvider, SupportedFormats.IsImage)
+            .OrderBy(picture => Path.GetFileName(picture.Path), NaturalNameComparer.Instance)
+            .ToList();
+
+    private static IReadOnlyList<SeriesEpisode> Beside(string filePath, Func<string, long>? sizeProvider, Func<string?, bool> wanted)
     {
         try
         {
@@ -120,7 +129,7 @@ public static class SeriesScanner
             }
 
             var season = EpisodeParser.ParseSeasonFolder(Path.GetFileName(folder));
-            return SortEpisodes(EnumerateVideos(folder, sizeProvider, season));
+            return SortEpisodes(EnumerateVideos(folder, sizeProvider, season, wanted));
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or ArgumentException or NotSupportedException)
         {
@@ -156,8 +165,9 @@ public static class SeriesScanner
         return null;
     }
 
-    private static List<SeriesEpisode> EnumerateVideos(string folder, Func<string, long>? sizeProvider, int season)
+    private static List<SeriesEpisode> EnumerateVideos(string folder, Func<string, long>? sizeProvider, int season, Func<string?, bool>? wanted = null)
     {
+        wanted ??= SupportedFormats.IsSupportedContainer;
         var list = new List<SeriesEpisode>();
         IEnumerable<FileInfo> files;
         try
@@ -178,7 +188,7 @@ public static class SeriesScanner
         foreach (var info in files)
         {
             var file = info.FullName;
-            if (!SupportedFormats.IsSupportedContainer(file) || SupportedFormats.IsOutOfScopeContainer(file))
+            if (!wanted(file) || SupportedFormats.IsOutOfScopeContainer(file))
             {
                 continue;
             }

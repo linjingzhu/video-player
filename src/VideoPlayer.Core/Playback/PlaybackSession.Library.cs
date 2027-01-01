@@ -13,7 +13,7 @@ public sealed partial class PlaybackSession
 {
     public void Checkpoint(string reason)
     {
-        if (Current is not { } current || !Engine.IsOpen)
+        if (Current is not { } current || !Engine.IsOpen || IsImage)
         {
             return;
         }
@@ -42,7 +42,7 @@ public sealed partial class PlaybackSession
     /// </summary>
     private void CheckpointWhilePlaying(DateTimeOffset now)
     {
-        if (Current is not { } current || !Engine.IsOpen || Engine.IsPaused || Engine.HasEnded || Engine.IsSeeking || Engine.Position <= 0)
+        if (Current is not { } current || !Engine.IsOpen || IsImage || Engine.IsPaused || Engine.HasEnded || Engine.IsSeeking || Engine.Position <= 0)
         {
             return;
         }
@@ -95,7 +95,7 @@ public sealed partial class PlaybackSession
 
     private void SaveResumeAtCurrentPosition()
     {
-        if (Current is not { } current || !Engine.IsOpen || NothingPlayedYet)
+        if (Current is not { } current || !Engine.IsOpen || IsImage || NothingPlayedYet)
         {
             return;
         }

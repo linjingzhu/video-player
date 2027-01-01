@@ -26,7 +26,7 @@ public class WindowPlacementTests
         var first = WindowBounds.FirstStart(work);
 
         Assert.Equal(Math.Min(1280, width), first.Width);
-        Assert.Equal(Math.Min(800, height), first.Height);
+        Assert.Equal(Math.Min(720, height), first.Height);
         Assert.Equal((width - first.Width) / 2, first.X, 6);
         Assert.Equal((height - first.Height) / 2, first.Y, 6);
         AssertInside(work, first);

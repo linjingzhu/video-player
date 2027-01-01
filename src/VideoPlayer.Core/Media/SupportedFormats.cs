@@ -14,6 +14,12 @@ public static class SupportedFormats
         ".mp4", ".mkv", ".avi", ".wmv", ".mov", ".webm"
     };
 
+    /// <summary>Pictures the player shows as a viewer. They are kept apart from <see cref="Containers"/>: a folder of episodes must not list its posters.</summary>
+    public static readonly IReadOnlySet<string> ImageExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ".png", ".jpg", ".jpeg", ".webp", ".gif"
+    };
+
     public static readonly IReadOnlySet<string> VideoCodecs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "h264", "avc", "avc1", "hevc", "h265", "hev1", "hvc1",
@@ -21,7 +27,9 @@ public static class SupportedFormats
         // What a WMV file holds, and the older DivX 3 found in AVI files.
         "wmv1", "wmv2", "wmv3", "vc1", "msmpeg4v1", "msmpeg4v2", "msmpeg4v3",
         // Old recordings, digital cameras and early phones.
-        "mpeg2video", "mjpeg", "h263"
+        "mpeg2video", "mjpeg", "h263",
+        // What the pictures hold; a jpg is "mjpeg" above.
+        "png", "webp", "gif"
     };
 
     public static readonly IReadOnlySet<string> AudioCodecs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -55,6 +63,16 @@ public static class SupportedFormats
         var ext = NormalizeExtension(pathOrExtension);
         return ext is not null && Containers.Contains(ext);
     }
+
+    public static bool IsImage(string? pathOrExtension)
+    {
+        var ext = NormalizeExtension(pathOrExtension);
+        return ext is not null && ImageExtensions.Contains(ext);
+    }
+
+    /// <summary>A GIF moves: it can be paused and has a place in time. The other pictures stand still.</summary>
+    public static bool IsStillImage(string? pathOrExtension)
+        => IsImage(pathOrExtension) && NormalizeExtension(pathOrExtension) != ".gif";
 
     public static bool IsSubtitleFile(string? pathOrExtension)
     {

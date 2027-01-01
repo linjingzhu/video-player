@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Windows.Forms;
+using VideoPlayer.Core.Media;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Shell;
 using Path = System.IO.Path;
@@ -164,10 +165,8 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
         _restoreAfterRetry = false;
         _pendingSeek = null;
         _audioTrack = null;
-        if (preferHardware)
-        {
-            MpvNative.Set(_mpv, "hwdec", OpenFailureWatch.FirstHwdecOption(_watch));
-        }
+        // Set either way: what the video before asked for stays otherwise.
+        MpvNative.Set(_mpv, "hwdec", OpenFailureWatch.FirstHwdecOption(_watch));
 
         BindToHost();
         var code = LoadFile(path);
@@ -776,7 +775,9 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
 
     // aid is given for this one file: set as a player-wide option, track 2 of one video would also be asked of the next.
     private int LoadFile(string path)
-        => MpvNative.Command(_mpv, "loadfile", path, "replace", "-1", "aid=" + (_audioTrack?.ToString(CultureInfo.InvariantCulture) ?? "auto"));
+        => MpvNative.Command(_mpv, "loadfile", path, "replace", "-1", "aid=" + (_audioTrack?.ToString(CultureInfo.InvariantCulture) ?? "auto")
+            // A GIF goes round. For this file only: a video must still come to its end.
+            + (SupportedFormats.IsImage(path) && !_httpOpen ? ",loop-file=inf" : ""));
 
     private void Reload(HardwareDecodeAttempt attempt)
     {
@@ -891,6 +892,8 @@ public sealed class MpvMediaEngine : IMediaEngine, IDisposable
 
             ApplyHdrOptions(HdrMode.Auto, beforeInitialize: true);
             MpvNative.Option(_mpv, "keep-open", "yes");
+            // A still picture stays until another file is opened; mpv would take it away after a second.
+            MpvNative.Option(_mpv, "image-display-duration", "inf");
             MpvNative.Option(_mpv, "osc", "no");
             MpvNative.Option(_mpv, "input-default-bindings", "no");
             // Seeking must not draw mpv's own on-screen progress gauge; the shell has its own chrome.
