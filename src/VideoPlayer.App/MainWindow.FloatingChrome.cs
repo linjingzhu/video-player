@@ -159,8 +159,8 @@ public partial class MainWindow
         TransportBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         TransportBar.Background = (Brush)FindResource(floating ? "SeriesOnGlassTransportBrush" : "SeriesOnTransportBrush");
         TransportBar.CornerRadius = new CornerRadius(floating ? PanelRadius : 0);
-        TransportBar.BorderThickness = floating ? new Thickness(1) : new Thickness(0, 1, 0, 0);
-        TransportBar.BorderBrush = (Brush)FindResource(floating ? "FloatingEdgeBrush" : "SeriesOnDividerBrush");
+        TransportBar.BorderThickness = floating ? new Thickness(0) : new Thickness(0, 1, 0, 0);
+        TransportBar.BorderBrush = (Brush)FindResource("SeriesOnDividerBrush");
         TransportBar.Margin = new Thickness(0, 0, 0, 0);
 
         PlaceFloatingTransport();
