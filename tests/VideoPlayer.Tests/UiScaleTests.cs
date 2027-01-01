@@ -82,12 +82,8 @@ public class GlassCornerTests
     private static string Read(string path) => RepoSources.Read(path);
 
     [Fact]
-    public void The_glass_window_is_rounded_by_the_window_manager_so_no_tinted_corner_shows_outside_the_edge()
-    {
-        var glass = Read("src/VideoPlayer.App/MainWindow.Glass.cs");
-        Assert.Contains("DwmSetWindowAttribute(hwnd, DwmWindowCornerPreference, ref round, sizeof(int))", glass, StringComparison.Ordinal);
-        Assert.Contains("private double PanelRadius => DwmCornerRadiusDip / Ui;", glass, StringComparison.Ordinal);
-    }
+    public void The_controller_corner_is_the_same_in_screen_pixels_at_every_chrome_size()
+        => Assert.Contains("private double PanelRadius => DwmCornerRadiusDip / Ui;", Read("src/VideoPlayer.App/MainWindow.Glass.cs"), StringComparison.Ordinal);
 
     [Fact]
     public void The_floating_panels_are_drawn_with_the_radius_the_window_is_rounded_by()

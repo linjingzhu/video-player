@@ -24,7 +24,7 @@ public partial class MainWindow
 {
     private const double NoticeGap = 16;
 
-    private (Popup Popup, FrameworkElement Layer, Func<Size, Size, Point> At)[] _overlayParts = [];
+    private (VideoPanel Popup, FrameworkElement Layer, Func<Size, Size, Point> At)[] _overlayParts = [];
 
     private void InitOverlayPopups()
     {
@@ -257,7 +257,7 @@ public partial class MainWindow
         }
     }
 
-    private static void SetOverlayOpen(Popup popup, bool open)
+    private static void SetOverlayOpen(VideoPanel popup, bool open)
     {
         if (popup.IsOpen != open)
         {

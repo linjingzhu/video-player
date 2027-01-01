@@ -349,6 +349,10 @@
                   ToolTip="유튜브 다운로드 (전체)" AutomationProperties.Name="유튜브 다운로드" Style="{StaticResource SeriesOnIconButton}">
             <local:MaterialIcon Data="{StaticResource Material.Download}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
           </Button>
+          <Button x:Name="YouTubeTextButton" Visibility="Collapsed" Click="YouTubeTextButton_Click"
+                  ToolTip="자막을 텍스트로 저장" AutomationProperties.Name="자막을 텍스트로 저장" Style="{StaticResource SeriesOnIconButton}">
+            <local:MaterialIcon Data="{StaticResource Material.Subtitles}" Width="16" Height="16" Foreground="{StaticResource SkinATextBrush}"/>
+          </Button>
           <Button x:Name="OpenUrlButton" Click="OpenUrl_Click" ToolTip="주소로 열기 (Ctrl+U)" AutomationProperties.Name="주소로 열기"
                   Style="{StaticResource SeriesOnIconButton}">
             <Rectangle Fill="{StaticResource Brand.YouTube}" Width="18" Height="12.7"/>
@@ -375,8 +379,7 @@
          subtitles itself, so the two subtitle text blocks stay where they are.
          One small popup per screen position, each only as big as its content and placed by MainWindow.Overlay.cs: a layered
          window as big as a maximized 4K stage is cut down by WPF (about 6.2 million pixels) and lands on the wrong monitor. -->
-    <Popup x:Name="OverlayTopPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
-           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+    <local:VideoPanel x:Name="OverlayTopPopup" Focusable="False">
       <Grid x:Name="OverlayTopLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
         <!-- One under the other: a screenshot notice stays while a short one (반복을 껐습니다.) comes and goes. -->
         <StackPanel Margin="0,16,0,0">
@@ -415,9 +418,8 @@
         </Border>
         </StackPanel>
       </Grid>
-    </Popup>
-    <Popup x:Name="OverlayTopLeftPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
-           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+    </local:VideoPanel>
+    <local:VideoPanel x:Name="OverlayTopLeftPopup" Focusable="False">
       <Grid x:Name="OverlayTopLeftLayer">
         <!-- Everything that used to appear in the middle of the picture (+10초, 볼륨, 배속, 이어서 재생) and the status notice stack here. -->
         <!-- The shadow lies twice under every letter (on the text and on the stack): one soft shadow left white text at about 2:1 on a
@@ -436,9 +438,8 @@
                      Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
       </Grid>
-    </Popup>
-    <Popup x:Name="OverlayBottomRightPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
-           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+    </local:VideoPanel>
+    <local:VideoPanel x:Name="OverlayBottomRightPopup" Focusable="False">
       <Grid x:Name="OverlayBottomRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <StackPanel x:Name="VideoOverlayStack" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16">
                 <!-- Background #01000000: a layered (transparent) popup lets the mouse through every pixel whose alpha is 0,
@@ -451,9 +452,8 @@
                 </StackPanel>
               </StackPanel>
       </Grid>
-    </Popup>
-    <Popup x:Name="OverlayTopRightPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
-           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+    </local:VideoPanel>
+    <local:VideoPanel x:Name="OverlayTopRightPopup" Focusable="False">
       <Grid x:Name="OverlayTopRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <Border x:Name="CaptureSheet" Width="340" HorizontalAlignment="Right" VerticalAlignment="Top"
                       Margin="24" Padding="16,16" CornerRadius="8"
@@ -548,9 +548,8 @@
                 </StackPanel>
               </Border>
       </Grid>
-    </Popup>
-    <Popup x:Name="OverlayRightPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
-           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+    </local:VideoPanel>
+    <local:VideoPanel x:Name="OverlayRightPopup" Focusable="False">
       <Grid x:Name="OverlayRightLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <Border x:Name="SubtitleSheet" Width="320" HorizontalAlignment="Right" VerticalAlignment="Center"
                       Margin="24" Padding="16,12,16,16" CornerRadius="8"
@@ -585,9 +584,8 @@
                 </DockPanel>
               </Border>
       </Grid>
-    </Popup>
-    <Popup x:Name="OverlayCenterPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
-           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+    </local:VideoPanel>
+    <local:VideoPanel x:Name="OverlayCenterPopup" Focusable="False">
       <Grid x:Name="OverlayCenterLayer" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
               <Border x:Name="JumpSecondsOverlay" Visibility="Collapsed" Margin="24">
                 <Border x:Name="JumpSecondsSheet" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -784,7 +782,7 @@
           </Border>
         </Grid>
       </Grid>
-    </Popup>
+    </local:VideoPanel>
     <Popup x:Name="QuickMenuPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
            AllowsTransparency="True" StaysOpen="False" Focusable="False" Closed="QuickMenuPopup_Closed">
       <local:QuickMenuPanel x:Name="QuickMenuPanelControl"
@@ -847,9 +845,7 @@
         </DockPanel>
       </Border>
     </Popup>
-    <Popup x:Name="CaptionPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
-           AllowsTransparency="True" StaysOpen="True" Focusable="False"/>
-    <Popup x:Name="FullscreenTransportPopup" Placement="Relative" PlacementTarget="{Binding ElementName=PlayerRoot}"
-           AllowsTransparency="True" StaysOpen="True" Focusable="False"/>
+    <local:VideoPanel x:Name="CaptionPopup" Focusable="False"/>
+    <local:VideoPanel x:Name="FullscreenTransportPopup" Focusable="False"/>
   </Grid>
 </Window>

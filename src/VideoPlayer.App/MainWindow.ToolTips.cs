@@ -22,6 +22,18 @@ public partial class MainWindow
     private void InitToolTipsInPopups()
     {
         var isOpen = DependencyPropertyDescriptor.FromProperty(Popup.IsOpenProperty, typeof(Popup));
+        foreach (var panel in VideoPanels())
+        {
+            var closing = panel;
+            closing.Closed += (_, _) =>
+            {
+                if (closing.Child is { } child && HasToolTip(child))
+                {
+                    TakeDownToolTip();
+                }
+            };
+        }
+
         foreach (var popup in DpiFollowPopups().Append(QuickMenuPopup))
         {
             isOpen.AddValueChanged(popup, (_, _) =>

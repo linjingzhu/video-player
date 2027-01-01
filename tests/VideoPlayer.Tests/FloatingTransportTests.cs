@@ -5,9 +5,9 @@ namespace VideoPlayer.Tests;
 public class FloatingTransportTests
 {
     [Theory]
-    [InlineData(1280, 520)]
-    [InlineData(3000, 520)]
-    [InlineData(544, 520)]
+    [InlineData(1280, 550)]
+    [InlineData(3000, 550)]
+    [InlineData(574, 550)]
     [InlineData(400, 376)]
     [InlineData(0, 0)]
     public void The_controller_stays_compact(double window, double expected)
@@ -102,7 +102,7 @@ public class WindowFitTests
     [Theory]
     [InlineData(1920, 1080, 800, 1412.9, 800)]  // 16:9 at the default height
     [InlineData(1440, 1080, 800, 1062.7, 800)]  // 4:3
-    [InlineData(1080, 1920, 800, 544, 957.8)]   // upright: as narrow as the controller allows, taller
+    [InlineData(1080, 1920, 800, 574, 1011.1)]   // upright: as narrow as the controller allows, taller
     [InlineData(2390, 1000, 1000, 1920, 810.3)] // cinema: the screen is the limit
     [InlineData(1920, 1080, 2000, 1833.3, 1036.5)]
     public void The_window_is_as_wide_as_the_picture(double videoW, double videoH, double height, double width, double expectedHeight)

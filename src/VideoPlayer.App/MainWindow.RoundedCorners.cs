@@ -32,8 +32,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The title bar draws square corners: docked it lies inside the window's region, and floating its own window is cut
-    /// the same way (see <c>CutCaption</c>).
+    /// The title bar draws square corners: docked or floating it lies inside the window's region, which cuts it.
     /// </summary>
     private static CornerRadius CaptionCornerRadius => default;
 }

@@ -300,16 +300,17 @@
     <SolidColorBrush x:Key="SeriesOnTextBrush" Color="{StaticResource SkinATextColor}"/>
     <SolidColorBrush x:Key="SeriesOnChromeBrush" Color="{StaticResource SkinASurfaceColor}"/>
     <SolidColorBrush x:Key="SeriesOnTransportBrush" Color="{StaticResource SkinASurfaceColor}"/>
-    <!-- The floating controller: only a highlight where Windows blurs the picture behind it (#262628 at 80%, MainWindow.Glass.cs), its own fill elsewhere. -->
-    <LinearGradientBrush x:Key="SeriesOnFullscreenTransportBrush" StartPoint="0,0" EndPoint="0,1">
-      <GradientStop Color="#2EFFFFFF" Offset="0"/>
-      <GradientStop Color="#12FFFFFF" Offset="0.45"/>
-      <GradientStop Color="#0A000000" Offset="1"/>
+    <!-- The floating controller looks like glass: the picture shows through a dark tint with a sheen along the top. Nothing is blurred
+         (a child window cannot), so the tint under the icons stays at 60% or more: white on it is readable over a white picture. -->
+    <LinearGradientBrush x:Key="SeriesOnGlassTransportBrush" StartPoint="0,0" EndPoint="0,1">
+      <GradientStop Color="#8C6E6E78" Offset="0"/>
+      <GradientStop Color="#99303036" Offset="0.4"/>
+      <GradientStop Color="#A6141418" Offset="1"/>
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="SeriesOnSolidTransportBrush" Color="#EB262628"/>
-    <LinearGradientBrush x:Key="FloatingEdgeBrush" StartPoint="0,0" EndPoint="0,1">
-      <GradientStop Color="#66FFFFFF" Offset="0"/>
-      <GradientStop Color="#1FFFFFFF" Offset="1"/>
+    <LinearGradientBrush x:Key="FloatingEdgeBrush" StartPoint="0,0" EndPoint="0.35,1">
+      <GradientStop Color="#B3FFFFFF" Offset="0"/>
+      <GradientStop Color="#26FFFFFF" Offset="0.5"/>
+      <GradientStop Color="#66FFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <SolidColorBrush x:Key="SeriesOnDividerBrush" Color="#FF19191A"/>
     <SolidColorBrush x:Key="SeriesOnPanelBrush" Color="{StaticResource SkinASurfaceColor}"/>

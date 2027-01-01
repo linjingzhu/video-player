@@ -8,6 +8,7 @@ using VideoPlayer.Core.Clip;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Shell;
 using VideoPlayer.Core.Summary;
+using VideoPlayer.Core.Transcripts;
 using Path = System.IO.Path;
 
 namespace VideoPlayer.App;
@@ -49,6 +50,81 @@ public partial class MainWindow
     /// <summary>The controller's button: the marked section when there is one, else the whole video.</summary>
     private async void YouTubeDownloadButton_Click(object sender, RoutedEventArgs e)
         => await StartYouTubeDownloadAsync(section: MarkedSection() is not null);
+
+    /// <summary>The button beside the download: the subtitles of the video that plays, saved as one text file like the YouTube list does.</summary>
+    private async void YouTubeTextButton_Click(object sender, RoutedEventArgs e)
+    {
+        var path = _session.Current?.Path;
+        if (!YouTubeDownload.CanDownload(path) || YouTubeUrl.TryGetVideoId(path!) is not { } id)
+        {
+            return;
+        }
+
+        if (DownloadRunning || SummaryRunning)
+        {
+            ShowSummaryBanner(ClipBannerKind.Info, DownloadBusyText);
+            return;
+        }
+
+        var ytdlp = YtDlpLocator.ResolveFromEnvironment();
+        if (string.IsNullOrWhiteSpace(ytdlp))
+        {
+            _session.Shell.Status.Fail(UiCopy.YtDlpRequired);
+            RefreshShell();
+            return;
+        }
+
+        var title = StillFrameCapture.SanitizeStem(_session.TitleCaption);
+        using var dialog = new SaveFileDialog
+        {
+            Title = "자막을 텍스트로 저장",
+            FileName = title == "capture" ? "youtube" : title,
+            Filter = "텍스트 (*.txt)|*.txt",
+            DefaultExt = "txt",
+            AddExtension = true,
+            OverwritePrompt = true
+        };
+        if (dialog.ShowDialog(DialogOwner) != System.Windows.Forms.DialogResult.OK)
+        {
+            return;
+        }
+
+        var destination = dialog.FileName;
+        using var cancel = new CancellationTokenSource();
+        _downloadCts = cancel;
+        _downloadPercent = null;
+        ShowJobProgress("자막을 가져오는 중입니다. 취소는 Esc.", starting: true);
+        string? failure;
+        try
+        {
+            var exporter = new SubtitleExporter(YtDlpProcessRunner.Instance, ytdlp);
+            var run = Task.Run(() => exporter.SaveTo(id, destination, cancel.Token), cancel.Token);
+            _downloadRun = run;
+            failure = await run;
+        }
+        catch (OperationCanceledException)
+        {
+            failure = "자막 저장을 취소했습니다.";
+        }
+        finally
+        {
+            _downloadCts = null;
+        }
+
+        if (_closing)
+        {
+            return;
+        }
+
+        if (failure is null)
+        {
+            ShowSummaryBanner(ClipBannerKind.Info, $"저장했습니다: {Path.GetFileName(destination)}", Path.GetDirectoryName(destination));
+        }
+        else
+        {
+            ShowSummaryBanner(cancel.IsCancellationRequested ? ClipBannerKind.Info : ClipBannerKind.Failure, failure);
+        }
+    }
 
     private (double Start, double End)? MarkedSection()
     {
@@ -203,6 +279,7 @@ public partial class MainWindow
         var youtube = _session.Current is not null && _session.IsYouTube;
         YouTubeMark.Visibility = youtube ? Visibility.Visible : Visibility.Collapsed;
         YouTubeDownloadButton.Visibility = youtube ? Visibility.Visible : Visibility.Collapsed;
+        YouTubeTextButton.Visibility = YouTubeDownloadButton.Visibility;
         if (!youtube)
         {
             return;

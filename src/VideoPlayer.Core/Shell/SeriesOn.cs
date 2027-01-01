@@ -79,7 +79,7 @@ public static class SeriesOn
     public const int FullscreenTransportInsetPx = 12;
     public const int FullscreenTransportRadiusPx = 8;
     /// <summary>The width of the floating controller (<see cref="FloatingTransport"/>).</summary>
-    public const int FloatingTransportWidthPx = 520;
+    public const int FloatingTransportWidthPx = 550;
     public const int DockedVolumeWidthPx = 60;
     public const int FloatingVolumeWidthPx = 40;
     public const int FloatingPlaylistWidthPx = 314;
