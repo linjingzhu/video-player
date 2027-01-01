@@ -23,6 +23,8 @@ public interface IMediaEngine
     IReadOnlyList<MediaAudioTrack> AudioTracks { get; }
     int? SelectedAudioTrack { get; }
     HdrMode HdrMode { get; }
+    /// <summary>Shows this subtitle file in one of the two places; null empties the place.</summary>
+    bool SelectSubtitleFile(string? path, bool secondary = false);
 
     OpenMediaResult Open(string path, bool preferHardware, string? ytdlpPath = null);
     void Pump();
@@ -80,6 +82,22 @@ public sealed class FakeMediaEngine : IMediaEngine
     public IReadOnlyList<MediaSubtitleTrack> SubtitleTracks { get; set; } = [];
     public IReadOnlyList<MediaAudioTrack> AudioTracks { get; set; } = [];
     public int? SelectedAudioTrack { get; private set; }
+    public string? SelectedSubtitlePath { get; private set; }
+
+    public bool SelectSubtitleFile(string? path, bool secondary = false)
+    {
+        if (!IsOpen)
+        {
+            return false;
+        }
+
+        if (!secondary)
+        {
+            SelectedSubtitlePath = path;
+        }
+
+        return true;
+    }
 
     public bool SelectAudioTrack(int id)
     {

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using VideoPlayer.Core.Clip;
 using VideoPlayer.Core.Shell;
 using VideoPlayer.Core.Summary;
 
@@ -158,11 +159,39 @@ public static partial class YouTubeDownload
             return Fail(MissingDestination);
         }
 
-        var stem = Stem(request.DestinationPath);
+        // yt-dlp works in a folder of its own: --force-overwrites deletes the target before it downloads, and a cancelled or failed run must leave the old file.
+        var work = Path.Combine(directory, ".ieseo-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            Directory.CreateDirectory(work);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Fail(Failed);
+        }
+
+        try
+        {
+            return await DownloadIntoAsync(request, work, process, cancel).ConfigureAwait(false);
+        }
+        finally
+        {
+            DeleteWorkFolder(work);
+        }
+    }
+
+    private static async Task<YouTubeDownloadResult> DownloadIntoAsync(
+        YouTubeDownloadRequest request,
+        string work,
+        IToolProcess process,
+        CancellationToken cancel)
+    {
+        var staged = request with { DestinationPath = Path.Combine(work, Path.GetFileName(request.DestinationPath)) };
+        var stem = Stem(staged.DestinationPath);
         ToolResult result;
         try
         {
-            result = await process.RunAsync(request.YtDlpPath, BuildArguments(request), cancel, timeout: Timeout, onOutputLine: line =>
+            result = await process.RunAsync(request.YtDlpPath!, BuildArguments(staged), cancel, timeout: Timeout, onOutputLine: line =>
             {
                 if (request.OnProgress is { } report && ParseProgress(line) is { } percent)
                 {
@@ -172,25 +201,20 @@ public static partial class YouTubeDownload
         }
         catch (OperationCanceledException)
         {
-            CleanPartialFiles(stem);
             return new YouTubeDownloadResult(false, CancelledStatus, Cancelled: true);
         }
         catch (Exception)
         {
-            CleanPartialFiles(stem);
             return Fail(Failed);
         }
 
         if (result.Cancelled || cancel.IsCancellationRequested)
         {
-            CleanPartialFiles(stem);
             return new YouTubeDownloadResult(false, CancelledStatus, Cancelled: true);
         }
 
         if (!result.Success)
         {
-            // A failed run leaves the video stream on its own ("name.f616.mp4"): a file with a picture and no sound, easily taken for the result.
-            CleanPartialFiles(stem);
             return Fail(Describe(result));
         }
 
@@ -206,7 +230,45 @@ public static partial class YouTubeDownload
             notice = NoAudioNotice;
         }
 
-        return new YouTubeDownloadResult(true, "", saved, notice);
+        var final = MoveIntoPlace(saved, Path.GetDirectoryName(request.DestinationPath)!);
+        return final is null ? Fail(Failed) : new YouTubeDownloadResult(true, "", final, notice);
+    }
+
+    /// <summary>Puts the finished file beside the target. When the old one cannot be replaced (it is in use), the new one gets a free name.</summary>
+    private static string? MoveIntoPlace(string saved, string directory)
+    {
+        var target = Path.Combine(directory, Path.GetFileName(saved));
+        try
+        {
+            try
+            {
+                File.Move(saved, target, overwrite: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                target = ClipSave.UniquePath(target);
+                File.Move(saved, target);
+            }
+
+            return target;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    // A failed run leaves the video stream on its own ("name.f616.mp4"): a file with a picture and no sound, easily taken for the result.
+    private static void DeleteWorkFolder(string work)
+    {
+        try
+        {
+            Directory.Delete(work, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A piece still in use stays in its own folder.
+        }
     }
 
     /// <summary>Why yt-dlp failed, from what it printed. Without a JavaScript runtime YouTube refuses the streams (HTTP 403).</summary>

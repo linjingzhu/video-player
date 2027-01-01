@@ -118,8 +118,10 @@ public class PlaylistTitleAndVersionTests
     [Fact]
     public void The_build_has_a_real_version_and_a_release_takes_it_from_the_tag()
     {
-        Assert.Matches(new Regex(@"<Version>[0-9]+\.[0-9]+\.[0-9]+</Version>"), RepoSources.Read("Directory.Build.props"));
-        Assert.DoesNotContain("버전 1.0.0", AppVersion.Of(typeof(AppVersion).Assembly), StringComparison.Ordinal);
+        var declared = Regex.Match(RepoSources.Read("Directory.Build.props"), @"<Version>([0-9]+\.[0-9]+\.[0-9]+)</Version>");
+        Assert.True(declared.Success);
+        // The build carries the number that is written there, not one of its own.
+        Assert.StartsWith($"버전 {declared.Groups[1].Value}", AppVersion.Of(typeof(AppVersion).Assembly), StringComparison.Ordinal);
         var script = RepoSources.Read("scripts/package-release.ps1");
         Assert.Equal(2, Regex.Matches(script, "publish .*@versionArgs").Count);
         Assert.Contains("VersionText.Text = AppVersion.Of(", RepoSources.Read("src/VideoPlayer.App/ShortcutsDialog.xaml.cs"), StringComparison.Ordinal);

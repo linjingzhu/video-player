@@ -1,3 +1,4 @@
+using VideoPlayer.Core.Clip;
 using VideoPlayer.Core.Playback;
 using VideoPlayer.Core.Safety;
 using VideoPlayer.Core.Shell;
@@ -285,7 +286,8 @@ public static class StillFrameCapture
         {
             // A run in seconds spreads over the video, so each name carries its own time.
             var stamp = bySeconds ? TimeSpan.FromSeconds(Math.Max(0, engine.Position)) : start;
-            var path = Path.Combine(folderCheck.FullPath, FileName(job.Stem, stamp, index, job.Format));
+            // The same second captured again gets a new name: an earlier picture is never written over.
+            var path = ClipSave.UniquePath(Path.Combine(folderCheck.FullPath, FileName(job.Stem, stamp, index, job.Format)));
             if (!engine.ScreenshotToFile(path))
             {
                 return new CaptureRunResult(

@@ -32,7 +32,16 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        _mutex = new Mutex(true, SingleInstance.Scoped(MutexName), out var createdNew);
+        var createdNew = false;
+        try
+        {
+            _mutex = new Mutex(true, SingleInstance.Scoped(MutexName), out createdNew);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // A player running elevated holds the name and does not let this one in.
+        }
+
         _ownsMutex = createdNew;
         var args = Environment.GetCommandLineArgs().Skip(1).ToArray();
 
@@ -42,6 +51,12 @@ public partial class App : System.Windows.Application
             Shutdown();
             return;
         }
+
+        // Listening starts before the window is built, so a file opened during a slow start is not lost.
+        _ = SingleInstance.ListenAsync(paths =>
+            Dispatcher.BeginInvoke(
+                _main is null ? DispatcherPriority.ApplicationIdle : DispatcherPriority.Normal,
+                new Action(() => BringForwardAndOpen(paths))));
 
         ToolProcess.MakeRoom();
         ShutdownMode = ShutdownMode.OnMainWindowClose;
@@ -56,8 +71,6 @@ public partial class App : System.Windows.Application
 
         _main.OpenYouTubeListAtStartIfWanted(args.Length > 0);
 
-        _ = SingleInstance.ListenAsync(paths =>
-            Dispatcher.BeginInvoke(() => BringForwardAndOpen(paths)));
         base.OnStartup(e);
     }
 
@@ -155,6 +168,9 @@ internal static class SingleInstance
             ? name + "." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(dir)))[..12]
             : name;
 
+    /// <summary>The pipe of this Windows session: another signed-in user has a player and a pipe of their own.</summary>
+    private static string Pipe => Scoped(App.PipeName) + "." + System.Diagnostics.Process.GetCurrentProcess().SessionId;
+
     /// <summary>A file named relative to this process' folder, written out in full: the running window has another current folder.</summary>
     public static string FromHere(string argument)
     {
@@ -172,8 +188,8 @@ internal static class SingleInstance
     {
         try
         {
-            using var client = new NamedPipeClientStream(".", Scoped(App.PipeName), PipeDirection.Out);
-            client.Connect(800);
+            using var client = new NamedPipeClientStream(".", Pipe, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            client.Connect(5000);
             using var writer = new StreamWriter(client);
             var any = false;
             foreach (var path in paths)
@@ -194,6 +210,10 @@ internal static class SingleInstance
         catch (TimeoutException)
         {
         }
+        catch (UnauthorizedAccessException)
+        {
+            // The pipe belongs to another account or an elevated player: no path is sent there, and this process still exits.
+        }
     }
 
     public static async Task ListenAsync(Action<string[]> onPaths)
@@ -202,7 +222,8 @@ internal static class SingleInstance
         {
             try
             {
-                using var server = new NamedPipeServerStream(Scoped(App.PipeName), PipeDirection.In, 1);
+                using var server = new NamedPipeServerStream(
+                    Pipe, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 await server.WaitForConnectionAsync().ConfigureAwait(false);
                 using var reader = new StreamReader(server);
                 var lines = new List<string>();

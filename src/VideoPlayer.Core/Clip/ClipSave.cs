@@ -451,13 +451,16 @@ public static partial class ClipSave
     {
         var start = Math.Max(0, job.StartSeconds);
         var duration = Math.Max(0, job.EndSeconds - start);
-        var args = new List<string>
+        var args = new List<string> { "-y", "-ss", Timestamp(start) };
+        if (EncodingEnabled(job.Format))
         {
-            "-y",
-            "-ss", Timestamp(start),
-            "-i", job.SourcePath,
-            "-t", Timestamp(duration)
-        };
+            // The length limits what is read: reverse and palettegen wait for the end of their input, and the round trip is twice as long as the range.
+            args.AddRange(["-t", Timestamp(duration), "-i", job.SourcePath]);
+        }
+        else
+        {
+            args.AddRange(["-i", job.SourcePath, "-t", Timestamp(duration)]);
+        }
 
         if (job.Format == ClipFormat.StreamCopy)
         {

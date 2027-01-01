@@ -399,6 +399,31 @@ public class ContinuousCaptureTests
     }
 
     [Fact]
+    public void Capturing_the_same_moment_again_keeps_the_first_picture()
+    {
+        var engine = new FakeMediaEngine();
+        engine.Open("clip.mkv", true);
+        engine.Seek(2);
+        var folder = Path.Combine(Path.GetTempPath(), "ieseo-cap-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var job = new CaptureJob("clip", folder, 1, 1, CaptureFormat.Png);
+            var first = StillFrameCapture.Run(engine, job).Files[0];
+            var second = StillFrameCapture.Run(engine, job).Files[0];
+
+            Assert.NotEqual(first, second);
+            Assert.Equal(2, Directory.GetFiles(folder).Length);
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+    }
+
+    [Fact]
     public void A_run_over_a_steady_engine_saves_every_requested_frame_at_the_chosen_interval()
     {
         var engine = new FakeMediaEngine { FrameDuration = 0.5 };
