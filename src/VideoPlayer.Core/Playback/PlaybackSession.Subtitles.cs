@@ -129,6 +129,8 @@ public sealed partial class PlaybackSession
             {
                 Shell.Subtitles.SelectPrimary(sidecar);
                 Cues = parsed.Cues;
+                // mpv picks among the files beside a video by its own rules; the one ticked here is the one to show.
+                Engine.SelectSubtitleFile(sidecar);
                 break;
             }
         }

@@ -705,6 +705,17 @@ public class ClipSaveTests
     public void Minimum_duration_is_one_second(double seconds, bool expected)
         => Assert.Equal(expected, ClipSave.IsLongEnough(seconds));
 
+    [Theory]
+    [InlineData(ClipFormat.Gif)]
+    [InlineData(ClipFormat.Webp)]
+    public void An_encoded_clip_limits_what_is_read_so_the_round_trip_is_whole(ClipFormat format)
+    {
+        var job = new ClipJob("show.mkv", "show", "/tmp/out", 10, 15, format, 15, true);
+        var args = ClipSave.BuildArguments(job, "/tmp/out/show.bin").ToList();
+        Assert.Equal(["-y", "-ss", "10", "-t", "5", "-i", "show.mkv"], args.Take(7));
+        Assert.Equal(1, args.Count(arg => arg == "-t"));
+    }
+
     [Fact]
     public void Exact_cut_re_encodes_to_mp4_with_h264_and_aac_and_names_the_range_in_the_file()
     {

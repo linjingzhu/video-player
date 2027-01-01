@@ -169,11 +169,14 @@ public class DualSubtitleSheetTests
             00:00:00,000 --> 00:00:02,000
             Hello
             """);
-        var session = new PlaybackSession(new FakeMediaEngine(), workspace.Data);
+        var engine = new FakeMediaEngine();
+        var session = new PlaybackSession(engine, workspace.Data);
         session.Open(video);
         session.Tick(DateTimeOffset.UtcNow);
         Assert.Equal("한글", session.Shell.OverlaySubtitle);
         Assert.EndsWith("드라마.ko.srt", session.Shell.Subtitles.PrimaryPath, StringComparison.Ordinal);
+        // The player is told to show the ticked file, whatever it would have picked itself.
+        Assert.Equal(session.Shell.Subtitles.PrimaryPath, engine.SelectedSubtitlePath);
         Assert.Null(session.Shell.Subtitles.SecondaryPath);
         Assert.True(session.Shell.Subtitles.SecondaryNeverAutoOn);
     }

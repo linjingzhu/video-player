@@ -190,7 +190,7 @@ public class YouTubeDownloadTests
         using var folder = new TempFolder();
         var process = new FakeTools
         {
-            OnYtDlp = () => File.WriteAllText(folder.Path("a.mp4"), "video"),
+            OnYtDlp = output => File.WriteAllText(System.IO.Path.Combine(output, "a.mp4"), "video"),
             FfmpegReport = "Stream #0:0: Video: h264"
         };
 
@@ -208,7 +208,7 @@ public class YouTubeDownloadTests
         using var folder = new TempFolder();
         var process = new FakeTools
         {
-            OnYtDlp = () => File.WriteAllText(folder.Path("a.mkv"), "video"),
+            OnYtDlp = output => File.WriteAllText(System.IO.Path.Combine(output, "a.mkv"), "video"),
             FfmpegReport = "Stream #0:0: Video: h264\nStream #0:1: Audio: aac"
         };
 
@@ -228,11 +228,11 @@ public class YouTubeDownloadTests
         {
             ExitCode = 1,
             StdErr = "ERROR: unable to download video data: HTTP Error 403: Forbidden",
-            OnYtDlp = () =>
+            OnYtDlp = output =>
             {
-                File.WriteAllText(folder.Path("a.f616.mp4"), "video only");
-                File.WriteAllText(folder.Path("a.f251.webm.part"), "half");
-                File.WriteAllText(folder.Path("a.ytdl"), "state");
+                File.WriteAllText(System.IO.Path.Combine(output, "a.f616.mp4"), "video only");
+                File.WriteAllText(System.IO.Path.Combine(output, "a.f251.webm.part"), "half");
+                File.WriteAllText(System.IO.Path.Combine(output, "a.ytdl"), "state");
             }
         };
 
@@ -256,6 +256,40 @@ public class YouTubeDownloadTests
         Assert.Equal(YouTubeDownload.NoFileProduced, empty.Status);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_run_that_does_not_finish_keeps_the_file_that_was_there(bool cancelled)
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.Path("a.mp4"), "old");
+        var process = new FakeTools
+        {
+            ExitCode = 1,
+            Cancelled = cancelled,
+            OnYtDlp = output => File.WriteAllText(System.IO.Path.Combine(output, "a.mp4.part"), "half")
+        };
+
+        await YouTubeDownload.DownloadAsync(Request(folder, "a.mp4"), process, CancellationToken.None);
+
+        Assert.Equal("old", File.ReadAllText(folder.Path("a.mp4")));
+        Assert.Equal(folder.Path("a.mp4"), Assert.Single(Directory.GetFileSystemEntries(folder.Root)));
+    }
+
+    [Fact]
+    public async Task A_finished_run_replaces_the_old_file_and_leaves_no_work_folder()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.Path("a.mp4"), "old");
+        var process = new FakeTools { OnYtDlp = output => File.WriteAllText(System.IO.Path.Combine(output, "a.mp4"), "new") };
+
+        var result = await YouTubeDownload.DownloadAsync(Request(folder, "a.mp4"), process, CancellationToken.None);
+
+        Assert.Equal(folder.Path("a.mp4"), result.Path);
+        Assert.Equal("new", File.ReadAllText(folder.Path("a.mp4")));
+        Assert.Equal(folder.Path("a.mp4"), Assert.Single(Directory.GetFileSystemEntries(folder.Root)));
+    }
+
     [Fact]
     public async Task Cancelling_stops_the_run_cleans_up_and_is_reported_as_a_cancel()
     {
@@ -264,9 +298,9 @@ public class YouTubeDownloadTests
         var process = new FakeTools
         {
             Cancelled = true,
-            OnYtDlp = () =>
+            OnYtDlp = output =>
             {
-                File.WriteAllText(folder.Path("a.f616.mp4"), "video only");
+                File.WriteAllText(System.IO.Path.Combine(output, "a.f616.mp4"), "video only");
                 cancel.Cancel();
             }
         };
@@ -323,7 +357,7 @@ public class YouTubeDownloadTests
 
         public bool Cancelled { get; init; }
 
-        public Action? OnYtDlp { get; init; }
+        public Action<string>? OnYtDlp { get; init; }
 
         public string[] OutputLines { get; init; } = [];
 
@@ -343,7 +377,7 @@ public class YouTubeDownloadTests
                 return Task.FromResult(new ToolResult(1, "", FfmpegReport));
             }
 
-            OnYtDlp?.Invoke();
+            OnYtDlp?.Invoke(System.IO.Path.GetDirectoryName(arguments[arguments.ToList().IndexOf("-o") + 1])!);
             foreach (var line in OutputLines)
             {
                 onOutputLine?.Invoke(line);
