@@ -157,7 +157,7 @@ public partial class MainWindow
         VolumeSlider.Width = floating ? SeriesOn.FloatingVolumeWidthPx : SeriesOn.DockedVolumeWidthPx;
 
         TransportBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        TransportBar.Background = (Brush)FindResource(floating ? "SeriesOnSolidTransportBrush" : "SeriesOnTransportBrush");
+        TransportBar.Background = (Brush)FindResource(floating ? "SeriesOnGlassTransportBrush" : "SeriesOnTransportBrush");
         TransportBar.CornerRadius = new CornerRadius(floating ? PanelRadius : 0);
         TransportBar.BorderThickness = floating ? new Thickness(1) : new Thickness(0, 1, 0, 0);
         TransportBar.BorderBrush = (Brush)FindResource(floating ? "FloatingEdgeBrush" : "SeriesOnDividerBrush");

@@ -101,8 +101,10 @@ public class FloatingPanelFillTests
     [Fact]
     public void White_icons_stay_readable_over_a_bright_picture()
     {
-        Assert.Contains("<SolidColorBrush x:Key=\"SeriesOnSolidTransportBrush\" Color=\"#EB262628\"/>", RepoSources.Read("src/VideoPlayer.App/App.xaml")); // 92%
-        Assert.Contains("floating ? \"SeriesOnSolidTransportBrush\" : \"SeriesOnTransportBrush\"", RepoSources.Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs"));
+        var app = RepoSources.Read("src/VideoPlayer.App/App.xaml");
+        Assert.Contains("<GradientStop Color=\"#99303036\" Offset=\"0.4\"/>", app); // 60% where the icons begin
+        Assert.Contains("<GradientStop Color=\"#A6141418\" Offset=\"1\"/>", app);
+        Assert.Contains("floating ? \"SeriesOnGlassTransportBrush\" : \"SeriesOnTransportBrush\"", RepoSources.Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs"));
         Assert.Contains("<LinearGradientBrush x:Key=\"FloatingEdgeBrush\"", RepoSources.Read("src/VideoPlayer.App/App.xaml"));
     }
 }
