@@ -1363,7 +1363,6 @@ internal static partial class ScreenProbe
 
         var beside = picture.GetPixel(0, 0).GetBrightness();
         var corner = picture.GetPixel(3, 3).GetBrightness();
-        Console.WriteLine($"         {name}: glass={Field("_transportIsGlass")}, the desktop is drawn by vendor 0x{((Lazy<uint>)Field("DesktopAdapterVendor")!).Value:X}");
         Expect(Math.Abs(beside - corner) < 0.15, $"the corner of {name} is not cut away: brightness {corner:0.00}, beside it {beside:0.00}");
     }
 
@@ -1453,7 +1452,12 @@ internal static partial class ScreenProbe
     private static void ReportCutPopups(string name)
     {
         foreach (var popup in _window.GetType().GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
-                     .Select(static field => field.GetValue(_window)).OfType<Controls.Primitives.Popup>().Where(static popup => popup.IsOpen))
+                     .Select(static field => field.GetValue(_window)).Select(static value => value switch
+                     {
+                         Controls.Primitives.Popup { IsOpen: true } popup => (popup.Name, popup.Child),
+                         App.VideoPanel { IsOpen: true } panel => (panel.Name, panel.Child),
+                         _ => (Name: "", Child: (System.Windows.UIElement?)null),
+                     }))
         {
             if (popup.Child is not System.Windows.FrameworkElement child
                 || System.Windows.PresentationSource.FromVisual(child) is not System.Windows.Interop.HwndSource source

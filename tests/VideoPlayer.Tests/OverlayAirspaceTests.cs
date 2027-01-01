@@ -26,11 +26,11 @@ public class OverlayAirspaceTests
 
     private static (int Start, int End) PopupSpan(string xaml)
     {
-        var start = xaml.IndexOf($"<Popup x:Name=\"{Popups[0]}\"", StringComparison.Ordinal);
+        var start = xaml.IndexOf($"<local:VideoPanel x:Name=\"{Popups[0]}\"", StringComparison.Ordinal);
         Assert.True(start > 0, "the overlay popups are missing from MainWindow.xaml");
-        var last = xaml.IndexOf($"<Popup x:Name=\"{Popups[^1]}\"", StringComparison.Ordinal);
+        var last = xaml.IndexOf($"<local:VideoPanel x:Name=\"{Popups[^1]}\"", StringComparison.Ordinal);
         Assert.True(last > start);
-        var end = xaml.IndexOf("</Popup>", last, StringComparison.Ordinal);
+        var end = xaml.IndexOf("</local:VideoPanel>", last, StringComparison.Ordinal);
         Assert.True(end > last);
         return (start, end);
     }
@@ -74,8 +74,7 @@ public class OverlayAirspaceTests
         var xaml = Xaml();
         foreach (var popup in Popups)
         {
-            var tag = Tag(xaml, "Popup", popup);
-            Assert.Contains("Placement=\"Relative\"", tag, StringComparison.Ordinal);
+            Tag(xaml, "local:VideoPanel", popup);
         }
 
         foreach (var layer in new[] { "OverlayTopLayer", "OverlayBottomRightLayer", "OverlayTopRightLayer", "OverlayRightLayer", "OverlayCenterLayer" })
@@ -104,12 +103,8 @@ public class OverlayAirspaceTests
         Assert.Contains("VideoHostBorder.ActualHeight - pad.Top - pad.Bottom", code, StringComparison.Ordinal);
         Assert.Contains("popup.HorizontalOffset = stage.X + pad.Left + spot.X;", code, StringComparison.Ordinal);
         Assert.Contains("popup.VerticalOffset = stage.Y + pad.Top + spot.Y;", code, StringComparison.Ordinal);
-        // Relative to the window root (like the controller), not to the picture area: measured at x=-300 and maximized, a popup
-        // placed against a target that begins on another monitor was opened at 100% scale.
-        foreach (var popup in Popups)
-        {
-            Assert.Contains("PlacementTarget=\"{Binding ElementName=PlayerRoot}\"", Tag(Xaml(), "Popup", popup), StringComparison.Ordinal);
-        }
+        // Counted from the window root, like the controller.
+        Assert.Contains("panel.Origin = PlayerRoot;", RepoSources.Read(Path.Combine("src", "VideoPlayer.App", "MainWindow.xaml.cs")), StringComparison.Ordinal);
         foreach (var popup in Popups)
         {
             Assert.Contains($"({popup}, ", code, StringComparison.Ordinal);

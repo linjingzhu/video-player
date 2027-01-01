@@ -18,7 +18,7 @@ public class FloatingChromeFollowTests
     public void A_resize_places_the_floating_panels_again_at_once()
     {
         // The playlist first: the notices and sheets are placed beside it when it lies over the picture.
-        Assert.Contains("SizeChanged += (_, _) => { ApplyChromeVisibility(); ApplySidebar(); UpdateOverlayPopup(); };", Chrome);
+        Assert.Contains("SizeChanged += (_, _) => { ApplyChromeVisibility(); ApplySidebar(); UpdateOverlayPopup(); RefreshVideoPanels(); };", Chrome);
     }
 
     [Fact]
@@ -26,13 +26,13 @@ public class FloatingChromeFollowTests
     {
         Assert.Contains("LocationChanged += (_, _) => FollowWindowMove();", Chrome);
         var body = Chrome[Chrome.IndexOf("private void FollowWindowMove()", StringComparison.Ordinal)..];
-        foreach (var popup in new[] { "FullscreenTransportPopup", "CaptionPopup", "OverlayTopPopup", "OverlayBottomRightPopup", "OverlayTopRightPopup", "OverlayRightPopup", "OverlayCenterPopup" })
-        {
-            Assert.Contains(popup, body);
-        }
-
+        Assert.Contains("foreach (var popup in DpiFollowPopups())", body);
         Assert.Contains("popup.HorizontalOffset = offset + 1;", body);
         Assert.Contains("popup.HorizontalOffset = offset;", body);
+        // The panels over the video are child windows of the player: Windows moves them along, so there is nothing to follow.
+        var xaml = RepoSources.Read("src/VideoPlayer.App/MainWindow.xaml");
+        Assert.Contains("VideoPanel x:Name=\"FullscreenTransportPopup\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("VideoPanel x:Name=\"CaptionPopup\"", xaml, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -40,10 +40,7 @@ public class FloatingChromeFollowTests
     {
         Assert.DoesNotContain("RoundCaptionClip", Chrome);
         Assert.DoesNotContain("new RectangleGeometry(", Chrome);
-        // The window manager must not round its window either.
-        var glass = RepoSources.Read("src/VideoPlayer.App/MainWindow.Glass.cs");
-        Assert.Contains("var panel = popup == FullscreenTransportPopup && _compactTransport;", glass);
-        Assert.Contains("var round = panel ? DwmRoundCorners : DwmDoNotRound;", glass);
+        Assert.Contains("CaptionCornerRadius => default;", RepoSources.Read("src/VideoPlayer.App/MainWindow.RoundedCorners.cs"));
     }
 
     [Fact]
@@ -99,55 +96,14 @@ public class FloatingChromeFollowTests
     }
 }
 
-public class GlassChromeTests
+public class FloatingPanelFillTests
 {
-    private static string Glass => RepoSources.Read("src/VideoPlayer.App/MainWindow.Glass.cs");
-
     [Fact]
-    public void Both_floating_panels_ask_the_window_manager_for_blur_behind()
+    public void White_icons_stay_readable_over_a_bright_picture()
     {
-        Assert.Contains("SetWindowCompositionAttribute", Glass);
-        Assert.Contains("AccentEnableAcrylicBlurBehind", Glass);
-        Assert.Contains("FullscreenTransportPopup, CaptionPopup", Glass);
-        Assert.Contains("InitGlassPopups();", RepoSources.Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs"));
-    }
-
-    // A window region does not clip the tint: without Windows' own rounding the controller stood in a dark square.
-    [Theory]
-    [InlineData(true, false, 2, 0x10DEu, true)] // NVIDIA
-    [InlineData(true, false, 2, 0x1002u, true)] // AMD
-    [InlineData(true, false, 1, 0x8086u, true)] // Intel
-    [InlineData(true, false, 2, 0x4D4F4351u, true)] // Qualcomm
-    [InlineData(false, false, 2, 0x10DEu, false)] // Windows 10 does not know the setting
-    [InlineData(true, true, 2, 0x10DEu, false)] // remote desktop, to a PC with a graphics card too
-    [InlineData(true, false, 0, 0x10DEu, false)] // the graphics card does not draw
-    [InlineData(true, false, 2, 0x1414u, false)] // Microsoft's software adapter: a virtual machine, or no graphics driver. WPF calls it tier 2
-    [InlineData(true, false, 2, 0x15ADu, false)] // the adapter of a virtual machine (VMware)
-    [InlineData(true, false, 2, 0u, false)] // Windows does not say
-    public void Only_a_window_that_Windows_rounds_is_blurred(bool windowsKnowsRounding, bool remoteSession, int renderTier, uint adapterVendor, bool glass)
-    {
-        Assert.Equal(glass, FloatingTransport.UsesGlass(windowsKnowsRounding, remoteSession, renderTier, adapterVendor));
-        Assert.Contains("FloatingTransport.UsesGlass(rounds, SystemParameters.IsRemoteSession, RenderCapability.Tier >> 16, DesktopAdapterVendor.Value) && EnableAcrylic(hwnd);", Glass);
-        Assert.Contains("Lazy<uint> DesktopAdapterVendor = new(ReadDesktopAdapterVendor);", Glass); // when the controller first opens, not at the start
-        Assert.Contains("SeriesOn.FullscreenTransportRadiusPx", Glass);
-        Assert.DoesNotContain("CreateRoundRectRgn", Glass);
-    }
-
-    [Fact]
-    public void White_icons_stay_readable_over_a_bright_picture_with_and_without_glass()
-    {
-        Assert.Contains("private const uint GlassTint = 0xCC282626;", Glass); // AABBGGRR: #262628 at 80%
         Assert.Contains("<SolidColorBrush x:Key=\"SeriesOnSolidTransportBrush\" Color=\"#EB262628\"/>", RepoSources.Read("src/VideoPlayer.App/App.xaml")); // 92%
-        Assert.Contains(": _transportIsGlass ? \"SeriesOnFullscreenTransportBrush\" : \"SeriesOnSolidTransportBrush\"", RepoSources.Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs"));
-    }
-
-    [Fact]
-    public void The_panel_paints_a_light_glass_tint_and_a_hairline_edge_not_an_opaque_fill()
-    {
-        var app = RepoSources.Read("src/VideoPlayer.App/App.xaml");
-        Assert.Contains("<LinearGradientBrush x:Key=\"SeriesOnFullscreenTransportBrush\"", app);
-        Assert.Contains("<LinearGradientBrush x:Key=\"FloatingEdgeBrush\"", app);
-        Assert.DoesNotContain("Color=\"#CC2B2B2D\"", app);
+        Assert.Contains("floating ? \"SeriesOnSolidTransportBrush\" : \"SeriesOnTransportBrush\"", RepoSources.Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs"));
+        Assert.Contains("<LinearGradientBrush x:Key=\"FloatingEdgeBrush\"", RepoSources.Read("src/VideoPlayer.App/App.xaml"));
     }
 }
 
@@ -186,7 +142,7 @@ public class FloatingPlaylistTests
         Assert.Contains("SidebarPopup.HorizontalOffset = ActualWidth + SidebarFloatGap;", Chrome);
         Assert.Contains("rightPx + needsPx <= work.Right", Chrome);
         Assert.Contains("SidebarPopup.HorizontalOffset = seen.Left + seen.Width - width - inset;", Chrome);
-        Assert.Contains("SidebarPopup, FullscreenTransportPopup", Chrome);
+        Assert.Contains("DpiFollowPopups()", Chrome);
     }
 }
 

@@ -118,12 +118,16 @@ public class CrashResilienceTests
     public void A_tooltip_goes_down_with_every_popup_of_the_window()
     {
         // WPF compared the pointer with the closed window of the popup, and every movement of the mouse failed.
-        var popups = System.Text.RegularExpressions.Regex.Matches(Source("MainWindow.xaml"), "<Popup x:Name=\"(\\w+)\"").Select(match => match.Groups[1].Value).ToArray();
-        Assert.True(popups.Length >= 10, string.Join(", ", popups));
-        var dpi = Source("MainWindow.Dpi.cs");
-        var followed = dpi[dpi.IndexOf("Popup[] DpiFollowPopups()", StringComparison.Ordinal)..];
-        Assert.All(popups.Where(name => name != "QuickMenuPopup"), name => Assert.Contains(name, followed, StringComparison.Ordinal));
-        Assert.Contains("DpiFollowPopups().Append(QuickMenuPopup)", Source("MainWindow.ToolTips.cs"), StringComparison.Ordinal);
+        var xaml = Source("MainWindow.xaml");
+        var panels = System.Text.RegularExpressions.Regex.Matches(xaml, "VideoPanel x:Name=\"(\\w+)\"").Select(match => match.Groups[1].Value).ToArray();
+        var popups = System.Text.RegularExpressions.Regex.Matches(xaml, "<Popup x:Name=\"(\\w+)\"").Select(match => match.Groups[1].Value).ToArray();
+        Assert.Equal(8, panels.Length);
+        Assert.Equal(["QuickMenuPopup", "SidebarPopup"], popups.Order());
+        var list = Source("MainWindow.Panels.cs");
+        Assert.All(panels, name => Assert.Contains(name, list, StringComparison.Ordinal));
+        var toolTips = Source("MainWindow.ToolTips.cs");
+        Assert.Contains("foreach (var panel in VideoPanels())", toolTips, StringComparison.Ordinal);
+        Assert.Contains("DpiFollowPopups().Append(QuickMenuPopup)", toolTips, StringComparison.Ordinal);
         Assert.Contains("InitToolTipsInPopups();", Source("MainWindow.FloatingChrome.cs"), StringComparison.Ordinal);
     }
 

@@ -80,8 +80,6 @@ public class SidebarAvailabilityTests
         var chrome = RepoSources.Read("src/VideoPlayer.App/MainWindow.FloatingChrome.cs");
         Assert.Contains("var width = _compactTransport ? FloatingTransport.Width(seen.Width, Ui) : seen.Width;", chrome, StringComparison.Ordinal);
         Assert.Matches(@"if \(overPicture\)\s*\{\s*TransportDockSlot\.Height = 0;\s*TransportDockSlot\.Visibility = Visibility\.Collapsed;", chrome);
-        // Neither glass nor round corners from edge to edge.
-        Assert.Contains("var panel = popup == FullscreenTransportPopup && _compactTransport;", RepoSources.Read("src/VideoPlayer.App/MainWindow.Glass.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

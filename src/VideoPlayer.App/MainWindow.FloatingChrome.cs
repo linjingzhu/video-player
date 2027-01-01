@@ -157,9 +157,7 @@ public partial class MainWindow
         VolumeSlider.Width = floating ? SeriesOn.FloatingVolumeWidthPx : SeriesOn.DockedVolumeWidthPx;
 
         TransportBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        // Glass brings its own dark tint; without it the panel paints a nearly solid fill itself.
-        TransportBar.Background = (Brush)FindResource(!floating ? "SeriesOnTransportBrush"
-            : _transportIsGlass ? "SeriesOnFullscreenTransportBrush" : "SeriesOnSolidTransportBrush");
+        TransportBar.Background = (Brush)FindResource(floating ? "SeriesOnSolidTransportBrush" : "SeriesOnTransportBrush");
         TransportBar.CornerRadius = new CornerRadius(floating ? PanelRadius : 0);
         TransportBar.BorderThickness = floating ? new Thickness(1) : new Thickness(0, 1, 0, 0);
         TransportBar.BorderBrush = (Brush)FindResource(floating ? "FloatingEdgeBrush" : "SeriesOnDividerBrush");
@@ -469,7 +467,6 @@ public partial class MainWindow
     private void InitChromeRefreshHooks()
     {
         InitOverlayPopups();
-        InitGlassPopups();
         InitMaximizedInset();
         InitToolTipsInPopups();
         // Popups are gated on IsActive; refresh at once instead of waiting for the next tick.
@@ -479,7 +476,7 @@ public partial class MainWindow
         // Fullscreen, maximize and resize change the picture area; the overlay window follows at once, not on the next tick.
         VideoHostBorder.SizeChanged += (_, _) => { PlaceFloatingTransport(); UpdateOverlayPopup(); };
         // The floating panels are placed from the window size and position: lay them out again the moment either changes.
-        PlayerRoot.SizeChanged += (_, _) => { ApplyChromeVisibility(); ApplySidebar(); UpdateOverlayPopup(); };
+        PlayerRoot.SizeChanged += (_, _) => { ApplyChromeVisibility(); ApplySidebar(); UpdateOverlayPopup(); RefreshVideoPanels(); };
         LocationChanged += (_, _) => FollowWindowMove();
     }
 }
@@ -720,7 +717,7 @@ public partial class MainWindow
         PlaceFloatingTransport();
         PlaceFloatingCaption();
         PlaceSidebarPopup(_session.Shell.SidebarAvailable && _session.Shell.Sidebar.Open);
-        foreach (var popup in new[] { SidebarPopup, FullscreenTransportPopup, CaptionPopup, OverlayTopPopup, OverlayTopLeftPopup, OverlayBottomRightPopup, OverlayTopRightPopup, OverlayRightPopup, OverlayCenterPopup })
+        foreach (var popup in DpiFollowPopups())
         {
             if (!popup.IsOpen)
             {

@@ -47,13 +47,17 @@ public partial class MainWindow : Window
     internal MainWindow(string dataDirectory)
     {
         InitializeComponent();
+        foreach (var panel in VideoPanels())
+        {
+            panel.Origin = PlayerRoot;
+        }
+
         ApplyUiScale();
         InitializeFocusRules();
         StateChanged += (_, _) => SyncCaptionButtons();
         InitRoundedCorners();
         InitDpiFollow();
         InitPopupScale();
-        InitCaptionRegion();
         InitVideoFit();
 
         _engine = new MpvMediaEngine();

@@ -2,7 +2,7 @@ using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.Tests;
 
-/// <summary>The player window is rounded like the floating playlist, and its title bar is cut round at the top only.</summary>
+/// <summary>The player window is rounded like the floating playlist, and its title bar is cut by the window's own corners.</summary>
 public class WindowCornerTests
 {
     [Fact]
@@ -24,21 +24,13 @@ public class WindowCornerTests
     }
 
     [Fact]
-    public void Title_bar_rounds_only_its_top_corners_and_skips_the_acrylic()
+    public void Title_bar_rounds_only_its_top_corners_and_is_cut_by_the_window()
     {
         var corners = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.RoundedCorners.cs");
         Assert.Contains("CaptionCornerRadius => default;", corners, StringComparison.Ordinal);
-        var region = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.CaptionRegion.cs");
-        Assert.Contains("GetWindowRgn(player, region)", region, StringComparison.Ordinal);
-
         var chrome = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.FloatingChrome.cs");
         Assert.DoesNotContain("CaptionBar.CornerRadius = new CornerRadius(0)", chrome, StringComparison.Ordinal);
         Assert.Equal(2, chrome.Split("CaptionBar.CornerRadius = CaptionCornerRadius;").Length - 1);
-
-        var glass = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.Glass.cs");
-        Assert.Contains("var panel = popup == FullscreenTransportPopup && _compactTransport;", glass, StringComparison.Ordinal);
-        Assert.Contains("if (panel)\n        {\n            _transportIsGlass = ", glass.Replace("\r\n", "\n"), StringComparison.Ordinal);
-        Assert.Equal(2, glass.Split("EnableAcrylic(").Length - 1); // that one call and the method itself
     }
 
     [Fact]
@@ -52,7 +44,7 @@ public class WindowCornerTests
         Assert.Contains("DpiChanged +=", dpi, StringComparison.Ordinal);
         Assert.Contains("VideoHostBorder.Padding = new Thickness(padding.Left, padding.Top, padding.Right + 1, padding.Bottom);", dpi, StringComparison.Ordinal);
         Assert.Contains("popup.IsOpen = false;", dpi, StringComparison.Ordinal);
-        foreach (var popup in new[] { "SidebarPopup", "FullscreenTransportPopup", "CaptionPopup" })
+        foreach (var popup in new[] { "SidebarPopup", "RefreshVideoPanels();" })
         {
             Assert.Contains(popup, dpi, StringComparison.Ordinal);
         }

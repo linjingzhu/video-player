@@ -50,12 +50,12 @@ public partial class MainWindow
         ApplyChromeVisibility();
         ApplySidebar();
         UpdateOverlayPopup();
+        RefreshVideoPanels();
         if (focusWasInPopup)
         {
             FocusAgain(focused);
         }
     }
 
-    private Popup[] DpiFollowPopups()
-        => new[] { SidebarPopup, FullscreenTransportPopup, CaptionPopup, OverlayTopPopup, OverlayTopLeftPopup, OverlayBottomRightPopup, OverlayTopRightPopup, OverlayRightPopup, OverlayCenterPopup };
+    private Popup[] DpiFollowPopups() => [SidebarPopup];
 }

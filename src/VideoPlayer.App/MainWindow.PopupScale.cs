@@ -13,8 +13,6 @@ public partial class MainWindow
 {
     private void InitPopupScale()
     {
-        FollowPopupScale(FullscreenTransportPopup, TransportBar, PlaceFloatingTransport);
-        FollowPopupScale(CaptionPopup, CaptionBar, PlaceFloatingCaption);
         FollowPopupScale(SidebarPopup, SidebarPanel, () => PlaceSidebarPopup(true));
         FollowPopupScale(QuickMenuPopup, QuickMenuPanelControl, RefreshQuickMenuState);
     }

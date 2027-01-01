@@ -199,7 +199,6 @@ public class SeriesOnTokenTests
         Assert.Contains("x:Name=\"TransportDockSlot\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"TransportBar\" VerticalAlignment=\"Bottom\"", mainXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"TransportBar\" DockPanel.Dock=\"Bottom\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("SeriesOnFullscreenTransportBrush", appXaml, StringComparison.Ordinal);
         Assert.Contains("FF1C1C1E", appXaml, StringComparison.OrdinalIgnoreCase);
         var codeBehind = RepoSources.MainWindowCode();
         Assert.Contains("FloatingTransport.Reach(Ui)", codeBehind, StringComparison.Ordinal);
