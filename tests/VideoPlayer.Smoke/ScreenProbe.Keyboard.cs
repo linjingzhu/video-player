@@ -13,12 +13,12 @@ namespace VideoPlayer.Smoke;
 // The player for somebody who has no mouse, does not see the screen or has little room on it. The keys are real key presses.
 internal static partial class ScreenProbe
 {
-    // The very first window: as much of 1280x800 as there is room for above the taskbar, in the middle.
+    // The very first window: as much of 1280x720 as there is room for above the taskbar, in the middle.
     private static void FirstWindow()
     {
         var work = System.Windows.SystemParameters.WorkArea;
         var width = Math.Min(1280, work.Width);
-        var height = Math.Min(800, work.Height);
+        var height = Math.Min(720, work.Height);
         var wanted = new System.Windows.Rect(work.X + ((work.Width - width) / 2), work.Y + ((work.Height - height) / 2), width, height);
         var got = new System.Windows.Rect(_window.Left, _window.Top, _window.ActualWidth, _window.ActualHeight);
         if (Math.Abs(got.X - wanted.X) > 1 || Math.Abs(got.Y - wanted.Y) > 1 || Math.Abs(got.Width - wanted.Width) > 1 || Math.Abs(got.Height - wanted.Height) > 1)
