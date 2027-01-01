@@ -10,8 +10,11 @@ public class UiScaleTests
     public void The_chrome_is_drawn_at_its_design_size_and_one_constant_can_scale_it()
     {
         Assert.Equal(1.0, SeriesOn.UiScale);
-        Assert.Equal(1.5, SeriesOn.ChromePixelScale);
-        Assert.Contains("private double Ui => SeriesOn.UiScale * SeriesOn.ChromePixelScale / _monitorScale;", Read("src/VideoPlayer.App/MainWindow.UiScale.cs"), StringComparison.Ordinal);
+        Assert.Equal(1.25, SeriesOn.ChromePixelsFor(1.0));
+        Assert.Equal(1.25, SeriesOn.ChromePixelsFor(1.25));
+        Assert.Equal(1.5, SeriesOn.ChromePixelsFor(1.5));
+        Assert.Equal(1.5, SeriesOn.ChromePixelsFor(1.75));
+        Assert.Contains("private double Ui => SeriesOn.UiScale * SeriesOn.ChromePixelsFor(_monitorScale) / _monitorScale;", Read("src/VideoPlayer.App/MainWindow.UiScale.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

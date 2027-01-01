@@ -32,12 +32,13 @@ internal static partial class ScreenProbe
         Expect(WindowFromPoint(new ScreenPoint { X = midX, Y = midY }) != window, "the middle of the picture no longer takes the mouse itself");
     }
 
-    // The interface has one size in screen pixels whatever the scale of the monitor: the controller has its design height.
-    private static void KeepsTheSameSizeAtEveryScale()
+    // The controller has its design height at 125% on a screen below 150%, and at 150% on the others.
+    private static void HasTheSizeForTheScale()
     {
         var bar = OnScreen("TransportBar").Height;
         Console.WriteLine($"         controller {bar:0.#} px high");
-        var design = SeriesOn.TransportHeightPx * SeriesOn.UiScale * SeriesOn.ChromePixelScale;
+        var scale = System.Windows.Media.VisualTreeHelper.GetDpi(_window).DpiScaleX;
+        var design = SeriesOn.TransportHeightPx * SeriesOn.UiScale * SeriesOn.ChromePixelsFor(scale);
         Expect(Math.Abs(bar - design) <= 1.5, $"the controller is {bar:0.#} px high instead of {design:0}");
     }
 

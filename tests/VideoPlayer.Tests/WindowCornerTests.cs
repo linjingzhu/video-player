@@ -2,7 +2,7 @@ using VideoPlayer.Core.Shell;
 
 namespace VideoPlayer.Tests;
 
-/// <summary>The player window is rounded like the floating playlist, and its title bar rounds only the top corners.</summary>
+/// <summary>The player window is rounded like the floating playlist, and its title bar is cut round at the top only.</summary>
 public class WindowCornerTests
 {
     [Fact]
@@ -27,7 +27,9 @@ public class WindowCornerTests
     public void Title_bar_rounds_only_its_top_corners_and_skips_the_acrylic()
     {
         var corners = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.RoundedCorners.cs");
-        Assert.Contains("new CornerRadius(SeriesOn.RadiusWindow, SeriesOn.RadiusWindow, 0, 0)", corners, StringComparison.Ordinal);
+        Assert.Contains("CaptionCornerRadius => default;", corners, StringComparison.Ordinal);
+        var region = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.CaptionRegion.cs");
+        Assert.Contains("GetWindowRgn(player, region)", region, StringComparison.Ordinal);
 
         var chrome = ReadRepoFile("src", "VideoPlayer.App", "MainWindow.FloatingChrome.cs");
         Assert.DoesNotContain("CaptionBar.CornerRadius = new CornerRadius(0)", chrome, StringComparison.Ordinal);

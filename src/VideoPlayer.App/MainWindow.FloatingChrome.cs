@@ -225,6 +225,7 @@ public partial class MainWindow
     /// of the screen only the part on the screen counts: WPF would push the popup back there on its own, away from the picture.</summary>
     private void PlaceFloatingTransport()
     {
+        var factor = ScaleForPopup(TransportBar);
         if (!_transportInPopup)
         {
             return;
@@ -232,7 +233,7 @@ public partial class MainWindow
 
         var seen = PictureOnScreen();
         var width = _compactTransport ? FloatingTransport.Width(seen.Width, Ui) : seen.Width;
-        FullscreenTransportPopup.Width = width;
+        FullscreenTransportPopup.Width = width * factor;
         FullscreenTransportPopup.HorizontalOffset = seen.Left + ((seen.Width - width) / 2);
         FullscreenTransportPopup.VerticalOffset = seen.Top + Math.Max(0, seen.Height - ControlsReach);
     }
@@ -240,13 +241,14 @@ public partial class MainWindow
     /// <summary>The full width of the picture that can be seen, flush with its top edge.</summary>
     private void PlaceFloatingCaption()
     {
+        var factor = ScaleForPopup(CaptionBar);
         if (!_captionInPopup)
         {
             return;
         }
 
         var seen = PictureOnScreen();
-        CaptionPopup.Width = seen.Width;
+        CaptionPopup.Width = seen.Width * factor;
         CaptionPopup.HorizontalOffset = seen.Left;
         CaptionPopup.VerticalOffset = seen.Top;
     }
@@ -756,6 +758,7 @@ public partial class MainWindow
         var show = open && IsActive && WindowState != WindowState.Minimized;
         if (show)
         {
+            var factor = ScaleForPopup(SidebarPanel);
             var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
             var work = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).WorkingArea;
             var rightPx = (Left + ActualWidth) * dpi;
@@ -763,9 +766,9 @@ public partial class MainWindow
             var beside = WindowState == WindowState.Normal && rightPx + needsPx <= work.Right;
             if (beside)
             {
-                SidebarPopup.Width = SidebarFloatWidth;
+                SidebarPopup.Width = SidebarFloatWidth * factor;
                 var from = Math.Max(Top, work.Top / dpi);
-                SidebarPopup.Height = Math.Max(0, Math.Min(Top + ActualHeight, work.Bottom / dpi) - from);
+                SidebarPopup.Height = Math.Max(0, Math.Min(Top + ActualHeight, work.Bottom / dpi) - from) * factor;
                 SidebarPopup.HorizontalOffset = ActualWidth + SidebarFloatGap;
                 SidebarPopup.VerticalOffset = from - Top;
             }
@@ -775,9 +778,10 @@ public partial class MainWindow
                 const double inset = 8;
                 var top = (CaptionHeight * Ui) + inset;
                 var seen = PictureOnScreen();
-                SidebarPopup.Width = Math.Min(SidebarFloatWidth, Math.Max(0, seen.Width - inset * 2));
-                SidebarPopup.Height = Math.Max(0, seen.Height - top - inset - FloatingTransport.Reach(Ui));
-                SidebarPopup.HorizontalOffset = seen.Left + seen.Width - SidebarPopup.Width - inset;
+                var width = Math.Min(SidebarFloatWidth, Math.Max(0, seen.Width - inset * 2));
+                SidebarPopup.Width = width * factor;
+                SidebarPopup.Height = Math.Max(0, seen.Height - top - inset - FloatingTransport.Reach(Ui)) * factor;
+                SidebarPopup.HorizontalOffset = seen.Left + seen.Width - width - inset;
                 SidebarPopup.VerticalOffset = seen.Top + top;
             }
         }

@@ -6,7 +6,7 @@
         Title="이어서"
         UseLayoutRounding="True"
         Icon="Assets/Ieseo.ico"
-        Width="1280" Height="800"
+        Width="1280" Height="720"
         MinWidth="960" MinHeight="600"
         Background="{StaticResource SkinABgBrush}"
         Foreground="{StaticResource SkinATextBrush}"

@@ -172,6 +172,10 @@ public sealed partial class PlaybackSession
     public SeriesDrillDown Series => _drill;
     public MediaSourceKind SourceKind => Current?.Kind ?? MediaSourceKind.None;
     public bool IsUrlSource => SourceKind == MediaSourceKind.HttpUrl;
+    /// <summary>A picture file is on screen: the player is a viewer, and ← → walk the pictures of its folder.</summary>
+    public bool IsImage => SourceKind == MediaSourceKind.LocalFile && SupportedFormats.IsImage(Current?.Path);
+    /// <summary>A picture that does not move: nothing to play, pause or seek.</summary>
+    public bool IsStillImage => IsImage && SupportedFormats.IsStillImage(Current?.Path);
     public bool IsYouTube => YouTubeUrl.IsYouTube(Current?.Path);
 
     /// <summary>True while a YouTube link is opened but nothing has played yet (yt-dlp and the stream are still being fetched).</summary>
@@ -202,9 +206,9 @@ public sealed partial class PlaybackSession
     public bool CanUseSeriesTree => FileOnlyFeatures.Allows(SourceKind, FileOnlyFeature.SeriesTree);
     public bool CanAutoNext => AutoNext && FileOnlyFeatures.Allows(SourceKind, FileOnlyFeature.AutoNext);
     /// <summary>Files, and YouTube once it has loaded. A plain address stays without it.</summary>
-    public bool CanCapture => Engine.IsOpen
+    public bool CanCapture => Engine.IsOpen && !IsImage
         && (IsYouTube ? !IsLoadingStream && Engine.Duration > 0 : FileOnlyFeatures.Allows(SourceKind, FileOnlyFeature.Capture));
-    public bool CanClipSave => FileOnlyFeatures.Allows(SourceKind, FileOnlyFeature.ClipSave) && Engine.IsOpen;
+    public bool CanClipSave => FileOnlyFeatures.Allows(SourceKind, FileOnlyFeature.ClipSave) && Engine.IsOpen && !IsImage;
     public bool CanSaveAs => UrlSaveAs.CanSave(SourceKind, Current?.Path);
     public IReadOnlyList<MediaChapter> Chapters { get; private set; } = [];
     public IReadOnlyList<MediaSubtitleTrack> EmbeddedSubtitleTracks { get; private set; } = [];
@@ -229,7 +233,7 @@ public sealed partial class PlaybackSession
             return new OpenMediaResult { Success = false, Path = path ?? "", Error = check.Error, Status = Shell.Status.Text };
         }
 
-        if (RejectUnsupportedContainer(check.FullPath, check.FullPath) is { } rejected)
+        if (!SupportedFormats.IsImage(check.FullPath) && RejectUnsupportedContainer(check.FullPath, check.FullPath) is { } rejected)
         {
             return rejected;
         }
@@ -378,6 +382,7 @@ public sealed partial class PlaybackSession
     {
         var results = new List<OpenMediaResult>();
         var videos = new List<string>();
+        var pictures = new List<string>();
         foreach (var path in paths)
         {
             var check = PathValidator.ValidateLocalFilePath(path);
@@ -394,12 +399,22 @@ public sealed partial class PlaybackSession
                 continue;
             }
 
+            if (check.Success && SupportedFormats.IsImage(check.FullPath) && File.Exists(check.FullPath))
+            {
+                pictures.Add(path);
+                continue;
+            }
+
             results.Add(Open(path));
         }
 
         if (videos.OrderBy(video => EpisodeParser.Parse(Path.GetFileName(video))).FirstOrDefault() is { } first)
         {
             results.Add(Open(first));
+        }
+        else if (pictures.OrderBy(path => Path.GetFileName(path), NaturalNameComparer.Instance).FirstOrDefault() is { } picture)
+        {
+            results.Add(Open(picture));
         }
 
         return results;
@@ -494,7 +509,9 @@ public sealed partial class PlaybackSession
             Engine.SetVideoRotation(0);
         }
 
-        var opened = Engine.Open(enginePath, preferHardware: true, ytdlpPath);
+        var image = identity.Kind == MediaSourceKind.LocalFile && SupportedFormats.IsImage(identity.Path);
+        // A single picture is decoded by the processor: trying the graphics decoders one after the other would only load it three times.
+        var opened = Engine.Open(enginePath, preferHardware: !image, ytdlpPath);
         if (!opened.Success)
         {
             LastUnsupportedCodec = opened.UnsupportedCodecName;
@@ -537,7 +554,7 @@ public sealed partial class PlaybackSession
         Shell.Clip.Open = false;
         Shell.ClipBanner.Clear();
 
-        if (!opened.HardwareActive)
+        if (!opened.HardwareActive && !image)
         {
             Shell.Status.Fail(_hw.OnHardwareFailed(opened.VideoCodec, opened.AudioCodec).StatusText);
         }
@@ -546,7 +563,7 @@ public sealed partial class PlaybackSession
             Shell.Status.Clear();
         }
 
-        var resumeAt = Resume.PositionOrZero(identity);
+        var resumeAt = image ? 0 : Resume.PositionOrZero(identity);
         if (resumeAt > 0)
         {
             Engine.Seek(resumeAt);
@@ -554,7 +571,7 @@ public sealed partial class PlaybackSession
         }
 
         Engine.Speed = Speed;
-        if (loadSidecars && SubtitleLocator.AutoloadSidecars(identity.Kind))
+        if (loadSidecars && !image && SubtitleLocator.AutoloadSidecars(identity.Kind))
         {
             LoadSidecarSubtitles(identity.Path);
         }

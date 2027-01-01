@@ -197,7 +197,8 @@ public sealed partial class PlaybackSession
             .Any(episode => string.Equals(episode.Path, path, PathValidator.PathComparison)));
         return show is not null
             ? FlattenEpisodes(show)
-            : OrderEpisodes(SeriesScanner.Siblings(path).Where(episode => !IsEpisodeRemoved(episode.Path)));
+            : OrderEpisodes((SupportedFormats.IsImage(path) ? SeriesScanner.ImageSiblings(path) : SeriesScanner.Siblings(path))
+                .Where(episode => !IsEpisodeRemoved(episode.Path)));
     }
 
     /// <summary>

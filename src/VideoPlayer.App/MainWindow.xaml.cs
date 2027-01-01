@@ -52,6 +52,8 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => SyncCaptionButtons();
         InitRoundedCorners();
         InitDpiFollow();
+        InitPopupScale();
+        InitCaptionRegion();
         InitVideoFit();
 
         _engine = new MpvMediaEngine();

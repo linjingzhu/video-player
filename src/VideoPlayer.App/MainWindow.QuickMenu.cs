@@ -70,6 +70,7 @@ public partial class MainWindow
         var hasMedia = _session.Current is not null && _engine.IsOpen;
         // Centred under the top edge, below the header while it is on screen.
         QuickMenuPanelControl.Width = Math.Min(708, Math.Max(280, (PlayerRoot.ActualWidth - 16) / Ui));
+        ScaleForPopup(QuickMenuPanelControl);
         var rendered = QuickMenuPanelControl.Width * Ui;
         QuickMenuPopup.HorizontalOffset = Math.Max(0, (PlayerRoot.ActualWidth - rendered) / 2);
         var header = CaptionBar.Visibility == Visibility.Visible ? CaptionHeight * Ui : 0;

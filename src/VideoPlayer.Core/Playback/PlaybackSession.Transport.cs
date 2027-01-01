@@ -128,6 +128,13 @@ public sealed partial class PlaybackSession
             return;
         }
 
+        if (IsImage)
+        {
+            // Over a picture ← and → turn to the ones beside it.
+            PlayAdjacentEpisode(-1);
+            return;
+        }
+
         SeekRelative(-JumpSeconds);
         ShowSkipOsd(JumpInterval.FormatSkipBack(JumpSeconds));
     }
@@ -136,6 +143,13 @@ public sealed partial class PlaybackSession
     {
         if (_capturing)
         {
+            return;
+        }
+
+        if (IsImage)
+        {
+            // Over a picture ← and → turn to the ones beside it.
+            PlayAdjacentEpisode(+1);
             return;
         }
 

@@ -13,7 +13,7 @@ public sealed partial class PlaybackSession
 {
     public void OpenClipSheet()
     {
-        if (IsUrlSource)
+        if (IsUrlSource || IsImage)
         {
             return;
         }
@@ -152,7 +152,7 @@ public sealed partial class PlaybackSession
     public void EnforceLoopRange()
     {
         SyncLoopAvailability();
-        if (_capturing || !Engine.IsOpen)
+        if (_capturing || !Engine.IsOpen || IsImage)
         {
             return;
         }
